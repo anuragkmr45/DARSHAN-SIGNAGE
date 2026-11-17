@@ -110,6 +110,16 @@ Business source and code answer can disagree. Mark observed behavior separately 
 
 ## Live broadcast implementation delta — 2026-11-03
 
+- [ ] `LIVE-12..13`: execute new CREATE and both revoke operations with UTC,
+  Asia/Kolkata and negative-offset PostgreSQL writer/worker sessions; include
+  mixed session zones, future retries, expired/unexpired leases, competing
+  workers and restart after a setting change. No timezone-sized delay, premature
+  lease reclaim, distorted initial authority age or silent capacity wedge is
+  acceptable. The candidate code fix passed UTC/IST Docker-backed API journeys
+  for start, signed receiver join, stop, first-attempt recovery and retry timing;
+  see [fix evidence](evidence/live-dispatch-timezone-fix-2026-11-17.md).
+  Mixed-node, negative-offset, physical player/media and independent QA remain open.
+
 - [ ] In the current CMS build, sign in as a complete live Schedule author, a source-only creator, a read-only operator and a denied user. Verify the primary Schedule action, secondary source creation, source View/Edit/Delete grants, disabled-source filter, search/paging, stale-filter and error/Retry states. Run at phone, tablet and desktop widths with keyboard and 200% text zoom. Confirm a stale dialog, lost write response, revoked permission and server blocker never show a false success. The fixture-backed Live page packet is developer evidence only; do this against real services before acceptance.
 - [ ] From a real live event draft with no eligible source, create a source, assign a presenter, return to the same draft and select it; repeat with existing draft choices, Cancel, network failure with an uncertain write, permission withdrawal and a source created by another operator. Verify no stacked dialog, no duplicate POST, authoritative refreshed source list and a visible Back/Next/Save footer at 390 pixels and on a short display. Do not treat the local single-admin source lifecycle as independent QA approval.
 

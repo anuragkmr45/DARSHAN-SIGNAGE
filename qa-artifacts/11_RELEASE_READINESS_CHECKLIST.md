@@ -121,6 +121,13 @@ row below remains open and blocks a production Go decision.
 
 ## Live broadcast implementation delta — 2026-11-03
 
+- [ ] Complete release verification of the [PostgreSQL timezone dispatcher fix](evidence/live-dispatch-timezone-fix-2026-11-17.md)
+  before enabling live on an affected deployment. Acceptance covers new
+  admissions, revocations, initial authority ages, retries/lease races and
+  existing-row recovery with UTC/non-UTC writer and worker sessions. The
+  UTC/IST Docker-backed API regression is developer evidence; real media/player
+  and independent mixed-node QA are needed to close this gate (`LIVE-12..13`).
+
 - [ ] LiveKit/adapted media-engine gate proves every signaling reconnect and
   original/refreshed replay denied after withdrawal, existing media terminated,
   legitimate connection preserved on duplicate/replay and supervisor/watchdog

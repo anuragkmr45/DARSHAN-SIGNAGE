@@ -586,8 +586,9 @@ export const liveRuns = pgTable('live_runs', {
   presenter_runtime_session_id: uuid('presenter_runtime_session_id').notNull(),
   operation_revision: bigint('operation_revision', { mode: 'number' }).notNull().default(1),
   revision: integer('revision').notNull().default(1), stop_reason: varchar('stop_reason', { length: 160 }),
-  created_at: timestamp('created_at').notNull().defaultNow(), started_at: timestamp('started_at'), stopped_at: timestamp('stopped_at'),
-  teardown_confirmed_at: timestamp('teardown_confirmed_at'), updated_at: timestamp('updated_at').notNull().defaultNow(),
+  created_at: timestamp('created_at').notNull().default(sql`(now() AT TIME ZONE 'UTC')`), started_at: timestamp('started_at'), stopped_at: timestamp('stopped_at'),
+  authority_age_anchor_at: timestamp('authority_age_anchor_at').notNull().default(sql`(now() AT TIME ZONE 'UTC')`),
+  teardown_confirmed_at: timestamp('teardown_confirmed_at'), updated_at: timestamp('updated_at').notNull().default(sql`(now() AT TIME ZONE 'UTC')`),
 }, table => ({
   occupiedSlot: uniqueIndex('live_runs_occupied_slot_idx').on(table.runtime_slot).where(sql`${table.teardown_confirmed_at} IS NULL`),
   activeOccurrence: uniqueIndex('live_runs_active_occurrence_idx').on(table.occurrence_id).where(sql`${table.teardown_confirmed_at} IS NULL`),
@@ -599,8 +600,9 @@ export const liveAdmissions = pgTable('live_admissions', {
   screen_id: uuid('screen_id'), certificate_serial: varchar('certificate_serial', { length: 255 }), runtime_session_id: uuid('runtime_session_id').notNull(),
   readiness: jsonb('readiness'), operation_revision: bigint('operation_revision', { mode: 'number' }).notNull().default(1),
   state: varchar('state', { length: 16 }).$type<'PENDING' | 'ACTIVE' | 'REVOKING' | 'REVOKED'>().notNull().default('PENDING'),
-  last_authorized_at: timestamp('last_authorized_at'), created_at: timestamp('created_at').notNull().defaultNow(), revoked_at: timestamp('revoked_at'),
-  teardown_confirmed_at: timestamp('teardown_confirmed_at'), updated_at: timestamp('updated_at').notNull().defaultNow(),
+  last_authorized_at: timestamp('last_authorized_at'), created_at: timestamp('created_at').notNull().default(sql`(now() AT TIME ZONE 'UTC')`), revoked_at: timestamp('revoked_at'),
+  authority_age_anchor_at: timestamp('authority_age_anchor_at').notNull().default(sql`(now() AT TIME ZONE 'UTC')`),
+  teardown_confirmed_at: timestamp('teardown_confirmed_at'), updated_at: timestamp('updated_at').notNull().default(sql`(now() AT TIME ZONE 'UTC')`),
 }, table => ({
   presenter: uniqueIndex('live_admissions_presenter_idx').on(table.run_id).where(sql`${table.role}='presenter' AND ${table.teardown_confirmed_at} IS NULL`),
   receiver: uniqueIndex('live_admissions_receiver_idx').on(table.run_id, table.screen_id).where(sql`${table.role}='receiver' AND ${table.teardown_confirmed_at} IS NULL`),
@@ -612,8 +614,8 @@ export const liveMediaOperations = pgTable('live_media_operations', {
   operation_revision: bigint('operation_revision', { mode: 'number' }).notNull(), dedupe_key: varchar('dedupe_key', { length: 255 }).notNull().unique(),
   state: varchar('state', { length: 16 }).$type<'PENDING' | 'PROCESSING' | 'ACKED'>().notNull().default('PENDING'),
   claim_token: uuid('claim_token'), lease_expires_at: timestamp('lease_expires_at'), attempts: integer('attempts').notNull().default(0),
-  available_at: timestamp('available_at').notNull().defaultNow(), last_error_code: varchar('last_error_code', { length: 100 }),
-  created_at: timestamp('created_at').notNull().defaultNow(), updated_at: timestamp('updated_at').notNull().defaultNow(),
+  available_at: timestamp('available_at').notNull().default(sql`(now() AT TIME ZONE 'UTC')`), last_error_code: varchar('last_error_code', { length: 100 }),
+  created_at: timestamp('created_at').notNull().default(sql`(now() AT TIME ZONE 'UTC')`), updated_at: timestamp('updated_at').notNull().default(sql`(now() AT TIME ZONE 'UTC')`),
 });
 export const liveRuntimeReceipts = pgTable('live_runtime_receipts', {
   scope_hash: varchar('scope_hash', { length: 64 }).notNull(), action: varchar('action', { length: 64 }).notNull(), request_id: uuid('request_id').notNull(),

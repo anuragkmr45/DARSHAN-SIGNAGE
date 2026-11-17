@@ -67,6 +67,7 @@ For backup/restore and role update, record start/end timestamps, last durable tr
 | Full target workload | One, five, then ten rooms with 25 actual or qualified representative receivers each; 26th screen and 11th overlap reject; record CPU/RAM/GPU/NIC, bitrate, readability and source-to-display delay | LIVE-04, LIVE-17..18 |
 | Boundary/reconnect burst | Ten ending runs versus ten replacements; delayed teardown; concurrent reconnect. Never exceed occupied capacity and never resurrect old authority | LIVE-13, LIVE-18 |
 | Faults/soak | API/DB/worker/Valkey/SFU/controller/supervisor fault, constrained/blocked media path, static slide, renderer crash and long run; bound retries/leaks and measure recovery | LIVE-11..18 |
+| PostgreSQL session timezone | Run new CREATE/revoke intents, initial authority ages, UTC retries and expired/unexpired leases with UTC, Asia/Kolkata, negative-offset and mixed writer/worker sessions; include concurrent claims and restart after a setting change. [Candidate Docker/API fix evidence](evidence/live-dispatch-timezone-fix-2026-11-17.md) covers UTC/IST start, signed join, stop, first-attempt backfill and retry timing; broader release QA is still open | LIVE-12..13 |
 
 At illustrative 3 Mb/s per receiver, 250 receivers require 750 Mb/s video before
 overhead. This calculation is not sizing evidence. Six initial VM roles are the

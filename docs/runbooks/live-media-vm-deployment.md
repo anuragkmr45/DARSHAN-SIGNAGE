@@ -12,6 +12,23 @@ not contain authority epochs, live signing/control/witness credentials, TLS
 private keys or runtime state. Successful packaging does not close load,
 cross-VM, physical display/audio, Windows, restore or host LSM acceptance gates.
 
+## Backend dispatch timezone upgrade — 2026-11-17
+
+For Backend source `c89bd28`, a non-UTC PostgreSQL enqueue session can leave new
+live operations pending without attempts/errors. This affects live start/join
+and teardown confirmation; Media health alone will not detect it. Diagnose the
+Backend connection's actual `SHOW TimeZone`, column defaults and pending row
+timestamps against UTC. The host timezone and backup's Asia/Kolkata schedule
+are separate settings. Apply forward migrations `0064` then `0065` before
+starting the updated Backend worker. The first adds UTC defaults and immutable
+UTC liveness anchors; the second advances only pending, never-attempted
+immediate operations. It does not alter retries, leases or occupied slots.
+A database timezone change alone does not normalize existing rows. Do not
+blindly edit queue timestamps, delete intents or free runtime slots. See the
+[diagnosis](../../qa-artifacts/evidence/live-dispatch-timezone-analysis-2026-11-17.md)
+and [fix verification](../../qa-artifacts/evidence/live-dispatch-timezone-fix-2026-11-17.md).
+Representative media/player and mixed-node release QA remain gates.
+
 ## Build and transfer
 
 Use the canonical private `deploy/production/bundle.env` input and set:

@@ -213,8 +213,10 @@ async function saveReceipt(context: Locked, value: Awaited<ReturnType<typeof rec
 }
 async function enqueueMedia(tx: DbExecutor, run: Run, kind: 'CREATE' | 'REVOKE_RUN' | 'REVOKE_ADMISSION', admission?: Admission) {
   const revision = admission?.operation_revision ?? run.operation_revision;
+  const enqueuedAt = new Date();
   await tx.insert(schema.liveMediaOperations).values({ id: randomUUID(), run_id: run.id, admission_id: admission?.id ?? null,
-    kind, operation_revision: revision, dedupe_key: `${kind}:${admission?.id ?? run.id}:${revision}` }).onConflictDoNothing();
+    kind, operation_revision: revision, dedupe_key: `${kind}:${admission?.id ?? run.id}:${revision}`,
+    available_at: enqueuedAt, created_at: enqueuedAt, updated_at: enqueuedAt }).onConflictDoNothing();
 }
 async function notify(context: Locked, run: Run, revision: number, actorId: string, stopping = false) {
   let screens = [...context.policy.screen_ids].sort();
@@ -408,14 +410,16 @@ export async function startLiveRun(payload: Payload, id: string, input: { reques
     const epoch = requireLiveAuthorityEpoch().epoch_id;
     if (health.authority_epoch !== epoch) throw liveError('LIVE_MEDIA_FENCE_MISMATCH', 'Media authority changed before start.', 503);
     await observeLiveMediaNode(context.tx, health);
+    const createdAt = new Date();
     const [run] = await context.tx.insert(schema.liveRuns).values({ id: randomUUID(), occurrence_id: id, generation: context.control.generation + 1,
       authority_epoch: epoch, node_instance_id: health.node_instance_id, runtime_slot: slot,
-      presenter_user_id: context.policy.presenter_user_id, presenter_session_jti: payload.jti, presenter_runtime_session_id: input.runtime_session_id }).returning();
+      presenter_user_id: context.policy.presenter_user_id, presenter_session_jti: payload.jti, presenter_runtime_session_id: input.runtime_session_id,
+      created_at: createdAt, updated_at: createdAt }).returning();
     const [control] = await context.tx.update(schema.liveOccurrenceControls).set({ current_run_id: run.id, generation: run.generation,
       revision: context.control.revision + 1, updated_at: new Date() }).where(eq(schema.liveOccurrenceControls.occurrence_id, id)).returning();
     const [admission] = await context.tx.insert(schema.liveAdmissions).values({ id: randomUUID(), run_id: run.id, generation: run.generation,
       role: 'presenter', participant_id: presenterParticipantId(run.id), user_id: payload.sub,
-      session_jti: payload.jti, runtime_session_id: input.runtime_session_id }).returning();
+      session_jti: payload.jti, runtime_session_id: input.runtime_session_id, created_at: createdAt, updated_at: createdAt }).returning();
     await enqueueMedia(context.tx, run, 'CREATE', admission);
     await notify(context, run, control.revision, payload.sub);
     await saveReceipt(context, saved, run.id, admission.id);
@@ -547,7 +551,7 @@ export async function createLiveAdmission(selector: Selector, payload: Payload |
         // that is still renewing. Wait until its bounded media authority has
         // expired before starting the exact-teardown handover.
         if (admission.state !== 'REVOKING' && admission.state !== 'REVOKED' &&
-            Date.now() - (admission.last_authorized_at ?? admission.created_at).getTime() < 10_000) {
+            Date.now() - (admission.last_authorized_at ?? admission.authority_age_anchor_at).getTime() < 10_000) {
           return { receiver_active: true as const };
         }
         // The old receiver may still occupy the media slot after a player
@@ -559,10 +563,11 @@ export async function createLiveAdmission(selector: Selector, payload: Payload |
       if (admission) assertOwnedAdmission(context, admission, input.runtime_session_id, device);
       else {
         if (!device) throw liveError('LIVE_REVOKED', 'The presenter admission ended; explicitly start a new attempt.', 410);
+        const createdAt = new Date();
         [admission] = await context.tx.insert(schema.liveAdmissions).values({ id: randomUUID(), run_id: run.id, generation: run.generation,
           role: 'receiver', participant_id: `receiver_${device.screenId}_${input.runtime_session_id}`,
           screen_id: device.screenId, certificate_serial: device.serial, runtime_session_id: input.runtime_session_id,
-          readiness: assertReadiness(context, input.fallback) }).returning();
+          readiness: assertReadiness(context, input.fallback), created_at: createdAt, updated_at: createdAt }).returning();
         await enqueueMedia(context.tx, run, 'CREATE', admission);
       }
       await saveReceipt(context, saved, run.id, admission.id);
@@ -813,7 +818,7 @@ export async function reconcileLiveRuntime(media: LiveMediaTransport = liveMedia
     catch (error) { reason = error && typeof error === 'object' && 'code' in error ? String(error.code) : 'LIVE_AUTHORITY_UNAVAILABLE'; }
     const [presenter] = await context.tx.select().from(schema.liveAdmissions).where(and(eq(schema.liveAdmissions.run_id, run.id), eq(schema.liveAdmissions.role, 'presenter')));
     if (!presenter || presenter.teardown_confirmed_at || ['REVOKING', 'REVOKED'].includes(presenter.state) ||
-        Date.now() - (presenter.last_authorized_at ?? run.created_at).getTime() >= 10_000) reason ??= 'PRESENTER_AUTHORITY_EXPIRED';
+        Date.now() - (presenter.last_authorized_at ?? run.authority_age_anchor_at).getTime() >= 10_000) reason ??= 'PRESENTER_AUTHORITY_EXPIRED';
     if (health && (health.node_instance_id !== run.node_instance_id || health.authority_epoch !== run.authority_epoch)) reason ??= 'LIVE_MEDIA_NODE_REPLACED';
     if (reason && run.state !== 'STOPPING') await stopRun(context, reason, run.presenter_user_id);
     // STOPPING retains its capacity and durable retry until matching observed

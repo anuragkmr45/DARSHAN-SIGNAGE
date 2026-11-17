@@ -137,7 +137,7 @@ describe('durable live runtime with actual PostgreSQL and Fastify authorization'
       await pool.query(`CREATE TABLE ${quote(table)} (${definitions.join(',')})`);
     }
     await pool.query(`CREATE EXTENSION btree_gist WITH SCHEMA ${quote(namespace)}`);
-    for(const migration of ['0057_live_broadcast_sessions.sql','0058_live_scheduling.sql','0059_device_desired_live_version.sql','0060_live_runtime_authority.sql']){
+    for(const migration of ['0057_live_broadcast_sessions.sql','0058_live_scheduling.sql','0059_device_desired_live_version.sql','0060_live_runtime_authority.sql','0064_live_runtime_utc_defaults.sql','0065_live_immediate_operation_recovery.sql']){
       const client=await pool.connect();try{await client.query('BEGIN');await client.query(await readFile(new URL(`../../drizzle/migrations/${migration}`,import.meta.url),'utf8'));await client.query('COMMIT');}catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}
     }
     await pool.query('CREATE UNIQUE INDEX runtime_command_idempotency ON device_commands(screen_id,idempotency_key) WHERE idempotency_key IS NOT NULL');
@@ -178,6 +178,125 @@ describe('durable live runtime with actual PostgreSQL and Fastify authorization'
   afterAll(async()=>{await server?.close();await pool?.end();await source?.end();if(adminPool){if(created)await adminPool.query(`DROP DATABASE ${quote(database)}`);await adminPool.end();}if(fixture.directory)await rm(fixture.directory,{recursive:true,force:false});},15000);
 
   it('keeps runtime default-off without mutating durable state',async()=>{const d=await seed();fixture.enabled=false;const r=await invoke(presenter,'POST',occurrencePath(d,'/start'),startBody());expect(r.statusCode).toBe(503);expect(r.json().error.code).toBe('LIVE_RUNTIME_DISABLED');expect(await scalar('SELECT count(*)::int n FROM live_runs')).toEqual({n:0});});
+  for(const timezone of ['UTC','Asia/Kolkata']) it(`upgrades populated pre-fix operation rows safely under ${timezone}`,async()=>{
+    const client=await pool.connect();
+    try{
+      await client.query('BEGIN');await client.query(`SET LOCAL TIME ZONE '${timezone}'`);
+      await client.query(`CREATE TEMP TABLE live_runs(id integer PRIMARY KEY,created_at timestamp NOT NULL DEFAULT now(),updated_at timestamp NOT NULL DEFAULT now()) ON COMMIT DROP`);
+      await client.query(`CREATE TEMP TABLE live_admissions(id integer PRIMARY KEY,created_at timestamp NOT NULL DEFAULT now(),updated_at timestamp NOT NULL DEFAULT now()) ON COMMIT DROP`);
+      await client.query(`CREATE TEMP TABLE live_media_operations(id integer PRIMARY KEY,state text NOT NULL,attempts integer NOT NULL,
+        available_at timestamp NOT NULL DEFAULT now(),created_at timestamp NOT NULL DEFAULT now(),updated_at timestamp NOT NULL DEFAULT now(),lease_expires_at timestamp) ON COMMIT DROP`);
+      await client.query(`INSERT INTO live_runs(id) VALUES(1); INSERT INTO live_admissions(id) VALUES(1);
+        INSERT INTO live_media_operations(id,state,attempts) VALUES(1,'PENDING',0),(4,'ACKED',1);
+        INSERT INTO live_media_operations(id,state,attempts,available_at) VALUES(2,'PENDING',1,(now() AT TIME ZONE 'UTC')+interval '30 seconds');
+        INSERT INTO live_media_operations(id,state,attempts,lease_expires_at) VALUES(3,'PROCESSING',1,(now() AT TIME ZONE 'UTC')+interval '30 seconds')`);
+      const before=(await client.query(`SELECT id,state,attempts,available_at,created_at,lease_expires_at FROM live_media_operations ORDER BY id`)).rows;
+      const runBefore=(await client.query('SELECT created_at FROM live_runs WHERE id=1')).rows[0].created_at;
+      const admissionBefore=(await client.query('SELECT created_at FROM live_admissions WHERE id=1')).rows[0].created_at;
+      await client.query(await readFile(new URL('../../drizzle/migrations/0064_live_runtime_utc_defaults.sql',import.meta.url),'utf8'));
+      await client.query(await readFile(new URL('../../drizzle/migrations/0065_live_immediate_operation_recovery.sql',import.meta.url),'utf8'));
+      const after=(await client.query(`SELECT id,state,attempts,available_at,created_at,lease_expires_at FROM live_media_operations ORDER BY id`)).rows;
+      expect((await client.query(`SELECT available_at<=(now() AT TIME ZONE 'UTC') AS due FROM live_media_operations WHERE id=1`)).rows[0].due).toBe(true);
+      expect(after[0].created_at).toEqual(before[0].created_at);
+      for(const index of [1,2,3])expect(after[index]).toEqual(before[index]);
+      const anchors=(await client.query(`SELECT (SELECT created_at FROM live_runs WHERE id=1) run_created,
+        (SELECT abs(extract(epoch FROM (authority_age_anchor_at-(now() AT TIME ZONE 'UTC'))))::float8 FROM live_runs WHERE id=1) run_anchor_age,
+        (SELECT created_at FROM live_admissions WHERE id=1) admission_created,
+        (SELECT abs(extract(epoch FROM (authority_age_anchor_at-(now() AT TIME ZONE 'UTC'))))::float8 FROM live_admissions WHERE id=1) admission_anchor_age`)).rows[0];
+      expect(anchors.run_created).toEqual(runBefore);expect(anchors.admission_created).toEqual(admissionBefore);
+      expect(anchors.run_anchor_age).toBeLessThan(5);
+      expect(anchors.admission_anchor_age).toBeLessThan(5);
+      await client.query(`INSERT INTO live_media_operations(id,state,attempts) VALUES(5,'PENDING',0)`);
+      const fresh=(await client.query(`SELECT abs(extract(epoch FROM (available_at-(now() AT TIME ZONE 'UTC'))))::float8 available_age,
+        abs(extract(epoch FROM (created_at-(now() AT TIME ZONE 'UTC'))))::float8 created_age FROM live_media_operations WHERE id=5`)).rows[0];
+      expect(fresh.available_age).toBeLessThan(5);
+      expect(fresh.created_age).toBeLessThan(5);
+    }finally{await client.query('ROLLBACK');client.release();}
+  });
+  for(const timezone of ['UTC','Asia/Kolkata','America/New_York']) it(`starts, admits a signed player, retries and confirms stop with a ${timezone} PostgreSQL session`,async()=>{
+    const url=new URL(config.DATABASE_URL);url.pathname=`/${database}`;
+    const zonePool=new Pool({connectionString:url.toString(),max:4,options:`-c search_path=${namespace} -c timezone=${timezone} -c statement_timeout=7000`});
+    const original=fixture.db;
+    try{
+      expect((await zonePool.query('SHOW TIME ZONE')).rows[0].TimeZone).toBe(timezone);
+      fixture.db=drizzle(zonePool,{schema:tables});
+      const d=await seed(),live=await start(d);
+      const dates=await scalar(`SELECT r.created_at run_created,a.created_at admission_created,o.available_at available,o.created_at operation_created
+        FROM live_runs r JOIN live_admissions a ON a.run_id=r.id JOIN live_media_operations o ON o.admission_id=a.id WHERE r.id=$1`,[live.result.run.id]);
+      const skew=await scalar(`SELECT abs(extract(epoch FROM ($1::timestamp-(now() AT TIME ZONE 'UTC')))) seconds`,[dates.available]);
+      expect(Number(skew.seconds)).toBeLessThan(5);
+      expect(dates.run_created).toEqual(dates.admission_created);
+      expect(dates.available).toEqual(dates.operation_created);
+      const defaultId=randomUUID();
+      const presenterRow=await scalar('SELECT id FROM live_admissions WHERE run_id=$1 AND role=$2',[live.result.run.id,'presenter']);
+      await zonePool.query(`INSERT INTO live_media_operations(id,run_id,admission_id,kind,operation_revision,dedupe_key,state)
+        VALUES($1,$2,$3,'CREATE',99,$4,'ACKED')`,[defaultId,live.result.run.id,presenterRow.id,`timezone-default-${defaultId}`]);
+      const defaultTime=await scalar(`SELECT abs(extract(epoch FROM (available_at-(now() AT TIME ZONE 'UTC')))) seconds
+        FROM live_media_operations WHERE id=$1`,[defaultId]);
+      expect(Number(defaultTime.seconds)).toBeLessThan(5);
+      // The old defaulted first attempt was immediate but has no timezone
+      // provenance. The migration advances only its pending availability.
+      if(timezone==='Asia/Kolkata'){
+        await pool.query(`UPDATE live_media_operations SET available_at=(now() AT TIME ZONE 'Asia/Kolkata'),
+          created_at=(now() AT TIME ZONE 'Asia/Kolkata') WHERE kind='CREATE'`);
+        expect(await scalar(`SELECT available_at>(now() AT TIME ZONE 'UTC') AS future FROM live_media_operations WHERE kind='CREATE'`)).toEqual({future:true});
+        expect(await dispatchOneLiveMediaOperation()).toBe(false);
+        await zonePool.query(await readFile(new URL('../../drizzle/migrations/0065_live_immediate_operation_recovery.sql',import.meta.url),'utf8'));
+        expect(await scalar(`SELECT available_at<=(now() AT TIME ZONE 'UTC') AS due FROM live_media_operations WHERE kind='CREATE' AND state='PENDING'`)).toEqual({due:true});
+        expect(Number((await scalar(`SELECT abs(extract(epoch FROM (created_at-(now() AT TIME ZONE 'UTC')))) seconds
+          FROM live_runs WHERE id=$1`,[live.result.run.id])).seconds)).toBeLessThan(5);
+        expect(Number((await scalar(`SELECT abs(extract(epoch FROM (created_at-(now() AT TIME ZONE 'UTC')))) seconds
+          FROM live_admissions WHERE id=$1`,[presenterRow.id])).seconds)).toBeLessThan(5);
+        expect(Number((await scalar(`SELECT abs(extract(epoch FROM (authority_age_anchor_at-(now() AT TIME ZONE 'UTC')))) seconds
+          FROM live_runs WHERE id=$1`,[live.result.run.id])).seconds)).toBeLessThan(5);
+      }
+      await pump();expect((await scalar('SELECT state FROM live_runs WHERE id=$1',[live.result.run.id])).state).toBe('RUNNING');
+      const runtime=randomUUID(),fallback={preparation_id:d.preparation,source_fingerprint:'b'.repeat(64),
+        asset_set_sha256:hashLiveFallbackAssetSet(d.manifest.assets),ready:true};
+      const joined=await deviceInvoke(d,'POST',`/api/v1/device/${d.screen}/live-admissions`,{
+        request_id:randomUUID(),runtime_session_id:runtime,publish_id:d.publish,schedule_item_id:d.item,
+        run_id:live.result.run.id,generation:1,fallback});
+      expect(joined.statusCode,joined.body).toBe(202);await pump();
+      expect((await scalar('SELECT state FROM live_admissions WHERE id=$1',[joined.json().admission_id])).state).toBe('ACTIVE');
+      const ticket=await deviceInvoke(d,'POST',`/api/v1/device/${d.screen}/live-admissions/${joined.json().admission_id}/ticket`,{
+        request_id:randomUUID(),runtime_session_id:runtime,run_id:live.result.run.id,generation:1,fallback});
+      expect(ticket.statusCode,ticket.body).toBe(200);
+      const stopped=await invoke(presenter,'POST',occurrencePath(d,'/stop'),{request_id:randomUUID(),expected_control_revision:2,
+        mode:'PRESENTER',reason:'Timezone regression stop',run_id:live.result.run.id,generation:1,runtime_session_id:live.body.runtime_session_id});
+      expect(stopped.statusCode,stopped.body).toBe(202);
+      if(timezone==='Asia/Kolkata'){
+        await pool.query(`UPDATE live_media_operations SET available_at=(now() AT TIME ZONE 'Asia/Kolkata'),
+          created_at=(now() AT TIME ZONE 'Asia/Kolkata') WHERE kind='REVOKE_RUN'`);
+        expect(await dispatchOneLiveMediaOperation()).toBe(false);
+        await zonePool.query(await readFile(new URL('../../drizzle/migrations/0065_live_immediate_operation_recovery.sql',import.meta.url),'utf8'));
+      }
+      teardown=false;await pump(1);
+      expect((await scalar(`SELECT state,attempts FROM live_media_operations WHERE kind='REVOKE_RUN'`))).toEqual({state:'PENDING',attempts:1});
+      expect(await dispatchOneLiveMediaOperation()).toBe(false);
+      if(timezone==='Asia/Kolkata'){
+        await zonePool.query(await readFile(new URL('../../drizzle/migrations/0065_live_immediate_operation_recovery.sql',import.meta.url),'utf8'));
+        expect(await dispatchOneLiveMediaOperation()).toBe(false);
+      }
+      teardown=true;await pool.query(`UPDATE live_media_operations SET available_at=(now() AT TIME ZONE 'UTC')-interval '1 second' WHERE kind='REVOKE_RUN'`);
+      await pump(1);
+      expect(await scalar('SELECT state,teardown_confirmed_at IS NOT NULL AS confirmed FROM live_runs WHERE id=$1',[live.result.run.id]))
+        .toEqual({state:'STOPPED',confirmed:true});
+    }finally{fixture.db=original;await zonePool.end();}
+  });
+  it('expires an unrenewed IST presenter using the UTC authority anchor',async()=>{
+    const url=new URL(config.DATABASE_URL);url.pathname=`/${database}`;
+    const zonePool=new Pool({connectionString:url.toString(),max:3,options:`-c search_path=${namespace} -c timezone=Asia/Kolkata`});
+    const original=fixture.db;
+    try{
+      fixture.db=drizzle(zonePool,{schema:tables});
+      const d=await seed(),live=await start(d);await pump();
+      expect((await scalar('SELECT state FROM live_runs WHERE id=$1',[live.result.run.id])).state).toBe('RUNNING');
+      const realNow=Date.now();vi.spyOn(Date,'now').mockImplementation(()=>realNow+11_000);
+      try{await reconcileLiveRuntime();}finally{vi.restoreAllMocks();}
+      expect((await scalar('SELECT state,stop_reason FROM live_runs WHERE id=$1',[live.result.run.id])))
+        .toEqual({state:'STOPPING',stop_reason:'PRESENTER_AUTHORITY_EXPIRED'});
+    }finally{fixture.db=original;await zonePool.end();}
+  });
   it('uses actual source ownership and assigned permission without granting library read; commits intents and versions atomically',async()=>{
     const d=await seed();expect((await invoke(presenter,'GET',occurrencePath(d))).statusCode).toBe(200);expect((await invoke(foreign,'POST',occurrencePath(d,'/start'),startBody())).statusCode).toBe(403);
     await pool.query(`INSERT INTO device_desired_state(screen_id,snapshot_id,default_media_version,emergency_version) VALUES($1,$2,'default-kept','emergency-kept')`,[d.screen,randomUUID()]);

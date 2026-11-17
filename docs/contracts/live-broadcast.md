@@ -239,6 +239,18 @@ expiry; a host watchdog stops media service if supervision fails. If removal
 cannot be enforced, isolate the affected node and retain its runtime capacity
 until isolation is observed.
 
+**Timezone upgrade note, 2026-11-17:** at `c89bd28`, operation availability uses
+`timestamp DEFAULT now()` but the dispatcher claims against UTC wall time.
+Non-UTC PostgreSQL enqueue sessions can delay CREATE and revoke intents (IST:
+5h30m); related run/admission defaults also distort initial age checks. UTC-only
+integration tests miss this. The candidate fix writes UTC operation times,
+adds UTC SQL defaults and age anchors, and advances only pending first attempts
+known to have been immediate. Migrations `0064` and `0065` must run before the
+new worker starts. Existing immutable run/admission timestamps and retries stay
+unchanged. [Diagnosis](../../qa-artifacts/evidence/live-dispatch-timezone-analysis-2026-11-17.md)
+and [Docker/API regression](../../qa-artifacts/evidence/live-dispatch-timezone-fix-2026-11-17.md)
+record the scope; physical media and mixed-node release QA remain open.
+
 Every verified media health sample is a durable boot observation, including
 idle discovery before the first run. The Backend binds the node UUID to the
 current authority epoch, managed-instance UUID and configured endpoint

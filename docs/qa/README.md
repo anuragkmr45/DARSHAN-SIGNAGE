@@ -51,6 +51,7 @@ For Docker production, backend JSON config is mounted as `/app/config/backend.js
 
 ## Supporting Code-Truth Docs
 
+- Live dispatch timezone: [original five-zone diagnosis](../../qa-artifacts/evidence/live-dispatch-timezone-analysis-2026-11-17.md) and [candidate fix with UTC/IST Docker-backed API regression](../../qa-artifacts/evidence/live-dispatch-timezone-fix-2026-11-17.md). Real packaged player/media and representative deployment acceptance remain open.
 - `docs/architecture/product-architecture.md`
 - `docs/contracts/README.md`
 - `docs/implementation/IMPLEMENTATION_TRACEABILITY.md`
