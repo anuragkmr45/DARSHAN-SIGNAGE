@@ -45,6 +45,9 @@ Optional operational inputs:
   ONPREM_BACKEND_CA_FILE=/path/to/ca.crt
   CMS_TLS_CERT_FILE=/path/to/fullchain.pem
   CMS_TLS_KEY_FILE=/path/to/privkey.pem
+  BACKEND_PROXY_TLS_NAME=backend.site-a       # optional DNS SAN override for CMS upstream TLS
+  DATA_PROXY_TLS_NAME=minio.site-a             # optional DNS SAN override for CMS upstream TLS
+  OBSERVABILITY_PROXY_TLS_NAME=observability.site-a # optional DNS SAN override
   POSTGRES_IMAGE=postgres:15-alpine
   MINIO_IMAGE=darshan-minio:RELEASE.2025-10-15T17-29-55Z
   VALKEY_IMAGE=valkey/valkey:7-alpine
@@ -658,7 +661,7 @@ for attempt in \$(seq 1 30); do
   sleep 2
 done
 ./configure-monitoring-role.sh
-docker compose --env-file $env_file -f docker-compose.yml up -d postgres-exporter
+docker compose --env-file $env_file -f docker-compose.yml up -d postgres-exporter metrics-gateway
 if [[ "\$BACKUP_MODE" == "EXTERNAL_SIDECAR" ]]; then
   docker compose --env-file $env_file -f docker-compose.yml up -d backup
 fi
@@ -857,7 +860,7 @@ probe_dependency() {
     -e RUNTIME_CHECK_LABEL="\$label" \
     -e RUNTIME_CHECK_URL_ENV="\$env_name" \
     -e RUNTIME_CHECK_DEFAULT_PORT="\$default_port" \
-    --entrypoint node api -e '
+    api node -e '
 const net = require("node:net");
 const label = process.env.RUNTIME_CHECK_LABEL;
 const key = process.env.RUNTIME_CHECK_URL_ENV;
@@ -2968,6 +2971,25 @@ if profile_enabled production; then
   fi
   bash "$BOOTSTRAP_DIR/prepare-transport-tls.sh" "${TLS_PREPARE_ARGS[@]}"
 
+  # Nginx verifies upstream names as DNS names. An IP SAN alone is insufficient.
+  # Keep routing addresses independent from certificate verification identities.
+  nginx_tls_name() {
+    local host="$1" role="$2" cert="$3" override="$4" name
+    name="${override:-$host}"
+    if [[ -z "$override" && "$host" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then
+      name="$role.$SITE_NAME"
+    fi
+    [[ "$name" =~ ^[A-Za-z0-9][A-Za-z0-9.-]*$ ]] || { echo "Invalid $role proxy TLS name." >&2; return 1; }
+    openssl verify -CAfile "$TLS_PREPARED_DIR/transport-ca.crt" -verify_hostname "$name" "$cert" >/dev/null || {
+      echo "$role upstream requires a DNS SAN matching $name; provide a matching certificate or explicit proxy TLS name." >&2
+      return 1
+    }
+    printf '%s' "$name"
+  }
+  BACKEND_PROXY_TLS_NAME="$(nginx_tls_name "$BACKEND_PRIVATE_HOST" backend "$TLS_PREPARED_DIR/backend/server.crt" "${BACKEND_PROXY_TLS_NAME:-}")"
+  DATA_PROXY_TLS_NAME="$(nginx_tls_name "$DATA_PRIVATE_HOST" minio "$TLS_PREPARED_DIR/minio/public.crt" "${DATA_PROXY_TLS_NAME:-}")"
+  OBSERVABILITY_PROXY_TLS_NAME="$(nginx_tls_name "$OBSERVABILITY_PRIVATE_HOST" observability "$TLS_PREPARED_DIR/observability/server.crt" "${OBSERVABILITY_PROXY_TLS_NAME:-}")"
+
   cp "$TLS_PREPARED_DIR/cms/tls.crt" "$PROD_CMS_DIR/tls/tls.crt"
   cp "$TLS_PREPARED_DIR/cms/tls.key" "$PROD_CMS_DIR/tls/tls.key"
   cp "$TLS_PREPARED_DIR/transport-ca.crt" "$PROD_CMS_DIR/tls/transport-ca.crt"
@@ -4873,7 +4895,7 @@ server {
     proxy_pass https://$BACKEND_PRIVATE_HOST:$API_HOST_PORT/api/v1/;
     proxy_http_version 1.1;
     proxy_ssl_server_name on;
-    proxy_ssl_name $BACKEND_PRIVATE_HOST;
+    proxy_ssl_name $BACKEND_PROXY_TLS_NAME;
     proxy_ssl_trusted_certificate /etc/nginx/tls/transport-ca.crt;
     proxy_ssl_verify on;
     proxy_ssl_verify_depth 3;
@@ -4887,7 +4909,7 @@ server {
     proxy_pass https://$BACKEND_PRIVATE_HOST:$API_HOST_PORT/socket.io/;
     proxy_http_version 1.1;
     proxy_ssl_server_name on;
-    proxy_ssl_name $BACKEND_PRIVATE_HOST;
+    proxy_ssl_name $BACKEND_PROXY_TLS_NAME;
     proxy_ssl_trusted_certificate /etc/nginx/tls/transport-ca.crt;
     proxy_ssl_verify on;
     proxy_ssl_verify_depth 3;
@@ -4908,7 +4930,7 @@ server {
     proxy_pass https://$DATA_PRIVATE_HOST:$MINIO_HOST_PORT;
     proxy_http_version 1.1;
     proxy_ssl_server_name on;
-    proxy_ssl_name $DATA_PRIVATE_HOST;
+    proxy_ssl_name $DATA_PROXY_TLS_NAME;
     proxy_ssl_trusted_certificate /etc/nginx/tls/transport-ca.crt;
     proxy_ssl_verify on;
     proxy_ssl_verify_depth 3;
@@ -4925,7 +4947,7 @@ server {
   }
 
   location /grafana/ {
-    proxy_pass https://$PROD_GRAFANA_UPSTREAM_HOST:$PROD_GRAFANA_UPSTREAM_PORT/;
+    proxy_pass https://$PROD_GRAFANA_UPSTREAM_HOST:$PROD_GRAFANA_UPSTREAM_PORT;
     proxy_hide_header X-Frame-Options;
     proxy_hide_header X-Content-Type-Options;
     add_header X-Frame-Options "SAMEORIGIN" always;
@@ -4933,7 +4955,7 @@ server {
     add_header Strict-Transport-Security "max-age=31536000" always;
     proxy_http_version 1.1;
     proxy_ssl_server_name on;
-    proxy_ssl_name $OBSERVABILITY_PRIVATE_HOST;
+    proxy_ssl_name $OBSERVABILITY_PROXY_TLS_NAME;
     proxy_ssl_trusted_certificate /etc/nginx/tls/transport-ca.crt;
     proxy_ssl_verify on;
     proxy_ssl_verify_depth 3;
