@@ -1,9 +1,13 @@
 import 'dotenv/config';
 import { readFileSync } from 'node:fs';
 import { Pool } from 'pg';
+import { assertProductionFileBackedSecrets, hydrateFileBackedSecrets } from '../src/config/file-config.js';
 
 async function main() {
-  const connectionString = process.env.DATABASE_URL;
+  if (process.env.NODE_ENV === 'production') {
+    assertProductionFileBackedSecrets(process.env, ['DATABASE_URL']);
+  }
+  const connectionString = hydrateFileBackedSecrets(process.env).DATABASE_URL;
   if (!connectionString) throw new Error('DATABASE_URL is required');
   const tlsEnabled = process.env.DATABASE_TLS_ENABLED === 'true';
   const caPath = process.env.DATABASE_CA_CERT_PATH;

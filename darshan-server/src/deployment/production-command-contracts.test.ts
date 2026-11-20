@@ -11,6 +11,23 @@ function readText(relativePath: string) {
 }
 
 describe('production command contracts', () => {
+  it('starts the data metrics gateway and prepares secrets before dependency probes', () => {
+    const assembler = readFileSync(path.resolve(process.cwd(), '../scripts/bundle/assemble-runtime-bundle.sh'), 'utf8');
+    const dataStart = assembler.slice(assembler.indexOf('write_data_start_script()'), assembler.indexOf('write_data_monitoring_role_script()'));
+    expect(dataStart).toContain('up -d postgres-exporter metrics-gateway');
+    const probe = assembler.slice(assembler.indexOf('probe_dependency()'), assembler.indexOf('probe_dependency "PostgreSQL"'));
+    expect(probe).toContain('api node -e');
+    expect(probe).not.toContain('--entrypoint');
+  });
+
+  it('preserves the Grafana subpath in the production proxy and scrape target', () => {
+    const assembler = readFileSync(path.resolve(process.cwd(), '../scripts/bundle/assemble-runtime-bundle.sh'), 'utf8');
+    expect(assembler).toContain('proxy_pass https://$PROD_GRAFANA_UPSTREAM_HOST:$PROD_GRAFANA_UPSTREAM_PORT;');
+    expect(assembler).not.toContain('proxy_pass https://$PROD_GRAFANA_UPSTREAM_HOST:$PROD_GRAFANA_UPSTREAM_PORT/;');
+    const template = readFileSync(path.resolve(process.cwd(), '../deploy/shared/observability/prometheus/prometheus.yml.template'), 'utf8');
+    expect(template).toMatch(/job_name: vm4-grafana\s+metrics_path: \/grafana\/metrics/);
+  });
+
   it('does not require off-host worker secrets when the external sidecar owns backups', () => {
     const entrypoint = readText('docker/runtime-entrypoint.sh');
     expect(entrypoint).toContain('if [ "${BACKUP_MODE:-APPLICATION_OFFHOST}" = EXTERNAL_SIDECAR ]');

@@ -137,6 +137,7 @@ __MEDIA_NODE_JOB__
           machine: vm4
 
   - job_name: vm4-grafana
+    metrics_path: /grafana/metrics
     scheme: __OBSERVABILITY_METRICS_SCHEME__
 __OBSERVABILITY_SCRAPE_TLS_CONFIG__
     static_configs:

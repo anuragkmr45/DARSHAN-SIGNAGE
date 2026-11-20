@@ -179,7 +179,7 @@ subjectAltName=@alt_names
 [alt_names]
 EOF
   declare -A seen=()
-  for host in "$@" localhost 127.0.0.1; do
+  for host in "$@" "$label" localhost 127.0.0.1; do
     [[ -n "${seen[$host]:-}" ]] && continue
     seen[$host]=1
     add_san "$host"
