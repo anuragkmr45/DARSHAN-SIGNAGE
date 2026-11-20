@@ -1,6 +1,6 @@
 ---
 name: qa-master-checklist
-description: Analyze a software repository and generate an evidence-backed QA checklist for human testers across business logic, use cases, functional/API/data behavior, security, performance, reliability, resilience, and release readiness. Use for test planning, not test execution.
+description: Create or reconcile an evidence-backed repository QA package for human testers, including business rules, risks, traceability, functional and non-functional coverage, and release readiness. Use for QA planning and checklist maintenance, not test execution.
 ---
 
 # QA Master Checklist
@@ -29,6 +29,15 @@ The output must combine:
 - regression, smoke, UAT, and release-readiness coverage
 
 The primary audience is a QA engineer or test engineer who will later perform the tests manually and/or automate selected cases.
+
+## Portability
+
+This skill follows the Agent Skills `SKILL.md` format and must remain usable by any compatible coding agent.
+
+- Do not require a vendor-specific tool, chat feature, goal mode, or directory outside the repository.
+- Use the host agent's available read/search/edit capabilities without naming one vendor's commands.
+- Treat `.agents/skills/` as the portable project location. The skill's behavior must not depend on that path after it is loaded.
+- If a requested capability is unavailable, record the limitation instead of silently weakening the analysis.
 
 ## Hard boundaries
 
@@ -92,10 +101,21 @@ Determine:
 - frontend/backend/database technologies
 - intended QA artifact location
 - whether the user wants interactive business clarification or a non-interactive provisional report
+- whether this is a first generation, an incremental reconciliation after code changes, or a release-candidate audit
 
 Do not ask questions that can be answered by repository inspection.
 
 If the user says to proceed without questions, generate a provisional package and mark unresolved behavior `NEEDS_BUSINESS_CONFIRMATION`.
+
+When `qa-artifacts/` already exists, default to incremental reconciliation:
+
+- preserve stable `BQ-*`, `BR-*`, risk, use-case, and test IDs
+- preserve recorded human results, execution evidence, defect IDs, and business answers
+- update only records affected by current code, requirements, or explicit user decisions
+- append new IDs; never renumber existing IDs merely to make files look tidy
+- mark superseded behavior explicitly and retain enough history to explain the change
+- detect stale paths, removed features, orphaned traceability links, duplicate cases, and contradictory status claims
+- never replace `Not Tested`, `Blocked`, or environment-pending work with `Pass` based only on source review or developer tests
 
 ## Phase 1 — Read repository governance and product documentation
 
@@ -119,6 +139,16 @@ Before detailed analysis, inspect high-value files when present:
 - seed/fixture definitions
 
 Prefer authoritative product documentation over comments when they conflict.
+
+Use this evidence precedence when sources disagree:
+
+1. explicit current user/product decision
+2. executable current code, schema, configuration, and migration behavior
+3. current authoritative contracts and runbooks
+4. automated tests and fixtures
+5. older QA evidence, screenshots, generated logs, and historical plans
+
+Record the conflict rather than silently merging incompatible claims. Documentation is supporting evidence; it does not override current executable behavior unless it is the confirmed product requirement being tested.
 
 ## Phase 2 — Build a repository map
 
@@ -719,6 +749,8 @@ Cover whether important failures and business events are diagnosable through:
 
 ## M. Accessibility
 
+Use `references/accessibility-baseline.md` when the product has user-facing interfaces.
+
 When a user interface exists, include applicable coverage for:
 
 - keyboard-only navigation
@@ -734,7 +766,7 @@ When a user interface exists, include applicable coverage for:
 - dynamic status announcements
 - reduced motion when relevant
 
-Use WCAG requirements appropriate to the user's organization if specified. Do not claim conformance without actual evaluation.
+Use the accessibility requirements specified by the user's organization. If none are specified, plan against the current stable WCAG recommendation and record the exact version. Do not claim conformance without an actual evaluation covering both automated and human checks.
 
 ## N. Compatibility
 
@@ -931,6 +963,32 @@ When tests exist:
 
 Do not execute the suite unless the user explicitly asks in a separate scope.
 
+## Verification-state integrity
+
+Keep planning coverage separate from execution results. Use only states supported by evidence:
+
+- `Not Tested` — planned but not executed
+- `Developer Verified` — focused developer checks passed; not independent QA
+- `Human QA Passed` / `Human QA Failed` — an identified human journey was executed with evidence
+- `Environment Pending` — needs unavailable hardware, topology, credentials, capacity, or external coordination
+- `Blocked` — execution was attempted but could not continue; record the blocker
+- `N/A` — demonstrably outside the supported product scope; include the reason
+
+Do not infer whole-feature success from a unit test, API-only check, screenshot, build, or static review. Record the tested layer, artifact identity, environment, date, and remaining layers. A test result belongs to the exact code/artifact/environment it exercised; after relevant code changes, mark it stale or requiring rerun rather than carrying it forward silently.
+
+## Artifact quality gate
+
+Before finishing a new or reconciled QA package:
+
+- parse every CSV and confirm a consistent header/column count
+- confirm IDs are unique and references point to existing business rules, questions, risks, and tests
+- confirm every major route/API/background job/player state/deployment role discovered in current code is either covered or explicitly marked out of scope
+- confirm every role and ownership boundary appears in the authorization matrix
+- confirm valid, invalid, interrupted, recovery, stale-state, concurrency, dependency-failure, and rollback paths exist where applicable
+- confirm removed features are removed or marked superseded across all artifacts
+- confirm no secret, private key, password, token, personal test data, or private runtime path was copied into tracked QA files
+- report coverage gaps numerically without claiming completeness from file count alone
+
 ---
 
 # Security and sensitive information rules
@@ -961,6 +1019,8 @@ After generating the package, summarize:
 - highest-risk unverified areas
 - key analysis limitations
 - artifact paths
+- whether this was a new package or an incremental reconciliation
+- which existing execution results were preserved, invalidated, or marked for rerun
 
 If unresolved business questions materially affect expected results, say clearly that the affected cases are provisional.
 

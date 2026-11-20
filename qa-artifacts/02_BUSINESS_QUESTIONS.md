@@ -1,6 +1,6 @@
 # Business Questions
 
-Status: SOURCE-BEHAVIOR ANSWERED FOR ALL 20 TOPICS. User-approved rules are identified separately. This file keeps the original questions as a decision/provenance log, not as requests for QA or the user to rediscover code behavior. Use `12_CODE_BASELINE_EXPECTATIONS.md` for concise current-code expectations and `05_TEST_CASES.csv` for blank actual results.
+Status: SOURCE BEHAVIOR IS CHARACTERIZED FOR EVERY TOPIC. Most product decisions are resolved. Two policy inputs still require the release owner: BQ-015 retention/legal-hold periods for remaining data classes, and BQ-016 exact CMS browser/accessibility support. This file keeps original questions as a decision/provenance log; it does not ask QA to rediscover code behavior. Use `12_CODE_BASELINE_EXPECTATIONS.md` for concise current-code expectations and `05_TEST_CASES.csv` for blank actual results.
 
 Source behavior for all BQ-001 through BQ-020 has been recorded. A question's remaining `TBD` means business approval or an actual site target is missing, not that code behavior is unknown. QA can characterize the implementation now; release acceptance for an undecided policy remains separate. Do not include passwords, keys, production tokens or customer data.
 
@@ -127,6 +127,8 @@ Product clarification, 2026-11-04: Hide API-key creation and rotation until API-
 
 Release update, 2026-11-04: the user chose **hide API-key creation until designed** because issued keys have no request-authentication consumer. The CMS may list and revoke retained records, but must not offer creation or rotation; the API must reject either write without changing records. Explicit webhook Test administration remains in scope. This supersedes the API-key creation/rotation portion of the 2026-11-01 update.
 
+Navigation decision, 2026-11-04: hide both **API Keys** and **Webhooks** from the CMS sidebar for now. This is navigation scope, not an authorization mechanism. Permission-protected direct routes and backend APIs remain so retained API keys can be listed/revoked and an explicitly authorized administrator can use webhook management/Test by direct URL when required. Independent QA must verify the links are absent for every role, guessed/direct URLs still enforce permission, API-key creation/rotation remains impossible, and no automatic webhook delivery is implied.
+
 ### BQ-006: General Requests Workboard
 
 Question: What should the separate `/requests` workboard do: an admin-only support tracker, department-scoped requests, or a wider approval workflow? Specify who can see/comment on another person's request and the valid status sequence. This is separate from schedule approval requests.
@@ -235,9 +237,7 @@ Implemented behavior: source defaults keep HTTP disabled, while the release bund
 
 Evidence: `darshan-server/src/utils/webpage-url-policy.ts`; `darshan-server/src/jobs/index.ts`; `darshan-server/src/routes/media.ts`; migration `0047`; `darshan-player/src/main/services/webpage-network-policy.ts`; `darshan-player/src/main/services/webpage-view-manager.ts`; `darshan-player/src/main/services/cache/cache-manager.ts`; `darshan-player/src/renderer/webpage-playback.ts`; `evidence/webpage-default-priority-review.md`; `evidence/webpage-cookie-playback-developer-verification-2026-11-02.md`.
 
-Resolution: CONFIRMED_BUSINESS_RULES BR-097..100. BQ-011 is closed. HTTP is a deliberate deployment choice and must be presented as cleartext-risk acceptance, not equivalent transport security. A login/error page remains a content-quality fixture for QA, but login automation/session import is explicitly outside scope.
-
-QA expected result: an allowed HTTP or HTTPS fixture loads; a disallowed scheme/host/port/address or any redirect to one is blocked; credentialed/basic-auth pages never receive credentials; manual and due refresh publish a new revision only after a successful capture; failure leaves the prior revision usable; a missing/corrupt preview produces a controlled unavailable state rather than a broken image or crash.
+Resolution: SUPERSEDED BY BR-119. The earlier BR-097..100 behavior remains historical evidence only. Current acceptance is `RET-01..03`: no Webpage creation/restore/refresh/reference path, no capture job or Playwright Chromium runtime, inert historical rows, no player URL request, controlled Content unavailable for a legacy snapshot, and readable Reports/Audit Logs PDF exports through LibreOffice.
 
 ### BQ-012: Competing Default Media
 
@@ -267,7 +267,7 @@ Affected areas: UC-020, UC-024, UC-028; BR-005, BR-034, BR-060; soak/outage/stor
 
 Answer received 2026-09-25: retention is bounded best effort: memory 100 events/512 KiB; pending spool 32 files, up to 50 events each; byte budget 2% of configured cache capacity clamped to 1-16 MiB. Old pending files are removed on overflow with discard counters. No fixed hours/days retention or age TTL is implemented; crash/write failures can lose events. The media-lock purge does not delete pop-spool.
 
-Resolution: ANSWERED AS IMPLEMENTATION BASELINE (BR-034). Test budget enforcement, discard reporting, replay and preservation across the specific media purge without claiming a guaranteed retained-event count or duration. `evidence/content-runtime-review.md::BQ-013` distinguishes pending/inflight files and memory durability. Acceptable business loss/retention duration remains TBD under BR-060; absence of a code guarantee does not itself approve evidence loss.
+Resolution: RESOLVED AS BOUNDED BEST-EFFORT (BR-034/060). Test budget enforcement, discard reporting, replay and preservation across the specific media purge without claiming a guaranteed retained-event count or offline duration. `evidence/content-runtime-review.md::BQ-013` distinguishes pending/inflight files and memory durability. The release accepts the documented bounded-loss contract and does not add a new alert rule; QA must still verify counters, warnings and non-fabrication.
 
 Release decision, 2026-11-01: Document and test the current bounded best-effort behavior without a new alert rule. A successful spool write is durable pending replay; an overflow discard increments the discard metric with a warning; a failed disk write is logged without fabricating a discard count. No lossless claim is approved.
 
@@ -297,7 +297,7 @@ Resolution: ANSWERED FOR AVAILABILITY, DELIVERY, AND PLAYBACK EVIDENCE. QA must 
 
 ### BQ-015: Retention And Privacy
 
-Question: What are the required retention periods for media, chat/messages/attachments, screenshots, proof-of-play, audit/auth/system logs, metrics and off-host backups? Are any records subject to legal hold or mandatory erasure?
+Question: What are the required retention periods for media, chat/messages/attachments, screenshots, proof-of-play, audit/auth/system logs, metrics and backup sets? Are any records subject to legal hold or mandatory erasure?
 
 Why this changes testing: Cleanup/archive/deletion expectations and backup restore expectations depend on data-class policy, not just default cron values.
 
@@ -309,9 +309,9 @@ Affected areas: UC-020..UC-024, UC-028; BR-045, BR-062; data lifecycle, privacy,
 
 Code answer, 2026-09-25: Production backups are enabled at a configured interval and the check runs hourly. Weekly archive copies log records, while the 30-day old-log deletion handler and off-host pruning function have no non-test callers found. Prometheus retention defaults to 30d and is configurable. Media, chat, screenshots and PoP use distinct lifecycles. See `evidence/operational-behavior-review.md::BQ-015`. These settings and unused handlers do not prove effective retention or any legal policy.
 
-Human input still needed: Approved retention and legal-hold/erasure rules by data class. This cannot be chosen from current cleanup code; use TBD until the site owner specifies it.
+Human input still needed: approved retention and legal-hold/erasure rules for screenshots, PoP, audit/auth/system logs and metrics. Media/chat recoverability and backup-set retention are already decided below; do not reopen them. The remaining values cannot be chosen from cleanup code and stay TBD until the site owner specifies them.
 
-Release decision, 2026-11-01: Retain recoverable Media and chat data after user-facing deletion, with administrator restore in CMS/API, and stop automatic permanent cleanup of accepted objects. Daily Data VM backup sets have a minimum 30-full-day age policy. Other class-specific legal-hold and erasure periods remain open.
+Release decision, 2026-11-01: Retain recoverable Media and chat data after user-facing deletion, with administrator restore in CMS/API, and stop automatic permanent cleanup of accepted objects. In `EXTERNAL_SIDECAR` mode, the application backup workers/manual API are disabled and the Data VM sidecar creates one successful set per Asia/Kolkata day at midnight, catches up on startup, retries hourly after failure, and never prunes on a failed/incomplete run. Retain the current set plus all successful sets no older than 30 full calendar days (temporarily up to 31 daily sets at the inclusive boundary). Other class-specific legal-hold and erasure periods remain open.
 
 ### BQ-016: Supported Client Matrix
 
@@ -327,13 +327,15 @@ Affected areas: UC-006..UC-009, UC-017, UC-029; BR-063; compatibility/accessibil
 
 Code/document answer, 2026-09-25: Windows x64 NSIS and Ubuntu deb/AppImage desktop-session player paths are declared production; macOS is development-only. Linux x64/arm64 packaging scripts exist. The Ubuntu static audit targets 22.04+ and differentiates X11 from degraded Wayland. CMS Playwright has only Chromium. See `evidence/operational-behavior-review.md::BQ-016`; none of this is native acceptance execution.
 
-Human input still needed: Exact Windows builds, mandatory CMS browser versions, real player hardware/displays and accessibility target if required. Use the documented platform matrix as the starting scope, with narrower site-specific acceptance TBD.
+Deployment baseline confirmed, 2026-11-07: Windows 10/11 x64 and Ubuntu 22.04/24.04 x64 are target player operating systems. Standard 1080p purchasing baseline is 4 modern x86-64 cores, 8 GB RAM, 128 GB SSD, 1 Gbps wired Ethernet and hardware H.264 decoding. A 4K/large-cache player uses 6 cores, 16 GB RAM, 256 GB NVMe and hardware 4K H.264/H.265 decoding. Kiosks require correct NTP time, disabled sleep/screen blanking, player autostart, automatic power recovery and stable wired LAN. The complete path from Media VM through Proxmox/switch/uplinks to kiosk must avoid a 100 Mbps bottleneck; measure representative paths with `iperf3` and record errors/drops. These are acceptance targets, not proof that current packages passed on such hardware.
+
+Human policy input still needed: mandatory CMS browser names/versions and accessibility/assistive-technology target. Environment evidence still needed: actual Windows/Ubuntu inventory, displays, audio, GPU/driver, X11/Wayland and multi-display/rotation results. Native Windows and physical-device results remain Not Tested unless independently recorded.
 
 ### BQ-017: Workload And Acceptance Targets
 
 Question: For the supplied VM sizes, what normal/peak workload and measurable performance targets must be supported?
 
-Required inputs: total/online players; concurrent CMS users and uploads; media library size and total bytes; typical/max file and document size; conversion/capture concurrency; simultaneous webpage slots; chat traffic; screenshot/heartbeat rates; publish/emergency fanout. State accepted API p95/p99/error rate and end-to-end publish/emergency display delay, including fallback operation.
+Required inputs: total/online players; concurrent CMS users and uploads; media library size and total bytes; typical/max file and document size; document/video conversion concurrency; simultaneous live broadcasts and receivers when enabled; chat traffic; screenshot/heartbeat rates; publish/emergency fanout. State accepted API p95/p99/error rate and end-to-end publish/emergency/live display delay, including fallback operation.
 
 Why this changes testing: Load, stress, spike, soak and resource limits cannot get meaningful pass/fail thresholds from VM RAM/CPU alone.
 
@@ -361,11 +363,11 @@ Affected areas: UC-001, UC-014, UC-027, UC-028; BR-044, BR-045, BR-065; release,
 
 Code answer, 2026-09-25: The managed upgrade is a maintenance flow: verify compatibility and signed restore evidence, stop API/worker, migrate forward, start/check, mark active. There is no automatic database downgrade. Compatibility generation does not prove semantic compatibility. See `evidence/operational-behavior-review.md::BQ-018`.
 
-Release decision, 2026-11-01: RPO ≤24 hours, RTO ≤4 hours, and planned maintenance ≤2 hours. Isolated production-sized PostgreSQL/MinIO restore is required before every production release and monthly afterward. Keep backups on the Data VM for this release. Data VM/disk loss can destroy live data and backups, so the RPO target is unmet for that failure and needs explicit release-risk acceptance. Measured restore and deployed-version compatibility evidence remain pending.
+Release decision, 2026-11-01: RPO ≤24 hours, RTO ≤4 hours, and planned maintenance ≤2 hours. Isolated production-sized PostgreSQL/MinIO restore is required before every production release and monthly afterward. Keep backups on the Data VM for this release. The user explicitly accepted that Data VM/disk loss can destroy live data and backups and therefore cannot meet the universal RPO in this release. The final Go/No-go record must retain that known limitation; measured restore and deployed-version compatibility evidence remain pending.
 
 ### BQ-019: Network And Trust Acceptance Boundary
 
-Question: Is the production site fully air-gapped or allowed outbound access to approved webpages and the explicit webhook Test action? Are any CMS/player/monitoring endpoints exposed outside the trusted LAN, and is HTTP inside a role's private Docker network an approved exception to cross-VM TLS? A working identity-provider login is excluded by BQ-005 and is not a required environment dependency.
+Question: Is the production site fully air-gapped or allowed outbound access for the explicit webhook Test action? Are any CMS/player/monitoring endpoints exposed outside the trusted LAN, and is HTTP inside a role's private Docker network an approved exception to cross-VM TLS? A working identity-provider login is excluded by BQ-005 and is not a required environment dependency. Webpage egress is historical because BR-119 retires that feature.
 
 Why this changes testing: The allowed network paths, denied egress, browser trust and required security controls differ materially across these deployment models.
 
@@ -375,9 +377,9 @@ Evidence: `scripts/bundle/assemble-runtime-bundle.sh` proxy/metrics-gateway gene
 
 Affected areas: UC-005, UC-007, UC-013, UC-025..UC-028; BR-066; security, integrations, certificates, offline installation and observability.
 
-Code answer, 2026-09-25: Production generates TLS for cross-VM application and monitoring paths; several local proxy/exporter hops inside role networks use HTTP. Webpage and explicit webhook-test egress depend on allowlists. The runbook gives intended firewall source/port paths, but checked-in code cannot prove the VMs' actual rules. See `evidence/operational-behavior-review.md::BQ-019`.
+Code answer, 2026-09-25, reconciled 2026-11-13: Production generates TLS for cross-VM application and monitoring paths; several local proxy/exporter hops inside role networks use HTTP. With webpage execution retired, only explicit webhook-Test egress remains relevant. The runbook gives intended firewall source/port paths, but checked-in code cannot prove the VMs' actual rules. See `evidence/operational-behavior-review.md::BQ-019`.
 
-Release decision, 2026-11-01: DARSHAN cross-VM and user/player paths require verified HTTPS. HTTP on a private same-VM Docker network is allowed. Approved internal webpage and explicit webhook Test destinations may use HTTP or HTTPS; public Internet destinations are denied. Site firewall, DNS and certificate measurements remain QA evidence.
+Release decision, 2026-11-01, updated by webpage retirement: DARSHAN cross-VM and user/player paths require verified HTTPS. HTTP on a private same-VM Docker network is allowed. An explicitly invoked webhook Test may use approved internal HTTP or HTTPS; public Internet destinations are denied. Site firewall, DNS and certificate measurements remain QA evidence.
 
 ### BQ-020: Meaning Of Delete
 
@@ -401,6 +403,8 @@ Release decision, 2026-11-01: Keep delete actions, retain recoverable Media obje
 
 Release decision, 2026-11-01: Block a Screen or Screen Group with editable draft or current/future references, defaults or active emergencies. Ended schedules and cleared emergencies retained only as history do not block. Return safe blocker counts on 409 without mutating the target. A successfully deleted connected Screen must stop all playback and show fresh pairing within five seconds of API success, after the player verifies identity through REST. Disconnected players follow their existing offline policy. These are implementation and measured QA acceptance criteria; old deployed player versions do not gain the five-second behavior until updated.
 
+Reconciliation, 2026-11-13: current source implements transaction-scoped target locking and blockers for editable schedule items, active publishes/reservations, live occurrences, active emergencies and defaults. Screen checks include inherited current-group references and active global emergency. A permitted Screen deletion sends `RESYNC_REQUIRED` only after commit; REST identity verification remains authoritative. Dedicated acceptance rows are `SCREEN-01..02` under BR-117/118. Developer/unit evidence does not close the measured connected-player five-second journey or the concurrency case in independent QA.
+
 ## Answer And Resolution Log
 
 | Batch | Questions | Status | Business source |
@@ -413,10 +417,11 @@ Release decision, 2026-11-01: Block a Screen or Screen Group with editable draft
 | 2a | BQ-008 | Fixed built-ins/custom-role customization confirmed | User answer, 2026-09-24 |
 | 2a | BQ-009 | Immediate withdrawal recorded as the intended acceptance rule; implementation gap retained | Latest user follow-up, 2026-09-24 |
 | 2b | BQ-010 | Self-approval and direct administrator publish confirmed | User answer, 2026-09-25 |
-| 2b | BQ-007, BQ-011..BQ-013 | Code-derived answers recorded for characterization; unapproved policy expectations remain TBD | User answers and source review, 2026-09-25 |
+| 2b | BQ-007, BQ-012..BQ-013 | Resolved behavior; independent execution remains | User answers and source review through 2026-11-01 |
+| Webpage retirement | BQ-011 | Earlier Webpage behavior superseded; BR-119 and RET-01..03 are current acceptance | User decision, 2026-11-03 |
 | Ownership delta | BQ-007, BQ-020 | Stable organization/original-department ownership and permanent user tombstones confirmed; account portion resolved; directory and Media/chat recycle policy remain separate | User product decision and source implementation, 2026-10-16 |
-| 2c | BQ-014 | Code behavior recorded; reporting meaning/timezone pending human input | Source review, 2026-09-25 |
-| 3 | BQ-015..BQ-020 | Code behavior recorded; site policies and actual target state pending human input | Source review, 2026-09-25 |
+| 2c | BQ-014 | Availability, delivery and playback-evidence semantics resolved; execution pending | User decision, 2026-11-02 |
+| 3 | BQ-015..BQ-020 | Workload, recovery, network and deletion decisions resolved; remaining policy input is other data-class retention plus CMS browser/accessibility support. Actual target evidence remains QA work. | User decisions through 2026-11-07 |
 
 No question asks the user to discover implementation details that can be inspected locally. Answers define intended outcomes, release scope and operational commitments. Existing evidence of a behavior remains available even when the user chooses a different requirement.
 
@@ -440,14 +445,16 @@ emergency override live. Presenter stop permits explicit retry in the remaining
 window; administrative stop disables until authorized re-enable. V1 excludes
 recording, remote input, extra administrator viewers and multiple live slots.
 
-**Technical gates still open:** current-source integrated Backend/media/normal-player
-frame/audio and host-readiness/death-witness enforcement; actual sixth-VM sizing,
-Windows/real Chrome/Edge capture/audio, physical display/audio, cross-VM TLS/
-firewall/TURN and production-sized restore. An older fixture-authority SFU
-protocol run measured an 1830 ms healthy-Docker watchdog cutoff; it does not
-validate the new host-readiness source. A single local host cannot close the
-external gates or reduce agreed limits. Current live implementation is evidence
-of behavior under development, not a new inferred product decision.
+**Current developer checkpoint and open gates:** current-source local execution
+has shown CMS native capture through the Media service to a decoded image on the
+ordinary packaged Linux player, followed by Stop to approved fallback, explicit
+restart, and a separate schedule-end transition. This is developer evidence, not
+an independent QA pass and not proof of audio or physical pixels. Still open are
+native host-readiness/death-witness enforcement on representative hardware,
+actual sixth-VM sizing, Windows/real Chrome/Edge capture/audio, physical
+display/audio, cross-VM TLS/firewall/ICE/TURN, 10x25 capacity/soak and
+production-sized restore. A single local host cannot close these gates or reduce
+the agreed limits.
 
 Affected rules/use cases: `BR-109..116`, `UC-030..032`; cases `LIVE-01..20`;
 risks `R-44..51`. [Contract](../docs/contracts/live-broadcast.md); [execution plan](../docs/plans/live-broadcast-implementation-loops.md);

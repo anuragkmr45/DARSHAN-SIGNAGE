@@ -9,6 +9,10 @@ automated evidence in
 do not replace independent QA, platform, security, recovery, soak or deployment
 gates.
 
+**QA catalogue baseline (2026-11-13):** reconciled against local `release-01`
+at `c89bd28`. This updates planning/traceability only; it does not rerun or
+promote any test result. All unchecked human/environment gates remain open.
+
 **Current candidate override (2026-11-03):** Webpage Media and backend Playwright Chromium are retired before first production deployment. Historical checked webpage evidence below records prior builds only. `WEB-01..06` and `PLAYER-09` webpage preview acceptance are superseded by `RET-01..03`; preserve other requirements named on the same lines. See `evidence/webpage-media-retirement-developer-verification-2026-11-03.md`.
 
 The beta6 delivery, availability, observability and packaged-player record is
@@ -42,10 +46,11 @@ row below remains open and blocks a production Go decision.
 
 ## Current Targeted Feature Evidence
 
-- [ ] **Groups 1–4 candidate gate:** Screen/Group deletion blocker and connected-player five-second runtime evidence, SSO absence/local login and private egress checks, recoverable Media/chat delete/restore including object hashes, 30-day Data VM backup capacity, and the five-VM load/recovery measurements in `evidence/groups-1-4-release-gates-2026-11-01.md` must all pass against frozen artifacts before merging or releasing the packet. Developer focused tests alone are not sign-off.
-- [ ] **Data VM loss risk:** Same-VM backups do not meet the ≤24-hour RPO for VM/disk loss. Record explicit owner acceptance or add independent storage before release. Never mark universal disaster recovery passed.
+- [ ] **Groups 1–4 candidate gate:** `SCREEN-01..02` blocker/concurrency and connected-player five-second evidence, hidden API/Webhook navigation with protected direct routes, SSO absence/local login and private webhook-Test egress, recoverable Media/chat delete/restore including object hashes, daily Data VM sidecar capacity/retention, and ordinary five-role plus optional sixth-Media-role load/recovery measurements must pass against frozen artifacts. Developer focused tests alone are not sign-off.
+- [ ] **Data VM loss limitation:** The user accepted same-VM backup for this release while acknowledging it cannot meet the ≤24-hour RPO for VM/disk loss. Preserve that limitation in the named Go/No-go record or add independent storage; never mark universal disaster recovery passed.
+- [ ] **Backup documentation conflict:** `deploy/production/README.md` still shows three-day values although current source requires 30 days. Correct/review that deployment snippet before it is used; validate the frozen artifact against `docs/runbooks/simple-daily-backup.md` and BR-073.
 - [ ] **Chat/notifications gate:** Execute `FUN-09..10`, `CONC-04` and `CHAT-01..08` on the frozen candidate in three independently signed-in browser profiles across two departments. Record allowed and denied member/media access, CMS membership removal and immediate withdrawal, moderation/archive, staged attachment switching and verification, long-history pagination and exact old-message/reply links, response loss after a committed send, notification/cursor race, API/WSS recovery and source-of-truth DB/API/UI comparison. The CMS member-removal, attachment-draft, chat-history and one-POST uncertain-send controls have local developer coverage; independent real-service proof is still required. See `evidence/chat-notifications-developer-verification-2026-11-03.md`, `evidence/product-ui-chat-attachment-drafts-developer-verification-2026-11-04.md`, `evidence/product-ui-chat-history-developer-verification-2026-11-04.md` and `evidence/product-ui-chat-send-retry-developer-verification-2026-11-04.md`.
-- [ ] **API-key issuance hold:** On the frozen CMS/API candidate, confirm Create and Rotate are absent even for a grant-bearing administrator, direct authenticated requests return `409 API_KEY_AUTH_UNAVAILABLE` without changing records, retained keys list without hashes/secrets, and authorized Revoke succeeds. Developer evidence: `evidence/product-ui-api-keys-policy-developer-verification-2026-11-04.md`.
+- [ ] **Hidden integration administration:** On the frozen CMS/API candidate, confirm API Keys and Webhooks are absent from the sidebar for every role. Direct routes/actions still enforce permission; API-key Create/Rotate return `409 API_KEY_AUTH_UNAVAILABLE` unchanged; retained keys list without hashes/secrets and authorized Revoke succeeds; webhook Test is explicitly invoked and restricted to approved internal destinations. Developer evidence: `evidence/product-ui-api-keys-policy-developer-verification-2026-11-04.md`.
 
 - [x] Disposable Linux CMS/API/Electron flow demonstrated independent PDF pages, video Loop On/Off, multiple items, simultaneous slots, corrupt-media advance, schedule hard stop, cached offline restart/recovery, take-down and page-aware PoP persistence.
 - [x] CMS/server/player focused tests and builds passed; Linux AppImage and amd64 `.deb` were created with recorded hashes.
@@ -54,11 +59,11 @@ row below remains open and blocks a production Go decision.
 - [ ] `AUTHN-04`, `AUTHZ-01..03`, `AUTHZ-06`, `AUTHZ-08..13` require independent QA runtime evidence; bounded developer checks do not mark these cases Pass.
 - [ ] `AUTHZ-07`, `DATA-06`, `CONC-07` and `UI-07` require independent QA runtime evidence; no Pass/Actual Result may be inferred from the checked developer items above.
 - [ ] Fresh-machine installation/reboot tests for the generated Linux packages remain pending.
-- [ ] Windows x64 package/install/kiosk/playback and supported physical display matrix remain pending.
+- [ ] Native Windows 10/11 x64 package/install/autostart/kiosk/offline/live playback and supported physical display/audio matrix remain pending. The Windows developer preflight is not a native pass.
 - [ ] Long soak, approved performance limits, physical-player secure lock/cache purge/recovery, all-player update-and-connect capability deployment, accessibility and full product/security regression remain pending.
 - [x] Server, CMS and player blocking-error lint exits successfully. The two no-behavior errors found during the review were corrected; the existing warning backlog remains technical debt and is not represented as remediated.
-- [x] Webpage/default-priority focused developer gates passed: real-PostgreSQL settings/media routes, migration unit, server policy/jobs/default resolver, one-worker CMS flows, player full unit and fault suites, builds and release-bundle configuration.
-- [x] Live built-API/worker/Chromium developer flow exercised requirements 1-17 successfully, including real webpage capture, denied redirect reachability, retained failed-refresh preview and rendered preview fallback. This is partial developer evidence only.
+- [x] Historical webpage/default-priority focused developer gates passed on an older build. Webpage behavior is now superseded by BR-119 and cannot be used as current acceptance; only default-priority evidence remains relevant.
+- [x] Historical built-API/worker/Chromium webpage flow passed on an older build. It is retained for audit history only and does not satisfy `RET-01..03`.
 - [x] Requirements 19-24 focused player/CMS/server automation, complete player unit/integration/fault/performance suites, component builds and static QA traceability passed at the recorded working-tree baseline. This does not replace independent QA.
 - [x] Requirements 19-24 developer runtime gate passed twice with the real Linux Electron player: selected/invalid PDF pages, corrupt-video progression/retry cancellation, 41/18 ms hard stops and 120,144/120,146 ms secure lock/fresh-authority recovery. Independent QA remains open.
 - [x] **Developer correction — BR-102 / DEF-04 / R-38:** the no-Schedule/no-default path now renders bundled DARSHAN standby artwork, while a configured but unusable source remains **Content unavailable**. Built-Chromium verification covered light/dark and 1440/820/390 widths without fabricated Media playback. Exact packaged and physical-display acceptance remains open below.
@@ -68,13 +73,13 @@ row below remains open and blocks a production Go decision.
 
 - [ ] Signed site/release manifest, installer and role archives verify against the independently pinned key; provenance and compatibility generation match. `DEP-01`, `DEP-05`.
 - [ ] Approved real capacity evidence matches site/release, workload and resource policy; sample template values are never accepted as measured evidence. `PERF-01`, `DEP-02`; BQ-017.
-- [ ] Transfer, staging, Docker, release, worker scratch, database, MinIO and off-host storage have measured free capacity for the entire update and backup; low space rejects before partial activation. `DEP-02`, `BKP-01`.
+- [ ] Transfer, staging, Docker, release, worker scratch, database, MinIO and Data-VM backup storage have measured free capacity for the entire update and retention window; low space rejects before partial activation. `DEP-02`, `BKP-01`.
 - [ ] Actual VM firewall rules and certificate trust match the approved network boundary. `DEP-06`, `SEC-02`; BQ-019.
-- [ ] The documented client/platform matrix and physical displays have native package, kiosk, autostart, portrait/landscape and content evidence. `COMP-01..03`, `PLAYER-05`; BQ-016.
+- [ ] The documented client/platform matrix and physical displays have native package, kiosk, autostart, portrait/landscape and content evidence. Record 1080p baseline 4 cores/8 GB/128 GB/1 Gbps/H.264; 4K baseline 6 cores/16 GB/256 GB NVMe/H.264-H.265; NTP, sleep/blanking, power recovery, link/duplex, switch errors and representative `iperf3`. `COMP-01..03`, `PLAYER-05`; BQ-016.
 
 ## Data And Recovery
 
-- [ ] Nonempty database and all contracted object classes, including logs-auth and log archives, are in off-host backup manifest and restore to an isolated clean target with verified counts/hashes. `DATA-03`, `BKP-01..02`.
+- [ ] The Data VM sidecar creates a checksum-validated atomic PostgreSQL/MinIO set at IST midnight or startup catch-up, retries hourly, permits one success/day, uses `flock`, never prunes on failure and enforces the 30-full-day calendar policy. A nonempty set restores to an isolated clean target with verified counts/hashes. `DATA-03`, `BKP-01..02`.
 - [ ] Recovery evidence is fresh, signed by the separate authority and tied to this site/release policy. The recorded measured RPO/RTO meet the approved BQ-018 thresholds.
 - [ ] Retention/deletion obligations for DB records, media, chat, screenshots, logs, metrics and backups have owners and evidence. Do not infer compliance from a config field or unused cleanup function. `BKP-01`, `PERF-04`; BQ-015/020.
 - [ ] If upgrading, forward migration baseline, backup/restore plan, downtime window and compatible client/player versions are approved. Failed migration leaves a controlled state; no old image is started against unreviewed schema. `DEP-03`, `BKP-03`; BQ-018.
@@ -83,6 +88,8 @@ row below remains open and blocks a production Go decision.
 - [ ] An interrupted first install resumes correctly, old release stop script cannot stop the new active role, and stable volumes/site identity are preserved. `DEP-05`, `DEP-07`.
 
 ## Product And Security
+
+- [ ] `UAT-01..09` have independent human results on the frozen artifacts. Each journey records the actual visible CMS/player outcome plus supporting API/data/metrics evidence, and includes its specified cancellation, stale-tab, response-loss, dependency-failure or recovery variant. A component/unit pass cannot close these cross-feature journeys.
 
 - [ ] All release `P0` cases pass with execution evidence and reviewed defects. Open Critical/High risks in `03_RISK_REGISTER.csv` have explicit disposition; no source-only finding is counted as a passed runtime test.
 - [ ] Last-active SUPER_ADMIN protection passes delete/disable/demotion, one-versus-two account, concurrent removal and recovery CLI paths. Custom roles follow effective direct/inherited/conditional permissions regardless of name. `AUTHZ-01..02`; R-03/R-30/R-33.
@@ -104,7 +111,9 @@ row below remains open and blocks a production Go decision.
 - [ ] Default priority `0..100`, deterministic tie-break, direct-Screen precedence, legacy zero, edit preservation and two-writer stale conflict pass on the frozen database/CMS/player build. `FUN-06`, `DEF-01..03`; R-37.
 - [ ] The bundled DARSHAN standby asset is present in the exact Ubuntu and Windows release packages, resolves only when no Schedule/default is eligible, renders online/offline on physical players, creates no proof-of-play, and survives restart/cache damage. A missing/corrupt assigned source must remain **Content unavailable**, never silently become standby. `DEF-04`, `PLAYER-05`; R-38.
 - [ ] General Requests old URLs/OpenAPI/CMS/client/report/webhook surfaces are absent and legacy rows are not exposed; Schedule Requests still pass smoke. `AUTHZ-06`; R-18/R-34.
-- [ ] Human policies remaining for BQ-013/015/016/017/018/019 and BQ-020 Media/chat recycle behavior are answered or accepted as explicit limits. BQ-014 availability/delivery semantics are closed by BR-038/061 but still require the execution evidence above; BQ-011/012 are closed by BR-097..101. A remaining TBD affecting recovery, capacity or critical playback cannot be silently converted to Pass.
+- [ ] Referenced Screen/Group deletion and permitted Screen recovery pass `SCREEN-01..02`, including transaction races, inherited/global blockers, unchanged 409 records and measured visible pairing within five seconds; R-52.
+- [ ] The approved whole-product appearance passes `UI-03/UI-08` across every route/control, all accents/light-dark/reduced-motion/keyboard states and packaged player-owned states without overlaying scheduled/live content; R-53.
+- [ ] Remaining business-policy inputs are limited to BQ-015 data classes not covered by Media/chat/backup decisions and BQ-016 CMS browser/accessibility support. BQ-013/014/017/018/019 are decided but still require execution evidence; BQ-011 is superseded by BR-119; BQ-012 is BR-101; BQ-020 recovery is decided but needs object-level execution. No environment measurement may be silently converted to Pass.
 
 ## Decision Record
 

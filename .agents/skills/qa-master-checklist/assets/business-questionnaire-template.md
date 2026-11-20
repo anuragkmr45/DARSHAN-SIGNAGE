@@ -25,5 +25,8 @@ Use one section per unresolved decision.
 **Answer:**  
 `<pending>`
 
+**Decision source/date:**
+`<pending>`
+
 **Affected business rules/tests:**  
 <BR-IDs / test areas>

@@ -7,7 +7,7 @@ These suites select case IDs from `05_TEST_CASES.csv`; they do not duplicate ste
 Sequence after a fresh install or planned update:
 
 1. `DEP-01`, `DEP-06`, `OBS-01`: verify signed role and cross-VM trust, then strict Backend/worker readiness. For an already installed update, record the installer verification step rather than reinstalling.
-2. `AUTHN-01`: CMS login with an active administrator; failed credential denies.
+2. `AUTHN-01`, `AUTHN-06`: CMS login with an active administrator; failed credential denies. Create one disposable manual-code invitation, activate it once in a separate browser profile and confirm replay fails without exposing the code in list responses.
 3. `AUTHZ-01`, `AUTHZ-08`, `AUTHZ-14..18`: verify one of two active SUPER_ADMIN accounts can be disabled but the remaining account cannot be deleted/disabled/demoted; create an A-primary/B-additional operator and verify A/B people and content, C denial, primary-owned new content, session withdrawal after removal, continued access to an already shared chat file or validated file bookmark, old PATCH preservation, and both department relationship views. Global User managers see all; primary-only operators retain same-department visibility.
 4. `AUTHZ-09..13`, `DATA-06`, `UI-07`: create department-owned disposable Media/Layout/Presentation/Schedule plus ADMIN/SUPER_ADMIN content; verify creator/global mutation for Media/Layout/Presentation, action-specific same-department Schedule management, cross-department denial, organization versus restricted classification and stable ownership after creator deletion.
 5. `AUTHN-04`, `CONC-07`: with multiple REST/socket sessions on two API nodes, change the user's password/role and tombstone a creator with an active upload; verify post-commit old REST/socket access stops everywhere, unfinished upload cannot become READY, and existing published playback remains unchanged.
@@ -23,6 +23,9 @@ Sequence after a fresh install or planned update:
 15. `PLAYER-03..04`, `PLAYER-16`: after an authenticated success disconnect the backend; expect playback at 119 seconds and security lock at 120 seconds within one-second observation tolerance. While locked change server authority, restore reachability, and verify one ordered identity/fresh-snapshot/content/authority recovery; no heartbeat unlock or stale replay. Confirm only media cache was purged.
 16. `FUN-09..10`, `CHAT-01`, `CHAT-05..07`: keep two operator CMS profiles open, create a private DM and an open forum, send a synthetic message and one READY attachment, verify live recipient view, scoped preview, correct notification deep link and unread count after reading. The full membership/moderation/fault matrix remains regression QA.
 17. `FUN-11`, `UI-04`, `OBS-02`, `PLAYER-07`: verify known-time availability, estimated outage, backend unknown, Never seen and IST buckets; publish one target and distinguish assigned, exact application, fresh reported playback and renderer PoP. Verify authenticated machine/player scrapes, truthful target/fleet totals, `/grafana/` health/login/drill-down and one controlled alert transition.
+18. `SCREEN-01..02`: prove one referenced Screen and Group reject deletion unchanged; delete an unreferenced paired Screen and measure visible fresh pairing within five seconds on the connected packaged player after authoritative REST verification.
+19. `FUN-12`, `UI-02`: verify API Keys/Webhooks are absent from the sidebar, direct routes enforce permission, key create/rotate is unavailable, and one authorized internal webhook Test is explicitly initiated without automatic delivery.
+20. `UI-08`: traverse Home/Login/activation and representative authenticated routes at narrow/desktop widths; switch all five accents and light/dark, then observe player pairing/standby/unavailable and ordinary scheduled content. Stop for clipped controls, failed contrast/focus or any overlay on authored playback.
 
 Smoke stops on failed signing/trust, data integrity, login, worker readiness, publish, player visibility, or emergency takeover. Report the specific failed ID; no pass by inference from a healthy container alone.
 
@@ -30,17 +33,26 @@ Smoke stops on failed signing/trust, data integrity, login, worker readiness, pu
 
 Always run all `P0` cases after a release touching shared API, schema, permissions, player identity, security policy, installer, or storage. For a release limited to one role, select relevant cases from these sets and include its cross-role dependency checks:
 
-- Identity/access: `AUTHN-01..04`, `AUTHZ-01..13`, `SEC-01..02`, `UI-02`, `UI-07`, `CONC-07`.
+- Identity/access: `AUTHN-01..06`, `AUTHZ-01..18`, `SEC-01..02`, `UI-02`, `UI-07`, `CONC-07`.
 - Media/content: `FILE-01..06`, `FUN-01..02`, `FUN-06`, `RET-01..03`, `DEF-01..04`, `UI-05..06`, `API-05..07`, `DATA-05`, `CONC-06`, `PLAYER-05`, `PLAYER-08..16`, `OBS-03..04`, `COMP-04`, `PERF-05..06`.
-- Schedules/emergencies: `FUN-03..05`, `FUN-07`, `CONC-01`, `CONC-03`, `DATA-02`.
+- Schedules/screens/emergencies: `FUN-03..05`, `FUN-07`, `SCREEN-01..02`, `CONC-01`, `CONC-03`, `DATA-02`.
 - Device/runtime: `API-02..03`, `CONC-05`, `PLAYER-01..07`, `REL-01`.
 - Collaboration/reporting: `FUN-09..12`, `CHAT-01..08`, `CONC-04`, `DATA-04`, `UI-04`.
 - Operations: `DATA-01..03`, `DATA-06`, `DEP-01..07`, `BKP-01..03`, `OBS-01..02`, `REL-02`.
-- Clients: `COMP-01..03`, `UI-01..03` on approved physical/browser targets.
+- Clients: `COMP-01..03`, `UI-01..03`, `UI-08` on approved physical/browser targets.
+- Cross-feature human journeys: `UAT-01..09` on frozen integrated artifacts. These do not replace the detailed component cases they reference.
 
 `PERF-01..06` require a separate approved isolated capacity run and site thresholds; they are not part of every code-change regression. Full planned coverage is the current `05_TEST_CASES.csv`; verify its row count before selecting a run. Do not treat a unit-test file, TypeScript build or generated bundle validator as proof these live paths passed.
 
 ## UAT Journeys
+
+The detailed cross-feature journeys are `UAT-01..09` in `05_TEST_CASES.csv`.
+Run them through the real CMS and installed player with independent browser
+profiles. The table below explains actor ownership; it does not replace the
+step/expected-result rows. A tester should use normal navigation first, then
+repeat the named stale-tab, cancellation, response-loss, dependency-failure and
+recovery variants. Direct API/DB inspection is supporting evidence, not the
+user action unless the case explicitly asks for an adversarial direct request.
 
 | Actor | Walkthrough | Selected cases | Human acceptance focus |
 | --- | --- | --- | --- |
@@ -50,8 +62,10 @@ Always run all `P0` cases after a release touching shared API, schema, permissio
 | Emergency delegate | Open CMS control, select screens, trigger and clear | `AUTHZ-03`, `FUN-07`, `PLAYER-03` | Selected-screen delegation and emergency stop on lock |
 | Viewer/field operator | Pair updated player, verify capability, validate fullscreen/portrait, schedule/default fallback, PDF errors, video failure/retry/boundary and locked recovery | `PLAYER-01..05`, `PLAYER-10..16`, `COMP-01..02`, `FUN-06`, `DEF-04` | Correct output, exact Unavailable state, original-boundary advance, bounded retry, 250 ms hard stop, selected PDF page, exact 120-second lock, targeted purge and fresh-authority recovery |
 | Content administrator | Verify retired webpage Media cannot be created, assigned, or rendered; configure overlapping-group priority | `RET-01..02`, `DEF-01..03` | Clear retirement errors, inert history, deterministic priority and recoverable stale-save workflow |
+| Screen administrator | Attempt deletion with draft/current/future/default/emergency/live references, then delete an unreferenced paired Screen | `SCREEN-01..02` | Safe 409 counts and unchanged records; historical-only references permit deletion; connected player stops and visibly re-pairs within five seconds after REST authority confirms deletion |
 | Communications/reporting user | In three separate browser profiles, create DM/group/forum, invite then remove a member, send text and shared files, react/reply/mention, read notifications, archive and recover after a controlled API/WSS interruption; then inspect availability, delivery evidence, PoP and report export | `FUN-09..11`, `CHAT-01..08`, `CONC-04`, `UI-04`, `PLAYER-07`, `OBS-02` | Private access and post-removal revocation; readable exact notification links; authoritative counts and recovery; known-time uptime/unknown; exact application versus reported playback versus PoP; bounded evidence loss; IST availability day; no physical-display claim |
-| Release/recovery operator | Fresh signed role install, backend-only update, backup and isolated restore | `DEP-01..07`, `BKP-01..03` | Compatible releases, complete data, no silent schema rollback, RPO/RTO TBD |
+| Release/recovery operator | Fresh signed five-role install, optional sixth Media role, daily sidecar backup and isolated restore | `DEP-01..07`, `BKP-01..03`, `LIVE-15..18` | Five-role compatibility, authenticated Media readiness when enabled, complete data, no silent schema rollback, measured RPO/RTO and explicit same-Data-VM loss risk |
+| Cross-role business journey | Complete activation-to-screen, two-actor approval, dependency recovery, emergency takeover, content lifecycle, multi-department collaboration, kiosk recovery, evidence reconciliation and live-event journeys | `UAT-01..09` plus the detailed component IDs named by each row | Observable business outcome across components; no pass inferred from an API response, heartbeat, local preview or container health alone |
 
 The general Requests workboard is disabled; `AUTHZ-06` verifies absence and confirms Schedule Requests remain usable. SSO login, business API-key authentication and automatic webhook delivery are not UAT requirements for this release; management screens remain in `FUN-12`.
 

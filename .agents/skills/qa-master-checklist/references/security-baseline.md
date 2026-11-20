@@ -4,10 +4,10 @@ Use this reference only to design authorized QA/security verification checklists
 
 ## Primary references
 
-- OWASP Application Security Verification Standard (ASVS), stable 5.0.0 at time this skill package was authored.
-- OWASP Web Security Testing Guide (WSTG), stable 4.2 at time this skill package was authored.
+- OWASP Application Security Verification Standard (ASVS). Version 5.0.0 was the stable release when this reference was last verified.
+- OWASP Web Security Testing Guide (WSTG). Version 4.2 was the stable release when this reference was last verified.
 
-If network browsing is available and the user wants current standards, verify the current stable versions before naming a version in generated artifacts.
+If network browsing is available and version accuracy matters, verify the current stable versions from the official OWASP ASVS and WSTG sites before naming a version in generated artifacts. Record the retrieval date, use versioned WSTG identifiers/links, and never present a development draft as a stable requirement.
 
 Do not copy large portions of standards into the output. Map applicable requirements/categories by identifier or topic where practical and write repository-specific test objectives.
 

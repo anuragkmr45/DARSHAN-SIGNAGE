@@ -1,5 +1,14 @@
 # Pre-QA Development Completion Plan
 
+> **HISTORICAL PLAN — DO NOT USE AS THE CURRENT QA RUN LIST.** This file keeps
+> the ordered development plan and dated closure evidence that produced the
+> current candidate. Webpage enablement/capture/playback sections are
+> superseded by BR-119 and `RET-01..03`; live broadcasting is governed by
+> `LIVE-01..20`; current execution order and release gates are in
+> `04_MASTER_TEST_CHECKLIST.md`, `10_SMOKE_REGRESSION_UAT.md` and
+> `11_RELEASE_READINESS_CHECKLIST.md`. No historical checked item changes a
+> current human-QA result.
+
 > **Beta6 delivery/availability/observability checkpoint — 2026-11-02:** exact
 > publish/snapshot acknowledgement, renderer-linked PoP, server-received
 > availability, truthful observability summaries, player mTLS scrape support

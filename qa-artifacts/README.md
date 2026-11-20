@@ -1,12 +1,21 @@
 # DARSHAN Human QA Planning Package
 
+> **Current QA planning baseline — 2026-11-13:** local `release-01` at
+> `c89bd28`. The catalogue was incrementally reconciled with Screen/Group
+> deletion, webpage retirement, hidden integration navigation, Data-VM backup,
+> optional Media VM, platform/network and product-appearance decisions. No tests
+> were executed and no human result was changed during this documentation pass.
+>
 > **Live runtime/authoring delta — 2026-11-03:** Backend run/admission/epoch/
 > outbox authority, normal-player integration, CMS authoring/presenter/target
 > reports and sixth-role packaging now have source implementations on
 > `codex/live-screen-broadcast-planning-20261103`. Live runtime remains default
 > **OFF**. Verification is partial; the actual native capture → current Backend/
-> media → normal-player frame/audio journey and production host enforcement are
-> still open. See [runtime/authoring developer evidence](evidence/live-runtime-authoring-developer-verification-2026-11-03.md) for final source/build bindings and bounded results.
+> media → normal-player frame/audio journey and production host enforcement
+> were later developer-observed locally through a decoded image on the ordinary
+> packaged Linux player, including Stop/fallback/restart and schedule-end. Audio,
+> cross-VM, Windows, physical, capacity, restore and independent acceptance are
+> still open. See [the developer ledger](evidence/live-broadcast-developer-verification-2026-11-03.md).
 > All `LIVE-01..20` remain **Not Tested**. No loop, beta or release approval is claimed.
 
 Status: **PRE-QA DEVELOPMENT VERIFICATION IN PROGRESS; not release-approved.**
@@ -21,10 +30,9 @@ physical-player acceptance is still open. Physical-player security recovery,
 all-player deployment verification, capacity, soak and final release evidence
 remain QA/release gates.
 
-Current observability/delivery candidate: branch
-`codex/dashboard-observability-report-audit-20261102`, implementation and
-developer-evidence tip `6a34b2f`, packaged as signed release
-`2026-11-02-beta6`. The beta6 run passed focused server/CMS/player suites, a
+Historical observability/delivery candidate: branch
+`codex/dashboard-observability-report-audit-20261102`, developer-evidence tip
+`6a34b2f`, packaged as `2026-11-02-beta6`. That run passed focused suites, a
 source-free local deployment, and a packaged Linux player publish/apply/render/
 proof-of-play journey. It did not execute the five-VM site, real Prometheus
 player targets, physical displays, Windows, representative load, or production
@@ -36,8 +44,9 @@ developer evidence is not independent release approval.
 Chat/notification developer evidence on branch `codex/chat-notifications-runtime-20261103`
 at commits `8413dd5` and `ed2bd2b` covers three simultaneous local CMS
 sessions, two departments, message/notification journeys and selected file
-sharing. The deeper human QA cases `CHAT-01..08` remain Not Tested; the CMS
-member-removal control is a developer-observed gap. See
+sharing. The deeper human QA cases `CHAT-01..08` remain Not Tested. The later
+CMS member-removal control has focused developer evidence, but its real
+multi-user stale-tab/socket journey is still QA-owned. See
 `evidence/chat-notifications-developer-verification-2026-11-03.md`.
 
 A disposable local API/CMS/dependency stack, browser flow, real Linux Electron player, freshly migrated test database, focused DB-backed suite and Linux packaging command were executed on 2026-10-15 for the document-page and video-loop scope. Results and screenshots are in `evidence/runtime-2026-10-15/runtime-validation.md`. This targeted run did not execute the full product checklist, Windows/physical-hardware matrix, long soak, security assessment, penetration test, backup/restore rehearsal or production deployment.
@@ -72,8 +81,8 @@ must not be read as runtime completion or independent QA approval.
 
 1. [System understanding](00_SYSTEM_UNDERSTANDING.md): product boundaries, personas, use cases, state models, dependencies, and analysis limits.
 2. [Business rule catalogue](01_BUSINESS_RULES.md): confirmed, implemented, inferred, and unresolved rules, with repository evidence.
-3. [Business questions](02_BUSINESS_QUESTIONS.md): code answers for all 20 questions and the remaining human policy/site inputs.
-4. [Static source inventory](evidence/repository-inventory.json): explicit API registrations, CMS route declarations, schema tables/enums, SQL migration paths, and existing test-file paths.
+3. [Business questions](02_BUSINESS_QUESTIONS.md): BQ-001..020 plus BQ-025..027, their decisions and remaining environment/site inputs.
+4. [Static source inventory](evidence/repository-inventory.json): historical 2026-10-17 supporting inventory only; do not treat its counts as the current release baseline.
 5. [Policies versus actual code](evidence/policy-behavior-review.md): requested source-level recheck of administrator access, emergency delegation, two-minute lock/purge, fixed roles and session revocation.
 6. [Content and player behavior](evidence/content-runtime-review.md): current sharing/authorization, webpages, default selection and PoP behavior, kept separate from business approval.
 7. [Operational behavior](evidence/operational-behavior-review.md): reports, retention, platform, capacity, recovery, network and delete findings from source.
@@ -94,12 +103,13 @@ must not be read as runtime completion or independent QA approval.
 22. [Live publication/authorization developer verification](evidence/live-publication-authorization-developer-verification-2026-11-03.md): capability-gated frozen request/direct publication, scoped reads, real-service immutable downloads and source UI observations; the normal-player broadcast workflow and independent `LIVE-01..20` execution remain open.
 23. [Live recovery prerequisite developer verification](evidence/live-recovery-prerequisites-developer-verification-2026-11-03.md): historical `e546630` desired-state, publication, cache and fixture-SFU checkpoint; it predates the current runtime integration.
 24. [runtime/authoring developer evidence](evidence/live-runtime-authoring-developer-verification-2026-11-03.md): current default-OFF runtime/authoring/media/deployment source packet, actual bounded CMS approval journey, source/build bindings and remaining integrated/release gates.
+25. [QA master reconciliation](evidence/qa-master-reconciliation-2026-11-13.md): current `release-01` baseline, decisions reconciled, catalogue counts, source anchors, validation outcome and remaining independent QA.
 
 The inventory is supporting evidence, not a completed authorization audit. Source references are repository-relative. Only results explicitly linked to the dated runtime report are current execution evidence; test-file presence and historical QA reports do not mean tests currently pass.
 
 The 2026-10-15 requests supersede first-page-only documents and one-pass loop failure: authors choose one static page for each document occurrence, while missing legacy selections remain page 1; a loop-enabled video repeats complete native media cycles while its occurrence is active and stops at the schedule or higher-authority boundary. The latest authorization decisions protect the last active SUPER_ADMIN from delete/disable/demotion, scope non-global directories to active same-department people, enforce the explicit Media/Layout/Presentation/Schedule ownership matrix, classify ADMIN content as organization-shared and SUPER_ADMIN content as restricted, use effective permissions for custom roles, constrain emergency delegates to authorized direct screens, disable general Requests while retaining Schedule Requests, and withdraw obsolete REST/socket access immediately after commit.
 
-The 2026-09-25 answer confirms administrator self-approval and direct publishing. The 2026-10-16 decisions resolve BQ-007 for the people directory and Media/Layout/Presentation/Schedule ownership, and BQ-020 for account tombstones: no automatic person reassignment, stable custody, retained historical creator, immediate access loss and stopped unfinished uploads. These source closures remain runtime test targets. Media/chat recycle behavior and explicitly listed site inputs remain TBD.
+The 2026-09-25 answer confirms administrator self-approval and direct publishing. The 2026-10-16 decisions resolve BQ-007 for the people directory and Media/Layout/Presentation/Schedule ownership. BQ-020 keeps account tombstones permanent while Media/chat deletion is recoverable by an authorized administrator and accepted objects are not automatically purged. These decisions remain runtime test targets; historical objects already deleted cannot be promised recoverable.
 
 ## Planning Deliverables
 
@@ -108,21 +118,19 @@ The 2026-09-25 answer confirms administrator self-approval and direct publishing
 | `00_SYSTEM_UNDERSTANDING.md` | System understanding and 32 use cases | Provisional |
 | `01_BUSINESS_RULES.md` | Classified rules and business sources | BQ-014 availability/evidence semantics and BR-103..107 playback/recovery decisions are reconciled; all human QA gates remain explicit |
 | `02_BUSINESS_QUESTIONS.md` | Questions, answers, affected expectations | Source answers complete; site and business inputs still TBD |
-| `03_RISK_REGISTER.csv` | 51 scored risks and risk-to-test links | R-38 remains an observed release blocker; R-39..42 cover requirements 20-24 |
-| `04_MASTER_TEST_CHECKLIST.md` | Product and cross-cutting testing checklist | Reconciled for beta6 delivery, availability, player scrape and Grafana paths; human execution remains open |
-| `05_TEST_CASES.csv` | 150 detailed, human-executable cases | All 150 have Expected Result; 30 are Partially Tested from dated developer evidence and 120 are Not Tested, including `LIVE-01..20` |
-| `06_TRACEABILITY_MATRIX.csv` | 152 requirement/use-case-to-test/risk rows | Latest playback/recovery rules, cases and risks are explicitly traced |
+| `03_RISK_REGISTER.csv` | 53 scored risks and risk-to-test links | Includes R-52 Screen lifecycle and R-53 product appearance; human disposition remains open |
+| `04_MASTER_TEST_CHECKLIST.md` | Product and cross-cutting testing checklist | Reconciled for the current release decisions; human execution remains open |
+| `05_TEST_CASES.csv` | 167 detailed, human-executable cases | 129 Not Tested, 30 Partially Tested and 8 historical Superseded; includes `AUTHN-05..06`, `SCREEN-01..02`, `UI-08` and cross-feature `UAT-01..09` |
+| `06_TRACEABILITY_MATRIX.csv` | 165 requirement/use-case-to-test/risk rows | BR-117..120, current retirement/deletion/appearance and each `UAT-01..09` journey are explicitly traced |
 | `07_SECURITY_CHECKLIST.md` | Authorized security verification plan, no execution | Provisional |
 | `08_PERFORMANCE_RELIABILITY_CHECKLIST.md` | Load, stress, spike, soak, resilience and recovery plans | Provisional |
 | `09_TEST_DATA_AND_ENVIRONMENT.md` | Data recipes, isolation, topology, tools, cleanup rules | Provisional |
 | `10_SMOKE_REGRESSION_UAT.md` | Distinct smoke, regression, and UAT selections | Provisional |
 | `11_RELEASE_READINESS_CHECKLIST.md` | Deployment, migrations, rollback, restore and release gates | Provisional |
-| `12_CODE_BASELINE_EXPECTATIONS.md` | Code-derived expectations for all 20 business topics | Static baseline; not test results |
+| `12_CODE_BASELINE_EXPECTATIONS.md` | Code-derived expectations for business topics | Static source baseline; not test results |
 | `13_PRE_QA_DEVELOPMENT_PLAN.md` | Original deep plan, fast-smoke decision and later end-to-end developer closure | Developer closure complete; listed cross-node/platform/security/recovery/soak gates remain with QA/release validation |
 
-This file grouping covers all requested deliverables without duplicating the detailed cases. Suites reference the master case IDs rather than cloning cases. The detailed CSV has 150 data rows and all required planning fields are populated: Test ID, objective, preconditions, test data, steps, expected result, priority, risk level, design evidence, environment/dependencies and status. QA-owned Actual Result, Execution Evidence and Defect ID fields intentionally remain blank for unexecuted cases.
-
-Priority distribution: 114 P0, 35 P1 and 1 P2. Thirty cases are `Partially Tested` and 120 remain `Not Tested`; the new chat cases include developer evidence in Notes but retain empty QA-owned result fields. The playback/recovery cases contain developer automation evidence but still require the listed Electron/physical execution. Case DEF-04 is Partially Tested because the developer runtime produced an explicit failure; this is not a QA Pass.
+This file grouping covers all requested deliverables without duplicating detailed cases. Suites reference stable master IDs rather than cloning cases. Every case retains its planning fields; QA-owned Actual Result, Execution Evidence and Defect ID remain blank for unexecuted work. Current distribution is 130 P0 and 37 P1; 129 Not Tested, 30 Partially Tested and 8 historical Superseded. No independent Pass was added by this reconciliation.
 
 ## Acceptance Controls
 
@@ -137,8 +145,8 @@ Priority distribution: 114 P0, 35 P1 and 1 P2. Thirty cases are `Partially Teste
 
 ## How QA Uses This Package
 
-1. Open `05_TEST_CASES.csv` and filter `Status`. For the chat delta run `CHAT-01..08`, `FUN-09..10` and `CONC-04` with three independent CMS profiles; the first full QA run must address the absent member-removal control. For the beta6 delta start with `FUN-11`, `UI-04`, `OBS-02`, `PLAYER-07`, then run the delivery/playback paths in `FUN-03..05` and the relevant player cases. Retain `API-06`, `UI-05`, `PLAYER-03..04`, `PLAYER-10..16`, `COMP-04` and `OBS-04` for the earlier playback/recovery delta, then continue every remaining `Not Tested` row. Re-run every `Partially Tested` row on the approved target matrix.
-2. For each row, prepare the stated preconditions/test data, perform `Steps`, and compare the observation with `Expected Result`. The expected-result field is populated for all 150 cases.
+1. Open `05_TEST_CASES.csv` and filter `Status`. Start current deltas with `AUTHN-05..06`, `SCREEN-01..02`, `RET-01..03`, `FUN-12`, `UI-03/UI-08`, `BKP-01..02`, `DEP-02`, `COMP-01..02`, then execute every remaining Not Tested row and rerun Partially Tested rows on approved targets. Run `CHAT-01..08` with three independent CMS profiles, `LIVE-01..20` only on the required live environment, and finish with the cross-feature real-user journeys `UAT-01..09` on frozen artifacts.
+2. For each row, prepare the stated preconditions/test data, perform `Steps`, and compare the observation with `Expected Result`.
 3. Write what actually happened in `Actual Result`, set `Status`, link sanitized screenshots/logs/queries in `Execution Evidence`, and add a `Defect ID` when observed behavior differs.
 4. Use `10_SMOKE_REGRESSION_UAT.md` to choose the smoke/regression/UAT order; use `06_TRACEABILITY_MATRIX.csv` to see which business rule and risk each case covers.
 5. Do not approve release until the open items in `11_RELEASE_READINESS_CHECKLIST.md` have owners/evidence and the final Go/No-go decision is signed by the responsible humans.
@@ -151,9 +159,9 @@ The inventory excludes generated framework routes from its route count, and excl
 
 ## Live broadcast implementation delta — 2026-11-03
 
-Current catalog integrity at this delta: **150 cases**, **51
-risks**, **152 traceability rows**; 120 Not Tested,
-30 Partially Tested and no independent QA Pass.
+The numeric catalogue integrity statement for this historical live delta was
+superseded by the 2026-11-13 reconciliation. Use the current CSV validation
+summary in `evidence/qa-master-reconciliation-2026-11-13.md`.
 New scope is `UC-030..032`, `BR-109..116`, `BQ-027`, `R-44..51`, `LIVE-01..20`.
 
 The accepted final feature is a scheduled live event/media source in the same ordinary
@@ -179,7 +187,7 @@ Use [contract](../docs/contracts/live-broadcast.md), [execution loops](../docs/p
 runtime verification remain in progress. Add runtime results only with exact
 source/artifact/environment identifiers. Keep QA-owned fields independent and
 all existing release blockers visible. The repository-local
-[qa-master-checklist skill](../.codex/skills/qa-master-checklist/SKILL.md) separates
+[qa-master-checklist skill](../.agents/skills/qa-master-checklist/SKILL.md) separates
 developer evidence from independent human results and governs this refresh.
 
 ## Runtime and authoring developer checkpoint — 2026-11-03
