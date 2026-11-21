@@ -36,10 +36,19 @@ test('explicit backend mode requires supervisor identities, verified TLS and dis
   const config = loadMediaRuntimeConfig(env, { supervised: true });
   assert.equal(config.mode, 'backend'); assert.equal(config.nodeInstanceId, env.DARSHAN_MEDIA_AUTHORITY_INSTANCE_ID);
   assert.equal(config.managedInstanceId, env.DARSHAN_MEDIA_NODE_INSTANCE_ID);
+  assert.deepEqual(config.allowedOrigins, ['https://cms.test', 'null', 'file://']);
   assert.ok(config.tlsOptions.cert); assert.ok(config.backendAuthority);
   assert.equal(JSON.stringify(config).includes(secret), false);
   assert.equal(JSON.stringify(config).includes(env.DARSHAN_MEDIA_CONTROL_SECRET), false);
   assert.throws(() => loadMediaRuntimeConfig({ ...env, DARSHAN_MEDIA_CONTROL_SECRET: secret }, { supervised: true }), code('MEDIA_SECRETS_MUST_BE_DISTINCT'));
+});
+
+test('backend canonicalizes valid default and non-default HTTPS origins before browser comparison', async t => {
+  const { env } = await backend(t);
+  const config = loadMediaRuntimeConfig({ ...env,
+    DARSHAN_MEDIA_ALLOWED_ORIGINS: 'https://192.168.128.74:443,https://cms.test:8443/,https://192.168.128.74,null,file://' },
+  { supervised: true });
+  assert.deepEqual(config.allowedOrigins, ['https://192.168.128.74', 'https://cms.test:8443', 'null', 'file://']);
 });
 
 test('backend never substitutes weak/missing TLS, wildcard origins or reused managed identity', async t => {
@@ -50,7 +59,10 @@ test('backend never substitutes weak/missing TLS, wildcard origins or reused man
   for (const signalUrl of ['ws://localhost:19447', 'wss://wrong-host.test:19447', 'wss://localhost:19447/?token=value']) {
     assert.throws(() => loadMediaRuntimeConfig({ ...env, DARSHAN_MEDIA_SIGNAL_URL: signalUrl }, { supervised: true }), code('TLS_SERVER_CONFIGURATION_INVALID'));
   }
-  assert.throws(() => loadMediaRuntimeConfig({ ...env, DARSHAN_MEDIA_ALLOWED_ORIGINS: '*' }, { supervised: true }), code('MEDIA_ORIGIN_CONFIGURATION_INVALID'));
+  for (const origin of ['*', 'http://cms.test', 'https://user:pass@cms.test', 'https://cms.test/path',
+    'https://cms.test?query=1', 'https://cms.test#fragment']) {
+    assert.throws(() => loadMediaRuntimeConfig({ ...env, DARSHAN_MEDIA_ALLOWED_ORIGINS: origin }, { supervised: true }), code('MEDIA_ORIGIN_CONFIGURATION_INVALID'));
+  }
   assert.throws(() => loadMediaRuntimeConfig({ ...env, DARSHAN_MEDIA_AUTHORITY_INSTANCE_ID: env.DARSHAN_MEDIA_NODE_INSTANCE_ID }, { supervised: true }), code('BACKEND_SUPERVISION_REQUIRED'));
   await chmod(files.keyFile, 0o644);
   assert.throws(() => loadMediaRuntimeConfig(env, { supervised: true }), code('TLS_SERVER_CONFIGURATION_INVALID'));

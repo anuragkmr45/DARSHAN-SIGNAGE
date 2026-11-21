@@ -25,17 +25,23 @@ export function loadMediaRuntimeConfig(env, { supervised = false, onAuthorityInv
   if (mode === 'backend' || env.DARSHAN_MEDIA_TLS_CERT_FILE || env.DARSHAN_MEDIA_TLS_KEY_FILE) {
     tlsOptions = readServerTls({ certFile: required('DARSHAN_MEDIA_TLS_CERT_FILE'), keyFile: required('DARSHAN_MEDIA_TLS_KEY_FILE'), signalUrl });
   }
-  const allowedOrigins = (env.DARSHAN_MEDIA_ALLOWED_ORIGINS ?? '').split(',').map(value => value.trim()).filter(Boolean);
+  let allowedOrigins = (env.DARSHAN_MEDIA_ALLOWED_ORIGINS ?? '').split(',').map(value => value.trim()).filter(Boolean);
   if (mode === 'backend') {
     if (!supervised || !validUuid(env.DARSHAN_MEDIA_NODE_INSTANCE_ID) || !validUuid(env.DARSHAN_MEDIA_AUTHORITY_INSTANCE_ID)
       || env.DARSHAN_MEDIA_NODE_INSTANCE_ID === env.DARSHAN_MEDIA_AUTHORITY_INSTANCE_ID
       || !path.isAbsolute(required('DARSHAN_MEDIA_SUPERVISOR_STATE_FILE'))) throw configurationError('BACKEND_SUPERVISION_REQUIRED');
     if (!path.isAbsolute(required('DARSHAN_MEDIA_HOST_LEASE_FILE'))) throw configurationError('HOST_LEASE_CONFIGURATION_REQUIRED');
+    const normalizedOrigins = [];
     for (const origin of allowedOrigins) {
-      if (origin === 'null' || origin === 'file://') continue;
-      try { const url = new URL(origin); if (url.protocol !== 'https:' || url.origin !== origin || url.username || url.password) throw new Error(); }
+      if (origin === 'null' || origin === 'file://') { normalizedOrigins.push(origin); continue; }
+      try {
+        const url = new URL(origin);
+        if (url.protocol !== 'https:' || url.username || url.password || url.pathname !== '/' || url.search || url.hash) throw new Error();
+        normalizedOrigins.push(url.origin);
+      }
       catch { throw configurationError('MEDIA_ORIGIN_CONFIGURATION_INVALID'); }
     }
+    allowedOrigins = [...new Set(normalizedOrigins)];
     backendAuthority = createBackendAuthority({ url: required('DARSHAN_MEDIA_BACKEND_AUTHORITY_URL'), authorityFile: required('DARSHAN_MEDIA_AUTHORITY_FILE'),
       caFile: env.DARSHAN_MEDIA_BACKEND_CA_FILE, nodeInstanceId: env.DARSHAN_MEDIA_AUTHORITY_INSTANCE_ID, onInvalid: onAuthorityInvalid });
     if (backendAuthority.usesSecret(controlSecret)) throw configurationError('MEDIA_SECRETS_MUST_BE_DISTINCT');
