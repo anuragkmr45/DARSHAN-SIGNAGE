@@ -93,8 +93,11 @@ services:
       - "${MEDIA_BIND_ADDRESS}:${METRICS_GATEWAY_HOST_PORT}:9443"
     volumes:
       - ./metrics-gateway.conf:/etc/nginx/nginx.conf:ro
-      - ${PRIVATE_ROOT}/media/media.crt:/etc/darshan/tls/server.crt:ro
-      - ${PRIVATE_ROOT}/media/media.key:/etc/darshan/tls/server.key:ro
+      # The original Media identity remains UID1000/mode0600 for the media
+      # process. start.sh prepares separate root-only copies for hardened
+      # Nginx, which runs without CAP_DAC_OVERRIDE.
+      - ${PRIVATE_ROOT}/host/metrics-tls/server.crt:/etc/darshan/tls/server.crt:ro
+      - ${PRIVATE_ROOT}/host/metrics-tls/server.key:/etc/darshan/tls/server.key:ro
     read_only: true
     tmpfs:
       - /tmp:mode=1777
