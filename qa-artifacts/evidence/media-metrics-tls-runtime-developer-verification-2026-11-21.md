@@ -57,5 +57,19 @@ The health script now retries the authenticated Media health request only while
 the watchdog and witness remain valid and only within its existing 40 × 250 ms
 readiness window. It does not extend runtime leases, weaken witness validation,
 or accept an unhealthy response. Bundle coverage asserts the bounded retry and
-rejects the former immediate-exit form. Exact-v3 VM activation remains the
-runtime acceptance gate.
+rejects the former immediate-exit form. Exact signed-role VM activation remains
+the runtime acceptance gate recorded below.
+
+## Exact Media-VM activation result
+
+The signed v2 Media role plus the narrowly signed readiness patch was installed
+on the target Media VM. The patch installer verified the complete v2 role before
+changing only `health-check.sh` and its signed role manifest. Startup then
+reported both `Verified HTTPS media health, backend authority epoch and admission
+headroom` and `Media node ready with pinned watchdog and host witness`; a second
+explicit `health-check.sh` invocation returned the same authenticated success.
+
+This closes Media-node startup for this exact site artifact and configuration.
+The message correctly states that Backend live runtime activation is separate.
+Presenter-to-player frames, audio, multi-player fan-out, capacity, fault, and
+cross-VM live-broadcast acceptance remain outside this startup result.
