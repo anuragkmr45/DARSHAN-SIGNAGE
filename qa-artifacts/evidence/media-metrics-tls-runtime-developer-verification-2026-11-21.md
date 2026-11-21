@@ -29,3 +29,11 @@ No deployed VM, production data, customer certificate, private signing key, fire
 ## Remaining deployment verification
 
 On the Media VM, install the newly signed Media role, retain the existing `/etc/darshan/sites/pxe-drdo/live` private inputs, run `sudo ./prepare-host.sh`, `sudo ./load-images.sh --verify-loaded`, `sudo ./start.sh`, then `sudo ./health-check.sh`. Confirm ports 9443, 18780, 18782, 18784/TCP and 18783/UDP and verify live start/join/stop separately. This is environment verification, not a remaining code-path assumption.
+
+## Deployment follow-up: bounded cold-start grace
+
+The first Media-VM installation proved the metrics gateway fix: Nginx remained up on port 9443 with the hardened capability set. It also exposed a separate cold-start defect. On a healthy 1.6 GiB Media VM with 1.1 GiB available memory, low load and available swap, Docker needed approximately 7.5 seconds to start the pinned Media container. The host watchdog allowed only 1.5 seconds for the first supervisor heartbeat, enforced `SUPERVISOR_HEARTBEAT_MISSING`, and correctly killed the exact pinned process before the witness could read Media boot metadata. A second attempt reproduced the result.
+
+The correction gives only the pinned, pre-heartbeat boot phase a 10-second bound, matching the supervisor's existing cold-start bound. The immutable image cannot spawn its SFU/gateway children or open admission listeners before its supervisor writes that first heartbeat. After the first heartbeat, missing/stale state, host-monitor gaps and enforcement retain the existing 1.5-second runtime deadline. Unit coverage fixes both boundaries explicitly; deployment must confirm successful first heartbeat plus watchdog/witness readiness on the affected VM.
+
+After the operator reallocated VM resources, Docker's reported Media startup improved from approximately 7.5 seconds to 2.2 seconds but still exceeded the unchanged 1.5-second initial allowance and failed at the same readiness boundary. This separates resource sizing—which still requires its own capacity acceptance—from the deterministic startup-contract defect. It does not justify widening the post-heartbeat runtime deadline.

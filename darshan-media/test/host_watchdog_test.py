@@ -33,6 +33,41 @@ class WatchdogTests(unittest.TestCase):
         self.assertEqual(self.check_value(value), value)
         self.assertEqual(self.check_value(value, value), value)
 
+    def test_cold_start_grace_is_bounded_without_weakening_runtime_deadline(self):
+        began = 50_000
+        self.assertFalse(watchdog.initial_heartbeat_grace_expired(began, began))
+        self.assertFalse(watchdog.initial_heartbeat_grace_expired(
+            began, began + watchdog.INITIAL_HEARTBEAT_GRACE_MS))
+        self.assertTrue(watchdog.initial_heartbeat_grace_expired(
+            began, began + watchdog.INITIAL_HEARTBEAT_GRACE_MS + 1))
+        self.assertEqual(watchdog.RUNTIME_HEARTBEAT_STALE_MS, 1_500)
+        self.assertLess(watchdog.RUNTIME_HEARTBEAT_STALE_MS, watchdog.INITIAL_HEARTBEAT_GRACE_MS)
+        self.assertFalse(watchdog.missing_heartbeat_requires_enforcement(False, began, began + 2_200))
+        self.assertTrue(watchdog.missing_heartbeat_requires_enforcement(True, began, began + 2_200))
+        self.assertTrue(watchdog.missing_heartbeat_requires_enforcement(
+            False, began, began + watchdog.INITIAL_HEARTBEAT_GRACE_MS + 1))
+
+    def test_observed_slow_first_heartbeat_then_missing_runtime_state_enforces(self):
+        args = SimpleNamespace(
+            docker_context='default', container_id=ID, instance_id=INSTANCE,
+            heartbeat='/run/private/supervisor.json', heartbeat_uid=os.getuid(),
+            host_lease_file=None, witness_ready_file=None, pidfd=42)
+        fence = {'pid': 123, 'started_at': 'fixed', 'start_ticks': '123'}
+        boot_samples = iter([0, 1_000, 1_200, 2_200, 2_200, 2_200, 2_300, 2_300])
+        monotonic = iter([0.0, 0.1, 0.2, 0.21, 0.3])
+        first = heartbeat(boottime_ms=2_200, sequence=1, phase='STARTING')
+        output = io.StringIO()
+        with mock.patch.object(watchdog, 'boottime_ms', side_effect=lambda: next(boot_samples)), \
+                mock.patch.object(watchdog.time, 'monotonic', side_effect=lambda: next(monotonic)), \
+                mock.patch.object(watchdog.time, 'sleep'), \
+                mock.patch.object(watchdog, 'pidfd_dead', return_value=False), \
+                mock.patch.object(watchdog, 'read_heartbeat', side_effect=[FileNotFoundError(), first, FileNotFoundError()]), \
+                mock.patch.object(watchdog, 'enforce', return_value=0) as enforce, \
+                contextlib.redirect_stdout(output):
+            self.assertEqual(watchdog.monitor_pinned(args, fence, 'test-boot'), 0)
+        enforce.assert_called_once_with(args, 'SUPERVISOR_HEARTBEAT_MISSING')
+        self.assertIn('watchdog_ready', output.getvalue())
+
     def test_optional_authority_boot_identity_is_validated_and_cannot_change_mid_process(self):
         boot = 'de8362cd-909e-4923-b0ec-077eb3f1ea53'
         value = heartbeat(authority_node_instance_id=boot)

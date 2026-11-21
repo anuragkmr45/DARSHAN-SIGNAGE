@@ -21,6 +21,8 @@ LABEL_MANAGED = 'com.darshan.media.managed'
 LABEL_ROLE = 'com.darshan.media.role'
 LABEL_INSTANCE = 'com.darshan.media.instance'
 UUID = re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$', re.I)
+INITIAL_HEARTBEAT_GRACE_MS = 10_000
+RUNTIME_HEARTBEAT_STALE_MS = 1_500
 
 
 class WatchdogError(Exception):
@@ -31,6 +33,16 @@ def boottime_ms():
     # CLOCK_BOOTTIME includes suspend; /proc/uptime shares that clock with the SFU host.
     with open('/proc/uptime', encoding='ascii') as stream:
         return int(float(stream.read(100).split()[0]) * 1000)
+
+
+def initial_heartbeat_grace_expired(began_ms, now_ms):
+    """Bound only the pinned image's pre-heartbeat, pre-listener boot phase."""
+    return now_ms - began_ms > INITIAL_HEARTBEAT_GRACE_MS
+
+
+def missing_heartbeat_requires_enforcement(ready, began_ms, now_ms):
+    """Switch permanently to the runtime rule after the first valid state."""
+    return ready or initial_heartbeat_grace_expired(began_ms, now_ms)
 
 
 def process_start_ticks(pid):
@@ -221,7 +233,7 @@ def validate_heartbeat(value, instance, start_ticks, boot_id, now_ms, previous=N
 
 
 def validate_monitor_gap(previous_boottime, now_ms):
-    if previous_boottime is not None and (now_ms < previous_boottime or now_ms - previous_boottime > 1500):
+    if previous_boottime is not None and (now_ms < previous_boottime or now_ms - previous_boottime > RUNTIME_HEARTBEAT_STALE_MS):
         raise WatchdogError('HOST_MONITOR_BOOTTIME_GAP')
 
 
@@ -478,10 +490,11 @@ def monitor_pinned(args, fence, boot_id):
             try:
                 heartbeat = read_heartbeat(args.heartbeat, args.heartbeat_uid)
             except FileNotFoundError:
-                # Initial grace is at most the running stale threshold. The supervisor
-                # writes its initial state before spawning children, so no media can
-                # start legitimately without a successful first heartbeat write.
-                if not ready and now - began <= 1500:
+                # Node/PID1 startup itself can exceed the runtime deadline on a
+                # cold, resource-limited VM. The image is pinned and cannot open
+                # media listeners before its supervisor writes the first state.
+                # After that first state, the strict runtime deadline applies.
+                if not missing_heartbeat_requires_enforcement(ready, began, now):
                     time.sleep(0.1)
                     continue
                 return enforce(args, 'SUPERVISOR_HEARTBEAT_MISSING')
@@ -492,7 +505,7 @@ def monitor_pinned(args, fence, boot_id):
             validate_monitor_gap(last_boottime, now)
             last_boottime = now
             heartbeat = validate_heartbeat(heartbeat, args.instance_id, fence['start_ticks'], boot_id, now, previous)
-            if now - heartbeat['boottime_ms'] > 1500:
+            if now - heartbeat['boottime_ms'] > RUNTIME_HEARTBEAT_STALE_MS:
                 return enforce(args, 'SUPERVISOR_HEARTBEAT_STALE')
             previous = heartbeat
             if lease:
@@ -500,7 +513,7 @@ def monitor_pinned(args, fence, boot_id):
             if not ready:
                 ready = True
                 event('watchdog_ready', container_id=args.container_id[:12], instance_id=args.instance_id,
-                      stale_ms=1500, poll_ms=100, enforcement_budget_ms=1000)
+                      stale_ms=RUNTIME_HEARTBEAT_STALE_MS, poll_ms=100, enforcement_budget_ms=1000)
         except WatchdogError as error:
             if str(error).startswith(('TARGET_', 'HOST_PID_')) or str(error) == 'AUTOMATIC_RESTART_NOT_ALLOWED':
                 event('watchdog_identity_fence_lost', code=str(error))

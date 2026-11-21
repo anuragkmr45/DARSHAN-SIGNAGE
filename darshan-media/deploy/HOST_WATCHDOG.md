@@ -81,9 +81,12 @@ gap over 1500 ms. A fresh write after host sleep cannot hide a missed liveness
 interval. Whole-machine suspend/resume is covered by policy units only until an
 actual separate-backend rehearsal is performed.
 
-The initial missing-file grace is at most 1500 ms. Long legitimate SFU startup
-can continue while fresh STARTING heartbeats arrive; a supervisor that cannot
-write its first heartbeat cannot start media children.
+The initial missing-file grace is at most 10 seconds. This covers bounded cold
+startup of the pinned Node/PID1 image on a resource-limited VM; the image cannot
+start media children or open admission listeners before writing its first
+heartbeat. Once that first heartbeat exists, the normal 1500 ms stale deadline
+applies immediately. Long legitimate SFU startup can continue only while fresh
+STARTING heartbeats arrive.
 
 The tmpfs rule follows an actual idle-node diagnostic: a disk-backed ext4 run
 stalled with PID1 in `folio_wait_bit_common`/`rq_qos_wait`, increasing cgroup I/O
