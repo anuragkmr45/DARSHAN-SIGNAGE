@@ -43,3 +43,19 @@ After the operator reallocated VM resources, Docker's reported Media startup imp
 With the initial grace temporarily corrected on the VM, the watchdog reached `watchdog_ready`; the controller then exited with `CONTROLLER_IPC_LOST` and the witness reported `MEDIA_BOOT_METADATA_UNAVAILABLE`. The signed role supplied `CMS_PUBLIC_HOST=192.168.128.74` and `CMS_HTTPS_PORT=443`, producing `https://192.168.128.74:443`. Production runtime required `new URL(origin).origin === origin`, but Node canonically removes the explicit default port and returns `https://192.168.128.74`. The gateway therefore rejected a valid generated production origin before opening its listeners. Non-default local QA ports did not exercise this case.
 
 Runtime configuration now validates that an entry is an HTTPS origin only—no credentials, path, query or fragment—and stores the canonical `URL.origin`. It accepts equivalent explicit/default-port forms, deduplicates them and preserves the intentional `null`/`file://` Electron origins. Focused tests cover port 443, a non-default port, a trailing root slash, duplicates and every rejected URL component. The complete Media suite passed 110 tests with nine explicitly environment-gated Docker/real-SFU cases skipped; zero tests failed. Static Media checks, 23 host-watchdog tests, 11 host-witness tests and 18 bundle/configuration tests also passed.
+## Media readiness lease warm-up follow-up
+
+The deployed v2 compatibility hotfix reached `watchdog_ready`, and the physical
+witness emitted both `host_witness_armed` and `host_witness_acknowledged` against
+the Backend. The first authenticated Media health request still returned a
+transient `WitnessError` while the independently advancing host lease was
+collecting the additional pulse required to arm admissions. The prior health
+script immediately returned that first failure, causing `start.sh` to stop the
+exact new container even though the witness path had succeeded.
+
+The health script now retries the authenticated Media health request only while
+the watchdog and witness remain valid and only within its existing 40 × 250 ms
+readiness window. It does not extend runtime leases, weaken witness validation,
+or accept an unhealthy response. Bundle coverage asserts the bounded retry and
+rejects the former immediate-exit form. Exact-v3 VM activation remains the
+runtime acceptance gate.

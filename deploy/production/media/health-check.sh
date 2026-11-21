@@ -30,8 +30,15 @@ for attempt in $(seq 1 40); do
      systemctl is-active --quiet "darshan-media-witness-${SITE_NAME}@$DARSHAN_MEDIA_NODE_INSTANCE_ID.service" &&
      python3 ./watchdog-health.py <<<"$watchdog" >/dev/null &&
      grep -q '"event": "host_witness_armed"' <<<"$witness"; then
-    python3 ./media-health.py
-    exit $?
+    # The independently advancing host lease needs more than one witness pulse
+    # before the Media process can arm admissions. Reaching the armed witness
+    # event proves the host process exists, but the authenticated health endpoint
+    # may still return a transient not-ready response during that bounded warm-up.
+    # Keep all checks inside the existing ten-second readiness budget instead of
+    # killing an otherwise healthy node after the first early health response.
+    if python3 ./media-health.py; then
+      exit 0
+    fi
   fi
   sleep 0.25
 done
