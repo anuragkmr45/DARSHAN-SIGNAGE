@@ -107,3 +107,44 @@ test("operator roster stays usable on phone and dark phone", async ({ page }) =>
   await page.setViewportSize({ width: 820, height: 900 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
+
+test("CMS-FRESH15 Operator imperative create edit activate and delete reconcile the roster", async ({ page }) => {
+  await setup(page, ["read", "create", "update", "delete", "manage"].map(action => ({ action, subject: "User" })));
+  let rows = [{ ...operator, is_active: false }];
+  const writes: string[] = [];
+  await page.route("**/api/v1/users**", route => {
+    const path = new URL(route.request().url()).pathname, method = route.request().method();
+    const json = (body: unknown) => route.fulfill({ contentType: "application/json", body: JSON.stringify(body) });
+    if (path === "/api/v1/users" && method === "GET") return json({ items: rows, pagination: { page: 1, limit: 9, total: rows.length } });
+    if (method === "POST" && path === "/api/v1/users") { const created = { ...operator, ...route.request().postDataJSON(), id: "operator-created", is_active: true }; rows.push(created); writes.push("create"); return json(created); }
+    const row = rows.find(row => path.endsWith(`/${row.id}`));
+    if (row && method === "PATCH") { const body = route.request().postDataJSON(); Object.assign(row, body); writes.push(body.is_active ? "activate" : "edit"); return json(row); }
+    if (row && method === "DELETE") { rows = rows.filter(item => item.id !== row.id); writes.push("delete"); return json({ id: row.id }); }
+    return route.fallback();
+  });
+  await page.goto("/operators");
+  await page.getByRole("button", { name: "New Operator", exact: true }).click();
+  const create = page.getByRole("dialog", { name: "Add Operator", exact: true });
+  await create.getByLabel("Email", { exact: true }).fill("created.operator@example.invalid");
+  await create.getByLabel("First name", { exact: true }).fill("Created");
+  await create.getByLabel("Last name", { exact: true }).fill("Operator");
+  await create.getByLabel("Password", { exact: true }).fill("OwnedPassword123!");
+  await create.getByLabel("Confirm password", { exact: true }).fill("OwnedPassword123!");
+  await create.getByRole("button", { name: "Create", exact: true }).click();
+  await expect(page.getByText("Created Operator", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Actions for created.operator@example.invalid", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Edit", exact: true }).click();
+  const edit = page.getByRole("dialog", { name: "Edit Operator", exact: true });
+  await edit.getByLabel("First name", { exact: true }).fill("Updated");
+  await edit.getByRole("button", { name: "Update", exact: true }).click();
+  await expect(page.getByText("Updated Operator", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Actions for operator@example.invalid", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Activate", exact: true }).click();
+  await page.getByRole("dialog", { name: "Activate operator?", exact: true }).getByRole("button", { name: "Activate", exact: true }).click();
+  await expect(page.getByText("Inactive", { exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Actions for created.operator@example.invalid", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Delete", exact: true }).click();
+  await page.getByRole("dialog", { name: "Delete operator?", exact: true }).getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(page.getByText("Updated Operator", { exact: true })).toHaveCount(0);
+  expect(writes).toEqual(["create", "edit", "activate", "delete"]);
+});

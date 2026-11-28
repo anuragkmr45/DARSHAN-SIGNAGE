@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQueries } from "@tanstack/react-query";
 import { ArrowDown, PanelLeftClose, PanelLeftOpen, Plus, ShieldAlert, UserPlus } from "lucide-react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ApiError } from "@/api/apiClient";
+import { apiClient, ApiError } from "@/api/apiClient";
 import { chatApi } from "@/api/domains/chat";
 import { mediaApi } from "@/api/domains/media";
 import type {
@@ -254,6 +254,12 @@ export default function Conversations() {
   }, [currentUserId]);
 
   const routeConversationId = params.conversationId;
+  const activeConversationIdRef = useRef(routeConversationId);
+  activeConversationIdRef.current = routeConversationId;
+  useEffect(() => {
+    activeConversationIdRef.current = routeConversationId;
+    return () => { activeConversationIdRef.current = undefined; };
+  }, [routeConversationId]);
   const threadRootId = params.threadRootId;
   const focusMessageId = searchParams.get("focusMessageId");
   const focusReplyId = searchParams.get("focusReplyId");
@@ -1159,11 +1165,16 @@ export default function Conversations() {
         }}
         onDelete={async () => {
           if (!selectedConversation?.id) return;
+          const conversationId = selectedConversation.id;
+          const generation = apiClient.getSessionGeneration();
           try {
-            await deleteConversation.mutateAsync(selectedConversation.id);
+            await deleteConversation.mutateAsync(conversationId);
+            if (activeConversationIdRef.current !== conversationId || generation !== apiClient.getSessionGeneration()) return;
+            setSettingsOpen(false);
             toast({ title: "Deleted", description: "Conversation removed." });
             navigate("/chat");
           } catch (error) {
+            if (activeConversationIdRef.current !== conversationId || generation !== apiClient.getSessionGeneration()) return;
             applyChatError(error);
           }
         }}

@@ -145,3 +145,16 @@ test("endpoint list fits phone, tablet, desktop, and dark phone", async ({ page 
   await expect(page.getByRole("button", { name: "Refresh" })).toBeEnabled();
   await page.screenshot({ path: testInfo.outputPath("webhooks-dark-390.png") });
 });
+
+
+test("CMS-FRESH15 Webhook enable refreshes its status without sending a test delivery", async ({ page }) => {
+  const state = await setup(page);
+  await page.goto("/webhooks");
+  const hook = page.getByRole("region", { name: "Paused delivery", exact: true });
+  await expect(hook.getByText("Paused", { exact: true })).toBeVisible();
+  await hook.getByRole("button", { name: "Enable", exact: true }).click();
+  await expect(hook.getByText("Enabled", { exact: true })).toBeVisible();
+  await expect(hook.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
+  expect(state.hooks.find(item => item.id === "hook-pause")?.is_active).toBe(true);
+  expect(state.testCalls()).toBe(0);
+});

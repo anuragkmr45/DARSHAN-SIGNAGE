@@ -82,7 +82,7 @@ async function setup(page: Page, grants: TestCapability[], options: { listFails?
       if (options.summaryFailsAfterSearch && url.searchParams.get("q")) return json({ error: { message: "Unavailable" } }, 503);
       const first = (status: string) => Number(currentStatus === status);
       const second = (status: string) => Number(Boolean(options.secondRequest && status === "APPROVED"));
-      return json({ counts: { pending: first("PENDING"), approved: first("APPROVED") + second("APPROVED"), rejected: 0, cancelled: first("CANCELLED"), published: first("PUBLISHED"), taken_down: first("TAKEN_DOWN"), expired: 0 } });
+      return json({ counts: { pending: first("PENDING"), approved: first("APPROVED") + second("APPROVED"), rejected: first("REJECTED"), cancelled: first("CANCELLED"), published: first("PUBLISHED"), taken_down: first("TAKEN_DOWN"), expired: 0 } });
     }
     if (path === "/api/v1/schedule-requests" && method === "GET") {
       if (listFails) return json({ error: { message: "Unavailable" } }, 503);
@@ -113,6 +113,11 @@ async function setup(page: Page, grants: TestCapability[], options: { listFails?
     if (path === "/api/v1/schedules/display-preflight" && method === "POST") {
       if (options.holdPreflight) await new Promise<void>((resolve) => { releasePreflight = resolve; });
       return json({ compatible: true, issues: [] });
+    }
+    if (path === `/api/v1/schedule-requests/${requestItem.id}/reject` && method === "POST") {
+      const payload = route.request().postDataJSON() as { comment?: string } | null;
+      currentStatus = "REJECTED";
+      return json({ id: requestItem.id, status: currentStatus, review_notes: payload?.comment ?? null });
     }
     if (path === `/api/v1/schedule-requests/${requestItem.id}/approve` && method === "POST") {
       if (approveFails) {
@@ -582,4 +587,20 @@ test("revocation after opening Take Down is denied once without fake success or 
   await expect(page.getByRole("button", { name: "Reload request", exact: true })).toBeVisible();
   expect(attempts).toBe(1);
   expect(state.requests.filter(value => value.endsWith("/take-down"))).toHaveLength(0); // intercepted denial never reaches the success fixture
+});
+
+
+test("CMS-FRESH15 request Reject moves the row and server counts without reload", async ({ page }) => {
+  const state = await setup(page, [...reader, { action: "approve", subject: "ScheduleRequest" }]);
+  await page.goto("/schedule");
+  await page.getByRole("button", { name: "Open Morning briefing request details" }).click();
+  const summaryReads = state.requests.filter(value => value.startsWith("GET /api/v1/schedule-requests/status-summary")).length;
+  await page.getByRole("button", { name: "Reject", exact: true }).click();
+  await page.getByRole("button", { name: "Confirm", exact: true }).click();
+  await expect(page.getByRole("tab", { name: "Pending 0", exact: true })).toBeVisible();
+  await page.getByRole("tab", { name: "Rejected 1", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Open Morning briefing request details" })).toBeVisible();
+  expect(state.requests.filter(value => value.endsWith("/reject") && value.startsWith("POST "))).toHaveLength(1);
+  expect(state.requests.filter(value => value.startsWith("GET /api/v1/schedule-requests/status-summary")).length).toBeGreaterThan(summaryReads);
+  expect(state.requests.some(value => value.startsWith("GET /api/v1/schedule-requests?") && value.includes("status=REJECTED"))).toBe(true);
 });

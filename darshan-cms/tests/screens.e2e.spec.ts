@@ -1432,3 +1432,64 @@ test("Screen and Group saves refresh cached Default Media target labels across S
   await expect(page.getByText("1 screens in this group", { exact: true })).toBeVisible();
   expect(state.groups[0].screen_ids).toEqual(["screen-1"]);
 });
+
+
+test("CMS-FRESH15 Screen pairing revoke refreshes authenticated state after one confirmed write", async ({ page }) => {
+  const state: MockState = { screens: [{ id: "screen-1", name: "Lobby Screen", status: "ACTIVE", health_state: "ONLINE" }], groups: [], pairings: [], recoveryByDeviceId: {}, confirmModeByCode: {} };
+  await installApiMocks(page, state);
+  let writes = 0;
+  await page.route("**/api/v1/device-pairing/screen-1/revoke", route => {
+    writes++;
+    state.screens[0] = { ...state.screens[0], health_state: "RECOVERY_REQUIRED", auth_diagnostics: { state: "REVOKED", reason: "Pairing revoked" } };
+    return route.fulfill({ contentType: "application/json", body: JSON.stringify({ device_id: "screen-1", revoked: true }) });
+  });
+  await login(page); await openScreensPage(page);
+  await page.getByRole("button", { name: "More actions for Lobby Screen", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Revoke pairing", exact: true }).click();
+  await page.getByRole("dialog", { name: "Revoke pairing for Lobby Screen?", exact: true }).getByRole("button", { name: "Revoke Pairing", exact: true }).click();
+  await expect(page.getByText("Pairing revoked. The player must pair again.", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Recover Screen Lobby Screen", exact: true })).toBeVisible();
+  expect(writes).toBe(1);
+});
+
+test("CMS-FRESH15 Screen display choice and screenshot refresh preserve desired versus observed evidence", async ({ page }) => {
+  const state: MockState = { screens: [{ id: "screen-1", name: "Lobby Screen", status: "ACTIVE", health_state: "ONLINE" }], groups: [], pairings: [], recoveryByDeviceId: {}, confirmModeByCode: {} };
+  await installApiMocks(page, state);
+  const output = { key: "stable-monitor", label: "Lobby HDMI", electron_id: "1", primary: false, detected: true, identity_confidence: "PLATFORM", work_area_dip: { x: 0, y: 0, width: 1920, height: 1080 }, estimated_backing_px: { width: 1920, height: 1080 }, bounds_dip: { x: 0, y: 0, width: 1920, height: 1080 }, aspect: { exact_key: "16:9", match_key: "16:9", numeric_value: 16 / 9, relative_error: 0 }, orientation: "LANDSCAPE", scale_factor: 1, rotation_degrees: 0 };
+  let desired: Record<string, unknown> = { mode: "PRIMARY", preferred_key: null };
+  let version = 0, snapshotWrites = 0;
+  const display = () => ({ screen_id: "screen-1", desired_selection: desired, selection_version: version, active_display_key: null, placement: "UNVERIFIED", profile_revision: 1, observed_at: null,
+    profile: { schema_version: 1, runtime_session_id: "00000000-0000-4000-8000-000000000099", observation_seq: 1, observed_at: "2026-11-28T12:00:00Z", placement: "UNVERIFIED", selection: { mode: "PRIMARY", fallback_used: false, fallback_reason: null }, output: null, inventory: [output], viewport: null } });
+  await page.route("**/api/v1/screens/screen-1/display-*", route => {
+    if (route.request().method() === "PUT") { const body = route.request().postDataJSON(); desired = { mode: body.mode, preferred_key: body.display_key }; version++; }
+    return route.fulfill({ contentType: "application/json", body: JSON.stringify(display()) });
+  });
+  await page.route("**/api/v1/screens/screen-1/screenshot", route => { snapshotWrites++; return route.fulfill({ contentType: "application/json", body: JSON.stringify({ command_id: "capture-command", accepted: true }) }); });
+  await page.route("**/api/v1/screens/screen-1/snapshot**", route => route.fulfill({ contentType: "application/json", body: JSON.stringify({ preview: snapshotWrites ? { captured_at: "2026-11-28T12:00:01Z", screenshot_url: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2' height='2'/%3E" } : null }) }));
+  await login(page); await openScreensPage(page);
+  await page.getByRole("button", { name: "Details", exact: true }).click();
+  const inspector = page.getByRole("dialog");
+  await inspector.getByLabel("Preferred display output").selectOption("stable-monitor");
+  await expect(inspector.getByLabel("Preferred display output")).toHaveValue("stable-monitor");
+  await expect(inspector.getByText(/Placement is not verified/)).toBeVisible();
+  await inspector.getByRole("tab", { name: "Snapshot", exact: true }).click();
+  await inspector.getByRole("button", { name: "Take Snapshot", exact: true }).click();
+  await expect(inspector.getByRole("img", { name: "Latest captured screen preview", exact: true })).toBeVisible();
+  expect(version).toBe(1); expect(snapshotWrites).toBe(1);
+});
+
+test("CMS-FRESH15 Pairing health revoke reconciles the orphan diagnostic list", async ({ page }) => {
+  const state: MockState = { screens: [], groups: [], pairings: [], recoveryByDeviceId: {}, confirmModeByCode: {}, orphanPairingDeviceId: "orphan-screen" };
+  await installApiMocks(page, state);
+  let writes = 0;
+  await page.route("**/api/v1/device-pairing/orphan-screen/revoke", route => {
+    writes++; state.orphanPairingDeviceId = undefined;
+    return route.fulfill({ contentType: "application/json", body: JSON.stringify({ device_id: "orphan-screen", revoked: true }) });
+  });
+  await login(page); await openScreensPage(page);
+  await expect(page.getByText("Open pairing references a missing screen", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Revoke", exact: true }).click();
+  await page.getByRole("dialog", { name: "Revoke pairing?", exact: true }).getByRole("button", { name: "Revoke Pairing", exact: true }).click();
+  await expect(page.getByText("No orphan device state was reported by the backend.", { exact: true })).toBeVisible();
+  expect(writes).toBe(1);
+});
