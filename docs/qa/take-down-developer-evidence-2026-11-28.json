@@ -438,5 +438,346 @@
     "source_checkpoint": "86226ea",
     "whole_goal_complete": false,
     "next_action": "resume with read-only Windows preflight after SSH access is provided"
+  },
+  "native_windows_20261128": {
+    "host": "LAPTOP-U0GRIOQL",
+    "os": "Windows 11 Home Single Language x64 10.0.26300",
+    "node": "20.20.2",
+    "baseline_source_commit": "3c33048eac1e3fe4ae0446e414e57701384175e9",
+    "baseline_installer_sha256": "5707fe42b41bed7d0668990d3d9714d61805f58dd2ea106d0f7b280f33a19464",
+    "baseline_executable_sha256": "9c3778b145ce2a8e3f97c09fda9611cc37290c9a7ae394f1b14f0d42c3b573d2",
+    "build": "PASS exit0",
+    "package_nsis": "PASS exit0",
+    "install": "PASS exit0 after verified removal of truncated space-path install",
+    "interactive_session": 2,
+    "first_screen": "Connect this screen / pairing code / awaiting approval",
+    "pairing": "PASS actual CSR and approval against isolated HTTPS backend",
+    "take_down_to_default": {
+      "status": "PASS interactive desktop + exact renderer reports",
+      "operation_id": "43468fc2-2b31-4527-b50e-7a6cf5d70806",
+      "committed_at": "2026-11-28T14:38:24.117Z",
+      "control_accepted_at": "2026-11-28T14:38:25.436Z",
+      "renderer_applied_at": "2026-11-28T14:38:25.436Z",
+      "replacement_ready_at": "2026-11-28T14:38:25.801Z"
+    },
+    "take_down_to_standby": {
+      "status": "PASS interactive desktop + exact renderer reports",
+      "operation_id": "f611d43a-86a3-4674-a93a-1234071f4d6c",
+      "committed_at": "2026-11-28T14:40:43.941Z",
+      "control_accepted_at": "2026-11-28T14:40:44.572Z",
+      "renderer_applied_at": "2026-11-28T14:40:44.572Z",
+      "replacement_ready_at": "2026-11-28T14:40:45.180Z"
+    },
+    "offline_expiry_baseline": {
+      "status": "FAILED baseline; corrected candidate native expiry/recovery subsequently PASS",
+      "backend_stopped_at": "2026-11-28T14:41:19Z",
+      "red_still_visible_capture_at": "2026-11-28T14:43:48.549Z",
+      "cause": "status read silently consumed guard lock transition before timer; PlayerFlow did not receive stop event"
+    },
+    "guard_correction": {
+      "commit": "6f3f781",
+      "windows_old_code_regression": "0 passing / 1 failing exit1, missing real PlayerFlow stop",
+      "windows_fixed_regression": "1 passing exit0; real stop/owner fence, duplicate timer suppressed",
+      "independent_review": "No blocking issue; corrected candidate native expiry/recovery PASS",
+      "build": "PASS exit0",
+      "cumulative": "PASS current build0/unit612+9pending/integration29/fault22/authority38, all exit0"
+    },
+    "pre_guard_delta_windows_tests": {
+      "focused": 47,
+      "integration": 29,
+      "fault": 22,
+      "all_exit_codes": 0
+    },
+    "native_autostart_registration": "HKCU Run com.darshan.player points to exact owned installed exe after ordinary launch",
+    "reboot_autostart": {
+      "status": "PASS automatic after sign-in, physically confirmed by user",
+      "boot_at": "2026-11-28T15:56:21.500Z",
+      "explorer_at": "2026-11-28T15:56:37.304Z",
+      "player_main_at": "2026-11-28T15:57:10.405Z",
+      "parent": "Explorer PID8512",
+      "player_main_pid": 15896,
+      "session": 1,
+      "manual_launch_task": "Absent before reboot and at first postboot process inspection",
+      "screen": "Current green scheduled fixture; initial user description of blank clarified by actual capture of intentionally solid green media",
+      "scope": "One Windows11 host; observed delay is not a fixed timing guarantee"
+    },
+    "suspend_resume": {
+      "status": "PASS actual Modern Standby enter/exit events + player suspend stop + physical blue recovery",
+      "power_mode": "S0 Low Power Idle Network Connected; no S3 on this host",
+      "events": [
+        {
+          "at": "2026-11-28T16:32:37.657000+00:00",
+          "provider": "Microsoft-Windows-Kernel-Power",
+          "id": 566,
+          "message": "The system session has transitioned from 2 to 3.\r\n\r\nReason Unknown \r\n\r\nBootId: 46"
+        },
+        {
+          "at": "2026-11-28T16:32:37.657000+00:00",
+          "provider": "Microsoft-Windows-Kernel-Power",
+          "id": 507,
+          "message": "The system is exiting Modern Standby \r\n\r\nReason: Power Button."
+        },
+        {
+          "at": "2026-11-28T16:31:08.673000+00:00",
+          "provider": "Microsoft-Windows-Kernel-Power",
+          "id": 566,
+          "message": "The system session has transitioned from 1 to 2.\r\n\r\nReason FullWake \r\n\r\nBootId: 46"
+        },
+        {
+          "at": "2026-11-28T16:31:05.408000+00:00",
+          "provider": "Microsoft-Windows-Kernel-Power",
+          "id": 506,
+          "message": "The system is entering Modern Standby \r\n\r\nReason: Screen Off Request."
+        },
+        {
+          "at": "2026-11-28T16:31:05.407000+00:00",
+          "provider": "Microsoft-Windows-Kernel-Power",
+          "id": 566,
+          "message": "The system session has transitioned from 0 to 1.\r\n\r\nReason FullWake \r\n\r\nBootId: 46"
+        }
+      ],
+      "engine_stopped_at": "2026-11-28T16:31:07.251Z",
+      "physical_observation": "User: Awake and player returned to blue",
+      "scope": "Modern Standby only; no S3 or wall-clock manipulation claim"
+    },
+    "physical_display_audio": "PASS user-confirmed PDF alternation, moving video/audible loop, Take Down blue/silence, renderer-crash recovery and sleep/resume blue recovery",
+    "cms_new_browser_journeys": {
+      "distinct_passed": 11,
+      "exit_code": 0,
+      "duration_seconds": 55.6,
+      "complete": true,
+      "postfix_unit": {
+        "tests": 318,
+        "files": 53,
+        "exit_code": 0
+      },
+      "postfix_build_budget": {
+        "exit_code": 0,
+        "entry_kib": 218.5,
+        "gzip_kib": 69.7
+      }
+    },
+    "cleanup": {
+      "windows": {
+        "StartupApprovedAbsent": true,
+        "InstallAbsent": true,
+        "CompletedAt": "2026-11-28T16:36:38.6238528Z",
+        "ManualTaskAbsent": true,
+        "CandidateProcesses": 0,
+        "CandidateUninstallEntries": 0,
+        "UninstallExitCode": 0,
+        "RemovedRemainingShortcuts": [],
+        "Environment": [
+          {
+            "Name": "DARSHAN_RUNTIME_ROOT",
+            "Absent": true,
+            "Restored": true
+          },
+          {
+            "Name": "DARSHAN_CONFIG_PATH",
+            "Absent": true,
+            "Restored": true
+          },
+          {
+            "Name": "DARSHAN_CACHE_PATH",
+            "Absent": true,
+            "Restored": true
+          },
+          {
+            "Name": "DARSHAN_MTLS_CERT_DIR",
+            "Absent": true,
+            "Restored": true
+          }
+        ],
+        "Status": "PASS",
+        "SystemNodeGitChromeSSH": "Preserved",
+        "ExternalProfilesAbsent": [
+          {
+            "Path": "C:\\Users\\Aayush Kumar\\AppData\\Roaming\\DARSHAN Player",
+            "Absent": true
+          },
+          {
+            "Path": "C:\\Users\\Aayush Kumar\\AppData\\Roaming\\darshan-player",
+            "Absent": true
+          },
+          {
+            "Path": "C:\\Users\\Aayush Kumar\\AppData\\Local\\darshan-player-updater",
+            "Absent": true
+          },
+          {
+            "Path": "C:\\Users\\Aayush Kumar\\AppData\\Local\\electron",
+            "Absent": true
+          }
+        ],
+        "NativeRunEntryAbsent": true,
+        "QaRootAbsent": true
+      },
+      "windows_final_residuals": {
+        "Temp": [],
+        "Profiles": [],
+        "CrashDumps": []
+      },
+      "linux_native_fixture": "PASS process stopped, owned MinIO objects deleted, native database dropped, protected authority and fixture directory removed",
+      "linux_containers": "PASS exact five takedown test containers removed with their anonymous PostgreSQL volumes; unrelated containers/images preserved",
+      "linux_build_artifacts": "PASS task-owned player/server generated builds/dependencies, test temp, downloaded Windows Electron/winCodeSign cache removed; source/locks/evidence retained",
+      "linux_final_ssh_staging": "PASS exact ControlMaster closed; task SSH socket, unused temporary key, downloaded logs/images/archives/scripts and private metadata/preflight removed. Known-host trust and Windows SSH access preserved.",
+      "original_linux_identity": "Unresolved pre-existing incident; existing profile was preserved during this cleanup, not restored",
+      "linux_container_ids": [
+        {
+          "name": "/darshan-takedown-goal-postgres-test",
+          "id": "00998e8657771b2693f9ec51f1f64721ca3f4b57cebc25d17f40915bd6f2e316",
+          "removed_anonymous_volumes": [
+            "660504425a164170e0e195c8699b8f7b0a8d9a6deeb537ec6e5bd27387c7d6f7"
+          ]
+        },
+        {
+          "name": "/darshan-takedown-live-source-test",
+          "id": "bd57db140bfa9b5f65a8fb80fb5c44494b6de21a11461efcae8fb5ae57dbf149",
+          "removed_anonymous_volumes": [
+            "9f3575d06b644c00cd8315a82367ea2093b93e74f29c0ef3dc49e94f7373f677"
+          ]
+        },
+        {
+          "name": "/darshan-takedown-outbox-test-20261128",
+          "id": "ed7678f340379f33cf5e974a45f202eec7c3084ea71390b9db4f9d99bba9cb89",
+          "removed_anonymous_volumes": [
+            "ba8f59e7aa76587adb7e1d69f6156acac34611a9c7f0b65107c6c9b5ac7aa990"
+          ]
+        },
+        {
+          "name": "/darshan-takedown-transport-test-20261128",
+          "id": "2fa456a8ac037dfe7b313ab4d0613394019a97ef7dc21c0cc18f695aa4c4bd9e",
+          "removed_anonymous_volumes": []
+        },
+        {
+          "name": "/darshan-takedown-minio-test-20261128",
+          "id": "decd3cefdea744a86354f80d00a7959ad05e929ed7c0ce354ef5de987ce49d07",
+          "removed_anonymous_volumes": []
+        }
+      ]
+    },
+    "final_source_commit": "fc7e144",
+    "final_immutable_source_manifest_sha256": "5c9dc1cb22c0de597980f9e1d3f8177294ee221530aa397e4e88bbe3013237bd",
+    "final_immutable_source_verification": {
+      "files": 201,
+      "mismatches": 0,
+      "excluded_mutable_fixture_files": [
+        "test/fixtures/device-state.json",
+        "test/fixtures/test-config.json"
+      ]
+    },
+    "final_build": "PASS exit0",
+    "final_unit": {
+      "passing": 612,
+      "pending": 9,
+      "exit_code": 0,
+      "duration": "5m"
+    },
+    "final_integration": {
+      "passing": 29,
+      "exit_code": 0,
+      "duration_seconds": 48
+    },
+    "final_fault_injection": {
+      "passing": 22,
+      "exit_code": 0,
+      "duration_seconds": 7
+    },
+    "final_fault_authority": {
+      "passing": 38,
+      "exit_code": 0,
+      "duration_seconds": 41
+    },
+    "corrected_installer_sha256": "37d72048326843b6d9f97c4c30b1ab804591807b5b4f410683ba08ee1ed0fc35",
+    "corrected_executable_sha256": "58feae33cfe0a7b8f08ca3512ccda4e05fe16b226540fc6b746128864cde9bf4",
+    "upgrade_pairing_retention": "PASS actual same-path NSIS upgrade exit0; device ID/private-key hash/config unchanged before intentional QA configuration update",
+    "corrected_offline_expiry": {
+      "status": "PASS actual engine stop/cache purge and later fresh-authority recovery",
+      "backend_stopped_at": "2026-11-28T16:05:52Z",
+      "engine_stopped_at": "2026-11-28T16:07:38.520Z",
+      "cache_purge_at": "2026-11-28T16:07:38.529Z",
+      "fresh_playback_at": "2026-11-28T16:10:49.328Z",
+      "capture_limit": "Expiry desktop capture has observer console overlay; visible background is no longer red. Subsequent native app screenshot confirms full red only after fresh recovery."
+    },
+    "rest_fallback_after_reboot": {
+      "realtime_enabled": false,
+      "status": "PASS green schedule withdrawn to blue default",
+      "operation_id": "877f47f6-ae69-4edf-9c57-e05eecad9645",
+      "committed_at": "2026-11-28T15:59:50.858Z",
+      "renderer_applied_at": "2026-11-28T15:59:52.701Z",
+      "replacement_ready_at": "2026-11-28T15:59:53.095Z"
+    },
+    "pdf_physical_display": {
+      "status": "PASS user confirmed PAGE1/PAGE2 alternate correctly",
+      "publish_id": "8308a9e1-8dd1-4c24-82c0-99175f6f6dd5",
+      "native_screenshot_command_id": "7ec1fc04-7e38-4072-b8ec-2a497ac44749"
+    },
+    "video_audio_take_down": {
+      "status": "PASS user confirmed moving video + audible tone, then blue default + sound stopped",
+      "publish_id": "b8877690-a806-4fbe-9e99-979044243d5c",
+      "operation": {
+        "operation_id": "2a571ca2-15b2-4391-bc9c-ea347bda3e46",
+        "authority_status": "WITHDRAWN",
+        "committed_at": "2026-11-28T16:29:21.039Z",
+        "actor_id": "00000000-0000-0000-0000-000000000001",
+        "reason": "Native Windows QA observed withdrawal",
+        "delivery_generation": 0,
+        "target_counts": {
+          "total": 1,
+          "confirmed": 1,
+          "missing": 0,
+          "pending": 0
+        },
+        "targets": [
+          {
+            "screen_id": "bb80fd75-7cab-4b8a-b89c-65d2d272d767",
+            "name": "NATIVE QA d0407bcbd93a",
+            "status": "RENDERER_APPLIED",
+            "required_revision": "65",
+            "control_accepted_at": "2026-11-28T16:29:26.780Z",
+            "renderer_applied_at": "2026-11-28T16:29:26.780Z",
+            "replacement_ready_at": "2026-11-28T16:29:27.175Z"
+          }
+        ],
+        "restricted_in_page": 0,
+        "next_cursor": null,
+        "allowed_actions": {
+          "reconcile": "/api/v1/publishes/b8877690-a806-4fbe-9e99-979044243d5c/playback-transitions/2a571ca2-15b2-4391-bc9c-ea347bda3e46/reconcile"
+        }
+      },
+      "loop_enabled": true,
+      "audio_enabled": true,
+      "realtime_enabled": false
+    },
+    "renderer_crash_recovery": {
+      "status": "PASS actual renderer process killed; new renderer + physical blue default confirmed",
+      "main_pid_unchanged": 15896,
+      "killed_renderer_pid": 16204,
+      "new_renderer_pid": 5904,
+      "killed_at": "2026-11-28T16:29:50.157Z",
+      "window_shown_at": "2026-11-28T16:29:52.256Z"
+    },
+    "native_screenshot": {
+      "status": "PASS actual command/capture/upload/ACK and strict TLS fetch",
+      "command_id": "70c65acb-a66d-464c-88a2-8827b9ea9d60",
+      "ack_at": "2026-11-28T16:14:27.798Z",
+      "sha256": "704e49ddc66bdd901388d49f834975c3e29aa059b6e38708a85f9479f8e06114",
+      "dimensions": "1920x1080",
+      "rate_limit": "Subsequent too-soon command rate limited; not bypassed"
+    },
+    "qa_cleanup_script_correction": "Native cleanup tolerated child processes that already exited after stopping their main process; rerun and final zero-residual verification PASS"
+  },
+  "backend_crash_restart_20261128": {
+    "status": "PASS 11/11 actual process-kill stages",
+    "test_duration_seconds": 23.05,
+    "whole_duration_seconds": 28.42,
+    "migrations": 75,
+    "database": "darshan_crash_ad30920a0e_test",
+    "database_dropped": true,
+    "fixture_fix": "Used actual API reason field; no production change for this gate"
+  },
+  "native_qa_script_sha256": {
+    "scripts/qa/windows-native-player.ps1": "633677b3d971ddfbb3f479326476eb38664078498622d7d155ab06006d3e55e1",
+    "scripts/qa/native-windows-fixture.py": "4ce8f905c1cb4f83770296fa6c15b0455d90a257bebe70c06f789c8cabe42882"
   }
 }

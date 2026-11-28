@@ -46,3 +46,7 @@ Browser-level coverage is required for `/screens` operator workflow changes.
 - Keep the business-write caller inventory in `docs/implementation/cms-mutation-freshness-inventory.md` aligned with hook and imperative mutations. For each write record canonical response patches, affected list/detail/picker/auth dependencies, draft preservation, permissions and the single-SPA browser case.
 - Use `useSessionMutation` (including through `useSafeMutation`) for mutation hooks so ownership is captured at invocation, before asynchronous MutationCache/onMutate callbacks. Direct async writers must capture the API session generation before awaited work and pass `expectedGeneration` to mutation effects; capturing it only when onSuccess/effects starts does not fence an already-fulfilled old-account response.
 - A successful write followed by refresh failure is saved/refresh failed, not a failed write to replay. Take Down status must distinguish persisted authority from player/renderer confirmation; unknown and legacy outcomes cannot count as confirmed.
+
+## Mounted mutation completion ownership
+- A successful conversation deletion must close its originating Details sheet. Navigation alone can leave a modal open with no selected conversation and make the inbox inert.
+- Fence post-await UI success/error effects by originating route and session, in addition to mutation-cache ownership. Tests for delayed deletion must observe route transitions, since desktop auto-selection can hide a stale `/chat` navigation behind the same final URL.

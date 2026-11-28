@@ -44,3 +44,6 @@ Utility-only tests are not enough when public behavior changes.
 - Prefer additive docs in `docs/` over hidden knowledge in comments.
 - Keep machine-readable error codes stable when possible.
 - Never widen scope to unrelated modules just to silence unrelated failures.
+
+## Transaction crash QA
+- The opt-in process-kill withdrawal fixture belongs outside production artifacts. Use a disposable migrated `_test` database, real child termination at SQL/commit boundaries and a fresh process to check rollback, retained audit and exactly one durable intent; never infer crash durability from an in-process thrown exception alone.

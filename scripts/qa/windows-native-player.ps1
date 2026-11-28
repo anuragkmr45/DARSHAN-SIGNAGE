@@ -259,7 +259,12 @@ Start-Sleep -Seconds 4
     $processes = @(Candidate-Processes $manifest)
     if ($processes.Count) { Assert-Candidate $manifest }
     foreach ($p in $processes) {
-      Stop-Process -Id $p.ProcessId -Force -ErrorAction Stop
+      # Stopping the main process can also exit children captured above.
+      try { Stop-Process -Id $p.ProcessId -Force -ErrorAction Stop }
+      catch {
+        if ($_.CategoryInfo.Category -ne [Management.Automation.ErrorCategory]::ObjectNotFound -or
+            (Get-Process -Id $p.ProcessId -ErrorAction SilentlyContinue)) { throw }
+      }
       if (Get-Process -Id $p.ProcessId -ErrorAction SilentlyContinue) { Wait-Process -Id $p.ProcessId -Timeout 10 -ErrorAction Stop }
     }
     foreach ($before in $baseline.Environment) {

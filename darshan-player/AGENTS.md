@@ -45,3 +45,9 @@ Renderer-only UI checks are not enough when lifecycle behavior changes.
 - Preserve cached playback and offline replay behavior unless the task explicitly changes it.
 - Prefer one centralized outbound auth/header path and one error-classification path.
 - Do not add renderer-derived identity state.
+
+## Native Windows lessons from Take Down QA
+- Cache purge must fence new reads/writes/pins and old prefetch continuations, join complete per-key mutations and released-owner pin verifications, and wait for actual reader/writer `close` events before deleting files. A stream's `destroyed` flag is insufficient. Shutdown cleanup must join an already active forced purge.
+- A playback guard status read can be the first deadline observer; publish that transition through the same event path as the timer so renderer disposal cannot be silently skipped.
+- Use `test/helpers/module-paths.cjs` for fixture module-cache predicates on both Windows and Linux. Do not assert POSIX mode bits on Windows; preserve real bytes, link safety and descriptor-close checks.
+- Runtime-root overrides do not relocate Electron userData or persist through OS login by themselves. Native QA must record/restore user environment, login items, manual tasks and the actual Chromium profile; a login helper task must not masquerade as native autostart.
