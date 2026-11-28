@@ -47,6 +47,7 @@ Renderer-only UI checks are not enough when lifecycle behavior changes.
 - Do not add renderer-derived identity state.
 
 ## Native Windows lessons from Take Down QA
+- npm scripts must quote globs and grep expressions with JSON-escaped double quotes, which work in both Windows CMD and POSIX shells. Unix single quotes reach Mocha literally under CMD. Verify canonical `npm run` gates on Windows; a direct Mocha invocation is separate evidence and cannot qualify a broken package script.
 - Cache purge must fence new reads/writes/pins and old prefetch continuations, join complete per-key mutations and released-owner pin verifications, and wait for actual reader/writer `close` events before deleting files. A stream's `destroyed` flag is insufficient. Shutdown cleanup must join an already active forced purge.
 - A playback guard status read can be the first deadline observer; publish that transition through the same event path as the timer so renderer disposal cannot be silently skipped.
 - Use `test/helpers/module-paths.cjs` for fixture module-cache predicates on both Windows and Linux. Do not assert POSIX mode bits on Windows; preserve real bytes, link safety and descriptor-close checks.
