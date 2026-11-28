@@ -50,3 +50,4 @@ Browser-level coverage is required for `/screens` operator workflow changes.
 ## Mounted mutation completion ownership
 - A successful conversation deletion must close its originating Details sheet. Navigation alone can leave a modal open with no selected conversation and make the inbox inert.
 - Fence post-await UI success/error effects by originating route and session, in addition to mutation-cache ownership. Tests for delayed deletion must observe route transitions, since desktop auto-selection can hide a stale `/chat` navigation behind the same final URL.
+- Await lifecycle mutation refresh outcomes in operator drawers. A committed write with failed dependent reads needs a saved/refresh-failed state and read-only retry. Preserve omitted audit fields, clear explicit null, and never invent a server audit timestamp.

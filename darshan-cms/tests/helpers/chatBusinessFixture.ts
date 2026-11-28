@@ -38,6 +38,7 @@ export async function installChatBusinessFixture(page: Page, options: { holdDele
     const roomId = path.match(/^\/api\/v1\/chat\/conversations\/([^/]+)/)?.[1];
     const current = rooms.find(item => item.id === roomId);
     if (path.endsWith('/restore') && roomId) { if (current) delete current.deleted_at; deletedRooms.splice(0); return json({ conversationId: roomId, already_restored: false }); }
+    if (path.endsWith('/share-link') && method === 'POST') return json({ path: `/chat/${roomId}` });
     if (path.endsWith('/members')) return json({ items: members });
     if (path.endsWith('/invite')) { members.push({ user_id: peer.id, role: 'MEMBER', email: peer.email, first_name: peer.first_name, last_name: peer.last_name, is_active: true }); return json({ success: true }); }
     if (path.endsWith('/moderation')) return json({ moderation: { conversation_id: roomId, user_id: body.userId, reason: body.reason, muted_until: body.action === 'MUTE' ? '2099-01-01T00:00:00Z' : null } });

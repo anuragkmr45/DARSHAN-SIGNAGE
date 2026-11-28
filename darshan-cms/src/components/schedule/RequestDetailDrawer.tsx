@@ -30,7 +30,8 @@ import { useToast } from "@/hooks/use-toast";
 import { mediaApi } from "@/api/domains/media";
 import { scheduleRequestsApi } from "@/api/domains/scheduleRequests";
 import { schedulesApi } from "@/api/domains/schedules";
-import { applyMutationEffects } from "@/api/mutationEffects";
+import { apiClient } from "@/api/apiClient";
+import { applyMutationEffects, mutationDependencyKeys, refreshQueryDependencies } from "@/api/mutationEffects";
 import type { DisplayPreflightResponse, MediaAsset, PresentationSlot, ScheduleRequestListItem } from "@/api/types";
 import { MediaPreview } from "@/components/common/MediaPreview";
 import { AspectFrame } from "@/components/common/AspectFrame";
@@ -118,6 +119,7 @@ export function RequestDetailDrawer({ request, onClose }: RequestDetailDrawerPro
   const [displayPreflight, setDisplayPreflight] = useState<DisplayPreflightResponse | null>(null);
   const [actionFailure, setActionFailure] = useState<ReturnType<typeof requestActionFailure> | null>(null);
   const [reloading, setReloading] = useState(false);
+  const [savedRefresh, setSavedRefresh] = useState<"idle" | "refreshing" | "failed">("idle");
   const [preflightPending, setPreflightPending] = useState(false);
   const approvalCommitted = useRef(false);
   const activeRequestId = useRef<string | null>(request.id);
@@ -131,7 +133,7 @@ export function RequestDetailDrawer({ request, onClose }: RequestDetailDrawerPro
     setCurrentRequest(request);
   }, [request]);
   useEffect(() => {
-    setActionFailure(null); setDisplayPreflight(null); setPreviewMedia(null);
+    setActionFailure(null); setSavedRefresh("idle"); setDisplayPreflight(null); setPreviewMedia(null);
     setActionDialog(null); setActionComment("");
   }, [request.id]);
 
@@ -195,6 +197,20 @@ export function RequestDetailDrawer({ request, onClose }: RequestDetailDrawerPro
 
   const invalidateList = () =>
     applyMutationEffects(queryClient, { domain: "schedule", id: currentRequest.id });
+  // A committed write remains saved if its dependent reads fail. This function
+  // also owns completion UI across drawer changes and account switches.
+  const refreshSavedViews = async (id: string, readOnly = false) => {
+    const generation = apiClient.getSessionGeneration();
+    const ownsDrawer = () => activeRequestId.current === id && generation === apiClient.getSessionGeneration();
+    if (ownsDrawer()) setSavedRefresh("refreshing");
+    let refreshed = false;
+    try {
+      refreshed = readOnly
+        ? await refreshQueryDependencies(queryClient, mutationDependencyKeys("schedule", id))
+        : (await applyMutationEffects(queryClient, { domain: "schedule", id, expectedGeneration: generation })).refreshed;
+    } catch { /* Refresh errors cannot turn a committed write into a failed write. */ }
+    if (ownsDrawer()) setSavedRefresh(refreshed ? "idle" : "failed");
+  };
   const previewMutation = useMutation({
     retry: false,
     mutationFn: (media: MediaAsset) => media.media_url ? Promise.resolve(media) : mediaApi.getById(media.id),
@@ -223,17 +239,17 @@ export function RequestDetailDrawer({ request, onClose }: RequestDetailDrawerPro
     retry: false,
     mutationFn: ({ id, comment }: { id: string; comment?: string }) =>
       scheduleRequestsApi.approve(id, comment ? { comment } : undefined),
-    onSuccess: (data, variables) => {
+    onSuccess: async (data, variables) => {
       setActionFailure(null);
       setCurrentRequest((prev) => prev.id !== variables.id ? prev : ({
         ...prev,
         status: data.status ?? "APPROVED",
-        review_notes: data.review_notes ?? prev.review_notes,
-        reviewed_at: data.reviewed_at ?? prev.reviewed_at,
+        review_notes: data.review_notes === undefined ? prev.review_notes : data.review_notes,
+        reviewed_at: data.reviewed_at === undefined ? prev.reviewed_at : data.reviewed_at,
       }));
-      void invalidateList();
       closeActionDialog();
       toast({ title: "Approved", description: "Schedule request approved." });
+      await refreshSavedViews(variables.id);
     },
     onError: (error) => {
       reportActionFailure(error);
@@ -246,17 +262,17 @@ export function RequestDetailDrawer({ request, onClose }: RequestDetailDrawerPro
     retry: false,
     mutationFn: ({ id, comment }: { id: string; comment?: string }) =>
       scheduleRequestsApi.reject(id, comment ? { comment } : undefined),
-    onSuccess: (data, variables) => {
+    onSuccess: async (data, variables) => {
       setActionFailure(null);
       setCurrentRequest((prev) => prev.id !== variables.id ? prev : ({
         ...prev,
         status: data.status ?? "REJECTED",
-        review_notes: data.review_notes ?? prev.review_notes,
-        reviewed_at: data.reviewed_at ?? prev.reviewed_at,
+        review_notes: data.review_notes === undefined ? prev.review_notes : data.review_notes,
+        reviewed_at: data.reviewed_at === undefined ? prev.reviewed_at : data.reviewed_at,
       }));
-      void invalidateList();
       closeActionDialog();
       toast({ title: "Rejected", description: "Schedule request rejected." });
+      await refreshSavedViews(variables.id);
     },
     onError: (error) => {
       reportActionFailure(error);
@@ -268,16 +284,16 @@ export function RequestDetailDrawer({ request, onClose }: RequestDetailDrawerPro
   const cancelMutation = useMutation({
     retry: false,
     mutationFn: scheduleRequestsApi.cancel,
-    onSuccess: (data, id) => {
+    onSuccess: async (data, id) => {
       setActionFailure(null);
       setCurrentRequest((previous) => previous.id !== id ? previous : ({
         ...previous,
         status: data.status ?? "CANCELLED",
-        reservation_summary: data.reservation_summary ?? previous.reservation_summary ?? null,
+        reservation_summary: data.reservation_summary === undefined ? previous.reservation_summary : data.reservation_summary,
       }));
-      void invalidateList();
       closeActionDialog();
       toast({ title: "Request cancelled", description: "The request can no longer be published. Its held screen time was released." });
+      await refreshSavedViews(id);
     },
     onError: (error) => {
       reportActionFailure(error);
@@ -291,16 +307,16 @@ export function RequestDetailDrawer({ request, onClose }: RequestDetailDrawerPro
       id,
       issueHash ? { aspect_override: { acknowledged: true, issue_hash: issueHash, reason } } : undefined,
     ),
-    onSuccess: (_data, variables) => {
+    onSuccess: async (_data, variables) => {
       setActionFailure(null);
       setCurrentRequest((prev) => prev.id !== variables.id ? prev : ({
         ...prev,
         status: "PUBLISHED",
       }));
-      void invalidateList();
       closeActionDialog();
       setDisplayPreflight(null);
       toast({ title: "Published", description: "Schedule request published." });
+      await refreshSavedViews(variables.id);
     },
     onError: (error) => {
       reportActionFailure(error);
@@ -319,23 +335,22 @@ export function RequestDetailDrawer({ request, onClose }: RequestDetailDrawerPro
       ), approved => {
         approvalCommitted.current = true;
         setCurrentRequest(previous => previous.id === id ? { ...previous, status: approved.status ?? "APPROVED",
-          review_notes: approved.review_notes ?? previous.review_notes, reviewed_at: approved.reviewed_at ?? previous.reviewed_at } : previous);
-        void invalidateList();
+          review_notes: approved.review_notes === undefined ? previous.review_notes : approved.review_notes, reviewed_at: approved.reviewed_at === undefined ? previous.reviewed_at : approved.reviewed_at } : previous);
         closeActionDialog();
       });
     },
-    onSuccess: (_data, variables) => {
+    onSuccess: async (_data, variables) => {
       setActionFailure(null);
       setCurrentRequest((prev) => prev.id !== variables.id ? prev : ({
         ...prev,
         status: "PUBLISHED",
       }));
-      void invalidateList();
       closeActionDialog();
       setDisplayPreflight(null);
       toast({ title: "Published", description: "Approved and published." });
+      await refreshSavedViews(variables.id);
     },
-    onError: (error) => {
+    onError: async (error, variables) => {
       if (approvalCommitted.current) {
         setActionFailure({ ...requestActionFailure(error, hasLive), message: "Approval was saved, but publishing failed. Reload the request, then publish it from Approved." });
       } else reportActionFailure(error);
@@ -343,6 +358,7 @@ export function RequestDetailDrawer({ request, onClose }: RequestDetailDrawerPro
         ? "Approval was saved, but publishing failed. Reload the request, then publish it from Approved."
         : error instanceof Error ? error.message : "Unable to approve and publish.";
       toast({ title: "Publish failed", description: message, variant: "destructive" });
+      if (approvalCommitted.current) await refreshSavedViews(variables.id);
     },
   });
 
@@ -350,17 +366,16 @@ export function RequestDetailDrawer({ request, onClose }: RequestDetailDrawerPro
     retry: false,
     mutationFn: ({ id, reason }: { id: string; reason?: string }) =>
       scheduleRequestsApi.takeDown(id, reason ? { reason } : undefined),
-    onSuccess: (data, variables) => {
+    onSuccess: async (data, variables) => {
       setActionFailure(null);
       setCurrentRequest((prev) => prev.id !== variables.id ? prev : ({
         ...prev,
         status: data.status ?? "TAKEN_DOWN",
-        taken_down_at: data.taken_down_at ?? prev.taken_down_at ?? new Date().toISOString(),
-        taken_down_by: data.taken_down_by ?? prev.taken_down_by ?? null,
-        takedown_reason: data.takedown_reason ?? prev.takedown_reason ?? null,
-        reservation_summary: data.reservation_summary ?? prev.reservation_summary ?? null,
+        taken_down_at: data.taken_down_at === undefined ? prev.taken_down_at : data.taken_down_at,
+        taken_down_by: data.taken_down_by === undefined ? prev.taken_down_by : data.taken_down_by,
+        takedown_reason: data.takedown_reason === undefined ? prev.takedown_reason : data.takedown_reason,
+        reservation_summary: data.reservation_summary === undefined ? prev.reservation_summary : data.reservation_summary,
       }));
-      void invalidateList();
       closeActionDialog();
       toast({
         title: "Withdrawal saved",
@@ -368,6 +383,7 @@ export function RequestDetailDrawer({ request, onClose }: RequestDetailDrawerPro
         // Legacy message strings can claim removal, so use phase-aware copy.
         description: `${data.authority_status === "WITHDRAWN" ? "Schedule authority withdrawn." : "Take Down saved."} Player confirmation has not been verified.`,
       });
+      await refreshSavedViews(variables.id);
     },
     onError: (error) => {
       reportActionFailure(error);
@@ -393,10 +409,10 @@ export function RequestDetailDrawer({ request, onClose }: RequestDetailDrawerPro
     approvePublishMutation.isPending ||
     takeDownMutation.isPending;
   const cannotReviewLive = hasLive && !liveApproval;
-  const actionsBlocked = isMutating || reloading || Boolean(actionFailure);
+  const actionsBlocked = isMutating || reloading || savedRefresh !== "idle" || Boolean(actionFailure);
 
   const handleActionConfirm = () => {
-    if (!actionDialog || isMutating || actionFailure) return;
+    if (!actionDialog || actionsBlocked) return;
     const comment = actionComment.trim() || undefined;
     if (actionDialog === "approve") {
       approveMutation.mutate({ id: currentRequest.id, comment });
@@ -576,6 +592,10 @@ export function RequestDetailDrawer({ request, onClose }: RequestDetailDrawerPro
         </Button>}
       </div>
 
+      {savedRefresh !== "idle" && <div role="status" className="space-y-2 border-b p-4 text-sm">
+        <p>{savedRefresh === "refreshing" ? "Changes saved. Refreshing views…" : "Changes saved, but some views could not refresh."}</p>
+        {savedRefresh === "failed" && <Button variant="outline" size="sm" onClick={() => void refreshSavedViews(currentRequest.id, true)}>Retry refresh</Button>}
+      </div>}
       {(actionFailure || cannotReviewLive) && <div role="alert" className="space-y-2 border-b p-4 text-sm">
         <p className="text-destructive">{actionFailure?.message ?? "This LIVE request has no valid frozen approval. Cancel and resubmit it for a fresh review."}</p>
         {actionFailure?.stale && <p>Current live eligibility differs from the stored review. Reload to inspect it; cancel and resubmit for fresh approval if the source, fallback, audience or window changed.</p>}

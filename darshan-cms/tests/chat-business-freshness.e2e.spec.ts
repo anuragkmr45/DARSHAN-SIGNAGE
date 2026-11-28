@@ -155,3 +155,24 @@ test('CMS-FRESH15 Chat creates a DM and private group into the already cached in
   await expect(page.getByRole('heading', { name: 'New private team', exact: true })).toBeVisible();
   expect(state.rooms.map(room => room.id)).toEqual(['room-business', 'room-dm-created', 'room-group-created']);
 });
+
+
+test('CMS-FRESH15 successful Chat send reaction and share link remain visible in one SPA', async ({ page }) => {
+  const state = await installChatBusinessFixture(page);
+  // Exercise the real manual-copy fallback deterministically, without clipboard permissions.
+  await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => { throw new Error('Clipboard unavailable'); } } }));
+  await page.goto('/chat/room-business');
+  const composer = page.getByLabel('Message composer', { exact: true });
+  await composer.fill('Newly sent operational message');
+  await page.getByRole('button', { name: 'Send message', exact: true }).click();
+  const sent = page.locator('[data-chat-message-id="message-created"]');
+  await expect(sent.getByText('Newly sent operational message', { exact: true })).toBeVisible();
+  await expect(composer).toHaveValue('');
+  await sent.getByRole('button', { name: 'Add reaction', exact: true }).click();
+  await expect(sent.getByRole('button', { name: 'React with :thumbsup:', exact: true })).toHaveText(':thumbsup: 1');
+  await page.getByRole('button', { name: 'Share link', exact: true }).click();
+  await expect(page.getByLabel('Conversation share link', { exact: true })).toHaveValue(`${new URL(page.url()).origin}/chat/room-business`);
+  expect(state.writes.filter(write => write.method === 'POST' && write.path.endsWith('/messages'))).toHaveLength(1);
+  expect(state.writes.filter(write => write.method === 'POST' && write.path.endsWith('/reactions'))).toHaveLength(1);
+  expect(state.writes.filter(write => write.method === 'POST' && write.path.endsWith('/share-link'))).toHaveLength(1);
+});

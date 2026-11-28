@@ -25,7 +25,7 @@ const previewMedia = {
   source_content_type: "image/png",
 };
 
-async function setup(page: Page, grants: TestCapability[], options: { listFails?: boolean; summaryFailsAfterSearch?: boolean; snapshotFails?: boolean; published?: boolean; initialStatus?: "APPROVED"; secondRequest?: boolean; holdPreflight?: boolean; targetMode?: "group" | "mixed"; groupFails?: boolean; approveFails?: boolean; approveCommitsBeforeFailure?: boolean; publishFails?: boolean; takeDownFails?: boolean; withdrawalOperation?: boolean; withdrawalEvidence?: boolean; mixedOutcomes?: boolean; repairLostResponse?: boolean; repairAllowed?: boolean; cancelFails?: boolean; cancelCommitsBeforeFailure?: boolean; mediaPreview?: boolean; mediaPreviewFails?: boolean } = {}) {
+async function setup(page: Page, grants: TestCapability[], options: { failReadsAfterTakeDown?: boolean; nullableTakeDownAudit?: boolean; listFails?: boolean; summaryFailsAfterSearch?: boolean; snapshotFails?: boolean; published?: boolean; initialStatus?: "APPROVED"; secondRequest?: boolean; holdPreflight?: boolean; targetMode?: "group" | "mixed"; groupFails?: boolean; approveFails?: boolean; approveCommitsBeforeFailure?: boolean; publishFails?: boolean; takeDownFails?: boolean; withdrawalOperation?: boolean; withdrawalEvidence?: boolean; mixedOutcomes?: boolean; repairLostResponse?: boolean; repairAllowed?: boolean; cancelFails?: boolean; cancelCommitsBeforeFailure?: boolean; mediaPreview?: boolean; mediaPreviewFails?: boolean } = {}) {
   let listFails = Boolean(options.listFails);
   let snapshotFails = Boolean(options.snapshotFails);
   let groupFails = Boolean(options.groupFails);
@@ -91,6 +91,7 @@ async function setup(page: Page, grants: TestCapability[], options: { listFails?
       const group = { id: "00000000-0000-4000-8000-000000000504", name: "East wing" };
       const items: Record<string, unknown>[] = status === currentStatus && !q
         ? [{ ...requestItem, status: currentStatus,
+          ...(options.nullableTakeDownAudit ? { taken_down_at: "2026-11-01T01:00:00Z", takedown_reason: "Obsolete audit reason" } : {}),
           ...(options.mediaPreview ? { media: [previewMedia] } : {}),
           screens: options.targetMode === "group" ? [] : options.targetMode === "mixed"
             ? [...requestItem.screens, { id: "00000000-0000-4000-8000-000000000505", name: "Reception screen" }] : requestItem.screens,
@@ -143,7 +144,8 @@ async function setup(page: Page, grants: TestCapability[], options: { listFails?
     if (path === `/api/v1/schedule-requests/${requestItem.id}/take-down` && method === "POST") {
       if (takeDownFails) return json({ error: { message: "Service unavailable" } }, 503);
       currentStatus = "TAKEN_DOWN";
-      return json({ id: requestItem.id, status: currentStatus,
+      if (options.failReadsAfterTakeDown) listFails = true;
+      return json({ ...(options.nullableTakeDownAudit ? { taken_down_at: null, taken_down_by: null, takedown_reason: null, reservation_summary: null } : {}), id: requestItem.id, status: currentStatus,
         message: "Published schedule removed from targeted screens.",
         ...(options.withdrawalOperation ? { operation_id: "00000000-0000-4000-8000-000000000510", authority_status: "WITHDRAWN" } : {}) });
     }
@@ -603,4 +605,36 @@ test("CMS-FRESH15 request Reject moves the row and server counts without reload"
   expect(state.requests.filter(value => value.endsWith("/reject") && value.startsWith("POST "))).toHaveLength(1);
   expect(state.requests.filter(value => value.startsWith("GET /api/v1/schedule-requests/status-summary")).length).toBeGreaterThan(summaryReads);
   expect(state.requests.some(value => value.startsWith("GET /api/v1/schedule-requests?") && value.includes("status=REJECTED"))).toBe(true);
+});
+
+
+test("committed Take Down separates failed refresh and retries reads without replaying write", async ({ page }) => {
+  const state = await setup(page, [...reader, { action: "publish", subject: "ScheduleRequest" }], { published: true, failReadsAfterTakeDown: true });
+  await page.goto("/schedule");
+  await page.getByRole("tab", { name: "Published 1", exact: true }).click();
+  await page.getByRole("button", { name: "Open Morning briefing request details" }).click();
+  await page.getByRole("button", { name: "Take Down Schedule" }).click();
+  await page.getByRole("button", { name: "Confirm", exact: true }).click();
+  await expect(page.getByText("Changes saved, but some views could not refresh.", { exact: true })).toBeVisible();
+  expect(state.requests.filter(value => value === `POST /api/v1/schedule-requests/${requestItem.id}/take-down`)).toHaveLength(1);
+  state.restoreList();
+  await page.getByRole("button", { name: "Retry refresh", exact: true }).click();
+  await expect(page.getByText("Changes saved, but some views could not refresh.", { exact: true })).toHaveCount(0);
+  await page.getByRole("tab", { name: "Taken Down 1", exact: true }).click();
+  await page.getByRole("button", { name: "Open Morning briefing request details" }).click();
+  await expect(page.getByText("Operation evidence is unavailable for this legacy withdrawal. Player confirmation is unknown.")).toBeVisible();
+  expect(state.requests.filter(value => value === `POST /api/v1/schedule-requests/${requestItem.id}/take-down`)).toHaveLength(1);
+});
+
+for (const nullableTakeDownAudit of [false, true]) test(`Take Down respects ${nullableTakeDownAudit ? "explicit null" : "omitted legacy"} audit response without inventing evidence`, async ({ page }) => {
+  await setup(page, [...reader, { action: "publish", subject: "ScheduleRequest" }], { published: true, failReadsAfterTakeDown: true, nullableTakeDownAudit });
+  await page.goto("/schedule");
+  await page.getByRole("tab", { name: "Published 1", exact: true }).click();
+  await page.getByRole("button", { name: "Open Morning briefing request details" }).click();
+  if (nullableTakeDownAudit) await expect(page.getByText("Reason: Obsolete audit reason", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Take Down Schedule" }).click();
+  await page.getByRole("button", { name: "Confirm", exact: true }).click();
+  await expect(page.getByLabel("Notifications (F8)").getByText("Withdrawal saved", { exact: true })).toBeVisible();
+  await expect(page.getByText(/^Taken down at:/)).toHaveCount(0);
+  await expect(page.getByText("Reason: Obsolete audit reason", { exact: true })).toHaveCount(0);
 });
