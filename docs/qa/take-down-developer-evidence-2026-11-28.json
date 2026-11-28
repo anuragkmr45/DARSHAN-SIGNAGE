@@ -314,6 +314,22 @@
       "unknown_rows": 15,
       "script": "scripts/qa/take-down-snapshot-descriptors.sql",
       "scope": "one disposable READY-fixture page only; READ ONLY and rollback; completeness not object availability or fleet inventory"
+    },
+    {
+      "name": "isolated pinned Wine packaging environment",
+      "result": "ENVIRONMENT_VERIFIED_PACKAGE_STOPPED_BY_RESOURCE_STEERING",
+      "base_image": "node@sha256:8f693eaa7e0a8e71560c9a82b55fd54c2ae920a2ba5d2cde28bac7d1c01c9ba5",
+      "image_id": "sha256:cc4846063bd036ae4941a16ac2aed283c7c96c49a2f1a9b4bd2949eecb73b6dc",
+      "node": "20.20.2",
+      "wine_packages": "wine,wine64,libwine=8.0~repack-4",
+      "dockerfile": "scripts/qa/take-down-wine-builder.Dockerfile",
+      "source_checkpoint": "520eb9a",
+      "build": "PASS in isolated staged source",
+      "package": "passed executable resource editing, reached NSIS download; stopped on user resource steering",
+      "installer_produced": false,
+      "native_windows_verified": false,
+      "log": "/tmp/darshan-wine-package.log",
+      "host_system_packages_changed": false
     }
   ],
   "external_gates_not_tested": [
@@ -349,5 +365,12 @@
     "git_diff_baseline_check": "PASS after trimming one documentation EOF blank line",
     "player_source_manifest_recheck": "PASS all201 entries",
     "whole_goal_complete": false
+  },
+  "current_user_constraints": {
+    "heavy_local_tests": "HOLD; current machine resource limited",
+    "target": "Windows viaSSH once host/user/access supplied",
+    "verification": "targeted feature checks; logged-in desktop and physical confirmation for GUI/autostart",
+    "cleanup": "task-created resources only; preserve pre-existing data/settings",
+    "certificate_backup": "user does not know; no renewal attempted"
   }
 }

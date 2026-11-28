@@ -1,5 +1,7 @@
 # Take Down reliability checkpoint — 2026-11-28
 
+**Active follow-on:** completion audit reopened local software acceptance after the frozen checkpoint below. Focused URL-repair/restart/permission/claim/retained-intent corrections are in progress; their broad compile/regression gates are pending. Heavy local testing is held by the user’s resource constraint. Windows SSH is not configured yet. See the latest loop-ledger entries; do not treat this preserved checkpoint as whole-goal completion.
+
 Implementation source checkpoint: `520eb9a90e682021a92c6ab71482bde3e4a76102`, branch `codex/take-down-reliability`, in the authorized isolated worktree. No deployment, push, merge or production access occurred. The whole Goal is not complete.
 
 ## Current developer evidence

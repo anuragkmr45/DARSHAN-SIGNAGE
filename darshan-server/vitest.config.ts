@@ -10,7 +10,7 @@ export default defineConfig({
     fileParallelism: false,
     // TZ changes must reach Node's main process; worker-thread environment
     // copies do not update Date's native timezone cache.
-    poolMatchGlobs: [['**/playback-utc-deadlines.test.ts', 'forks']],
+    poolMatchGlobs: [['**/playback-utc-deadlines.test.ts', 'forks'], ['**/command-lifecycle-utc.test.ts', 'forks']],
     // The suite mutates a PostgreSQL database. Test workers always run in
     // test mode and globalSetup rejects any DATABASE_URL that is not a
     // dedicated *_test database before test modules execute.

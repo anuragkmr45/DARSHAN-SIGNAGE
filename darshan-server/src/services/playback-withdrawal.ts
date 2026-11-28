@@ -7,6 +7,7 @@ import { lockScreenTargetReferences } from './screen-deletion-guard';
 import { createDeviceCommandsInTransaction } from './command-lifecycle-service';
 import { releaseLiveReservations } from './live-scheduling';
 import { ordinaryAuthorityEnabled, assertOrdinaryAuthorityReady } from './ordinary-authority-epoch';
+import { getLatestPublishByScreenId } from '@/screens/playback';
 
 type WithdrawalInput = { requestId?: string; publishId?: string; takenDownBy: string; reason?: string | null };
 const unique = (values: Array<string | null | undefined>) => [...new Set(values.filter((value): value is string => Boolean(value)))].sort();
@@ -148,11 +149,15 @@ export async function withdrawPlayback(tx: DbExecutor, input: WithdrawalInput) {
     const revisions = await tx.insert(schema.playbackAuthority).values(ids.map(id => ({ screen_id: id, revision: 1n })))
       .onConflictDoUpdate({ target: schema.playbackAuthority.screen_id, set: { revision: sql`${schema.playbackAuthority.revision} + 1`, updated_at: new Date() } }).returning();
     const revisionByScreen = new Map(revisions.map(row => [row.screen_id, row.revision]));
+    // Missing ledger relationships can coexist with the original stable command
+    // key. Retain that command untouched; a null target command is durable work
+    // for the bounded current-selection repair worker, not a replay of A.
+    const current = alreadyTakenDown ? await getLatestPublishByScreenId([...presentIds], tx as any) : null;
     const commands = await createDeviceCommandsInTransaction(tx, ids.filter(id => presentIds.has(id)).map(id => ({ screenId: id,
-      type: 'REFRESH', createdBy: operation.actor_id, idempotencyKey: `withdrawal:${operation.id}:0`, desiredSnapshotId: null,
+      type: 'REFRESH', createdBy: operation.actor_id, idempotencyKey: `withdrawal:${operation.id}:0`, desiredSnapshotId: current?.get(id)?.snapshot_id ?? null,
       correlationId: publishIds.length === 1 ? publishIds[0] : null,
       payload: { reason: 'TAKE_DOWN', operation_id: operation.id, generation: 0, publish_ids: publishIds, required_revision: revisionByScreen.get(id)!.toString() },
-    })));
+    })), { ignoreIdempotencyConflicts: alreadyTakenDown });
     const commandByScreen = new Map(commands.map(row => [row.screen_id, row.id]));
     await tx.insert(schema.playbackTransitionTargets).values(ids.map(id => ({ operation_id: operation.id, screen_id: id, generation: 0,
       required_revision: revisionByScreen.get(id)!, provenance: [...audience.get(id)!].sort(), command_id: commandByScreen.get(id) ?? null,

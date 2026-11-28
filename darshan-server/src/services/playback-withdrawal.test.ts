@@ -8,6 +8,7 @@ import { reconcilePlaybackTransition, findPlaybackTransition, MAX_WITHDRAWAL_REP
 import { createPlaybackRefreshCommands } from './playback-refresh-commands';
 import { acknowledgeAppliedPublish } from './publish-delivery-service';
 import { lockScreenTargetReferences } from './screen-deletion-guard';
+import { reconcilePlaybackAuthorityBatch } from './playback-authority-reconciliation';
 
 const flags = vi.hoisted(() => ({ enabled: true }));
 vi.mock('@/config', async importOriginal => {
@@ -258,6 +259,59 @@ describe('atomic playback withdrawal', () => {
     expect(operation.publish_ids).toEqual([a.publishId]);
     expect(commands.filter(row => (row.payload as any)?.generation === 1)).toHaveLength(1);
     await expect(db.transaction(tx => findPlaybackTransition(tx, { publishId: b.publishId }, original.operationId))).rejects.toMatchObject({ statusCode: 404 });
+  });
+
+  it('repairs missing initial target/outbox despite retained gen0 command without restoring withdrawn A (TD-04)', async () => {
+    const a=await fixture(undefined,false),db=getDatabase(),service=createScheduleReservationService();
+    const original=await service.takeDownPublish({publishId:a.publishId,takenDownBy:testUser.id,takedownReason:'immutable original'});
+    const [audit]=await db.select().from(schema.playbackTransitions).where(eq(schema.playbackTransitions.id,original.operationId));
+    const [retained]=await db.select().from(schema.deviceCommands).where(eq(schema.deviceCommands.screen_id,a.screenId));
+    await db.delete(schema.commandOutbox).where(eq(schema.commandOutbox.command_id,retained.id));
+    await db.delete(schema.playbackTransitionTargets).where(eq(schema.playbackTransitionTargets.operation_id,original.operationId));
+    const b=await fixture(a.screenId,false),[current]=await db.select().from(schema.publishes).where(eq(schema.publishes.id,b.publishId));
+    const retry=await service.takeDownPublish({publishId:a.publishId,takenDownBy:testUser.id,takedownReason:'must not replace'});
+    expect(retry).toMatchObject({operationId:original.operationId,alreadyTakenDown:true});
+    const repair=()=>db.transaction(tx=>reconcilePlaybackTransition(tx,{publishId:a.publishId},original.operationId,'recover-missing-intent',testUser.id));
+    expect(await repair()).toMatchObject({delivery_generation:1,repeated:false});
+    expect(await repair()).toMatchObject({delivery_generation:1,repeated:true});
+    const commands=await db.select().from(schema.deviceCommands).where(eq(schema.deviceCommands.screen_id,a.screenId));
+    expect(commands.filter(row=>(row.payload as any)?.generation===1)).toHaveLength(1);
+    expect(commands.find(row=>(row.payload as any)?.generation===1)?.desired_snapshot_id).toBe(current.snapshot_id);
+    expect(commands.find(row=>row.id===retained.id)).toEqual(retained);
+    const [desired]=await db.select().from(schema.deviceDesiredState).where(eq(schema.deviceDesiredState.screen_id,a.screenId));
+    expect(desired.snapshot_id).toBe(current.snapshot_id);
+    const [after]=await db.select().from(schema.playbackTransitions).where(eq(schema.playbackTransitions.id,original.operationId));
+    expect({...after,latest_generation:audit.latest_generation}).toEqual(audit);
+    const generated=commands.find(row=>(row.payload as any)?.generation===1)!;
+    expect(await db.select().from(schema.commandOutbox).where(eq(schema.commandOutbox.command_id,generated.id))).toHaveLength(1);
+    expect(commands).toHaveLength(2);
+  });
+
+  it('worker repairs a restored PENDING null-command gen0 target using current B without resetting retained work (TD-04)', async () => {
+    const a=await fixture(undefined,false),db=getDatabase(),service=createScheduleReservationService();
+    const original=await service.takeDownPublish({publishId:a.publishId,takenDownBy:testUser.id,takedownReason:'immutable worker original'});
+    const [retained]=await db.select().from(schema.deviceCommands).where(eq(schema.deviceCommands.screen_id,a.screenId));
+    await db.delete(schema.commandOutbox).where(eq(schema.commandOutbox.command_id,retained.id));
+    await db.delete(schema.playbackTransitionTargets).where(eq(schema.playbackTransitionTargets.operation_id,original.operationId));
+    const b=await fixture(a.screenId,false),[current]=await db.select().from(schema.publishes).where(eq(schema.publishes.id,b.publishId));
+    const start=new Date(Date.now()-1000),end=new Date(Date.now()+3600_000);
+    await db.update(schema.schedules).set({start_at:start,end_at:end}).where(eq(schema.schedules.id,current.schedule_id));
+    await db.update(schema.scheduleSnapshots).set({payload:{schedule:{id:current.schedule_id,items:[{id:randomUUID(),screen_ids:[a.screenId],start_at:start.toISOString(),end_at:end.toISOString()}]}}}).where(eq(schema.scheduleSnapshots.id,current.snapshot_id));
+    await service.takeDownPublish({publishId:a.publishId,takenDownBy:testUser.id});
+    const [pending]=await db.select().from(schema.playbackTransitionTargets).where(eq(schema.playbackTransitionTargets.operation_id,original.operationId));
+    expect(pending).toMatchObject({generation:0,status:'PENDING',command_id:null,attempts:0,renderer_applied_at:null});
+    expect(await reconcilePlaybackAuthorityBatch(1,a.screenId)).toMatchObject({repaired:1});
+    await service.takeDownPublish({publishId:a.publishId,takenDownBy:testUser.id});
+    expect(await reconcilePlaybackAuthorityBatch(1,a.screenId)).toMatchObject({repaired:0});
+    const [target]=await db.select().from(schema.playbackTransitionTargets).where(eq(schema.playbackTransitionTargets.operation_id,original.operationId));
+    expect(target).toMatchObject({generation:0,status:'PENDING',attempts:1,renderer_applied_at:null});
+    expect(target.command_id).not.toBe(retained.id);
+    const commands=await db.select().from(schema.deviceCommands).where(eq(schema.deviceCommands.screen_id,a.screenId));
+    expect(commands).toHaveLength(2);expect(commands.find(row=>row.id===retained.id)).toEqual(retained);
+    expect(commands.find(row=>row.id===target.command_id)).toMatchObject({desired_snapshot_id:current.snapshot_id,payload:expect.objectContaining({operation_id:original.operationId,generation:0})});
+    expect(await db.select().from(schema.commandOutbox).where(eq(schema.commandOutbox.command_id,target.command_id!))).toHaveLength(1);
+    const [operation]=await db.select().from(schema.playbackTransitions).where(eq(schema.playbackTransitions.id,original.operationId));
+    expect(operation).toMatchObject({latest_generation:0,reason:'immutable worker original'});
   });
 
   it('caps distinct repair generations while preserving repeated keys and missing-screen history', async () => {

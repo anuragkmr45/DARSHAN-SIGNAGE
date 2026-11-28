@@ -545,8 +545,8 @@ export async function claimDeviceCommands(deviceId: string): Promise<ClaimedDevi
             status IN ('SENT', 'LEASED', 'PROCESSING')
             AND acknowledged_at IS NULL
             AND (
-              (lease_expires_at IS NOT NULL AND lease_expires_at <= ${now})
-              OR (lease_expires_at IS NULL AND claimed_at <= ${legacyReclaimBefore})
+              (lease_expires_at IS NOT NULL AND lease_expires_at <= (${now.toISOString()}::timestamptz AT TIME ZONE 'UTC'))
+              OR (lease_expires_at IS NULL AND claimed_at <= (${legacyReclaimBefore.toISOString()}::timestamptz AT TIME ZONE 'UTC'))
             )
           )
         )
