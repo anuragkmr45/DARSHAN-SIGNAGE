@@ -11,9 +11,18 @@ let dispatcherTimer: NodeJS.Timeout | null = null;
 let dispatcherRun: Promise<void> | null = null;
 let dispatcherGeneration = 0;
 
-type CommandOutboxRow = typeof schema.commandOutbox.$inferSelect;
+type CommandOutboxRow = typeof schema.commandOutbox.$inferSelect & { claim_timestamp_utc?: string };
 export const OUTBOX_DISPATCH_CONCURRENCY = 8;
 const MAX_BATCH_SIZE = 1000;
+
+// Raw SQL does not use Drizzle's timestamp column encoder. Node-postgres
+// formats Date in the process timezone, while these columns store UTC wall
+// time. Raw returned timestamp strings already represent that stored UTC time.
+function utcTimestamp(value: Date | string) {
+  return value instanceof Date
+    ? sql`(${value.toISOString()}::timestamptz AT TIME ZONE 'UTC')`
+    : sql`${value}::timestamp`;
+}
 
 async function withDeliveryDeadline(row: CommandOutboxRow) {
   const timeoutMs = Math.max(1, Math.min(10_000, Math.floor(config.OUTBOX_DISPATCH_LEASE_MS / 2)));
@@ -73,12 +82,12 @@ async function claimDispatchableRows(limit: number, alreadyAttempted: string[], 
         FROM command_outbox
         WHERE ((
             status = 'PENDING'
-            AND available_at <= ${eligibleAt}
-            AND (next_attempt_at IS NULL OR next_attempt_at <= ${eligibleAt})
+            AND available_at <= ${utcTimestamp(eligibleAt)}
+            AND (next_attempt_at IS NULL OR next_attempt_at <= ${utcTimestamp(eligibleAt)})
           )
           OR (
             status = 'DISPATCHING'
-            AND updated_at <= ${staleDispatchBefore}
+            AND updated_at <= ${utcTimestamp(staleDispatchBefore)}
           )) AND id <> ALL(${sql.param(alreadyAttempted)}::uuid[])
         ORDER BY priority DESC, available_at ASC, created_at ASC, id ASC
         LIMIT ${limit}
@@ -86,10 +95,11 @@ async function claimDispatchableRows(limit: number, alreadyAttempted: string[], 
       )
       UPDATE command_outbox
       SET status = 'DISPATCHING',
-          updated_at = ${now}
+          updated_at = ${utcTimestamp(now)}
       FROM candidates
       WHERE command_outbox.id = candidates.id
-      RETURNING command_outbox.*
+      RETURNING command_outbox.*,
+        to_char(command_outbox.updated_at,'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS claim_timestamp_utc
     `);
 
     return ((result as unknown as { rows?: CommandOutboxRow[] }).rows ?? []) as CommandOutboxRow[];
@@ -115,7 +125,7 @@ async function updateOutboxSuccess(row: CommandOutboxRow, deliveredConnections: 
       updated_at: now,
     })
     .where(and(eq(schema.commandOutbox.id, row.id), eq(schema.commandOutbox.status, 'DISPATCHING'),
-      sql`${schema.commandOutbox.updated_at} = ${row.updated_at}`))
+      sql`${schema.commandOutbox.updated_at} = ${utcTimestamp(row.claim_timestamp_utc ?? row.updated_at)}`))
     .returning({ id: schema.commandOutbox.id });
 }
 
@@ -137,7 +147,7 @@ async function updateOutboxRetry(row: CommandOutboxRow, errorMessage: string) {
       updated_at: now,
     })
     .where(and(eq(schema.commandOutbox.id, row.id), eq(schema.commandOutbox.status, 'DISPATCHING'),
-      sql`${schema.commandOutbox.updated_at} = ${row.updated_at}`))
+      sql`${schema.commandOutbox.updated_at} = ${utcTimestamp(row.claim_timestamp_utc ?? row.updated_at)}`))
     .returning({ id: schema.commandOutbox.id });
 
   return updated.length ? (shouldFail ? 'failed' : 'deferred') : 'superseded';

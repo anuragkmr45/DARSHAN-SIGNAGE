@@ -25,6 +25,7 @@ export async function reconcilePlaybackAuthorityBatch(limit = 32, onlyScreenId?:
     while (enabled && budget > 0) {
       budget--;
       const lease = new Date(Date.now() + 30_000);
+      const leaseUtc = sql`(${lease.toISOString()}::timestamptz AT TIME ZONE 'UTC')`;
       const claimed = await db.transaction(tx => tx.execute(sql`
         WITH due AS (SELECT authority.screen_id FROM playback_authority authority JOIN screens screen ON screen.id=authority.screen_id
           WHERE (authority.next_check_at <= now() AT TIME ZONE 'UTC' OR authority.revision > authority.last_notified_revision)
@@ -32,7 +33,7 @@ export async function reconcilePlaybackAuthorityBatch(limit = 32, onlyScreenId?:
           AND authority.screen_id <> ALL(${sql.param([...attempted])}::uuid[])
           AND ${onlyScreenId ? sql`authority.screen_id=${onlyScreenId}` : sql`true`}
           ORDER BY authority.next_check_at,authority.screen_id LIMIT 1 FOR UPDATE OF authority SKIP LOCKED)
-        UPDATE playback_authority authority SET reconciliation_lease_until=${lease} FROM due
+        UPDATE playback_authority authority SET reconciliation_lease_until=${leaseUtc} FROM due
           WHERE authority.screen_id=due.screen_id RETURNING authority.screen_id
       `));
       const id = claimed.rows[0]?.screen_id as string | undefined;
@@ -54,7 +55,7 @@ export async function reconcilePlaybackAuthorityBatch(limit = 32, onlyScreenId?:
             }], { ignoreIdempotencyConflicts: true });
             await tx.execute(sql`UPDATE playback_authority SET last_notified_revision=${captured.control.revision}::bigint WHERE screen_id=${id}`);
           }
-          await tx.execute(sql`UPDATE playback_authority SET reconciliation_lease_until=NULL WHERE screen_id=${id} AND reconciliation_lease_until=${lease}`);
+          await tx.execute(sql`UPDATE playback_authority SET reconciliation_lease_until=NULL WHERE screen_id=${id} AND reconciliation_lease_until=${leaseUtc}`);
           return needsRefresh;
         });
         if (outcome !== null) { checked++; if (outcome) refreshed++; }
