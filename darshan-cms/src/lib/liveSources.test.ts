@@ -31,8 +31,9 @@ describe("live source editing and current directory", () => {
   });
   it("paginates the existing scoped users API and de-duplicates active results", async () => {
     fixture.list.mockResolvedValueOnce({ items: [user("a")], total: 150 }).mockResolvedValueOnce({ items: [user("a"), user("b"), user("inactive", { is_active: false })], total: 150 });
-    expect((await loadLivePresenters()).map(value => value.id)).toEqual(["a", "b"]);
-    expect(fixture.list.mock.calls).toEqual([[{ page: 1, limit: 100, is_active: true }], [{ page: 2, limit: 100, is_active: true }]]);
+    const signal = new AbortController().signal;
+    expect((await loadLivePresenters(signal)).map(value => value.id)).toEqual(["a", "b"]);
+    expect(fixture.list.mock.calls).toEqual([[{ page: 1, limit: 100, is_active: true }, signal], [{ page: 2, limit: 100, is_active: true }, signal]]);
   });
   it("keeps409 blockers readable and ignores arbitrary nested details", () => {
     const error = liveSourceError(new ApiError({ status: 409, code: "LIVE_SESSION_IN_USE", message: "In use",

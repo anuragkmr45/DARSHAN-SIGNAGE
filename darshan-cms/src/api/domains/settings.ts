@@ -15,10 +15,11 @@ import type {
 } from "../types";
 
 export const settingsApi = {
-  list: () =>
+  list: (signal?: AbortSignal) =>
     apiClient.request<{ items: OrgSetting[] }>({
       path: endpoints.settings.base,
       method: "GET",
+      signal,
     }),
 
   upsert: (payload: OrgSetting) =>
@@ -28,10 +29,11 @@ export const settingsApi = {
       body: payload,
     }),
 
-  getGeneral: () =>
+  getGeneral: (signal?: AbortSignal) =>
     apiClient.request<GeneralSettings>({
       path: endpoints.settings.general,
       method: "GET",
+      signal,
     }),
 
   updateGeneral: (payload: GeneralSettings) =>
@@ -41,10 +43,11 @@ export const settingsApi = {
       body: payload,
     }),
 
-  getBranding: () =>
+  getBranding: (signal?: AbortSignal) =>
     apiClient.request<BrandingSettings>({
       path: endpoints.settings.branding,
       method: "GET",
+      signal,
     }),
 
   updateBranding: (payload: Omit<BrandingSettings, "logo_url" | "icon_url" | "favicon_url">) =>
@@ -54,10 +57,11 @@ export const settingsApi = {
       body: payload,
     }),
 
-  getSecurity: () =>
+  getSecurity: (signal?: AbortSignal) =>
     apiClient.request<SecuritySettings>({
       path: endpoints.settings.security,
       method: "GET",
+      signal,
     }),
 
   updateSecurity: (payload: SecuritySettings) =>
@@ -67,10 +71,11 @@ export const settingsApi = {
       body: payload,
     }),
 
-  getAppearance: () =>
+  getAppearance: (signal?: AbortSignal) =>
     apiClient.request<AppearanceSettings>({
       path: endpoints.settings.appearance,
       method: "GET",
+      signal,
     }),
 
   updateAppearance: (payload: AppearanceSettings) =>
@@ -80,10 +85,11 @@ export const settingsApi = {
       body: payload,
     }),
 
-  getBackups: () =>
+  getBackups: (signal?: AbortSignal) =>
     apiClient.request<BackupSettings>({
       path: endpoints.settings.backups,
       method: "GET",
+      signal,
     }),
 
   updateBackups: (payload: BackupSettings) =>
@@ -106,23 +112,26 @@ export const settingsApi = {
       method: "DELETE",
     }),
 
-  listBackupRuns: () =>
+  listBackupRuns: (signal?: AbortSignal) =>
     apiClient.request<{ items: BackupRun[] }>({
       path: endpoints.settings.backupHistory,
       method: "GET",
+      signal,
     }),
 
-  listLogs: (params?: { level?: string; limit?: number }) =>
+  listLogs: (params?: { level?: string; limit?: number }, signal?: AbortSignal) =>
     apiClient.request<{ items: RecentAppLog[] }>({
       path: endpoints.settings.logs,
       method: "GET",
+      signal,
       query: params,
     }),
 
-  getDefaultMedia: () =>
+  getDefaultMedia: (signal?: AbortSignal) =>
     apiClient.request<DefaultMediaSetting>({
       path: endpoints.settings.defaultMedia,
       method: "GET",
+      signal,
     }),
 
   updateDefaultMedia: (mediaId: string | null) =>
@@ -132,10 +141,11 @@ export const settingsApi = {
       body: { media_id: mediaId },
     }),
 
-  getDefaultMediaVariants: () =>
+  getDefaultMediaVariants: (signal?: AbortSignal) =>
     apiClient.request<DefaultMediaVariantsSetting>({
       path: endpoints.settings.defaultMediaVariants,
       method: "GET",
+      signal,
     }),
 
   updateDefaultMediaVariants: (variants: Record<string, string | null>) =>
@@ -145,10 +155,11 @@ export const settingsApi = {
       body: { variants },
     }),
 
-  getDefaultMediaTargets: () =>
+  getDefaultMediaTargets: (signal?: AbortSignal) =>
     apiClient.request<DefaultMediaTargetsSetting>({
       path: endpoints.settings.defaultMediaTargets,
       method: "GET",
+      signal,
     }),
 
   updateDefaultMediaTargets: (assignments: DefaultMediaTargetsSetting["assignments"], expectedRevision?: string) =>

@@ -1,5 +1,7 @@
+import { apiClient } from "@/api/apiClient";
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { applyMutationEffects, mutationDependencyKeys, refreshQueryDependencies } from "@/api/mutationEffects";
 import { FileUp, Loader2, Plus, Search, Upload } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -60,6 +62,7 @@ export function AttachmentPicker({
   onAddAttachments,
   onUploadStagingChange,
 }: AttachmentPickerProps) {
+  const queryClient = useQueryClient();
   const { toast } = useToast();
   const [search, setSearch] = useState("");
   const [activeTab, setActiveTab] = useState<"existing" | "upload">(initialTab);
@@ -91,13 +94,13 @@ export function AttachmentPicker({
 
   const mediaQuery = useQuery({
     queryKey: ["chat", "attachment-picker", typeFilter],
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       mediaApi.list({
         page: 1,
         limit: 100,
         status: "READY",
         type: typeFilter,
-      }),
+      }, signal),
     enabled: open && activeTab === "existing",
   });
 
@@ -144,6 +147,7 @@ export function AttachmentPicker({
 
       updateUploadItem(localId, (item) => ({ ...item, status: "uploading" }));
 
+      const expectedGeneration = apiClient.getSessionGeneration();
       uploadFileToMedia(file, {
         onPrepared: (prepared) => {
           const nextPreviewUrl = createLocalPreviewUrl(prepared.file);
@@ -170,7 +174,11 @@ export function AttachmentPicker({
           updateUploadItem(localId, (item) => ({ ...item, progress, status: "uploading" }));
         },
       })
-        .then((result: UploadMediaResult) => {
+        .then(async (result: UploadMediaResult) => {
+          if (expectedGeneration !== apiClient.getSessionGeneration()) return;
+          const effects = await applyMutationEffects(queryClient, { domain: "media", expectedGeneration });
+          if (expectedGeneration !== apiClient.getSessionGeneration()) return;
+          if (!effects.refreshed) toast({ title: "Upload saved", description: "Media lists could not refresh. Reload the data." });
           const media = result.media;
           if (isMediaReady(media)) {
             const previewUrl = objectUrlsRef.current[localId];
@@ -220,6 +228,8 @@ export function AttachmentPicker({
 
           void waitForMediaReady(media.id)
             .then((readyMedia) => {
+              if (expectedGeneration !== apiClient.getSessionGeneration()) return;
+              void refreshQueryDependencies(queryClient, mutationDependencyKeys("media"));
               const previewUrl = objectUrlsRef.current[localId];
               if (previewUrl) {
                 URL.revokeObjectURL(previewUrl);
@@ -245,6 +255,7 @@ export function AttachmentPicker({
               });
             })
             .catch((error: unknown) => {
+              if (expectedGeneration !== apiClient.getSessionGeneration()) return;
               updateUploadItem(localId, (item) => ({
                 ...item,
                 status: "failed",
@@ -259,6 +270,7 @@ export function AttachmentPicker({
             });
         })
         .catch((error: unknown) => {
+          if (expectedGeneration !== apiClient.getSessionGeneration()) return;
           updateUploadItem(localId, (item) => ({
             ...item,
             status: "failed",

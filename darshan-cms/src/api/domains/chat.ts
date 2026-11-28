@@ -131,13 +131,14 @@ export const normalizeChatError = (error: unknown): ChatNormalizedError => {
 };
 
 export const chatApi = {
-  getAttachmentMedia: (conversationId: string, mediaId: string) =>
+  getAttachmentMedia: (conversationId: string, mediaId: string, signal?: AbortSignal) =>
     apiClient.request<MediaAsset>({
       path: endpoints.chat.attachmentMedia(conversationId, mediaId),
       method: "GET",
+      signal,
     }),
-  deletedConversations: (page = 1) => apiClient.request<{ items: Array<{ id: string; title: string | null; type: string; deleted_at: string }> }>({ path: `${endpoints.chat.deletedConversations}?page=${page}`, method: 'GET' }),
-  deletedMessages: (page = 1) => apiClient.request<{ items: Array<{ id: string; conversation_id: string; deleted_at: string }> }>({ path: `${endpoints.chat.deletedMessages}?page=${page}`, method: 'GET' }),
+  deletedConversations: (page = 1, signal?: AbortSignal) => apiClient.request<{ items: Array<{ id: string; title: string | null; type: string; deleted_at: string }> }>({ path: `${endpoints.chat.deletedConversations}?page=${page}`, method: 'GET', signal }),
+  deletedMessages: (page = 1, signal?: AbortSignal) => apiClient.request<{ items: Array<{ id: string; conversation_id: string; deleted_at: string }> }>({ path: `${endpoints.chat.deletedMessages}?page=${page}`, method: 'GET', signal }),
   restoreConversation: (id: string) => apiClient.request<{ conversationId: string; already_restored: boolean }>({ path: endpoints.chat.restoreConversation(id), method: 'POST' }),
   restoreMessage: (id: string) => apiClient.request<{ messageId: string; already_restored: boolean }>({ path: endpoints.chat.restoreMessage(id), method: 'POST' }),
   createDm: (otherUserId: string) =>
@@ -154,16 +155,18 @@ export const chatApi = {
       body: payload,
     }),
 
-  listConversations: () =>
+  listConversations: (signal?: AbortSignal) =>
     apiClient.request<ChatListConversationsResponse>({
       path: endpoints.chat.conversations,
       method: "GET",
+      signal,
     }),
 
-  resolveConversation: (conversationId: string) =>
+  resolveConversation: (conversationId: string, signal?: AbortSignal) =>
     apiClient.request<ChatResolveResponse>({
       path: endpoints.chat.conversationById(conversationId),
       method: "GET",
+      signal,
     }),
 
   createShareLink: (conversationId: string) =>
@@ -243,10 +246,11 @@ export const chatApi = {
       method: "POST",
     }),
 
-  listPins: (conversationId: string) =>
+  listPins: (conversationId: string, signal?: AbortSignal) =>
     apiClient.request<ChatPinsListResponse>({
       path: endpoints.chat.listPins(conversationId),
       method: "GET",
+      signal,
     }),
 
   createBookmark: (conversationId: string, payload: CreateBookmarkInput) =>
@@ -256,10 +260,11 @@ export const chatApi = {
       body: payload,
     }),
 
-  listBookmarks: (conversationId: string) =>
+  listBookmarks: (conversationId: string, signal?: AbortSignal) =>
     apiClient.request<ChatBookmarksListResponse>({
       path: endpoints.chat.listBookmarks(conversationId),
       method: "GET",
+      signal,
     }),
 
   deleteBookmark: (bookmarkId: string) =>
@@ -289,10 +294,11 @@ export const chatApi = {
       body: { userId },
     }),
 
-  listMembers: (conversationId: string) =>
+  listMembers: (conversationId: string, signal?: AbortSignal) =>
     apiClient.request<{ items: ChatConversationMember[] }>({
       path: endpoints.chat.listMembers(conversationId),
       method: "GET",
+      signal,
     }),
 
   updateConversation: (conversationId: string, payload: UpdateChatConversationInput) =>

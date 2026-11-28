@@ -20,7 +20,7 @@ const normalizePaginatedResponse = <T>(
 };
 
 export const departmentsApi = {
-  list: (params?: PaginationParams & { search?: string }) =>
+  list: (params?: PaginationParams & { search?: string }, signal?: AbortSignal) =>
     apiClient
       .request<
         PaginatedResponse<Department> | { items?: Department[]; pagination?: { page?: number; limit?: number; total?: number } }
@@ -28,15 +28,16 @@ export const departmentsApi = {
         path: endpoints.departments.base,
         method: "GET",
         query: params,
+        signal,
       })
       .then((response) => normalizePaginatedResponse(response, params?.page ?? 1, params?.limit ?? 10)),
 
-  listAll: async () => {
+  listAll: async (signal?: AbortSignal) => {
     const items = new Map<string, Department>();
     let page = 1;
     let totalPages = 1;
     while (page <= totalPages) {
-      const response = await departmentsApi.list({ page, limit: 100 });
+      const response = await departmentsApi.list({ page, limit: 100 }, signal);
       for (const department of response.items) items.set(department.id, department);
       totalPages = Math.max(1, Math.ceil(response.total / 100));
       page += 1;
@@ -51,10 +52,11 @@ export const departmentsApi = {
       body: payload,
     }),
 
-  getById: (id: string) =>
+  getById: (id: string, signal?: AbortSignal) =>
     apiClient.request<Department>({
       path: endpoints.departments.byId(id),
       method: "GET",
+      signal,
     }),
 
   update: (id: string, payload: Partial<{ name: string; description?: string }>) =>

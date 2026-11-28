@@ -19,7 +19,7 @@ import { ScheduleTimelineGraph } from "@/components/screens/ScheduleTimelineGrap
 import { StatusBadge } from "@/components/dashboard/StatusBadge";
 import { ScreenDetailsModal } from "@/components/screens/ScreenDetailsModal";
 import { useScreensRealtime } from "@/hooks/screens/useScreensRealtime";
-import { patchScreenInScheduleTimeline, shouldRefetchScreenDetail } from "@/hooks/screens/screensRealtimeUtils";
+import { shouldRefetchScreenDetail } from "@/hooks/screens/screensRealtimeUtils";
 
 interface ActiveScheduledTimelineModalProps {
   open: boolean;
@@ -70,13 +70,14 @@ export function ActiveScheduledTimelineModal({ open, onOpenChange }: ActiveSched
 
   const timelineQuery = useQuery({
     queryKey,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       screensApi.getScheduleTimeline({
         window_start: windowStart,
         window_hours: 24,
         only_active_now: true,
       }, {
         timeoutMs: 30_000,
+        signal,
       }),
     enabled: open,
     staleTime: 30_000,
@@ -88,14 +89,6 @@ export function ActiveScheduledTimelineModal({ open, onOpenChange }: ActiveSched
     [selectedScreenId, timelineQuery.data?.screens],
   );
 
-  const handleRealtimeStateUpdate = useCallback(
-    (payload: { screen: Parameters<typeof patchScreenInScheduleTimeline>[1]; server_time?: string }) => {
-      queryClient.setQueryData(queryKey, (current: ReturnType<typeof patchScreenInScheduleTimeline>) =>
-        patchScreenInScheduleTimeline(current as never, payload.screen, payload.server_time),
-      );
-    },
-    [queryClient, queryKey],
-  );
 
   const handleRealtimeRefresh = useCallback(
     (payload: { reason?: string; screen_ids?: string[] }) => {
@@ -110,10 +103,11 @@ export function ActiveScheduledTimelineModal({ open, onOpenChange }: ActiveSched
     [queryClient, queryKey, selectedScreenId],
   );
 
+  const stateQueryKeys = useMemo(() => [queryKey], [queryKey]);
   useScreensRealtime({
     enabled: open,
     activeScreenId: selectedScreenId,
-    onStateUpdate: handleRealtimeStateUpdate,
+    stateQueryKeys,
     onRefreshRequired: handleRealtimeRefresh,
   });
 

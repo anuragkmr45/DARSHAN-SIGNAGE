@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useServerDraft } from "@/hooks/useServerDraft";
+import { equalDraft, mergeServerDraft } from "@/lib/serverDraft";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
@@ -40,6 +42,7 @@ import { StatusBadge } from "@/components/dashboard/StatusBadge";
 import { ScreenHealthDashboard } from "@/components/screens/ScreenHealthDashboard";
 import { screensApi } from "@/api/domains/screens";
 import { queryKeys } from "@/api/queryKeys";
+import { applyMutationEffects } from "@/api/mutationEffects";
 import type { ScreenPlaybackItemSummary } from "@/api/types";
 import { useSafeMutation } from "@/hooks/useSafeMutation";
 import { useAuthorization } from "@/hooks/useAuthorization";
@@ -175,7 +178,6 @@ export function ScreenDetailsModal({
   const queryClient = useQueryClient();
   const { can } = useAuthorization();
   const [isEditing, setIsEditing] = useState(false);
-  const [editForm, setEditForm] = useState({ name: "", location: "" });
   const [serverClockOffsetMs, setServerClockOffsetMs] = useState(0);
   const [clockTick, setClockTick] = useState(() => Date.now());
   const [pendingSnapshotCapture, setPendingSnapshotCapture] = useState<{
@@ -188,6 +190,10 @@ export function ScreenDetailsModal({
     queryFn: ({ signal }) => screensApi.getById(screenId, signal),
     enabled: open,
   });
+  const serverEdit = useMemo(() => screenQuery.data ? { name: screenQuery.data.name, location: screenQuery.data.location ?? "" } : undefined, [screenQuery.data]);
+  const [editForm, setEditForm, acceptEdit] = useServerDraft({ name: "", location: "" }, serverEdit, `${screenId}:${open}`);
+  const editDraft = useRef(editForm);
+  editDraft.current = editForm;
 
   const statusQuery = useQuery({
     queryKey: ["screen-status", screenId],
@@ -198,7 +204,8 @@ export function ScreenDetailsModal({
   const nowPlayingQuery = useQuery({
     queryKey: queryKeys.screenNowPlaying(screenId, { includeMedia: true, includeUrls: false, includePreview: true }),
     queryFn: ({ signal }) => screensApi.getNowPlaying(screenId, { include_media: true, include_preview: true }, signal),
-    enabled: open && !realtimeRejected,
+    enabled: open,
+    refetchInterval: open && realtimeRejected ? 15_000 : false,
   });
 
   const availabilityQuery = useQuery({
@@ -249,41 +256,37 @@ export function ScreenDetailsModal({
   );
 
   const updateScreen = useSafeMutation({
-    mutationFn: (payload: { name: string; location?: string }) => screensApi.update(screenId, payload),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["screen", screenId] });
-      queryClient.invalidateQueries({ queryKey: queryKeys.screens });
-      queryClient.invalidateQueries({ queryKey: queryKeys.screensOverview({ includeMedia: true }) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.screensOverview({ includeMedia: true, includePreview: true }) });
-      setIsEditing(false);
-      toast.success("Screen updated successfully");
+    mutationFn: ({ payload }: { payload: { name: string; location?: string }; submitted: typeof editForm }) => screensApi.update(screenId, payload),
+    onSuccess: async (data, { submitted }) => {
+      const result = await applyMutationEffects(queryClient, { domain: "screen", id: screenId, canonical: { key: ["screen", screenId], data } });
+      const canonical = queryClient.getQueryData<typeof data>(["screen", screenId]) ?? data;
+      const canonicalForm = { name: canonical.name, location: canonical.location ?? "" };
+      const laterEdits = !equalDraft(mergeServerDraft(editDraft.current, submitted, canonicalForm), canonicalForm);
+      acceptEdit(submitted, canonicalForm);
+      setIsEditing(laterEdits);
+      toast.success(!result.refreshed ? "Screen saved. Refresh failed; retry loading data." : laterEdits ? "Screen saved. Your later edits remain unsaved." : "Screen updated successfully");
     },
   }, "Unable to update screen.");
 
   const triggerScreenshot = useSafeMutation({
     mutationFn: () => screensApi.triggerScreenshot(screenId, { reason: "screen-details-modal" }),
-    onSuccess: () => {
+    onSuccess: async () => {
       setPendingSnapshotCapture({
         startedAt: Date.now(),
         previousCapturedAt:
           snapshotQuery.data?.preview?.captured_at ?? nowPlayingQuery.data?.preview?.captured_at ?? null,
       });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.screenSnapshot(screenId) });
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.screenNowPlaying(screenId, { includeMedia: true, includeUrls: false, includePreview: true }),
-      });
-      toast.success("Snapshot requested");
+      const result = await applyMutationEffects(queryClient, { domain: "screen-capture", id: screenId });
+      toast.success(result.refreshed ? "Snapshot requested" : "Snapshot requested. Active data could not refresh; retry loading data.");
     },
   }, "Unable to trigger screenshot.");
 
   const updateDisplaySelection = useSafeMutation({
     mutationFn: (payload: { mode: "PRIMARY" } | { mode: "PINNED"; display_key: string; expected_profile_revision: number }) =>
       screensApi.setDisplaySelection(screenId, payload),
-    onSuccess: (state) => {
-      queryClient.setQueryData(["screen-display-state", screenId], state);
-      void queryClient.invalidateQueries({ queryKey: ["screen-display-state", screenId] });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.screens });
-      toast.success(state.command ? "Display selection queued for the player" : "Display selection saved");
+    onSuccess: async (state) => {
+      const result = await applyMutationEffects(queryClient, { domain: "screen", id: screenId, canonical: { key: ["screen-display-state", screenId], data: state } });
+      toast.success(!result.refreshed ? "Display selection saved. Active data could not refresh; retry loading data." : state.command ? "Display selection queued for the player" : "Display selection saved");
     },
   }, "Unable to update the preferred display.");
 
@@ -342,14 +345,7 @@ export function ScreenDetailsModal({
   const activeOutput = displayProfile?.output ?? null;
   const latestNowPlayingPreviewCapturedAt = nowPlayingQuery.data?.preview?.captured_at ?? null;
 
-  useEffect(() => {
-    if (screen) {
-      setEditForm({
-        name: screen.name,
-        location: screen.location || "",
-      });
-    }
-  }, [screen]);
+  useEffect(() => { setIsEditing(false); }, [screenId, open]);
 
   useEffect(() => {
     if (!open && pendingSnapshotCapture) {
@@ -404,8 +400,8 @@ export function ScreenDetailsModal({
 
   const handleSave = () => {
     updateScreen.mutate({
-      name: editForm.name.trim(),
-      location: editForm.location.trim() || undefined,
+      payload: { name: editForm.name.trim(), location: editForm.location.trim() || undefined },
+      submitted: editForm,
     });
   };
 
@@ -466,6 +462,7 @@ export function ScreenDetailsModal({
               <DialogTitle className="flex items-center gap-2">
                 {isEditing ? (
                   <Input
+                    aria-label="Screen name"
                     value={editForm.name}
                     onChange={(event) => setEditForm((prev) => ({ ...prev, name: event.target.value }))}
                     className="w-full max-w-full text-lg font-semibold"
@@ -485,7 +482,7 @@ export function ScreenDetailsModal({
               {screen && !canUpdateScreen ? <Badge variant="outline">View only</Badge> : null}
               {isEditing && canUpdateScreen ? (
                 <>
-                  <Button size="sm" variant="outline" onClick={() => setIsEditing(false)}>
+                  <Button size="sm" variant="outline" onClick={() => { if (serverEdit) setEditForm(serverEdit); setIsEditing(false); }}>
                     <X className="h-3 w-3 mr-1" />
                     Cancel
                   </Button>
@@ -513,13 +510,8 @@ export function ScreenDetailsModal({
           </div>
         </DialogHeader>
 
-        {realtimeRejected ? (
-          renderUnavailableState(
-            "Live updates unavailable",
-            "This screen subscription was rejected. The screen may have been removed or access may have changed.",
-            () => nowPlayingQuery.refetch(),
-          )
-        ) : nowPlayingError?.status === 404 ? (
+        {realtimeRejected && <p role="status" className="mt-4 text-sm text-muted-foreground">Live updates unavailable. Showing permitted API data; refreshing every 15 seconds.</p>}
+        {nowPlayingError?.status === 404 ? (
           renderUnavailableState(
             "Screen not found",
             "The selected screen no longer exists.",
@@ -583,6 +575,7 @@ export function ScreenDetailsModal({
                     <Label className="text-muted-foreground">Location</Label>
                     {isEditing ? (
                       <Input
+                        aria-label="Location"
                         value={editForm.location}
                         onChange={(event) => setEditForm((prev) => ({ ...prev, location: event.target.value }))}
                         placeholder="Enter location"

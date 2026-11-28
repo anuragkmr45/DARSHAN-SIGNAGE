@@ -57,6 +57,7 @@ export const queryKeys = {
       Boolean(filters?.includeUrls),
       Boolean(filters?.includePreview),
     ] as const,
+  screenNowPlayingVariants: (screenId: string) => ["screens", "now-playing", screenId] as const,
   screenGroups: ["screen-groups"] as const,
   availableGroupScreens: (filters: { page: number; limit: number; groupId?: string; q?: string }) =>
     ["screen-groups", "available-screens", filters.groupId ?? null, filters.q ?? null, filters.page, filters.limit] as const,
@@ -179,3 +180,12 @@ export const queryKeys = {
       filters?.aspect_ratio,
     ] as const,
 };
+
+export type ScreensListQueryKey = ReturnType<typeof queryKeys.screensList>;
+export function decodeScreensListQueryKey(key: readonly unknown[] | null | undefined): ScreensListQueryKey | null {
+  if (!Array.isArray(key) || key.length !== 10 || key[0] !== "screens" || key[1] !== "list" ||
+      !Number.isInteger(key[2]) || !Number.isInteger(key[3]) ||
+      !key.slice(4, 7).every(value => value === null || typeof value === "string") ||
+      !key.slice(7).every(value => typeof value === "boolean")) return null;
+  return key as unknown as ScreensListQueryKey;
+}

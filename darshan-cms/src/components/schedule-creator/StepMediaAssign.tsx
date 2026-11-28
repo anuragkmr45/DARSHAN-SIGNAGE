@@ -135,13 +135,13 @@ export function StepMediaAssign({ layout, slotMedia, onUpdateSlotMedia }: StepMe
 
   const { data, isLoading, isFetching, isError, error } = useQuery({
     queryKey: ["media", "schedule-creator", typeFilter],
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       mediaApi.list({
         limit: MEDIA_PAGE_SIZE,
         page: 1,
         status: "READY",
         type: typeFilter,
-      }),
+      }, signal),
     keepPreviousData: true,
   });
 
@@ -166,7 +166,7 @@ export function StepMediaAssign({ layout, slotMedia, onUpdateSlotMedia }: StepMe
   const restoredDocumentQueries = useQueries({
     queries: missingDocumentPageCountIds.map((mediaId) => ({
       queryKey: ["media", "schedule-creator", "page-count", mediaId],
-      queryFn: () => mediaApi.getById(mediaId),
+      queryFn: ({ signal }) => mediaApi.getById(mediaId, signal),
       staleTime: 30_000,
       retry: false,
     })),

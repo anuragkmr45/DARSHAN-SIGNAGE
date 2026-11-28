@@ -16,6 +16,7 @@ import { useAppSelector } from "@/store/hooks";
 import { canAssignUserRole } from "@/lib/access";
 import { useAuthorization } from "@/hooks/useAuthorization";
 import { AdditionalDepartmentsPicker } from "@/components/users/AdditionalDepartmentsPicker";
+import { useServerDraft } from "@/hooks/useServerDraft";
 
 interface UserFormProps {
     user?: User | null;
@@ -28,22 +29,22 @@ export function UserForm({ user, onSubmit, onCancel, isLoading }: UserFormProps)
     const currentUser = useAppSelector((state) => state.auth.user);
     const { can } = useAuthorization();
     const [showPassword, setShowPassword] = useState(false);
-    const [formData, setFormData] = useState<UserFormData>({
+    const canManageUsersGlobally = can("manage", "User");
+    const canPickDepartment = canManageUsersGlobally && can("read", "Department");
+    const savedForm = useMemo<UserFormData>(() => ({
         email: user?.email || "",
         password: "",
         first_name: user?.first_name || "",
         last_name: user?.last_name || "",
         role_id: user?.role_id || "",
-        department_id: user?.department_id || "",
+        department_id: !canPickDepartment ? currentUser?.department_id || "" : user?.department_id || "",
         additional_department_ids: user?.additional_department_ids ?? [],
         is_active: user?.is_active ?? true,
-    });
-
-    const canManageUsersGlobally = can("manage", "User");
-    const canPickDepartment = canManageUsersGlobally && can("read", "Department");
+    }), [canPickDepartment, currentUser?.department_id, user]);
+    const [formData, setFormData] = useServerDraft<UserFormData>(savedForm, savedForm, user?.id ?? "create");
     const { data: departmentsData, isLoading: isDepartmentsLoading } = useQuery({
         queryKey: ["departments", "all"],
-        queryFn: departmentsApi.listAll,
+        queryFn: ({ signal }) => departmentsApi.listAll(signal),
         enabled: canPickDepartment,
     });
 
@@ -56,19 +57,6 @@ export function UserForm({ user, onSubmit, onCancel, isLoading }: UserFormProps)
         [canManageUsersGlobally, currentUser, formData.department_id, rolesData?.items, user],
     );
     const rolesErrorMessage = rolesError ? mapUsersErrorToUx(rolesError, "Failed to load roles") : null;
-
-    useEffect(() => {
-        setFormData({
-            email: user?.email || "",
-            password: "",
-            first_name: user?.first_name || "",
-            last_name: user?.last_name || "",
-            role_id: user?.role_id || "",
-            department_id: !canPickDepartment ? currentUser?.department_id || "" : user?.department_id || "",
-            additional_department_ids: user?.additional_department_ids ?? [],
-            is_active: user?.is_active ?? true,
-        });
-    }, [canPickDepartment, currentUser?.department_id, user]);
 
     useEffect(() => {
         if (!formData.role_id && roles.length > 0) {
@@ -126,7 +114,7 @@ export function UserForm({ user, onSubmit, onCancel, isLoading }: UserFormProps)
     const passwordValidation = !user ? validatePassword(formData.password || "") : { valid: true, message: "" };
 
     return (
-        <div className="space-y-4 py-2">
+        <fieldset className="min-w-0 space-y-4 py-2" disabled={isLoading}>
             <div className="space-y-2">
                 <Label htmlFor="email">Email</Label>
                 <Input
@@ -308,6 +296,6 @@ export function UserForm({ user, onSubmit, onCancel, isLoading }: UserFormProps)
                     {isLoading ? "Saving..." : user ? "Update User" : "Create User"}
                 </Button>
             </DialogFooter>
-        </div>
+        </fieldset>
     );
 }

@@ -28,21 +28,23 @@ export const devicePairingApi = {
     }),
 
   // List all pairing records (for reviewing pending/used/expired codes)
-  list: (params?: PaginationParams & { status?: "all" | "active" | "history" }) =>
+  list: (params?: PaginationParams & { status?: "all" | "active" | "history" }, signal?: AbortSignal) =>
     apiClient.request<PaginatedApiResponse<DevicePairing>>({
       path: endpoints.devicePairing.base,
       method: "GET",
       query: params,
+      signal,
     }),
 
-  status: (deviceId: string) =>
+  status: (deviceId: string, signal?: AbortSignal) =>
     apiClient.request<PairingStatusResponse>({
       path: endpoints.devicePairing.status,
       method: "GET",
       query: { device_id: deviceId },
+      signal,
     }),
 
-  recovery: (deviceId: string) =>
+  recovery: (deviceId: string, signal?: AbortSignal) =>
     apiClient.request<{
       device_id: string;
       screen?: PairingStatusResponse["screen"];
@@ -56,13 +58,15 @@ export const devicePairingApi = {
     }>({
       path: endpoints.devicePairing.recovery(deviceId),
       method: "GET",
+      signal,
     }),
 
-  orphans: (params?: { limit?: number }) =>
+  orphans: (params?: { limit?: number }, signal?: AbortSignal) =>
     apiClient.request<DevicePairingOrphanReport>({
       path: endpoints.devicePairing.orphans,
       method: "GET",
       query: params,
+      signal,
     }),
 
   revoke: (deviceId: string, payload: { reason: string; note?: string }) =>

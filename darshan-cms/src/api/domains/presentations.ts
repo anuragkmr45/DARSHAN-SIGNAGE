@@ -18,23 +18,26 @@ export const presentationsApi = {
       body: payload,
     }),
 
-  list: (params?: PaginationParams) =>
+  list: (params?: PaginationParams, signal?: AbortSignal) =>
     apiClient.request<PaginatedResponse<Presentation>>({
       path: endpoints.presentations.base,
       method: "GET",
       query: params,
+      signal,
     }),
 
-  getById: (presentationId: string) =>
+  getById: (presentationId: string, signal?: AbortSignal) =>
     apiClient.request<PresentationDetail>({
       path: endpoints.presentations.byId(presentationId),
       method: "GET",
+      signal,
     }),
 
-  listSlots: (presentationId: string) =>
+  listSlots: (presentationId: string, signal?: AbortSignal) =>
     apiClient.request<PresentationSlotsResponse>({
       path: endpoints.presentations.slots(presentationId),
       method: "GET",
+      signal,
     }),
 
   update: (presentationId: string, payload: Partial<{ name: string; description?: string }>) =>

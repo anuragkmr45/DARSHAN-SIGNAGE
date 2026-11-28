@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { useServerDraft } from "@/hooks/useServerDraft";
 import { Plus, Pencil, Trash2, Shield } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -48,10 +49,15 @@ export function RolesPermissionsTab() {
   const [roleSearch, setRoleSearch] = useState("");
   const [rolePage, setRolePage] = useState(1);
 
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [inherits, setInherits] = useState<string[]>([]);
-  const [grants, setGrants] = useState<RolePermissionGrant[]>([]);
+  const currentRole = roles.find(role => role.id === editingRole?.id) ?? editingRole;
+  const savedForm = useMemo(() => ({ name: currentRole?.name ?? "", description: currentRole?.description ?? "",
+    inherits: currentRole?.permissions?.inherits ?? [], grants: currentRole?.permissions?.grants ?? [] }), [currentRole]);
+  const [roleDraft, setRoleDraft] = useServerDraft(savedForm, savedForm, `${isDialogOpen}:${editingRole?.id ?? "create"}`);
+  const { name, description, inherits, grants } = roleDraft;
+  const setName = (name: string) => setRoleDraft(current => ({ ...current, name }));
+  const setDescription = (description: string) => setRoleDraft(current => ({ ...current, description }));
+  const setInherits = (value: string[] | ((current: string[]) => string[])) => setRoleDraft(current => ({ ...current, inherits: typeof value === "function" ? value(current.inherits) : value }));
+  const setGrants = (value: RolePermissionGrant[] | ((current: RolePermissionGrant[]) => RolePermissionGrant[])) => setRoleDraft(current => ({ ...current, grants: typeof value === "function" ? value(current.grants) : value }));
 
   const filteredRoles = useMemo(() => {
     const query = roleSearch.trim().toLocaleLowerCase();
@@ -65,21 +71,6 @@ export function RolesPermissionsTab() {
     () => roles.filter((role) => role.id !== editingRole?.id),
     [roles, editingRole],
   );
-
-  useEffect(() => {
-    if (!isDialogOpen) return;
-    if (editingRole) {
-      setName(editingRole.name);
-      setDescription(editingRole.description ?? "");
-      setInherits(editingRole.permissions?.inherits ?? []);
-      setGrants(editingRole.permissions?.grants ?? []);
-    } else {
-      setName("");
-      setDescription("");
-      setInherits([]);
-      setGrants([]);
-    }
-  }, [editingRole, isDialogOpen]);
 
   const toggleInherit = (roleId: string) => {
     setInherits((prev) =>
@@ -248,7 +239,7 @@ export function RolesPermissionsTab() {
             </DialogDescription>
           </DialogHeader>
 
-          <div className="grid gap-4">
+          <fieldset className="grid min-w-0 gap-4" disabled={isSaving}>
             <div className="grid gap-3">
               <Label htmlFor="role-name">Role name</Label>
               <Input id="role-name" value={name} maxLength={100} onChange={(e) => setName(e.target.value)} placeholder="Role name" />
@@ -348,7 +339,7 @@ export function RolesPermissionsTab() {
                 </Button>
               </div>
             </section>
-          </div>
+          </fieldset>
 
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsDialogOpen(false)} disabled={isSaving}>

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { applyMutationEffects } from "@/api/mutationEffects";
 import { QRCodeSVG } from "qrcode.react";
 import { Check, Copy, RefreshCw, ShieldAlert } from "lucide-react";
 import {
@@ -16,7 +17,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { devicePairingApi } from "@/api/domains/devicePairing";
-import { queryKeys } from "@/api/queryKeys";
 import { useSafeMutation } from "@/hooks/useSafeMutation";
 import type { PairingStatusResponse, ScreenOverviewItem } from "@/api/types";
 import { toast } from "sonner";
@@ -61,22 +61,20 @@ export function PairDeviceModal({ open, onOpenChange, recoveryScreen = null }: P
 
   const recoveryQuery = useQuery({
     queryKey: ["device-pairing", "recovery", recoveryScreen?.id],
-    queryFn: () => devicePairingApi.recovery(recoveryScreen!.id),
+    queryFn: ({ signal }) => devicePairingApi.recovery(recoveryScreen!.id, signal),
     enabled: open && Boolean(recoveryScreen?.id),
   });
 
   const confirmPairing = useSafeMutation({
     mutationFn: (payload: { pairing_code: string; name: string; location?: string }) =>
       devicePairingApi.confirm(payload),
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["device-pairings"] });
-      queryClient.invalidateQueries({ queryKey: queryKeys.screensOverview({ includeMedia: true }) });
-      queryClient.invalidateQueries({ queryKey: ["device-pairing", "recovery", recoveryScreen?.id] });
+    onSuccess: async (data) => {
+      const result = await applyMutationEffects(queryClient, { domain: "pairing" });
       const message =
         data?.recovery?.mode === "RECOVERY"
           ? "Recovery confirmed. The screen can now complete credential recovery."
           : data?.message || "Pairing approved. Waiting for device completion.";
-      toast.success(message);
+      toast.success(result.refreshed ? message : `${message} Active data could not refresh; reload the data.`);
       setGeneratedCode(null);
       setConfirmForm({ pairingCode: "", name: recoveryScreen?.name || "", location: recoveryScreen?.location || "" });
       onOpenChange(false);
@@ -86,9 +84,8 @@ export function PairDeviceModal({ open, onOpenChange, recoveryScreen = null }: P
   const generateRecoveryCode = useSafeMutation({
     mutationFn: (payload: { device_id: string; expires_in?: number }) =>
       devicePairingApi.startRecovery(payload.device_id, { expires_in: payload.expires_in }),
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["device-pairings"] });
-      queryClient.invalidateQueries({ queryKey: ["device-pairing", "recovery", recoveryScreen?.id] });
+    onSuccess: async (data) => {
+      const result = await applyMutationEffects(queryClient, { domain: "pairing" });
       if (data.pairing_code) {
         setGeneratedCode(data.pairing_code);
         setConfirmForm((current) => ({
@@ -98,7 +95,7 @@ export function PairDeviceModal({ open, onOpenChange, recoveryScreen = null }: P
           location: recoveryScreen?.location || current.location,
         }));
       }
-      toast.success("Recovery code generated. Older recovery codes are now invalid.");
+      toast.success(result.refreshed ? "Recovery code generated. Older recovery codes are now invalid." : "Recovery code generated. Active data could not refresh; reload the data.");
     },
   }, "Unable to generate recovery code.");
 

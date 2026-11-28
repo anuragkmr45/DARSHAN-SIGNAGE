@@ -1,26 +1,17 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import type {
   ScreenPreviewUpdateEvent,
   ScreenRefreshRequiredEvent,
-  ScreensOverview,
   ScreensSubscribeAck,
-  ScreensSyncAck,
   ScreenStateUpdateEvent,
 } from "@/api/types";
 import { queryKeys } from "@/api/queryKeys";
+import { createQueryHintRefresher } from "@/api/queryHintRefresh";
 import { connectScreensSocket } from "@/lib/screensSocket";
 import { useAppSelector } from "@/store/hooks";
 import {
-  applyScreensSyncAck,
-  getScreensListRealtimeFilters,
-  patchScreenInPaginatedList,
-  patchScreenInOverview,
-  patchScreenNowPlaying,
-  patchScreenPreviewInNowPlaying,
-  patchScreenPreviewInOverview,
   SCREENS_REFRESH_DEBOUNCE_MS,
-  shouldInvalidateFilteredScreensList,
   shouldRefetchScreenDetail,
 } from "@/hooks/screens/screensRealtimeUtils";
 
@@ -34,6 +25,7 @@ interface UseScreensRealtimeOptions {
   syncMode?: "overview" | "invalidate";
   listQueryKey?: readonly unknown[];
   groupsQueryKey?: readonly unknown[];
+  stateQueryKeys?: ReadonlyArray<readonly unknown[]>;
   onStateUpdate?: (payload: ScreenStateUpdateEvent) => void;
   onPreviewUpdate?: (payload: ScreenPreviewUpdateEvent) => void;
   onRefreshRequired?: (payload: ScreenRefreshRequiredEvent) => void;
@@ -48,6 +40,7 @@ export const useScreensRealtime = ({
   syncMode = "overview",
   listQueryKey,
   groupsQueryKey,
+  stateQueryKeys,
   onStateUpdate: handleStateUpdate,
   onPreviewUpdate: handlePreviewUpdate,
   onRefreshRequired: handleRefreshRequired,
@@ -61,17 +54,7 @@ export const useScreensRealtime = ({
   const [rejectedScreenIds, setRejectedScreenIds] = useState<string[]>([]);
   const [pendingEmergencyScreenIds, setPendingEmergencyScreenIds] = useState<string[]>([]);
   const refreshTimeoutRef = useRef<number | null>(null);
-
-  const detailQueryKey = useMemo(
-    () =>
-      queryKeys.screenNowPlaying(activeScreenId ?? undefined, {
-        includeMedia: true,
-        includeUrls: false,
-        includePreview,
-      }),
-    [activeScreenId, includePreview],
-  );
-  const listRealtimeFilters = useMemo(() => getScreensListRealtimeFilters(listQueryKey), [listQueryKey]);
+  const stateRefreshTimeoutRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (!enabled || !isAuthenticated) {
@@ -91,64 +74,27 @@ export const useScreensRealtime = ({
     });
     const shouldSyncOverview = syncMode === "overview";
 
-    const syncOverviewData = (ack?: ScreensSyncAck) => {
-      if (!shouldSyncOverview) return;
-      if (!ack) return;
-
-      const syncedScreens = onlineOnly
-        ? ack.screens.filter((screen) => screen.health_state === "ONLINE")
-        : ack.screens;
-
-      queryClient.setQueryData(overviewQueryKey, (current: ScreensOverview | undefined) =>
-        applyScreensSyncAck(current as never, { ...ack, screens: syncedScreens }),
-      );
-    };
+    // server_time is emission time, not an entity revision. A delayed snapshot
+    // can have a newer emission time; reconcile all unversioned hints via REST.
+    const hintRefresher = createQueryHintRefresher(queryClient);
+    const refreshQuery = hintRefresher.refresh;
 
     const refetchOverview = () =>
       shouldSyncOverview
-        ? queryClient.invalidateQueries({ queryKey: overviewQueryKey })
+        ? refreshQuery(overviewQueryKey)
         : Promise.resolve();
 
     const refetchList = () =>
-      listQueryKey ? queryClient.invalidateQueries({ queryKey: listQueryKey }) : Promise.resolve();
+      listQueryKey ? refreshQuery(listQueryKey) : Promise.resolve();
 
     const refetchGroups = () =>
-      groupsQueryKey ? queryClient.invalidateQueries({ queryKey: groupsQueryKey }) : Promise.resolve();
+      groupsQueryKey ? refreshQuery(groupsQueryKey) : Promise.resolve();
 
     const refetchDetail = () => {
       if (!activeScreenId) return Promise.resolve();
-      return queryClient.invalidateQueries({ queryKey: detailQueryKey });
+      return refreshQuery(queryKeys.screenNowPlayingVariants(activeScreenId));
     };
-
-    const runSync = () => {
-      if (!shouldSyncOverview) {
-        void Promise.allSettled([refetchList(), refetchGroups(), refetchDetail()]);
-        return;
-      }
-
-      socket.emit(
-        "screens:sync",
-        activeScreenId ? { screenIds: [activeScreenId] } : undefined,
-        (ack?: ScreensSyncAck) => {
-          if (!ack) {
-            void refetchOverview();
-            void refetchDetail();
-            return;
-          }
-
-          syncOverviewData(ack);
-
-          if (activeScreenId) {
-            const matchedScreen = ack.screens.find((screen) => screen.id === activeScreenId);
-            if (matchedScreen) {
-              queryClient.setQueryData(detailQueryKey, (current: ReturnType<typeof patchScreenNowPlaying>) =>
-                patchScreenNowPlaying(current as never, matchedScreen, ack.server_time),
-              );
-            }
-          }
-        },
-      );
-    };
+    const refetchDependents = () => Promise.allSettled((stateQueryKeys ?? []).map(refreshQuery));
 
     const subscribe = () => {
       socket.emit(
@@ -166,7 +112,6 @@ export const useScreensRealtime = ({
     const onConnect = () => {
       setIsConnected(true);
       subscribe();
-      runSync();
       // Realtime messages are notifications, not the source of truth.  A
       // reconnect can have missed a schedule mutation while this browser was
       // offline, so let schedule consumers reconcile their API-backed data.
@@ -175,17 +120,18 @@ export const useScreensRealtime = ({
       void refetchList();
       void refetchGroups();
       void refetchDetail();
+      void refetchDependents();
     };
 
     const onReconnect = () => {
       setIsConnected(true);
       subscribe();
-      runSync();
       handleScheduleRequestsChanged?.();
       void refetchOverview();
       void refetchList();
       void refetchGroups();
       void refetchDetail();
+      void refetchDependents();
     };
 
     const onDisconnect = () => {
@@ -198,107 +144,67 @@ export const useScreensRealtime = ({
       void refetchList();
       void refetchGroups();
       void refetchDetail();
+      void refetchDependents();
+    };
+
+    const queueStateRefresh = () => {
+      // Bound latency under a continuous fleet stream; a trailing debounce
+      // would postpone refresh forever when events arrive faster than 500ms.
+      if (stateRefreshTimeoutRef.current) return;
+      stateRefreshTimeoutRef.current = window.setTimeout(() => {
+        stateRefreshTimeoutRef.current = null;
+        void Promise.allSettled([refetchOverview(), refetchList(), refetchGroups(), refetchDetail(),
+          ...(stateQueryKeys ?? []).map(refreshQuery)]);
+      }, SCREENS_REFRESH_DEBOUNCE_MS);
     };
 
     const onStateUpdate = (payload: ScreenStateUpdateEvent) => {
-      if (shouldSyncOverview) {
-        queryClient.setQueryData(overviewQueryKey, (current: ReturnType<typeof patchScreenInOverview>) => {
-          if (!current) return current;
-          const existingScreens = current.screens ?? [];
-          const hasExisting = existingScreens.some((item) => item.id === payload.screen.id);
-
-          if (onlineOnly) {
-            if (payload.screen.health_state !== "ONLINE") {
-              return {
-                ...current,
-                server_time: payload.server_time ?? current.server_time,
-                screens: existingScreens.filter((item) => item.id !== payload.screen.id),
-              };
-            }
-
-            if (!hasExisting) {
-              return {
-                ...current,
-                server_time: payload.server_time ?? current.server_time,
-                screens: [payload.screen, ...existingScreens],
-              };
-            }
-          }
-
-          return patchScreenInOverview(current as never, payload.screen, payload.server_time);
-        });
-      } else {
-        const shouldInvalidateList = shouldInvalidateFilteredScreensList(listRealtimeFilters, payload.screen);
-        const patched =
-          !shouldInvalidateList && listQueryKey
-            ? queryClient.setQueryData(listQueryKey, (current: ReturnType<typeof patchScreenInPaginatedList>) =>
-                patchScreenInPaginatedList(current as never, payload.screen, payload.server_time),
-              )
-            : undefined;
-        if (shouldInvalidateList || !patched) {
-          void refetchList();
-        }
-      }
-
-      if (activeScreenId === payload.screen.id) {
-        queryClient.setQueryData(detailQueryKey, (current: ReturnType<typeof patchScreenNowPlaying>) =>
-          patchScreenNowPlaying(current as never, payload.screen, payload.server_time),
-        );
-      }
-
+      queueStateRefresh();
       handleStateUpdate?.(payload);
     };
 
     const onPreviewUpdate = (payload: ScreenPreviewUpdateEvent) => {
-      if (shouldSyncOverview) {
-        queryClient.setQueryData(
-          overviewQueryKey,
-          (current: ReturnType<typeof patchScreenPreviewInOverview>) =>
-            patchScreenPreviewInOverview(current as never, payload),
-        );
-      }
-
-      if (activeScreenId === payload.screenId) {
-        queryClient.setQueryData(
-          detailQueryKey,
-          (current: ReturnType<typeof patchScreenPreviewInNowPlaying>) =>
-            patchScreenPreviewInNowPlaying(current as never, payload),
-        );
-      }
-
+      queueStateRefresh();
       handlePreviewUpdate?.(payload);
     };
 
+    const refreshScreenIds = new Set<string>();
+    const emergencyVersions = new Map<string, number>();
+    let nextEmergencyVersion = 0;
+    let refreshGroupsNeeded = false;
     const onRefreshRequired = (payload: ScreenRefreshRequiredEvent) => {
       handleRefreshRequired?.(payload);
-
+      for (const id of payload.screen_ids ?? []) refreshScreenIds.add(id);
+      refreshGroupsNeeded ||= payload.reason !== "EMERGENCY" || (payload.group_ids?.length ?? 0) > 0;
       if (payload.reason === "EMERGENCY" && Array.isArray(payload.screen_ids)) {
-        setPendingEmergencyScreenIds(payload.screen_ids);
+        for (const id of payload.screen_ids) emergencyVersions.set(id, ++nextEmergencyVersion);
+        setPendingEmergencyScreenIds(current => [...new Set([...current, ...payload.screen_ids!])]);
       }
-
-      if (refreshTimeoutRef.current) {
-        window.clearTimeout(refreshTimeoutRef.current);
-      }
-
+      // Fixed-window batching bounds discovery under continuous hints.
+      if (refreshTimeoutRef.current) return;
       refreshTimeoutRef.current = window.setTimeout(() => {
-        const tasks: Array<Promise<unknown>> = [refetchOverview(), refetchList()];
-        if (payload.reason !== "EMERGENCY" || (payload.group_ids?.length ?? 0) > 0) {
-          tasks.push(refetchGroups());
-        }
-        if (shouldRefetchScreenDetail(payload, activeScreenId)) {
-          tasks.push(refetchDetail());
-        }
-
+        refreshTimeoutRef.current = null;
+        const screenIds = [...refreshScreenIds];
+        refreshScreenIds.clear();
+        const capturedEmergencyVersions = new Map(emergencyVersions);
+        const tasks: Array<Promise<unknown>> = [refetchOverview(), refetchList(), refetchDependents()];
+        if (refreshGroupsNeeded) tasks.push(refetchGroups());
+        refreshGroupsNeeded = false;
+        if (shouldRefetchScreenDetail({ screen_ids: screenIds }, activeScreenId)) tasks.push(refetchDetail());
         void Promise.allSettled(tasks).finally(() => {
-          if (payload.reason === "EMERGENCY" && Array.isArray(payload.screen_ids)) {
-            setPendingEmergencyScreenIds((current) =>
-              current.filter((screenId) => !payload.screen_ids?.includes(screenId)),
-            );
+          const cleared = new Set<string>();
+          for (const [id, version] of capturedEmergencyVersions) {
+            if (emergencyVersions.get(id) === version) {
+              emergencyVersions.delete(id);
+              cleared.add(id);
+            }
           }
+          setPendingEmergencyScreenIds(current => current.filter(id => !cleared.has(id)));
         });
       }, SCREENS_REFRESH_DEBOUNCE_MS);
     };
     const onScheduleRequestsChanged = () => {
+      queueStateRefresh();
       handleScheduleRequestsChanged?.();
     };
 
@@ -318,6 +224,11 @@ export const useScreensRealtime = ({
     }
 
     return () => {
+      hintRefresher.dispose();
+      if (stateRefreshTimeoutRef.current) {
+        window.clearTimeout(stateRefreshTimeoutRef.current);
+        stateRefreshTimeoutRef.current = null;
+      }
       if (refreshTimeoutRef.current) {
         window.clearTimeout(refreshTimeoutRef.current);
         refreshTimeoutRef.current = null;
@@ -335,7 +246,6 @@ export const useScreensRealtime = ({
     activeScreenId,
     authToken,
     isAuthenticated,
-    detailQueryKey,
     enabled,
     handlePreviewUpdate,
     handleRefreshRequired,
@@ -343,8 +253,8 @@ export const useScreensRealtime = ({
     handleStateUpdate,
     includePreview,
     groupsQueryKey,
+    stateQueryKeys,
     listQueryKey,
-    listRealtimeFilters,
     onlineOnly,
     queryClient,
     syncMode,

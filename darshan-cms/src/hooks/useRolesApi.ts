@@ -1,8 +1,10 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSessionMutation as useMutation } from "@/hooks/useSessionMutation";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { rolesApi } from "@/api/domains/roles";
 import { permissionsApi } from "@/api/domains/permissions";
 import { queryKeys } from "@/api/queryKeys";
 import { useToast } from "@/hooks/use-toast";
+import { applyMutationEffects } from "@/api/mutationEffects";
 import type { RolePayload, RoleListParams } from "@/api/domains/roles";
 
 export const useRolesList = (params?: RoleListParams) =>
@@ -16,7 +18,7 @@ export const useRolesList = (params?: RoleListParams) =>
 export const useRole = (roleId?: string) =>
   useQuery({
     queryKey: queryKeys.role(roleId),
-    queryFn: () => rolesApi.getById(roleId!),
+    queryFn: ({ signal }) => rolesApi.getById(roleId!, signal),
     enabled: Boolean(roleId),
     staleTime: 60_000,
   });
@@ -37,8 +39,8 @@ export const useRolesApi = () => {
     retry: false,
     mutationFn: (payload: RolePayload) => rolesApi.create(payload),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["roles"] });
-      toast({ title: "Role created", description: "The role has been created successfully." });
+      const result = await applyMutationEffects(queryClient, { domain: "role" });
+      toast({ title: "Role created", description: result.refreshed ? "The role has been created successfully." : "Role saved. Active data could not refresh; reload the data." });
     },
     onError: (error: Error) => {
       toast({
@@ -54,9 +56,8 @@ export const useRolesApi = () => {
     mutationFn: ({ roleId, payload }: { roleId: string; payload: RolePayload }) =>
       rolesApi.update(roleId, payload),
     onSuccess: async (_data, variables) => {
-      await queryClient.invalidateQueries({ queryKey: ["roles"] });
-      await queryClient.invalidateQueries({ queryKey: queryKeys.role(variables.roleId) });
-      toast({ title: "Role updated", description: "The role has been updated successfully." });
+      const result = await applyMutationEffects(queryClient, { domain: "role", id: variables.roleId });
+      toast({ title: "Role updated", description: result.refreshed ? "The role has been updated successfully." : "Role saved. Active data could not refresh; reload the data." });
     },
     onError: (error: Error) => {
       toast({
@@ -71,8 +72,8 @@ export const useRolesApi = () => {
     retry: false,
     mutationFn: (roleId: string) => rolesApi.remove(roleId),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["roles"] });
-      toast({ title: "Role deleted", description: "The role has been deleted." });
+      const result = await applyMutationEffects(queryClient, { domain: "role" });
+      toast({ title: "Role deleted", description: result.refreshed ? "The role has been deleted." : "Role deleted. Active data could not refresh; reload the data." });
     },
     onError: (error: Error) => {
       toast({

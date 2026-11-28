@@ -10,12 +10,14 @@ import type {
   ScreensOverview,
   ScreensSyncAck,
 } from "@/api/types";
+import { decodeScreensListQueryKey } from "@/api/queryKeys";
 
 export const SCREENS_STALE_HEARTBEAT_MS = 2 * 60 * 1000;
 export const SCREENS_REFRESH_DEBOUNCE_MS = 500;
 
 type ScreensListRealtimeFilters = {
   status?: string | null;
+  health?: string | null;
   q?: string | null;
 };
 
@@ -68,37 +70,31 @@ export const patchScreenNowPlaying = (
   return {
     ...current,
     server_time: serverTime ?? current.server_time,
-    status: screen.status ?? current.status,
-    health_state: screen.health_state ?? current.health_state,
-    health_reason: screen.health_reason ?? current.health_reason,
-    auth_diagnostics: screen.auth_diagnostics ?? current.auth_diagnostics,
-    active_pairing: screen.active_pairing ?? current.active_pairing,
-    last_heartbeat_at: screen.last_heartbeat_at ?? current.last_heartbeat_at,
-    current_schedule_id: screen.current_schedule_id ?? current.current_schedule_id,
-    current_media_id: screen.current_media_id ?? current.current_media_id,
-    current_scene_id: screen.current_scene_id ?? current.current_scene_id,
-    active_slots: screen.active_slots ?? current.active_slots,
-    active_items: screen.active_items ?? current.active_items,
-    upcoming_items: screen.upcoming_items ?? current.upcoming_items,
-    booked_until: screen.booked_until ?? current.booked_until,
-    publish: screen.publish ?? current.publish,
-    playback: screen.playback ?? current.playback,
-    emergency: screen.emergency ?? current.emergency,
-    preview: screen.preview ?? current.preview,
+    status: screen.status !== undefined ? screen.status : current.status,
+    health_state: screen.health_state !== undefined ? screen.health_state : current.health_state,
+    health_reason: screen.health_reason !== undefined ? screen.health_reason : current.health_reason,
+    auth_diagnostics: screen.auth_diagnostics !== undefined ? screen.auth_diagnostics : current.auth_diagnostics,
+    active_pairing: screen.active_pairing !== undefined ? screen.active_pairing : current.active_pairing,
+    last_heartbeat_at: screen.last_heartbeat_at !== undefined ? screen.last_heartbeat_at : current.last_heartbeat_at,
+    current_schedule_id: screen.current_schedule_id !== undefined ? screen.current_schedule_id : current.current_schedule_id,
+    current_media_id: screen.current_media_id !== undefined ? screen.current_media_id : current.current_media_id,
+    current_scene_id: screen.current_scene_id !== undefined ? screen.current_scene_id : current.current_scene_id,
+    active_slots: screen.active_slots !== undefined ? screen.active_slots : current.active_slots,
+    active_items: screen.active_items !== undefined ? screen.active_items : current.active_items,
+    upcoming_items: screen.upcoming_items !== undefined ? screen.upcoming_items : current.upcoming_items,
+    booked_until: screen.booked_until !== undefined ? screen.booked_until : current.booked_until,
+    publish: screen.publish !== undefined ? screen.publish : current.publish,
+    playback: screen.playback !== undefined ? screen.playback : current.playback,
+    emergency: screen.emergency !== undefined ? screen.emergency : current.emergency,
+    preview: screen.preview !== undefined ? screen.preview : current.preview,
   };
 };
 
 export const getScreensListRealtimeFilters = (
   queryKey?: readonly unknown[] | null,
 ): ScreensListRealtimeFilters => {
-  if (!Array.isArray(queryKey)) {
-    return {};
-  }
-
-  return {
-    status: typeof queryKey[4] === "string" ? queryKey[4] : null,
-    q: typeof queryKey[5] === "string" ? queryKey[5] : null,
-  };
+  const key = decodeScreensListQueryKey(queryKey);
+  return key ? { status: key[4], health: key[5], q: key[6] } : {};
 };
 
 export const shouldInvalidateFilteredScreensList = (
@@ -110,6 +106,7 @@ export const shouldInvalidateFilteredScreensList = (
     return true;
   }
 
+  if (filters.health?.trim() && filters.health.toLowerCase() !== "all") return true;
   const normalizedStatus = filters.status?.trim().toLowerCase();
   if (!normalizedStatus || normalizedStatus === "all") {
     return false;
@@ -120,12 +117,17 @@ export const shouldInvalidateFilteredScreensList = (
 const mergePreview = (
   current: ScreenPreviewSummary | null | undefined,
   payload: ScreenPreviewUpdateEvent,
-): ScreenPreviewSummary => ({
-  storage_object_id: payload.storage_object_id ?? current?.storage_object_id ?? null,
-  captured_at: payload.captured_at ?? current?.captured_at ?? null,
-  screenshot_url: payload.screenshot_url ?? current?.screenshot_url ?? null,
-  stale: payload.stale ?? current?.stale ?? false,
-});
+): ScreenPreviewSummary => {
+  const previous = current?.captured_at ? Date.parse(current.captured_at) : NaN;
+  const incoming = payload.captured_at ? Date.parse(payload.captured_at) : NaN;
+  if (current && Number.isFinite(previous) && Number.isFinite(incoming) && incoming < previous) return current;
+  return ({
+  storage_object_id: payload.storage_object_id !== undefined ? payload.storage_object_id : current?.storage_object_id ?? null,
+  captured_at: payload.captured_at !== undefined ? payload.captured_at : current?.captured_at ?? null,
+  screenshot_url: payload.screenshot_url !== undefined ? payload.screenshot_url : current?.screenshot_url ?? null,
+  stale: payload.stale !== undefined ? payload.stale : current?.stale ?? false,
+  });
+};
 
 export const patchScreenPreviewInOverview = (
   current: ScreensOverview | undefined,
@@ -172,12 +174,12 @@ export const patchScreenInScheduleTimeline = (
       row.id === screen.id
         ? {
             ...row,
-            name: screen.name ?? row.name,
-            location: screen.location ?? row.location,
-            health_state: screen.health_state ?? row.health_state,
-            health_reason: screen.health_reason ?? row.health_reason,
-            playback: screen.playback ?? row.playback,
-            publish: screen.publish ?? row.publish,
+            name: screen.name !== undefined ? screen.name : row.name,
+            location: screen.location !== undefined ? screen.location : row.location,
+            health_state: screen.health_state !== undefined ? screen.health_state : row.health_state,
+            health_reason: screen.health_reason !== undefined ? screen.health_reason : row.health_reason,
+            playback: screen.playback !== undefined ? screen.playback : row.playback,
+            publish: screen.publish !== undefined ? screen.publish : row.publish,
           }
         : row,
     ),

@@ -3,7 +3,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { useEffect, useState } from "react";
+import { useMemo } from "react";
+import { useServerDraft } from "@/hooks/useServerDraft";
 import type { Department } from "@/api/types";
 
 interface DepartmentFormDialogProps {
@@ -23,18 +24,8 @@ export const DepartmentFormDialog = ({
   isSubmitting,
   onDelete,
 }: DepartmentFormDialogProps) => {
-  const [formData, setFormData] = useState({ name: "", description: "" });
-
-  useEffect(() => {
-    if (department) {
-      setFormData({
-        name: department.name,
-        description: department.description || "",
-      });
-    } else {
-      setFormData({ name: "", description: "" });
-    }
-  }, [department, open]);
+  const savedForm = useMemo(() => ({ name: department?.name ?? "", description: department?.description ?? "" }), [department]);
+  const [formData, setFormData] = useServerDraft(savedForm, savedForm, `${open}:${department?.id ?? "create"}`);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

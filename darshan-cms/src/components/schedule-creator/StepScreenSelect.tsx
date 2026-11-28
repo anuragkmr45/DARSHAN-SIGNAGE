@@ -163,12 +163,12 @@ export function StepScreenSelect({
 
   const { data: screensData, isLoading: isScreensLoading } = useQuery({
     queryKey: queryKeys.screens,
-    queryFn: () => screensApi.list({ page: 1, limit: SCREEN_PAGE_SIZE }),
+    queryFn: ({ signal }) => screensApi.list({ page: 1, limit: SCREEN_PAGE_SIZE }, signal),
   });
 
   const { data: screenGroupsData, isLoading: isGroupsLoading } = useQuery({
     queryKey: queryKeys.screenGroups,
-    queryFn: () => screensApi.listGroups({ page: 1, limit: SCREEN_PAGE_SIZE }),
+    queryFn: ({ signal }) => screensApi.listGroups({ page: 1, limit: SCREEN_PAGE_SIZE }, signal),
   });
 
   const screens = useMemo(() => screensData?.items ?? [], [screensData]);

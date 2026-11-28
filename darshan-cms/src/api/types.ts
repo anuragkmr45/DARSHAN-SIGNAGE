@@ -1905,7 +1905,13 @@ export interface DeviceScheduleSnapshot {
   default_media?: unknown;
 }
 
-export interface ScheduleRequestReviewResponse {
+/** Persisted backend authority only; these fields do not prove player receipt. */
+export interface PlaybackWithdrawalAuthority {
+  operation_id?: string;
+  authority_status?: "WITHDRAWN";
+}
+
+export interface ScheduleRequestReviewResponse extends PlaybackWithdrawalAuthority {
   id: string;
   status: ScheduleRequestStatus;
   reviewed_by?: string;

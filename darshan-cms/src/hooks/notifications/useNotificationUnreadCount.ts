@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { notificationsApi } from "@/api/domains/notifications";
-import type { NotificationUnreadCountResponse } from "@/api/types";
+import { createQueryHintRefresher } from "@/api/queryHintRefresh";
 import { connectNotificationsSocket } from "@/lib/notificationsSocket";
 import { useAppSelector } from "@/store/hooks";
 
@@ -27,7 +27,7 @@ export const useNotificationUnreadCount = () => {
   const query = useQuery({
     queryKey: notificationUnreadCountQueryKey,
     enabled: isAuthenticated,
-    queryFn: () => notificationsApi.getUnreadCount(),
+    queryFn: ({ signal }) => notificationsApi.getUnreadCount(signal),
     staleTime: 15_000,
     refetchInterval: isAuthenticated && !isSocketConnected ? 60_000 : false,
     retry: (failureCount, error) => {
@@ -36,8 +36,6 @@ export const useNotificationUnreadCount = () => {
       return failureCount < 2;
     },
   });
-  const { refetch } = query;
-
   useEffect(() => {
     if (!isAuthenticated) {
       setIsSocketConnected(false);
@@ -46,37 +44,26 @@ export const useNotificationUnreadCount = () => {
 
     const socket = connectNotificationsSocket(token);
     if (!socket) return;
+    const hintRefresher = createQueryHintRefresher(queryClient);
 
+    let timer: number | undefined;
+    let disposed = false;
+    const queueRefresh = () => {
+      if (disposed || timer !== undefined) return;
+      timer = window.setTimeout(() => {
+        timer = undefined;
+        void hintRefresher.refresh(["notifications"]);
+      }, 500);
+    };
     const syncUnreadCount = () => {
-      let didResolveAck = false;
-      const timeout = window.setTimeout(() => {
-        if (!didResolveAck) {
-          void refetch();
-        }
-      }, 1500);
-
-      socket.emit("notifications:sync", (ack?: NotificationUnreadCountResponse) => {
-        didResolveAck = true;
-        window.clearTimeout(timeout);
-        const unreadTotal = toUnreadTotal(ack);
-        if (typeof unreadTotal === "number") {
-          queryClient.setQueryData<NotificationUnreadCountResponse>(notificationUnreadCountQueryKey, {
-            unread_total: unreadTotal,
-          });
-          void queryClient.invalidateQueries({ queryKey: ["notifications", "list"] });
-          return;
-        }
-        void refetch();
-      });
+      queueRefresh();
+      socket.emit("notifications:sync", queueRefresh);
     };
 
     const onCount = (payload: NotificationCountPayload) => {
-      const unreadTotal = toUnreadTotal(payload);
-      if (typeof unreadTotal !== "number") return;
-      queryClient.setQueryData<NotificationUnreadCountResponse>(notificationUnreadCountQueryKey, {
-        unread_total: unreadTotal,
-      });
-      void queryClient.invalidateQueries({ queryKey: ["notifications", "list"] });
+      if (toUnreadTotal(payload) === undefined) return;
+      // Socket counts have no revision; reconcile them through current REST evidence.
+      queueRefresh();
     };
 
     const onConnect = () => {
@@ -95,7 +82,7 @@ export const useNotificationUnreadCount = () => {
 
     const onConnectError = () => {
       setIsSocketConnected(false);
-      void refetch();
+      queueRefresh();
     };
 
     socket.on("connect", onConnect);
@@ -111,13 +98,16 @@ export const useNotificationUnreadCount = () => {
     }
 
     return () => {
+      disposed = true;
+      hintRefresher.dispose();
+      if (timer !== undefined) window.clearTimeout(timer);
       socket.off("connect", onConnect);
       socket.off("reconnect", onReconnect);
       socket.off("disconnect", onDisconnect);
       socket.off("connect_error", onConnectError);
       socket.off("notifications:count", onCount);
     };
-  }, [isAuthenticated, queryClient, refetch, token]);
+  }, [isAuthenticated, queryClient, token]);
 
   const unreadTotal = useMemo(() => query.data?.unread_total ?? 0, [query.data?.unread_total]);
   const isLoadingInitial = query.isLoading && !query.data;

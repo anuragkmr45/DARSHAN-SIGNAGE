@@ -25,7 +25,7 @@ export const DepartmentCard = ({ department, canReadOperators, onEdit, onDelete 
   const [operatorsPage, setOperatorsPage] = useState(1);
   const operatorsQuery = useQuery({
     queryKey: ["department-operators", department.id, operatorsPage],
-    queryFn: () => usersApi.list({ department_id: department.id, role: "OPERATOR", page: operatorsPage, limit: OPERATORS_PAGE_SIZE }),
+    queryFn: ({ signal }) => usersApi.list({ department_id: department.id, role: "OPERATOR", page: operatorsPage, limit: OPERATORS_PAGE_SIZE }, signal),
     enabled: canReadOperators && operatorsOpen,
   });
   const operators = operatorsQuery.data?.items ?? [];

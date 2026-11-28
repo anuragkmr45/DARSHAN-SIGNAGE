@@ -1,5 +1,7 @@
+import { useSessionMutation as useMutation } from "@/hooks/useSessionMutation";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { applyMutationEffects } from "@/api/mutationEffects";
 import { Plus, RefreshCw } from "lucide-react";
 import { liveSessionsApi } from "@/api/domains/liveSessions";
 import type { LiveSession } from "@/api/types";
@@ -59,12 +61,12 @@ export default function LiveBroadcasts() {
   const canOpenSchedule = canSchedule && Boolean(actor?.id);
   const params = { actorId: actor?.id, page, limit: PAGE_SIZE, search, activeOnly };
   const list = useQuery({ queryKey: queryKeys.liveSessionsList(params),
-    queryFn: () => liveSessionsApi.list({ page, limit: PAGE_SIZE, search: search || undefined, active_only: activeOnly || undefined }),
+    queryFn: ({ signal }) => liveSessionsApi.list({ page, limit: PAGE_SIZE, search: search || undefined, active_only: activeOnly || undefined }, signal),
     enabled: canRead, retry: false, staleTime: 0, refetchOnWindowFocus: true, placeholderData: previous => previous });
   const selectedId = selection && "id" in selection ? selection.id : undefined;
-  const detail = useQuery({ queryKey: queryKeys.liveSession(selectedId, actor?.id), queryFn: () => liveSessionsApi.getById(selectedId!),
+  const detail = useQuery({ queryKey: queryKeys.liveSession(selectedId, actor?.id), queryFn: ({ signal }) => liveSessionsApi.getById(selectedId!, signal),
     enabled: Boolean(selectedId && canRead), retry: false, staleTime: 0, refetchOnWindowFocus: false });
-  const presenters = useQuery({ queryKey: queryKeys.livePresenters(actor?.id), queryFn: loadLivePresenters,
+  const presenters = useQuery({ queryKey: queryKeys.livePresenters(actor?.id), queryFn: ({ signal }) => loadLivePresenters(signal),
     enabled: Boolean(selection && selection.mode !== "view" && selection.mode !== "delete" && canReadDirectory),
     retry: false, staleTime: 0, refetchOnWindowFocus: false });
   const sources = useMemo(() => list.isPlaceholderData || list.isError ? [] : list.data?.items ?? [], [list.data, list.isError, list.isPlaceholderData]);
@@ -78,21 +80,20 @@ export default function LiveBroadcasts() {
     if (refreshList) refresh();
     if (resume) setScheduling(true);
   };
-  const saved = (source: LiveSession) => {
+  const saved = async (source: LiveSession) => {
     const resume = resumeScheduleAfterSource && canOpenSchedule;
-    queryClient.setQueryData(queryKeys.liveSession(source.id, actor?.id), source);
-    void queryClient.invalidateQueries({ queryKey: queryKeys.liveSessions });
-    void queryClient.invalidateQueries({ queryKey: ["live-authoring-sources", actor?.id] });
+    const effects = await applyMutationEffects(queryClient, { domain: "live-source", canonical: { key: queryKeys.liveSession(source.id, actor?.id), data: source } });
     setSelection(null); setResumeScheduleAfterSource(false);
     if (resume) {
       setScheduling(true);
-      toast({ title: "Live source created", description: "Choose it in your live event draft." });
-    } else toast({ title: "Live source saved", description: source.name });
+      toast({ title: "Live source created", description: effects.refreshed ? "Choose it in your live event draft." : "Source saved. Active data could not refresh; reload the data." });
+    } else toast({ title: "Live source saved", description: effects.refreshed ? source.name : "Source saved. Active data could not refresh; reload the data." });
   };
   const save = useMutation({ retry: false, mutationFn: ({ values, baseline }: { values: LiveSourceValues; baseline: LiveSession | null }) =>
     baseline ? liveSessionsApi.update(baseline.id, liveSourceUpdatePayload(baseline, values)) : liveSessionsApi.create(liveSourceCreatePayload(values)), onSuccess: saved });
-  const remove = useMutation({ retry: false, mutationFn: (source: LiveSession) => liveSessionsApi.remove(source.id, source.revision), onSuccess: () => {
-    void queryClient.invalidateQueries({ queryKey: queryKeys.liveSessions }); setSelection(null); toast({ title: "Live source deleted" });
+  const remove = useMutation({ retry: false, mutationFn: (source: LiveSession) => liveSessionsApi.remove(source.id, source.revision), onSuccess: async () => {
+    const effects = await applyMutationEffects(queryClient, { domain: "live-source" }); setSelection(null);
+    toast({ title: "Live source deleted", description: effects.refreshed ? undefined : "Deletion saved. Active data could not refresh; reload the data." });
   } });
   const pending = save.isPending || remove.isPending;
   const open = (value: Selection) => {

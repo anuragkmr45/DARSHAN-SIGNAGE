@@ -17,6 +17,8 @@ import { PageNavigation } from "@/components/common/PageNavigation";
 import { useSafeMutation } from "@/hooks/useSafeMutation";
 import { useAuthorization } from "@/hooks/useAuthorization";
 import { queryKeys } from "@/api/queryKeys";
+import { applyMutationEffects } from "@/api/mutationEffects";
+import { useToast } from "@/hooks/use-toast";
 
 const PAGE_SIZE = 9;
 const blockerLabels: Record<string, string> = {
@@ -32,6 +34,7 @@ const parseDeleteBlockers = (failure: unknown) => {
 
 const Departments = () => {
   const queryClient = useQueryClient();
+  const { toast } = useToast();
   const { can } = useAuthorization();
   const canCreate = can("create", "Department");
   const canUpdate = can("update", "Department");
@@ -47,7 +50,7 @@ const Departments = () => {
 
   const { data, isLoading, isFetching, isError, error, isPlaceholderData, refetch } = useQuery({
     queryKey: [...queryKeys.departments, page, PAGE_SIZE, searchQuery],
-    queryFn: () => departmentsApi.list({ page, limit: PAGE_SIZE, search: searchQuery.trim() || undefined }),
+    queryFn: ({ signal }) => departmentsApi.list({ page, limit: PAGE_SIZE, search: searchQuery.trim() || undefined }, signal),
     placeholderData: (previousData) => previousData,
   });
   const departments = data?.items ?? [];
@@ -65,8 +68,9 @@ const Departments = () => {
       if (!trimmed.name) throw new Error("Name is required");
       return payload.id ? departmentsApi.update(payload.id, trimmed) : departmentsApi.create(trimmed);
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.departments });
+    onSuccess: async () => {
+      const result = await applyMutationEffects(queryClient, { domain: "department" });
+      if (!result.refreshed) toast({ title: "Department saved", description: "Active data could not refresh; reload the data." });
       setFormOpen(false);
       setSelectedDepartment(null);
     },
@@ -75,8 +79,9 @@ const Departments = () => {
   const deleteDepartment = useSafeMutation({
     retry: false,
     mutationFn: departmentsApi.remove,
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.departments });
+    onSuccess: async () => {
+      const result = await applyMutationEffects(queryClient, { domain: "department" });
+      if (!result.refreshed) toast({ title: "Department deleted", description: "Active data could not refresh; reload the data." });
       setSelectedDepartment(null);
       setFormOpen(false);
       setDeleteTarget(null);
@@ -106,7 +111,7 @@ const Departments = () => {
     {isError && data && <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-destructive">Could not refresh departments. Showing the last loaded page. <Button variant="outline" size="sm" onClick={() => void refetch()}>Retry</Button></div>}
     {data && data.total > PAGE_SIZE && <PageNavigation currentPage={page} totalPages={totalPages} onPageChange={setPage} />}
 
-    <DepartmentFormDialog open={formOpen} onClose={() => { setFormOpen(false); setSelectedDepartment(null); }} department={selectedDepartment} isSubmitting={createOrUpdate.isPending} onSubmit={async (values, id) => { await createOrUpdate.mutateAsync({ values, id }); }} onDelete={canDelete ? (id) => { const item = departments.find((department) => department.id === id) ?? selectedDepartment; if (item) requestDelete(item); } : undefined} />
+    <DepartmentFormDialog open={formOpen} onClose={() => { setFormOpen(false); setSelectedDepartment(null); }} department={departments.find(item => item.id === selectedDepartment?.id) ?? selectedDepartment} isSubmitting={createOrUpdate.isPending} onSubmit={async (values, id) => { await createOrUpdate.mutateAsync({ values, id }); }} onDelete={canDelete ? (id) => { const item = departments.find((department) => department.id === id) ?? selectedDepartment; if (item) requestDelete(item); } : undefined} />
 
     <ConfirmDialog open={Boolean(deleteTarget)} title="Delete department?" description={`Move its users and content first. Then type “${deleteTarget?.name ?? ""}” to confirm deletion.`} confirmLabel="Delete Department" confirmDisabled={confirmationInput !== deleteTarget?.name} onCancel={cancelDelete} onConfirm={() => { if (deleteTarget) void deleteDepartment.mutateAsync(deleteTarget.id); }} isLoading={deleteDepartment.isPending}>
       <div className="space-y-1"><Label htmlFor="department-delete-name">Department name</Label><Input id="department-delete-name" value={confirmationInput} onChange={(event) => setConfirmationInput(event.target.value)} autoComplete="off" /></div>

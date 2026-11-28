@@ -221,12 +221,12 @@ export function StepReview({ state, approvalNotes, onUpdateNotes, validationErro
 
   const { data: screensData } = useQuery({
     queryKey: queryKeys.screens,
-    queryFn: () => screensApi.list({ page: 1, limit: 100 }),
+    queryFn: ({ signal }) => screensApi.list({ page: 1, limit: 100 }, signal),
     refetchOnMount: "always",
   });
   const { data: groupsData } = useQuery({
     queryKey: queryKeys.screenGroups,
-    queryFn: () => screensApi.listGroups({ page: 1, limit: 100 }),
+    queryFn: ({ signal }) => screensApi.listGroups({ page: 1, limit: 100 }, signal),
     refetchOnMount: "always",
   });
   const screenNames = new Map((screensData?.items ?? []).map((screen) => [screen.id, screen.name]));

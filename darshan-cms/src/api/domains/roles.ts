@@ -48,10 +48,11 @@ export const rolesApi = {
       body: payload,
     }),
 
-  getById: (roleId: string) =>
+  getById: (roleId: string, signal?: AbortSignal) =>
     apiClient.request<Role>({
       path: endpoints.roles.byId(roleId),
       method: "GET",
+      signal,
     }),
 
   update: (roleId: string, payload: RolePayload) =>

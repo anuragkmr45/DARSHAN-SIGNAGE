@@ -48,6 +48,9 @@ type MockState = {
   displayProfile?: boolean;
   nowPlayingOverride?: Record<string, unknown>;
   availabilityOverride?: Record<string, unknown>;
+  holdScreenSave?: boolean;
+  releaseScreenSave?: () => void;
+  screenSaveBodies?: Array<{ name: string; location?: string }>;
 };
 
 const adminUser = {
@@ -304,6 +307,15 @@ const installApiMocks = async (page: Page, state: MockState) => {
         if (body.screen_ids) group.screen_ids = body.screen_ids;
       }
       return route.fulfill({ status: group ? 200 : 404, contentType: "application/json", body: JSON.stringify(group ?? {}) });
+    }
+
+    if (/^\/api\/v1\/screens\/[^/]+$/.test(pathname) && method === "PATCH") {
+      const screen = state.screens.find(entry => entry.id === pathname.split("/").pop());
+      const payload = route.request().postDataJSON() as { name: string; location?: string };
+      (state.screenSaveBodies ??= []).push(payload);
+      if (state.holdScreenSave) await new Promise<void>(resolve => { state.releaseScreenSave = resolve; });
+      if (screen) Object.assign(screen, { ...payload, name: payload.name.trim().toUpperCase(), location: "Server Hall" });
+      return route.fulfill({ contentType: "application/json", body: JSON.stringify(screen) });
     }
 
     if (/^\/api\/v1\/screens\/[^/]+$/.test(pathname) && method === "GET") {
@@ -696,6 +708,56 @@ test.describe("Screens operator flow", () => {
     await expect(pairingHealth.getByText("unavailable", { exact: true })).toBeVisible();
     await expect(pairingHealth.getByText("Pairing health is unavailable. Refresh to try again.")).toBeVisible();
     await expect(pairingHealth.getByText("No orphan device state was reported by the backend.")).toHaveCount(0);
+  });
+
+  test("keeps permitted REST inspection usable when its socket subscription is rejected", async ({ page }) => {
+    const state: MockState = { screens: [{ id: "screen-1", name: "Lobby Screen", location: "Reception", status: "ACTIVE", health_state: "ONLINE" }],
+      groups: [], pairings: [], recoveryByDeviceId: {}, confirmModeByCode: {} };
+    await page.routeWebSocket("**/socket.io/**", socket => {
+      socket.send('0{"sid":"freshness-test","upgrades":[],"pingInterval":25000,"pingTimeout":20000}');
+      socket.onMessage(message => {
+        const packet = String(message);
+        if (packet.startsWith("40/screens")) socket.send('40/screens,{"sid":"screens-test"}');
+        const match = packet.match(/^42\/screens,(\d+)\[/);
+        if (match && packet.includes('"screens:subscribe"')) {
+          socket.send(`43/screens,${match[1]}[{"accepted":[],"rejected":["screen-1"]}]`);
+        }
+      });
+    });
+    await installApiMocks(page, state);
+    await login(page);
+    await openScreensPage(page);
+    await page.getByRole("button", { name: "Details" }).click();
+    const inspector = page.getByRole("dialog", { name: /Lobby Screen/i });
+    await expect(inspector.getByText(/Live updates unavailable/)).toBeVisible();
+    await expect(inspector.getByRole("tab", { name: "Now Playing" })).toBeVisible();
+    await expect(inspector.getByText("Reception", { exact: true })).toBeVisible();
+    await inspector.getByRole("tab", { name: "Now Playing" }).click();
+    await expect(inspector.getByText("Live updates unavailable", { exact: true })).toHaveCount(0);
+  });
+
+  for (const laterTyping of [false, true]) test(`screen save ${laterTyping ? "preserves later typing" : "adopts canonical clean fields and exits editing"}`, async ({ page }) => {
+    const state: MockState = { screens: [{ id: "screen-1", name: "Lobby Screen", location: "Reception", status: "ACTIVE", health_state: "ONLINE" }],
+      groups: [], pairings: [], recoveryByDeviceId: {}, confirmModeByCode: {}, holdScreenSave: true };
+    await installApiMocks(page, state); await login(page); await openScreensPage(page);
+    await page.getByRole("button", { name: "Details" }).click();
+    const inspector = page.getByRole("dialog");
+    await inspector.getByRole("button", { name: "Edit", exact: true }).click();
+    await inspector.getByRole("textbox", { name: "Screen name" }).fill("  updated screen  ");
+    await inspector.getByRole("button", { name: "Save", exact: true }).click();
+    await expect.poll(() => state.screenSaveBodies?.length).toBe(1);
+    if (laterTyping) await inspector.getByRole("textbox", { name: "Screen name" }).fill("Later unsaved name");
+    state.releaseScreenSave?.();
+    if (laterTyping) {
+      await expect(inspector.getByRole("button", { name: "Save", exact: true })).toBeEnabled();
+      await expect(inspector.getByRole("textbox", { name: "Screen name" })).toHaveValue("Later unsaved name");
+      await expect(inspector.getByRole("textbox", { name: "Location" })).toHaveValue("Server Hall");
+    } else {
+      await expect(inspector.getByRole("button", { name: "Edit", exact: true })).toBeVisible();
+      await expect(inspector.getByText("UPDATED SCREEN", { exact: true })).toBeVisible();
+      await expect(inspector.getByText("Server Hall", { exact: true })).toBeVisible();
+    }
+    expect(state.screenSaveBodies).toHaveLength(1);
   });
 
   test("keeps the screen list and detail inspector usable across viewport sizes", async ({ page }, testInfo) => {

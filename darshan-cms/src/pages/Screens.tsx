@@ -33,6 +33,7 @@ import { EmptyState } from "@/components/common/EmptyState";
 import { PageNavigation } from "@/components/common/PageNavigation";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { queryKeys } from "@/api/queryKeys";
+import { applyMutationEffects } from "@/api/mutationEffects";
 import { useSafeMutation } from "@/hooks/useSafeMutation";
 import { LoadingIndicator } from "@/components/common/LoadingIndicator";
 import { PairDeviceModal } from "@/components/screens/PairDeviceModal";
@@ -146,35 +147,35 @@ export default function Screens() {
 
   const screensQuery = useQuery({
     queryKey: screensListQueryKey,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       screensApi.listSummaries({
         page,
         limit: PAGE_SIZE,
         q: normalizedSearch,
         health: healthFilter === "ALL" ? undefined : healthFilter,
         include_media: true,
-      }),
+      }, signal),
   });
 
   const screenGroupsQuery = useQuery({
     queryKey: screenGroupsListQueryKey,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       screensApi.listGroupSummaries({
         page: groupPage,
         limit: PAGE_SIZE,
         q: normalizedSearch,
-      }),
+      }, signal),
     enabled: canReadGroups,
   });
 
   const screensSummaryQuery = useQuery({
     queryKey: queryKeys.screensSummary(),
-    queryFn: () => screensApi.getSummary(),
+    queryFn: ({ signal }) => screensApi.getSummary(signal),
   });
 
   const pairingsQuery = useQuery({
     queryKey: ["device-pairings", pairingView, pairingPage],
-    queryFn: () => devicePairingApi.list({ page: pairingPage, limit: 10, status: pairingView }),
+    queryFn: ({ signal }) => devicePairingApi.list({ page: pairingPage, limit: 10, status: pairingView }, signal),
     enabled: canReadPairings,
     refetchInterval: pairingView === "active" ? 3000 : false,
   });
@@ -216,24 +217,21 @@ export default function Screens() {
 
   const deleteScreen = useSafeMutation({
     mutationFn: (id: string) => screensApi.remove(id),
-    onSuccess: () => {
+    onSuccess: async (_data, id) => {
       setDeleteBlockers([]);
-      queryClient.invalidateQueries({ queryKey: queryKeys.screens });
-      queryClient.invalidateQueries({ queryKey: queryKeys.screensSummary() });
-      toast.success("Screen deleted successfully");
+      const result = await applyMutationEffects(queryClient, { domain: "screen", id });
+      toast.success(result.refreshed ? "Screen deleted successfully" : "Screen deleted. Refresh failed; retry loading data.");
     },
     onError: (error) => setDeleteBlockers(screenDeletionBlockers(error)),
   }, "Unable to delete screen.");
 
   const deleteGroup = useSafeMutation({
     mutationFn: (id: string) => screensApi.removeGroup(id),
-    onSuccess: () => {
+    onSuccess: async (_data, id) => {
       setGroupDeleteBlockers([]);
       setGroupDeleteTarget(null);
-      queryClient.invalidateQueries({ queryKey: queryKeys.screenGroups });
-      queryClient.invalidateQueries({ queryKey: ["available-screens"] });
-      queryClient.invalidateQueries({ queryKey: queryKeys.screens });
-      toast.success("Group deleted successfully");
+      const result = await applyMutationEffects(queryClient, { domain: "group", id });
+      toast.success(result.refreshed ? "Group deleted successfully" : "Group deleted. Refresh failed; retry loading data.");
     },
     onError: (error) => setGroupDeleteBlockers(screenDeletionBlockers(error)),
   }, "Unable to delete group.");
@@ -244,14 +242,11 @@ export default function Screens() {
         reason: "admin_revoked_stale_pairing",
         note: payload.note,
       }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.screens });
-      queryClient.invalidateQueries({ queryKey: queryKeys.screensSummary() });
-      queryClient.invalidateQueries({ queryKey: ["device-pairing", "orphans"] });
-      queryClient.invalidateQueries({ queryKey: ["device-pairings"] });
+    onSuccess: async () => {
+      const result = await applyMutationEffects(queryClient, { domain: "pairing" });
       setRevokeTarget(null);
       setRevokeNote("");
-      toast.success("Pairing revoked. The player must pair again.");
+      toast.success(result.refreshed ? "Pairing revoked. The player must pair again." : "Pairing revoked. Active data could not refresh; reload the data.");
     },
   }, "Unable to revoke pairing.");
 

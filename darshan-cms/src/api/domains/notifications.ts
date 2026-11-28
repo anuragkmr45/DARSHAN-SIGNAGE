@@ -8,17 +8,19 @@ import type {
 } from "../types";
 
 export const notificationsApi = {
-  list: (params?: PaginationParams & { read?: boolean }) =>
+  list: (params?: PaginationParams & { read?: boolean }, signal?: AbortSignal) =>
     apiClient.request<PaginatedApiResponse<Notification>>({
       path: endpoints.notifications.base,
       method: "GET",
       query: params,
+      signal,
     }),
 
-  getById: (notificationId: string) =>
+  getById: (notificationId: string, signal?: AbortSignal) =>
     apiClient.request<Notification>({
       path: endpoints.notifications.byId(notificationId),
       method: "GET",
+      signal,
     }),
 
   markRead: (notificationId: string) =>
@@ -33,10 +35,11 @@ export const notificationsApi = {
       method: "POST",
     }),
 
-  getUnreadCount: () =>
+  getUnreadCount: (signal?: AbortSignal) =>
     apiClient.request<NotificationUnreadCountResponse>({
       path: endpoints.notifications.unreadCount,
       method: "GET",
+      signal,
     }),
 
   remove: (notificationId: string) =>

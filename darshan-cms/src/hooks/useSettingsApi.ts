@@ -1,6 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSessionMutation as useMutation } from "@/hooks/useSessionMutation";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { settingsApi } from "@/api/domains/settings";
 import { queryKeys } from "@/api/queryKeys";
+import { applyMutationEffects, refreshQueryDependencies } from "@/api/mutationEffects";
 import { useToast } from "@/hooks/use-toast";
 import { ApiError } from "@/api/apiClient";
 import { useAppSelector } from "@/store/hooks";
@@ -29,10 +31,10 @@ function useSettingsMutation<TPayload, TData>(
 
   return useMutation({
     mutationFn,
-    onSuccess: (data) => {
-      queryClient.setQueryData(queryKey, data);
-      void queryClient.invalidateQueries({ queryKey });
-      toast({ title, description });
+    retry: false,
+    onSuccess: async (data) => {
+      const result = await applyMutationEffects(queryClient, { domain: "settings", canonical: { key: queryKey, data } });
+      toast({ title, description: result.refreshed ? description : "Saved, but active data could not refresh. Retry loading data." });
     },
     onError: (error) => {
       toast({
@@ -49,7 +51,7 @@ export const useGeneralSettings = () =>
     const enabled = useSettingsQueriesEnabled();
     return useQuery({
       queryKey: queryKeys.settingsGeneral,
-      queryFn: settingsApi.getGeneral,
+      queryFn: ({ signal }) => settingsApi.getGeneral(signal),
       staleTime: 60_000,
       enabled,
     });
@@ -68,7 +70,7 @@ export const useBrandingSettings = () =>
     const enabled = useSettingsQueriesEnabled();
     return useQuery({
       queryKey: queryKeys.settingsBranding,
-      queryFn: settingsApi.getBranding,
+      queryFn: ({ signal }) => settingsApi.getBranding(signal),
       staleTime: 60_000,
       enabled,
     });
@@ -90,7 +92,7 @@ export const useSecuritySettings = () =>
     const enabled = useSettingsQueriesEnabled();
     return useQuery({
       queryKey: queryKeys.settingsSecurity,
-      queryFn: settingsApi.getSecurity,
+      queryFn: ({ signal }) => settingsApi.getSecurity(signal),
       staleTime: 60_000,
       enabled,
     });
@@ -109,7 +111,7 @@ export const useAppearanceSettings = () =>
     const enabled = useSettingsQueriesEnabled();
     return useQuery({
       queryKey: queryKeys.settingsAppearance,
-      queryFn: settingsApi.getAppearance,
+      queryFn: ({ signal }) => settingsApi.getAppearance(signal),
       staleTime: 60_000,
       enabled,
     });
@@ -128,7 +130,7 @@ export const useBackupSettings = () =>
     const enabled = useSettingsQueriesEnabled();
     return useQuery({
       queryKey: queryKeys.settingsBackups,
-      queryFn: settingsApi.getBackups,
+      queryFn: ({ signal }) => settingsApi.getBackups(signal),
       staleTime: 60_000,
       enabled,
     });
@@ -147,7 +149,7 @@ export const useBackupRuns = (authorized = true) =>
     const enabled = useSettingsQueriesEnabled();
     return useQuery({
       queryKey: queryKeys.settingsBackupRuns,
-      queryFn: settingsApi.listBackupRuns,
+      queryFn: ({ signal }) => settingsApi.listBackupRuns(signal),
       refetchInterval: 30_000,
       enabled: enabled && authorized,
     });
@@ -159,11 +161,12 @@ export const useRunBackupNow = () => {
 
   return useMutation({
     mutationFn: settingsApi.runBackup,
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.settingsBackupRuns });
+    retry: false,
+    onSuccess: async () => {
+      const result = await applyMutationEffects(queryClient, { domain: "backup" });
       toast({
         title: "Backup queued",
-        description: "A full backup job has been queued.",
+        description: result.refreshed ? "A full backup job has been queued." : "Backup queued. Active history could not refresh; reload the data.",
       });
     },
     onError: (error) => {
@@ -182,11 +185,12 @@ export const useDeleteBackupRun = () => {
 
   return useMutation({
     mutationFn: (backupId: string) => settingsApi.deleteBackupRun(backupId),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.settingsBackupRuns });
+    retry: false,
+    onSuccess: async () => {
+      const result = await applyMutationEffects(queryClient, { domain: "backup" });
       toast({
         title: "Backup deleted",
-        description: "Backup archives and history were removed.",
+        description: result.refreshed ? "Backup archives and history were removed." : "Backup deleted. Active history could not refresh; reload the data.",
       });
     },
     onError: (error) => {
@@ -204,7 +208,7 @@ export const useRecentLogs = (filters?: { level?: string; limit?: number }) =>
     const enabled = useSettingsQueriesEnabled();
     return useQuery({
       queryKey: queryKeys.settingsLogs(filters),
-      queryFn: () => settingsApi.listLogs(filters),
+      queryFn: ({ signal }) => settingsApi.listLogs(filters, signal),
       refetchInterval: 15_000,
       enabled,
     });
@@ -215,7 +219,7 @@ export const useDefaultMedia = () =>
     const enabled = useSettingsQueriesEnabled();
     return useQuery({
       queryKey: queryKeys.defaultMedia,
-      queryFn: settingsApi.getDefaultMedia,
+      queryFn: ({ signal }) => settingsApi.getDefaultMedia(signal),
       staleTime: 60_000,
       enabled,
     });
@@ -226,7 +230,7 @@ export const useDefaultMediaVariants = () =>
     const enabled = useSettingsQueriesEnabled();
     return useQuery({
       queryKey: queryKeys.defaultMediaVariants,
-      queryFn: settingsApi.getDefaultMediaVariants,
+      queryFn: ({ signal }) => settingsApi.getDefaultMediaVariants(signal),
       staleTime: 60_000,
       enabled,
     });
@@ -238,17 +242,17 @@ export const useUpdateDefaultMedia = () => {
 
   return useMutation({
     mutationFn: (mediaId: string | null) => settingsApi.updateDefaultMedia(mediaId),
-    onSuccess: (data, mediaId) => {
-      const resolvedMediaId = data?.media_id ?? mediaId ?? null;
+    retry: false,
+    onSuccess: async (data, mediaId) => {
+      const resolvedMediaId = data?.media_id !== undefined ? data.media_id : mediaId ?? null;
       const nextData: DefaultMediaSetting = {
         media_id: resolvedMediaId,
         media: data?.media ?? null,
       };
-      queryClient.setQueryData(queryKeys.defaultMedia, nextData);
-      void queryClient.invalidateQueries({ queryKey: queryKeys.defaultMedia });
+      const freshness = await applyMutationEffects(queryClient, { domain: "default-media", canonical: { key: queryKeys.defaultMedia, data: nextData } });
       toast({
         title: resolvedMediaId ? "Default media updated" : "Default media cleared",
-        description: resolvedMediaId
+        description: !freshness.refreshed ? "Saved, but active data could not refresh. Retry loading data." : resolvedMediaId
           ? "New default media has been saved."
           : "Default media has been removed.",
       });
@@ -270,18 +274,18 @@ export const useUpdateDefaultMediaVariants = () => {
 
   return useMutation({
     mutationFn: (variants: Record<string, string | null>) => settingsApi.updateDefaultMediaVariants(variants),
-    onSuccess: (data) => {
+    retry: false,
+    onSuccess: async (data) => {
       const nextData: DefaultMediaVariantsSetting = {
         global_media_id: data?.global_media_id ?? null,
         global_media: data?.global_media ?? null,
         variants: data?.variants ?? [],
       };
 
-      queryClient.setQueryData(queryKeys.defaultMediaVariants, nextData);
-      void queryClient.invalidateQueries({ queryKey: queryKeys.defaultMediaVariants });
+      const freshness = await applyMutationEffects(queryClient, { domain: "default-media", canonical: { key: queryKeys.defaultMediaVariants, data: nextData } });
       toast({
         title: "Default media variants updated",
-        description: "Aspect-ratio fallback media has been saved.",
+        description: freshness.refreshed ? "Aspect-ratio fallback media has been saved." : "Saved, but active data could not refresh. Retry loading data.",
       });
     },
     onError: (error) => {
@@ -300,7 +304,7 @@ export const useDefaultMediaTargets = () =>
     const enabled = useSettingsQueriesEnabled();
     return useQuery({
       queryKey: queryKeys.defaultMediaTargets,
-      queryFn: settingsApi.getDefaultMediaTargets,
+      queryFn: ({ signal }) => settingsApi.getDefaultMediaTargets(signal),
       staleTime: 60_000,
       enabled,
     });
@@ -318,17 +322,16 @@ export const useUpdateDefaultMediaTargets = () => {
       const current = queryClient.getQueryData<DefaultMediaTargetsSetting>(queryKeys.defaultMediaTargets);
       return settingsApi.updateDefaultMediaTargets(assignments, current?.revision);
     },
-    onSuccess: (data) => {
+    onSuccess: async (data) => {
       const nextData: DefaultMediaTargetsSetting = {
         assignments: data?.assignments ?? [],
         revision: data?.revision ?? "",
       };
 
-      queryClient.setQueryData(queryKeys.defaultMediaTargets, nextData);
-      void queryClient.invalidateQueries({ queryKey: queryKeys.defaultMediaTargets });
+      const freshness = await applyMutationEffects(queryClient, { domain: "default-media", canonical: { key: queryKeys.defaultMediaTargets, data: nextData } });
       toast({
         title: "Default media assignments updated",
-        description: "Screen and group default media assignments have been saved.",
+        description: freshness.refreshed ? "Screen and group default media assignments have been saved." : "Saved, but active data could not refresh. Retry loading data.",
       });
     },
     onError: (error) => {
@@ -336,7 +339,7 @@ export const useUpdateDefaultMediaTargets = () => {
         ? (error.details as { reason?: string }).reason
         : undefined;
       if (error instanceof ApiError && error.status === 409 && reason === "DEFAULT_MEDIA_TARGETS_STALE") {
-        void queryClient.invalidateQueries({ queryKey: queryKeys.defaultMediaTargets });
+        void refreshQueryDependencies(queryClient, [queryKeys.defaultMediaTargets]);
         return;
       }
       const message = error instanceof ApiError ? error.message : "Unable to update default media assignments.";

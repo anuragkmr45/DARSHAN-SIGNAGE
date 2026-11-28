@@ -20,6 +20,7 @@ import { PageNavigation } from "@/components/common/PageNavigation";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { usersApi, type UserInvitation } from "@/api/domains/users";
 import { useSafeMutation } from "@/hooks/useSafeMutation";
+import { applyMutationEffects } from "@/api/mutationEffects";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuthorization } from "@/hooks/useAuthorization";
@@ -78,10 +79,10 @@ export default function Users() {
     const reissueInvitation = useSafeMutation({
         retry: false,
         mutationFn: usersApi.reissueInvite,
-        onSuccess: (result) => {
+        onSuccess: async (result) => {
             setReissueTarget(null);
             setInvitationHandoff({ email: result.email, code: result.invite_token, expires: result.invite_expires_at });
-            void queryClient.invalidateQueries({ queryKey: ["invitations"] });
+            await applyMutationEffects(queryClient, { domain: "invitation" });
         },
     }, "Could not renew the invitation code.");
 
@@ -337,7 +338,7 @@ export default function Users() {
                         </DialogDescription>
                     </DialogHeader>
                     <UserForm
-                        user={editingUser}
+                        user={users.find(user => user.id === editingUser?.id) ?? editingUser}
                         onSubmit={handleUpdateUser}
                         onCancel={() => setEditingUser(null)}
                         isLoading={updateUser.isPending}

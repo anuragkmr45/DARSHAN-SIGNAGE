@@ -9,6 +9,7 @@ import type {
   ScheduleItem,
   ScheduleItemPayload,
   DisplayPreflightResponse,
+  PlaybackWithdrawalAuthority,
 } from "../types";
 
 export interface SchedulePayload {
@@ -76,7 +77,7 @@ export const schedulesApi = {
     }),
 
   takeDownPublish: (publishId: string, payload?: { reason?: string }) =>
-    apiClient.request<Publish & { resolved_screen_ids?: string[]; message?: string }>({
+    apiClient.request<Publish & PlaybackWithdrawalAuthority & { resolved_screen_ids?: string[]; message?: string }>({
       path: endpoints.schedules.takeDownPublish(publishId),
       method: "POST",
       body: payload,

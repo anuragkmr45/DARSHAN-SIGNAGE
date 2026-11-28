@@ -89,10 +89,11 @@ const normalizePaginatedResponse = <T>(
 };
 
 export const mediaApi = {
-  getUploadPolicy: () =>
+  getUploadPolicy: (signal?: AbortSignal) =>
     apiClient.request<MediaUploadPolicy>({
       path: endpoints.media.uploadPolicy,
       method: "GET",
+      signal,
     }),
 
   // Create a metadata-only media entry (no upload).
@@ -119,10 +120,11 @@ export const mediaApi = {
       timeoutMs: 30_000,
     }),
 
-  getUploadSession: (sessionId: string) =>
+  getUploadSession: (sessionId: string, signal?: AbortSignal) =>
     apiClient.request<UploadSessionResponse>({
       path: endpoints.media.uploadSession(sessionId),
       method: "GET",
+      signal,
       timeoutMs: 30_000,
     }),
 
@@ -159,22 +161,24 @@ export const mediaApi = {
       body: payload,
     }),
 
-  list: (params?: MediaListParams) =>
+  list: (params?: MediaListParams, signal?: AbortSignal) =>
     apiClient
       .request<PaginatedResponse<MediaAsset> | { items?: MediaAsset[]; pagination?: { page?: number; limit?: number; total?: number } }>({
         path: endpoints.media.base,
         method: "GET",
         query: params,
+        signal,
       })
       .then((response) => normalizePaginatedResponse(response, params?.page ?? 1, params?.limit ?? 10)),
 
-  getById: (mediaId: string) =>
+  getById: (mediaId: string, signal?: AbortSignal) =>
     apiClient.request<MediaAsset>({
       path: endpoints.media.byId(mediaId),
       method: "GET",
+      signal,
     }),
 
-  deleted: (page = 1) => apiClient.request<{ items: Array<{ id: string; name: string; type: string; deleted_at: string }> }>({ path: `${endpoints.media.deleted}?page=${page}`, method: 'GET' }),
+  deleted: (page = 1, signal?: AbortSignal) => apiClient.request<{ items: Array<{ id: string; name: string; type: string; deleted_at: string }> }>({ path: `${endpoints.media.deleted}?page=${page}`, method: 'GET', signal }),
   restore: (mediaId: string) => apiClient.request<{ id: string; already_restored: boolean }>({ path: endpoints.media.restore(mediaId), method: 'POST' }),
   remove: (mediaId: string) =>
     apiClient.request<{ message?: string } | void>({

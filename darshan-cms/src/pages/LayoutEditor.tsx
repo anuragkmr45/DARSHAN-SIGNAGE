@@ -27,6 +27,9 @@ import { useDebounce } from "@/hooks/use-debounce";
 import { useSafeMutation } from "@/hooks/useSafeMutation";
 import { screensApi } from "@/api/domains/screens";
 import { layoutsApi } from "@/api/domains/layouts";
+import { apiClient } from "@/api/apiClient";
+import { applyMutationEffects } from "@/api/mutationEffects";
+import { equalDraft, mergeServerDraft } from "@/lib/serverDraft";
 import type { LayoutCreatePayload, LayoutItem, LayoutSlot, ScreenAspectRatio } from "@/api/types";
 import { canvasDimensions, drawSlot, moveSlot, nextSlotId, placeNewSlot, resizeSlot, slotsOverlap, updateSlotNumber } from "@/lib/layoutEditorGeometry";
 
@@ -72,7 +75,9 @@ const LayoutEditor = () => {
   const [canvasViewportWidth, setCanvasViewportWidth] = useState(320);
   const [zoom, setZoom] = useState(1);
 
-  const isEditMode = !!id && id !== "new";
+  const [savedId, setSavedId] = useState<string>();
+  const resourceId = id && id !== "new" ? id : savedId;
+  const isEditMode = Boolean(resourceId);
   const locationState = location.state as LayoutEditorLocationState | null;
   const returnTo = locationState?.returnTo;
   const defaultReturnPath = returnTo ?? "/layouts";
@@ -88,6 +93,20 @@ const LayoutEditor = () => {
   const [slotHistory, setSlotHistory] = useState<{ past: LayoutSlot[][]; future: LayoutSlot[][] }>({ past: [], future: [] });
   const [selectedSlotId, setSelectedSlotId] = useState<string | null>(null);
   const [isDirty, setIsDirty] = useState(false);
+  const currentDraft = useRef({ name, description, aspectRatio, slots });
+  currentDraft.current = { name, description, aspectRatio, slots };
+  const serverDraft = useRef({ name: "", description: "", aspectRatio: "16:9", slots: [] as LayoutSlot[] });
+  const reconcileDraft = (incoming: typeof serverDraft.current, baseline = serverDraft.current) => {
+    const current = currentDraft.current;
+    const merged = mergeServerDraft(current, baseline, incoming);
+    serverDraft.current = incoming;
+    currentDraft.current = merged;
+    setName(merged.name); setDescription(merged.description); setAspectRatio(merged.aspectRatio);
+    setSlots(merged.slots); slotsRef.current = merged.slots;
+    if (equalDraft(current.slots, baseline.slots)) setSlotHistory({ past: [], future: [] });
+    setIsDirty(!equalDraft(merged, incoming));
+    return merged;
+  };
   const allowSavedNavigationRef = useRef(false);
   const blocker = useBlocker(({ currentLocation, nextLocation }) =>
     isDirty &&
@@ -145,22 +164,17 @@ const LayoutEditor = () => {
   }, [selectedSlotId, slotHistory]);
 
   const layoutQuery = useQuery({
-    enabled: isEditMode && !!id,
-    queryKey: ["layout", id],
-    queryFn: () => layoutsApi.getById(id!),
+    enabled: isEditMode,
+    queryKey: ["layout", resourceId],
+    queryFn: ({ signal }) => layoutsApi.getById(resourceId!, signal),
     retry: false,
     refetchOnWindowFocus: false,
   });
 
   useEffect(() => {
     if (!layoutQuery.data) return;
-    setName(layoutQuery.data.name);
-    setDescription(layoutQuery.data.description ?? "");
-    setAspectRatio(layoutQuery.data.aspect_ratio);
-    setSlots(layoutQuery.data.spec.slots);
-    slotsRef.current = layoutQuery.data.spec.slots;
-    setSlotHistory({ past: [], future: [] });
-    setIsDirty(false);
+    reconcileDraft({ name: layoutQuery.data.name, description: layoutQuery.data.description ?? "",
+      aspectRatio: layoutQuery.data.aspect_ratio, slots: layoutQuery.data.spec.slots });
   }, [layoutQuery.data]);
 
   useEffect(() => {
@@ -272,6 +286,7 @@ const LayoutEditor = () => {
   const isLayoutLoading = isEditMode && layoutQuery.isLoading;
 
   const handleSave = async () => {
+    const expectedGeneration = apiClient.getSessionGeneration();
     if (nameError) {
       toast({
         title: "Validation error",
@@ -319,20 +334,24 @@ const LayoutEditor = () => {
       spec: { slots },
     };
 
+    const submitted = currentDraft.current;
     try {
-      await saveLayoutMutation.mutateAsync({
-        id: isEditMode ? id : undefined,
+      const saved = await saveLayoutMutation.mutateAsync({
+        id: resourceId,
         payload,
       });
-      await queryClient.invalidateQueries({ queryKey: ["layouts"] });
-      if (isEditMode) {
-        await queryClient.invalidateQueries({ queryKey: ["layout", id] });
-      }
+      if (expectedGeneration !== apiClient.getSessionGeneration()) return;
+      const freshness = await applyMutationEffects(queryClient, { domain: "layout", expectedGeneration, canonical: { key: ["layout", saved.id], data: saved } });
+      if (expectedGeneration !== apiClient.getSessionGeneration()) return;
+      const canonical = queryClient.getQueryData<LayoutItem>(["layout", saved.id]) ?? saved;
+      const incoming = { name: canonical.name, description: canonical.description ?? "", aspectRatio: canonical.aspect_ratio, slots: canonical.spec.slots };
+      const merged = reconcileDraft(incoming, submitted);
+      const laterEdits = !equalDraft(merged, incoming);
       toast({
         title: isEditMode ? "Layout updated" : "Layout created",
-        description: `"${name}" has been saved successfully.`,
+        description: !freshness.refreshed ? "Layout saved. Active data could not refresh; reload the data." : laterEdits ? "Submitted changes saved. Your later edits remain unsaved." : `"${canonical.name}" has been saved successfully.`,
       });
-      setIsDirty(false);
+      if (laterEdits) { setSavedId(saved.id); return; }
       allowSavedNavigationRef.current = true;
       if (returnTo && !isEditMode) {
         navigate(returnTo);
@@ -577,11 +596,11 @@ const LayoutEditor = () => {
 
   const { data: aspectRatioResponse, isFetching: isAspectRatiosLoading } = useQuery({
     queryKey: ["screen-aspect-ratios", debouncedSearchTerm],
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       screensApi.listAspectRatios({
         search: debouncedSearchTerm || undefined,
         configured_only: true,
-      }),
+      }, signal),
     placeholderData: keepPreviousData,
   });
 

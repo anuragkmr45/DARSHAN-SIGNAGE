@@ -28,9 +28,9 @@ export function GroupScreenPicker({
   const [search, setSearch] = useState("");
   const query = useQuery({
     queryKey: queryKeys.availableGroupScreens({ page, limit: PAGE_SIZE, groupId, q: search }),
-    queryFn: () => screensApi.listAvailableGroupScreens({
+    queryFn: ({ signal }) => screensApi.listAvailableGroupScreens({
       page, limit: PAGE_SIZE, group_id: groupId, q: search || undefined,
-    }),
+    }, signal),
     enabled: open && enabled,
   });
 

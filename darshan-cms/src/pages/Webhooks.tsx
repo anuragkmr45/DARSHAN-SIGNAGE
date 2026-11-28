@@ -1,5 +1,7 @@
+import { useSessionMutation as useMutation } from "@/hooks/useSessionMutation";
 import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { applyMutationEffects } from "@/api/mutationEffects";
 import { Plus, RefreshCw, Send } from "lucide-react";
 import { ApiError } from "@/api/apiClient";
 import { webhooksApi } from "@/api/domains/webhooks";
@@ -51,9 +53,12 @@ export default function Webhooks() {
   const [deleteTarget, setDeleteTarget] = useState<WebhookRecord | null>(null);
 
   const { data: webhooks, isLoading, isFetching, isError, error, refetch } = useQuery({
-    queryKey: ["webhooks"], queryFn: webhooksApi.list,
+    queryKey: ["webhooks"], queryFn: ({ signal }) => webhooksApi.list(signal),
   });
-  const refresh = () => void queryClient.invalidateQueries({ queryKey: ["webhooks"] });
+  const refresh = async () => {
+    const result = await applyMutationEffects(queryClient, { domain: "webhook" });
+    if (!result.refreshed) toast({ title: "Could not refresh webhooks", description: "The action finished, but active data could not refresh. Reload the data." });
+  };
   const showError = (failure: unknown, title: string) => toast({
     title,
     description: failure instanceof ApiError ? failure.message : "Please try again.",
@@ -62,8 +67,8 @@ export default function Webhooks() {
   const createMutation = useMutation({
     retry: false,
     mutationFn: webhooksApi.create,
-    onSuccess: () => {
-      refresh();
+    onSuccess: async () => {
+      await refresh();
       setWebhookName(""); setWebhookUrl(""); setSelectedEvents([]); setCreateOpen(false);
       toast({ title: "Webhook saved", description: "Use Test to check whether this endpoint can receive a request." });
     },
@@ -72,8 +77,8 @@ export default function Webhooks() {
   const testMutation = useMutation({
     retry: false,
     mutationFn: webhooksApi.test,
-    onSuccess: (result) => {
-      refresh();
+    onSuccess: async (result) => {
+      await refresh();
       toast({ title: "Test request delivered", description: `Endpoint returned HTTP ${result.status_code}.` });
     },
     onError: (failure) => { refresh(); showError(failure, "Test request failed"); },
@@ -87,8 +92,8 @@ export default function Webhooks() {
   const deleteMutation = useMutation({
     retry: false,
     mutationFn: webhooksApi.remove,
-    onSuccess: () => {
-      setDeleteTarget(null); refresh();
+    onSuccess: async () => {
+      setDeleteTarget(null); await refresh();
       toast({ title: "Webhook deleted" });
     },
     onError: (failure) => showError(failure, "Could not delete webhook"),

@@ -62,13 +62,13 @@ export function StepLayoutSelect({ selectedLayout, onSelectLayout }: StepLayoutS
       search: trimmedSearchQuery || undefined,
       aspect_ratio: aspectRatioQuery,
     }),
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       layoutsApi.list({
         page: 1,
         limit: LAYOUTS_PER_PAGE,
         search: trimmedSearchQuery || undefined,
         aspect_ratio: aspectRatioQuery,
-      }),
+      }, signal),
     keepPreviousData: true,
     refetchOnMount: "always",
   });

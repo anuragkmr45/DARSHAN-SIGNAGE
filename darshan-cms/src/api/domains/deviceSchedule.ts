@@ -99,7 +99,7 @@ export const normalizeDeviceItems = (payload: RawDeviceSnapshotResponse): Device
 };
 
 export const deviceScheduleApi = {
-  getSchedule: async (deviceId: string) => {
+  getSchedule: async (deviceId: string, signal?: AbortSignal) => {
     try {
       const normalizedDeviceId = typeof deviceId === "string" ? deviceId.trim() : "";
       if (!normalizedDeviceId) {
@@ -112,6 +112,7 @@ export const deviceScheduleApi = {
       const payload = await apiClient.request<RawDeviceSnapshotResponse>({
         path: `/device/${encodeURIComponent(normalizedDeviceId)}/snapshot`,
         method: "GET",
+      signal,
         query: { include_urls: true },
       });
 

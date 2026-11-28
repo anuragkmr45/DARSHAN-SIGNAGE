@@ -85,7 +85,7 @@ export function ThreadPanel({
   const replyMediaQueries = useQueries({
     queries: replyMediaIds.map((mediaId) => ({
       queryKey: ["media", "chat", conversationId, mediaId],
-      queryFn: () => chatApi.getAttachmentMedia(conversationId!, mediaId),
+      queryFn: ({ signal }) => chatApi.getAttachmentMedia(conversationId!, mediaId, signal),
       enabled: Boolean(open && conversationId),
       staleTime: 60_000,
       retry: 1,

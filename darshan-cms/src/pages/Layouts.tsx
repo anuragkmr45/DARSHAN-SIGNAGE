@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Eye, Plus, MoreHorizontal, Pencil, Trash2, RefreshCw, LayoutGrid } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { applyMutationEffects } from "@/api/mutationEffects";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -81,6 +82,7 @@ function formatRelativeTime(dateString: string): string {
 export type Layout = LayoutItem;
 
 const Layouts = () => {
+  const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { toast } = useToast();
   const { can } = useAuthorization();
@@ -131,13 +133,14 @@ const Layouts = () => {
 
   const { data, isLoading, isFetching, isError, error, refetch } = useQuery({
     queryKey,
-    queryFn: () => layoutsApi.list(filters),
+    queryFn: ({ signal }) => layoutsApi.list(filters, signal),
   });
 
   const deleteLayoutMutation = useSafeMutation({
     mutationFn: (layoutId: string) => layoutsApi.remove(layoutId),
-    onSuccess: () => {
-      refetch();
+    onSuccess: async () => {
+      const result = await applyMutationEffects(queryClient, { domain: "layout" });
+      if (!result.refreshed) toast({ title: "Layout deleted", description: "Active data could not refresh; reload the data." });
     },
   }, "Unable to delete layout.");
 

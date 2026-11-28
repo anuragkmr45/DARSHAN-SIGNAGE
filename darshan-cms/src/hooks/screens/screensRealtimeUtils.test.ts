@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { ScreenNowPlayingResponse, ScreenOverviewItem, ScreensOverview } from "@/api/types";
+import { queryKeys } from "@/api/queryKeys";
 import {
   applyScreensSyncAck,
   getScreensListRealtimeFilters,
@@ -202,11 +203,33 @@ describe("screens realtime cache helpers", () => {
 
   test("extracts realtime list filters from the screens list query key", () => {
     expect(
-      getScreensListRealtimeFilters(["screens", "list", 2, 20, "ONLINE", "lobby", true, true, false]),
+      getScreensListRealtimeFilters(queryKeys.screensList({ page: 2, limit: 20, status: "ACTIVE", health: "ONLINE", q: "lobby", includeSummary: true, includeMedia: true })),
     ).toEqual({
-      status: "ONLINE",
+      status: "ACTIVE",
+      health: "ONLINE",
       q: "lobby",
     });
+  });
+
+  test("rejects keys from different query families and invalidates health-only filtered lists", () => {
+    expect(getScreensListRealtimeFilters(queryKeys.screenNowPlaying("screen-1"))).toEqual({});
+    expect(getScreensListRealtimeFilters(queryKeys.screenGroupsList({ q: "lobby" }))).toEqual({});
+    const filters = getScreensListRealtimeFilters(queryKeys.screensList({ health: "ONLINE" }));
+    expect(shouldInvalidateFilteredScreensList(filters, { ...baseScreen, health_state: "OFFLINE" })).toBe(true);
+  });
+
+  test("explicit null clears authority pointers while omitted fields preserve accepted values", () => {
+    const current: ScreenNowPlayingResponse = { screen_id: "screen-1", current_schedule_id: "A", current_media_id: "M",
+      publish: { publish_id: "P" }, emergency: { id: "E" }, preview: { screenshot_url: "old.png" } };
+    const next = patchScreenNowPlaying(current, { id: "screen-1", name: "Lobby", status: "ACTIVE",
+      current_schedule_id: null, publish: null, emergency: null, preview: null });
+    expect(next).toMatchObject({ current_schedule_id: null, current_media_id: "M", publish: null, emergency: null, preview: null });
+  });
+
+  test("late preview capture cannot replace a newer capture and explicit removal clears the URL", () => {
+    const current: ScreenNowPlayingResponse = { screen_id: "screen-1", preview: { captured_at: "2026-11-28T10:00:00Z", screenshot_url: "new.png" } };
+    expect(patchScreenPreviewInNowPlaying(current, { screenId: "screen-1", captured_at: "2026-11-28T09:59:00Z", screenshot_url: "old.png" })).toEqual(current);
+    expect(patchScreenPreviewInNowPlaying(current, { screenId: "screen-1", captured_at: "2026-11-28T10:01:00Z", screenshot_url: null })?.preview?.screenshot_url).toBeNull();
   });
 
   test("invalidates filtered screen lists instead of patching them optimistically", () => {

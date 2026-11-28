@@ -71,6 +71,7 @@ export const usersApi = {
 
   listInvitations: (
     params?: PaginationParams & { status?: string; email?: string; invited_after?: string; role_id?: string },
+    signal?: AbortSignal,
   ) =>
     apiClient
       .request<
@@ -79,6 +80,7 @@ export const usersApi = {
         path: endpoints.users.invite,
         method: "GET",
         query: params,
+        signal,
       })
       .then((response) => normalizePaginatedResponse(response, params?.page ?? 1, params?.limit ?? 10)),
 
@@ -103,19 +105,22 @@ export const usersApi = {
       is_active?: boolean;
       search?: string;
     },
+    signal?: AbortSignal,
   ) =>
     apiClient
       .request<PaginatedResponse<User> | { items?: User[]; pagination?: { page?: number; limit?: number; total?: number } }>({
         path: endpoints.users.base,
         method: "GET",
         query: params,
+        signal,
       })
       .then((response) => normalizePaginatedResponse(response, params?.page ?? 1, params?.limit ?? 10)),
 
-  getById: (userId: string) =>
+  getById: (userId: string, signal?: AbortSignal) =>
     apiClient.request<User>({
       path: endpoints.users.byId(userId),
       method: "GET",
+      signal,
     }),
 
   update: (userId: string, payload: UpdateUserPayload) =>

@@ -1,5 +1,6 @@
+import { useSessionMutation as useMutation } from "@/hooks/useSessionMutation";
 import { useMemo, useRef, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Monitor, ShieldAlert, Users, Zap } from "lucide-react";
 import { emergencyApi } from "@/api/domains/emergency";
 import { ApiError } from "@/api/apiClient";
@@ -8,6 +9,7 @@ import { resolveMediaDisplayName } from "@/lib/media";
 import { createUuid } from "@/lib/uuid";
 import { screensApi } from "@/api/domains/screens";
 import { queryKeys } from "@/api/queryKeys";
+import { applyMutationEffects } from "@/api/mutationEffects";
 import type { EmergencyRecord } from "@/api/types";
 import { useAuthorization } from "@/hooks/useAuthorization";
 import { useToast } from "@/hooks/use-toast";
@@ -100,7 +102,7 @@ export function EmergencyTakeoverModal({
 
   const emergencyStatusQuery = useQuery({
     queryKey: queryKeys.emergencyStatus,
-    queryFn: emergencyApi.status,
+    queryFn: ({ signal }) => emergencyApi.status(signal),
     enabled: open && canUseEmergency,
     staleTime: 15_000,
     refetchInterval: open ? 30_000 : false,
@@ -108,21 +110,21 @@ export function EmergencyTakeoverModal({
 
   const mediaQuery = useQuery({
     queryKey: [...queryKeys.media, "emergency-picker"],
-    queryFn: () => mediaApi.list({ page: 1, limit: 100, status: "READY" }),
+    queryFn: ({ signal }) => mediaApi.list({ page: 1, limit: 100, status: "READY" }, signal),
     enabled: open && canUseEmergency,
     staleTime: 60_000,
   });
 
   const screensQuery = useQuery({
     queryKey: queryKeys.screens,
-    queryFn: () => screensApi.list({ page: 1, limit: 100 }),
+    queryFn: ({ signal }) => screensApi.list({ page: 1, limit: 100 }, signal),
     enabled: open,
     staleTime: 60_000,
   });
 
   const groupsQuery = useQuery({
     queryKey: queryKeys.screenGroups,
-    queryFn: () => screensApi.listGroups({ page: 1, limit: 100 }),
+    queryFn: ({ signal }) => screensApi.listGroups({ page: 1, limit: 100 }, signal),
     enabled: open && canManageEmergencyGlobally,
     staleTime: 60_000,
   });
@@ -160,15 +162,13 @@ export function EmergencyTakeoverModal({
   };
 
   const invalidateEmergencyState = async () => {
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: queryKeys.emergencyStatus }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.screensOverview({ includeMedia: true }) }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.screensScheduleTimeline() }),
-    ]);
+    const result = await applyMutationEffects(queryClient, { domain: "emergency" });
     onUpdated?.();
+    return result;
   };
 
   const triggerMutation = useMutation({
+    retry: false,
     mutationFn: () => {
       const triggerPayload = {
         message: message.trim() || undefined,
@@ -187,11 +187,11 @@ export function EmergencyTakeoverModal({
       return emergencyApi.trigger(triggerPayload, triggerOperationRef.current.key);
     },
     onSuccess: async () => {
+      const result = await invalidateEmergencyState();
       toast({
-        title: "Emergency activated",
-        description: "Emergency takeover has been activated and broadcast to affected screens.",
+        title: "Emergency saved",
+        description: result.refreshed ? "Emergency authority saved. Player confirmation has not been verified." : "Emergency authority saved. Active data could not refresh; reload the data. Player confirmation has not been verified.",
       });
-      await invalidateEmergencyState();
       resetForm();
     },
     onError: (error) => {
@@ -201,16 +201,17 @@ export function EmergencyTakeoverModal({
   });
 
   const clearMutation = useMutation({
+    retry: false,
     mutationFn: ({ emergencyId, reason }: { emergencyId: string; reason: string }) =>
       emergencyApi.clear(emergencyId, { clear_reason: reason }),
     onSuccess: async () => {
+      const result = await invalidateEmergencyState();
       toast({
         title: "Emergency cleared",
-        description: "The emergency takeover has been cleared.",
+        description: result.refreshed ? "Emergency authority cleared. Player confirmation has not been verified." : "Emergency authority cleared. Active data could not refresh; reload the data. Player confirmation has not been verified.",
       });
       setClearTargetId(null);
       setClearReason("");
-      await invalidateEmergencyState();
     },
     onError: (error) => {
       const messageText = error instanceof Error ? error.message : "Unable to clear emergency takeover.";

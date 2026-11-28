@@ -1,25 +1,33 @@
+import { useSessionMutation as useMutation } from "@/hooks/useSessionMutation";
 import { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { chatApi } from '@/api/domains/chat';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
+import { applyMutationEffects } from '@/api/mutationEffects';
 
 export function DeletedChatContentDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [conversationPage, setConversationPage] = useState(1);
   const [messagePage, setMessagePage] = useState(1);
-  const conversations = useQuery({ queryKey: ['chat', 'deleted-conversations', conversationPage], queryFn: () => chatApi.deletedConversations(conversationPage), enabled: open });
-  const messages = useQuery({ queryKey: ['chat', 'deleted-messages', messagePage], queryFn: () => chatApi.deletedMessages(messagePage), enabled: open });
+  const conversations = useQuery({ queryKey: ['chat', 'deleted-conversations', conversationPage], queryFn: ({ signal }) => chatApi.deletedConversations(conversationPage, signal), enabled: open });
+  const messages = useQuery({ queryKey: ['chat', 'deleted-messages', messagePage], queryFn: ({ signal }) => chatApi.deletedMessages(messagePage, signal), enabled: open });
+  const restored = async (title: string) => {
+    const result = await applyMutationEffects(queryClient, { domain: "chat-restore" });
+    toast({ title, description: result.refreshed ? undefined : "Restore saved. Active data could not refresh; reload the data." });
+  };
   const restoreConversation = useMutation({
+    retry: false,
     mutationFn: chatApi.restoreConversation,
-    onSuccess: () => { toast({ title: 'Conversation restored' }); void queryClient.invalidateQueries({ queryKey: ['chat'] }); },
+    onSuccess: () => restored('Conversation restored'),
     onError: (error: Error) => toast({ title: 'Restore failed', description: error.message, variant: 'destructive' }),
   });
   const restoreMessage = useMutation({
+    retry: false,
     mutationFn: chatApi.restoreMessage,
-    onSuccess: () => { toast({ title: 'Message restored' }); void queryClient.invalidateQueries({ queryKey: ['chat'] }); },
+    onSuccess: () => restored('Message restored'),
     onError: (error: Error) => toast({ title: 'Restore failed', description: error.message, variant: 'destructive' }),
   });
 

@@ -1,9 +1,11 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSessionMutation as useMutation } from "@/hooks/useSessionMutation";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { usersApi, type UpdateUserPayload } from "@/api/domains/users";
 import { ApiError } from "@/api/apiClient";
 import type { RoleId } from "@/api/types";
 import { mapUsersErrorToUx } from "@/lib/usersErrors";
+import { applyMutationEffects } from "@/api/mutationEffects";
 
 type UseUsersApiOptions = {
     usersPage?: number;
@@ -33,7 +35,7 @@ export const useUsersApi = ({
 
     const listUsers = useQuery({
         queryKey: ["users", usersPage, usersLimit, usersSearch],
-        queryFn: () => usersApi.list({ page: usersPage, limit: usersLimit, search: usersSearch || undefined }),
+        queryFn: ({ signal }) => usersApi.list({ page: usersPage, limit: usersLimit, search: usersSearch || undefined }, signal),
         retry: false,
         refetchOnWindowFocus: false,
         staleTime: 0, // always refetch when invalidated
@@ -42,13 +44,13 @@ export const useUsersApi = ({
 
     const listInvitations = useQuery({
         queryKey: ["invitations", invitationsPage, invitationsLimit, invitationsSearch],
-        queryFn: () =>
+        queryFn: ({ signal }) =>
             usersApi.listInvitations({
                 status: "pending,expired",
                 page: invitationsPage,
                 limit: invitationsLimit,
                 email: invitationsSearch || undefined,
-            }),
+            }, signal),
         enabled: enableInvitations,
         retry: false,
         refetchOnWindowFocus: false,
@@ -72,11 +74,11 @@ export const useUsersApi = ({
         }) => usersApi.create(payload),
         retry: false,
         onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: ["users"] });
+            const result = await applyMutationEffects(queryClient, { domain: "user" });
 
             toast({
                 title: "User created",
-                description: "The user has been successfully created.",
+                description: result.refreshed ? "The user has been successfully created." : "User saved. Active data could not refresh; reload the data.",
             });
         },
         onError: (error: Error | ApiError) => {
@@ -98,11 +100,11 @@ export const useUsersApi = ({
         }) => usersApi.invite(payload),
         retry: false,
         onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: ["invitations"] });
+            const result = await applyMutationEffects(queryClient, { domain: "invitation" });
 
             toast({
                 title: "Invitation created",
-                description: "Share the activation code shown in the next window.",
+                description: result.refreshed ? "Share the activation code shown in the next window." : "Invitation saved. Active data could not refresh; reload the data.",
             });
         },
         onError: (error: Error | ApiError) => {
@@ -125,11 +127,11 @@ export const useUsersApi = ({
         }) => usersApi.update(userId, payload),
         retry: false,
         onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: ["users"] });
+            const result = await applyMutationEffects(queryClient, { domain: "user" });
 
             toast({
                 title: "User updated",
-                description: "The user has been successfully updated.",
+                description: result.refreshed ? "The user has been successfully updated." : "User saved. Active data could not refresh; reload the data.",
             });
         },
         onError: (error: Error | ApiError) => {
@@ -146,11 +148,11 @@ export const useUsersApi = ({
         mutationFn: (userId: string) => usersApi.remove(userId),
         retry: false,
         onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: ["users"] });
+            const result = await applyMutationEffects(queryClient, { domain: "user" });
 
             toast({
                 title: "User deleted",
-                description: "The user has been successfully deleted.",
+                description: result.refreshed ? "The user has been successfully deleted." : "User deleted. Active data could not refresh; reload the data.",
                 variant: "destructive",
             });
         },

@@ -1,5 +1,7 @@
+import { apiClient } from "@/api/apiClient";
 import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
-import { useQueries } from "@tanstack/react-query";
+import { useQueries, useQueryClient } from "@tanstack/react-query";
+import { applyMutationEffects, mutationDependencyKeys, refreshQueryDependencies } from "@/api/mutationEffects";
 import { Paperclip, Send, Trash2, UploadCloud, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -57,6 +59,7 @@ export function Composer({
   onTyping,
   onSend,
 }: ComposerProps) {
+  const queryClient = useQueryClient();
   const { toast } = useToast();
   const usersDirectoryQuery = useChatUserDirectory(!disabled);
   const [openPicker, setOpenPicker] = useState(false);
@@ -117,7 +120,7 @@ export function Composer({
   const unresolvedAttachmentQueries = useQueries({
     queries: unresolvedAttachmentIds.map((mediaId) => ({
       queryKey: ["media", "composer", mediaId],
-      queryFn: () => mediaApi.getById(mediaId),
+      queryFn: ({ signal }) => mediaApi.getById(mediaId, signal),
       staleTime: 60_000,
       retry: 1,
       enabled: Boolean(mediaId),
@@ -236,6 +239,7 @@ export function Composer({
 
       updateUploadItem(localId, (item) => ({ ...item, status: "uploading" }));
 
+      const expectedGeneration = apiClient.getSessionGeneration();
       uploadFileToMedia(file, {
         onPrepared: (prepared) => {
           const nextPreviewUrl = createLocalPreviewUrl(prepared.file);
@@ -265,7 +269,11 @@ export function Composer({
           updateUploadItem(localId, (item) => ({ ...item, progress, status: "uploading" }));
         },
       })
-        .then((result: UploadMediaResult) => {
+        .then(async (result: UploadMediaResult) => {
+          if (expectedGeneration !== apiClient.getSessionGeneration()) return;
+          const effects = await applyMutationEffects(queryClient, { domain: "media", expectedGeneration });
+          if (expectedGeneration !== apiClient.getSessionGeneration()) return;
+          if (!effects.refreshed) toast({ title: "Upload saved", description: "Media lists could not refresh. Reload the data." });
           const media = result.media;
           if (isMediaReady(media.status)) {
             const objectUrl = objectUrlsRef.current[localId];
@@ -322,6 +330,8 @@ export function Composer({
 
           void waitForMediaReady(media.id)
             .then((readyMedia) => {
+              if (expectedGeneration !== apiClient.getSessionGeneration()) return;
+              void refreshQueryDependencies(queryClient, mutationDependencyKeys("media"));
               const objectUrl = objectUrlsRef.current[localId];
               if (objectUrl) {
                 URL.revokeObjectURL(objectUrl);
@@ -351,6 +361,7 @@ export function Composer({
               }));
             })
             .catch((error: unknown) => {
+              if (expectedGeneration !== apiClient.getSessionGeneration()) return;
               updateUploadItem(localId, (item) => ({
                 ...item,
                 status: "failed",
@@ -365,6 +376,7 @@ export function Composer({
             });
         })
         .catch((error: unknown) => {
+          if (expectedGeneration !== apiClient.getSessionGeneration()) return;
           updateUploadItem(localId, (item) => ({
             ...item,
             status: "failed",

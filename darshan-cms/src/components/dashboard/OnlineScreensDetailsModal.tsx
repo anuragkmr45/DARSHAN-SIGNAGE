@@ -15,7 +15,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { screensApi } from "@/api/domains/screens";
 import { queryKeys } from "@/api/queryKeys";
-import type { ScreenOverviewItem, ScreenSnapshot, ScreenStateUpdateEvent, ScreenRefreshRequiredEvent } from "@/api/types";
+import type { ScreenOverviewItem, ScreenRefreshRequiredEvent } from "@/api/types";
 import { useScreensRealtime } from "@/hooks/screens/useScreensRealtime";
 import { ScreenDetailsModal } from "@/components/screens/ScreenDetailsModal";
 import { LiveScreenMirror } from "@/components/dashboard/LiveScreenMirror";
@@ -51,7 +51,7 @@ function PreviewCard({
     (screen.playback?.current_media_id ? `Media ${screen.playback.current_media_id}` : null);
   const snapshotQuery = useQuery({
     queryKey: queryKeys.screenSnapshot(screen.id),
-    queryFn: () => screensApi.getSnapshot(screen.id, true),
+    queryFn: ({ signal }) => screensApi.getSnapshot(screen.id, true, signal),
     enabled,
     staleTime: 30_000,
   });
@@ -136,10 +136,10 @@ export function OnlineScreensDetailsModal({ open, onOpenChange }: OnlineScreensD
 
   const overviewQuery = useQuery({
     queryKey: queryKeys.screensOverview({ includeMedia: true, includePreview: true, onlineOnly: true }),
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       screensApi.getOverview(
         { include_media: true, include_preview: true, online_only: true },
-        { timeoutMs: 30_000 },
+        { timeoutMs: 30_000, signal },
       ),
     enabled: open,
     staleTime: 30_000,
@@ -171,38 +171,15 @@ export function OnlineScreensDetailsModal({ open, onOpenChange }: OnlineScreensD
     [queryClient],
   );
 
-  const handleRealtimeStateUpdate = useCallback(
-    (payload: ScreenStateUpdateEvent) => {
-      const cacheKey = queryKeys.screenSnapshot(payload.screen.id);
-      let shouldRefetch = false;
 
-      queryClient.setQueryData(cacheKey, (current: ScreenSnapshot | undefined) => {
-        if (!current) return current;
-
-        const nextSnapshotId = payload.screen.publish?.snapshot_id ?? null;
-        const currentSnapshotId = current.publish?.snapshot_id ?? null;
-        shouldRefetch = Boolean(nextSnapshotId && nextSnapshotId !== currentSnapshotId);
-
-        return {
-          ...current,
-          server_time: payload.server_time ?? current.server_time,
-        };
-      });
-
-      if (shouldRefetch) {
-        void queryClient.invalidateQueries({ queryKey: cacheKey });
-      }
-    },
-    [queryClient],
-  );
-
+  const stateQueryKeys = useMemo(() => [["screens", "snapshot"]] as const, []);
   const { isConnected, rejectedScreenIds, pendingEmergencyScreenIds } = useScreensRealtime({
     enabled: open,
     activeScreenId: selectedScreenId,
     includePreview: true,
     onlineOnly: true,
     onRefreshRequired: handleRealtimeRefresh,
-    onStateUpdate: handleRealtimeStateUpdate,
+    stateQueryKeys,
   });
 
   return (

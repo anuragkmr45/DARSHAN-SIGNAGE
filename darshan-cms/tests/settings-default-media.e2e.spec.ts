@@ -243,6 +243,23 @@ const currentAssignmentsSection = (page: Page) =>
     .locator("xpath=..");
 
 test.describe("Settings default media targets", () => {
+  for (const dirty of [false, true]) test(`background priority refresh ${dirty ? "preserves a dirty draft" : "adopts clean saved values"}`, async ({ page }) => {
+    const state: MockState = { assignments: [{ target_type: "GROUP", target_id: "group-1", media_id: "media-16-9", aspect_ratio: "16:9", priority: 40 }] };
+    await installApiMocks(page, state);
+    await page.clock.install();
+    await login(page);
+    await openDefaultMedia(page);
+    const priority = currentAssignmentsSection(page).getByLabel("Priority (0–100)");
+    await expect(priority).toHaveValue("40");
+    if (dirty) await priority.fill("75");
+    state.assignments = state.assignments.map(assignment => ({ ...assignment, priority: 60 }));
+    await page.clock.fastForward(60_001);
+    const refreshed = page.waitForResponse(response => new URL(response.url()).pathname === "/api/v1/settings/default-media/targets" && response.request().method() === "GET");
+    await page.evaluate(() => { window.dispatchEvent(new Event("offline")); window.dispatchEvent(new Event("online")); });
+    await refreshed;
+    await expect(priority).toHaveValue(dirty ? "75" : "60");
+  });
+
   test("renders target-scoped assignments and scope rules", async ({ page }) => {
     const state: MockState = {
       assignments: [{ target_type: "SCREEN", target_id: "screen-1", media_id: "media-16-9", aspect_ratio: "16:9", priority: 0 }],

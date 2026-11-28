@@ -15,11 +15,12 @@ export const ssoApi = {
       body: payload,
     }),
 
-  getActive: () =>
+  getActive: (signal?: AbortSignal) =>
     apiClient
       .request<{ items: SsoConfig[] }>({
         path: endpoints.ssoConfig.base,
         method: "GET",
+        signal,
       })
       .then((response) => response.items[0] ?? null),
 

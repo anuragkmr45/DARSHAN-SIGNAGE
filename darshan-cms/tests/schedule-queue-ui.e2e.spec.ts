@@ -25,7 +25,7 @@ const previewMedia = {
   source_content_type: "image/png",
 };
 
-async function setup(page: Page, grants: TestCapability[], options: { listFails?: boolean; summaryFailsAfterSearch?: boolean; snapshotFails?: boolean; published?: boolean; initialStatus?: "APPROVED"; secondRequest?: boolean; holdPreflight?: boolean; targetMode?: "group" | "mixed"; groupFails?: boolean; approveFails?: boolean; approveCommitsBeforeFailure?: boolean; publishFails?: boolean; takeDownFails?: boolean; cancelFails?: boolean; cancelCommitsBeforeFailure?: boolean; mediaPreview?: boolean; mediaPreviewFails?: boolean } = {}) {
+async function setup(page: Page, grants: TestCapability[], options: { listFails?: boolean; summaryFailsAfterSearch?: boolean; snapshotFails?: boolean; published?: boolean; initialStatus?: "APPROVED"; secondRequest?: boolean; holdPreflight?: boolean; targetMode?: "group" | "mixed"; groupFails?: boolean; approveFails?: boolean; approveCommitsBeforeFailure?: boolean; publishFails?: boolean; takeDownFails?: boolean; withdrawalOperation?: boolean; withdrawalEvidence?: boolean; repairLostResponse?: boolean; repairAllowed?: boolean; cancelFails?: boolean; cancelCommitsBeforeFailure?: boolean; mediaPreview?: boolean; mediaPreviewFails?: boolean } = {}) {
   let listFails = Boolean(options.listFails);
   let snapshotFails = Boolean(options.snapshotFails);
   let groupFails = Boolean(options.groupFails);
@@ -37,6 +37,10 @@ async function setup(page: Page, grants: TestCapability[], options: { listFails?
   let currentStatus = options.initialStatus ?? (options.published ? "PUBLISHED" : "PENDING");
   let releasePreflight: (() => void) | undefined;
   const requests: string[] = [];
+  const repairKeys: string[] = [];
+  const operationId = "00000000-0000-4000-8000-000000000510";
+  let repairGeneration = 0;
+  let operationReadDenied = false;
   await page.context().addCookies([
     { name: "access_token", value: "queue-qa-session", url: origin, httpOnly: true, sameSite: "Lax" },
     { name: "csrf_token", value: "queue-qa-csrf", url: origin, sameSite: "Lax" },
@@ -52,6 +56,24 @@ async function setup(page: Page, grants: TestCapability[], options: { listFails?
     const method = route.request().method();
     requests.push(`${method} ${path}${url.search}`);
     const json = (body: unknown, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
+    const operationBase = `/api/v1/schedule-requests/${requestItem.id}/playback-transitions`;
+    if (operationReadDenied && method === "GET" && path.startsWith(operationBase)) return json({ error: { message: "Access revoked" } }, 403);
+    const operation = { operation_id: operationId, authority_status: "WITHDRAWN", delivery_generation: repairGeneration,
+      committed_at: "2026-11-28T09:00:00Z", actor_id: actor.id, reason: "Event canceled",
+      allowed_actions: { reconcile: options.repairAllowed === false ? null : `${operationBase}/${operationId}/reconcile` } };
+    if (path === operationBase && method === "GET") return json({ items: options.withdrawalEvidence ? [operation] : [], next_cursor: null });
+    if (path === `${operationBase}/${operationId}` && method === "GET") return json({ ...operation,
+      target_counts: { total: 2, confirmed: 0, missing: 0, pending: 2 }, restricted_in_page: 1, next_cursor: null,
+      targets: [{ screen_id: requestItem.screens[0].id, name: "Lobby screen", status: "PENDING", required_revision: "9007199254740993" },
+        { screen_id: null, status: "RESTRICTED_OR_UNKNOWN", confirmed: false }] });
+    if (path === `${operationBase}/${operationId}/reconcile` && method === "POST") {
+      const key = route.request().headers()["idempotency-key"];
+      const repeated = repairKeys.includes(key);
+      repairKeys.push(key);
+      if (!repeated) repairGeneration++;
+      if (options.repairLostResponse && repairKeys.length === 1) return json({ error: { message: "Response lost after repair commit" } }, 503);
+      return json({ operation_id: operationId, delivery_generation: repairGeneration, repeated });
+    }
     if (path === "/api/v1/auth/me") return json(actor);
     if (path === "/api/v1/auth/authorization") return json(testAuthorization(actor, grants));
     if (path === "/api/v1/notifications/unread-count") return json({ unread_total: 0 });
@@ -116,7 +138,9 @@ async function setup(page: Page, grants: TestCapability[], options: { listFails?
     if (path === `/api/v1/schedule-requests/${requestItem.id}/take-down` && method === "POST") {
       if (takeDownFails) return json({ error: { message: "Service unavailable" } }, 503);
       currentStatus = "TAKEN_DOWN";
-      return json({ id: requestItem.id, status: currentStatus });
+      return json({ id: requestItem.id, status: currentStatus,
+        message: "Published schedule removed from targeted screens.",
+        ...(options.withdrawalOperation ? { operation_id: "00000000-0000-4000-8000-000000000510", authority_status: "WITHDRAWN" } : {}) });
     }
     if (path === "/api/v1/screen-groups/00000000-0000-4000-8000-000000000504" && method === "GET") return groupFails
       ? json({ error: { message: "Unavailable" } }, 503)
@@ -128,7 +152,7 @@ async function setup(page: Page, grants: TestCapability[], options: { listFails?
       : json({ snapshot: { schedule: { id: requestItem.schedule.id, items: [] } }, publish: null, media_urls: {}, media_assets: {} });
     return json({});
   });
-  return { requests, restoreList: () => { listFails = false; }, restoreSnapshot: () => { snapshotFails = false; }, restoreGroup: () => { groupFails = false; }, restoreApproval: () => { approveFails = false; }, restorePublish: () => { publishFails = false; }, restoreTakeDown: () => { takeDownFails = false; }, restoreCancel: () => { cancelFails = false; }, restoreMediaPreview: () => { mediaPreviewFails = false; }, releasePreflight: () => releasePreflight?.() };
+  return { requests, repairKeys, denyOperationRead: () => { operationReadDenied = true; }, restoreList: () => { listFails = false; }, restoreSnapshot: () => { snapshotFails = false; }, restoreGroup: () => { groupFails = false; }, restoreApproval: () => { approveFails = false; }, restorePublish: () => { publishFails = false; }, restoreTakeDown: () => { takeDownFails = false; }, restoreCancel: () => { cancelFails = false; }, restoreMediaPreview: () => { mediaPreviewFails = false; }, releasePreflight: () => releasePreflight?.() };
 }
 
 test("request media Preview resolves the authorized media URL on demand", async ({ page }) => {
@@ -353,6 +377,82 @@ test("approve then publish failure does not repeat approval and can publish from
   await page.getByRole("button", { name: "Publish", exact: true }).click();
   await expect.poll(() => state.requests.filter((request) => request.endsWith("/publish") && request.startsWith("POST ")).length).toBe(2);
   expect(state.requests.filter((request) => request.endsWith("/approve") && request.startsWith("POST "))).toHaveLength(1);
+});
+
+for (const withdrawalOperation of [true, false]) test(`take-down reports saved authority without claiming player application (${withdrawalOperation ? "operation" : "legacy"} response)`, async ({ page }) => {
+  const state = await setup(page, [...reader, { action: "publish", subject: "ScheduleRequest" }], { published: true, withdrawalOperation });
+  await page.goto("/schedule");
+  await page.getByRole("tab", { name: "Published 1" }).click();
+  await page.getByRole("button", { name: "Open Morning briefing request details" }).click();
+  await page.getByRole("button", { name: "Take Down Schedule" }).click();
+  await page.getByRole("button", { name: "Confirm" }).click();
+  const notifications = page.getByLabel("Notifications (F8)");
+  await expect(notifications.getByText("Withdrawal saved", { exact: true })).toBeVisible();
+  await expect(notifications.getByText("Player confirmation has not been verified.", { exact: false })).toBeVisible();
+  await expect(notifications.getByText("Published schedule removed from targeted screens.", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("tab", { name: "Taken Down 1" })).toBeVisible();
+  expect(state.requests.filter(request => request.startsWith("POST ") && request.endsWith("/take-down"))).toHaveLength(1);
+});
+
+test("withdrawal evidence keeps restricted targets unconfirmed and reuses a lost repair identity after navigation", async ({ page }) => {
+  const state = await setup(page, [...reader, { action: "publish", subject: "ScheduleRequest" }], { published: true, withdrawalEvidence: true, repairLostResponse: true });
+  await page.goto("/schedule");
+  await page.getByRole("tab", { name: "Published 1" }).click();
+  await page.getByRole("button", { name: "Open Morning briefing request details" }).click();
+  await page.getByRole("button", { name: "Take Down Schedule" }).click();
+  await page.getByRole("button", { name: "Confirm" }).click();
+  await page.getByRole("tab", { name: "Taken Down 1" }).click();
+  await page.getByRole("button", { name: "Open Morning briefing request details" }).click();
+  const progress = page.getByRole("region", { name: "Withdrawal delivery progress" });
+  await expect(progress.getByText("Lobby screen: Player confirmation pending")).toBeVisible();
+  await expect(progress.getByText(/Restricted target: Restricted or unknown target/)).toBeVisible();
+  await expect(progress.getByText(/renderer reports: 0/)).toBeVisible();
+  await progress.getByRole("button", { name: "Reconcile delivery" }).click();
+  await expect(progress.getByText(/Response lost after repair commit/)).toBeVisible();
+  expect(state.repairKeys).toHaveLength(1);
+  await page.getByRole("button", { name: "Close request details" }).click();
+  await page.getByRole("tab", { name: "Taken Down 1" }).click();
+  await page.getByRole("button", { name: "Open Morning briefing request details" }).click();
+  await progress.getByRole("button", { name: "Reconcile delivery" }).click();
+  await expect(progress.getByText(/Delivery repair accepted/)).toBeVisible();
+  expect(state.repairKeys).toHaveLength(2);
+  expect(state.repairKeys[1]).toBe(state.repairKeys[0]);
+  await expect(progress.getByText(/delivery generation 1/)).toBeVisible();
+  await expect(progress.getByText(/renderer reports: 0/)).toBeVisible();
+  expect(state.requests.filter(request => request.startsWith("POST ") && request.endsWith("/take-down"))).toHaveLength(1);
+});
+
+test("withdrawal evidence respects backend repair permission independently of publish capability", async ({ page }) => {
+  await setup(page, [...reader, { action: "publish", subject: "ScheduleRequest" }], { published: true, withdrawalEvidence: true, repairAllowed: false });
+  await page.goto("/schedule");
+  await page.getByRole("tab", { name: "Published 1" }).click();
+  await page.getByRole("button", { name: "Open Morning briefing request details" }).click();
+  await page.getByRole("button", { name: "Take Down Schedule" }).click();
+  await page.getByRole("button", { name: "Confirm" }).click();
+  await page.getByRole("tab", { name: "Taken Down 1" }).click();
+  await page.getByRole("button", { name: "Open Morning briefing request details" }).click();
+  const progress = page.getByRole("region", { name: "Withdrawal delivery progress" });
+  await expect(progress.getByText(/Targets: 2/)).toBeVisible();
+  await expect(progress.getByRole("button", { name: "Reconcile delivery" })).toHaveCount(0);
+});
+
+test("a revoked evidence read hides cached targets and stale repair actions", async ({ page }) => {
+  const state = await setup(page, [...reader, { action: "publish", subject: "ScheduleRequest" }], { published: true, withdrawalEvidence: true });
+  await page.goto("/schedule");
+  await page.getByRole("tab", { name: "Published 1" }).click();
+  await page.getByRole("button", { name: "Open Morning briefing request details" }).click();
+  await page.getByRole("button", { name: "Take Down Schedule" }).click();
+  await page.getByRole("button", { name: "Confirm" }).click();
+  await page.getByRole("tab", { name: "Taken Down 1" }).click();
+  await page.getByRole("button", { name: "Open Morning briefing request details" }).click();
+  const progress = page.getByRole("region", { name: "Withdrawal delivery progress" });
+  await expect(progress.getByRole("button", { name: "Reconcile delivery" })).toBeVisible();
+  state.denyOperationRead();
+  await progress.getByRole("button", { name: "Refresh delivery evidence" }).click();
+  await expect(progress.getByText("Delivery evidence unavailable. The saved withdrawal is unchanged.")).toBeVisible();
+  await expect(progress.getByRole("button", { name: "Reconcile delivery" })).toHaveCount(0);
+  await expect(progress.getByText("Lobby screen: Player confirmation pending")).toHaveCount(0);
+  expect(state.repairKeys).toHaveLength(0);
 });
 
 test("take-down failure is sent once and requires reload before retry", async ({ page }) => {

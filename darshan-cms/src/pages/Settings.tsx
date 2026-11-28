@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerDraft } from "@/hooks/useServerDraft";
+import { queryKeys } from "@/api/queryKeys";
+import { applyMutationEffects } from "@/api/mutationEffects";
+import { apiClient } from "@/api/apiClient";
 import {
   ArrowLeft,
   Brush,
@@ -60,7 +64,7 @@ import {
 } from "@/hooks/useSettingsApi";
 import { canManageBrandingSettings } from "@/lib/access";
 import { mediaApi } from "@/api/domains/media";
-import type { BackupRun, BackupSettings, MediaAsset } from "@/api/types";
+import type { BackupRun, BackupSettings, MediaAsset, GeneralSettings, BrandingSettings, SecuritySettings, AppearanceSettings } from "@/api/types";
 import { uploadMediaWithPresign, validateUploadFile, resolveUploadContentType, getFriendlyUploadError } from "@/lib/mediaUploadFlow";
 import { useToast } from "@/hooks/use-toast";
 
@@ -123,12 +127,13 @@ function BrandingAssetField({
   canUpload: boolean;
   onChange: (nextId: string | null, nextUrl?: string | null) => void;
 }) {
+  const queryClient = useQueryClient();
   const [pickerOpen, setPickerOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
   const { toast } = useToast();
   const mediaQuery = useQuery({
     queryKey: ["settings", "branding", "media-picker"],
-    queryFn: () => mediaApi.list({ limit: 50, status: "READY" as never, type: "IMAGE" }),
+    queryFn: ({ signal }) => mediaApi.list({ limit: 50, status: "READY" as never, type: "IMAGE" }, signal),
     staleTime: 60_000,
     enabled: pickerOpen,
   });
@@ -136,6 +141,7 @@ function BrandingAssetField({
   const mediaItems = mediaQuery.data?.items ?? [];
 
   const handleUpload = async (fileList: FileList | null) => {
+    const expectedGeneration = apiClient.getSessionGeneration();
     const file = fileList?.[0];
     if (!file || !canUpload) return;
 
@@ -149,12 +155,15 @@ function BrandingAssetField({
     setUploading(true);
     try {
       const result = await uploadMediaWithPresign(file, { displayName: `${label} ${file.name}` });
+      if (expectedGeneration !== apiClient.getSessionGeneration()) return;
+      const effects = await applyMutationEffects(queryClient, { domain: "media", expectedGeneration });
+      if (expectedGeneration !== apiClient.getSessionGeneration()) return;
       if (result.media.status !== "READY" || result.media.type !== "IMAGE") {
         toast({ title: "Image is processing", description: "Choose the image from the library once it is ready." });
         return;
       }
       onChange(result.media.id, result.media.media_url ?? result.media.fallback_media_url ?? null);
-      toast({ title: `${label} selected`, description: "Save Branding to apply it." });
+      toast({ title: `${label} selected`, description: effects.refreshed ? "Save Branding to apply it." : "Image uploaded. Save Branding to apply it; other active data could not refresh." });
     } catch (error) {
       toast({
         title: "Upload failed",
@@ -272,6 +281,7 @@ function BrandingAssetField({
 }
 
 const Settings = () => {
+  const queryClient = useQueryClient();
   const { toast } = useToast();
   const { can, role } = useAuthorization();
   const currentUser = useAppSelector((state) => state.auth.user);
@@ -303,8 +313,8 @@ const Settings = () => {
   const runBackupNow = useRunBackupNow();
   const deleteBackupRun = useDeleteBackupRun();
 
-  const [general, setGeneral] = useState({ company_name: "", timezone: "UTC", language: "en" });
-  const [branding, setBranding] = useState({
+  const [general, setGeneral, acceptGeneral] = useServerDraft<GeneralSettings>({ company_name: "", timezone: "UTC", language: "en" }, generalQuery.data);
+  const [branding, setBranding, acceptBranding] = useServerDraft<BrandingSettings>({
     app_name: "",
     logo_media_id: null as string | null,
     icon_media_id: null as string | null,
@@ -312,8 +322,8 @@ const Settings = () => {
     logo_url: null as string | null,
     icon_url: null as string | null,
     favicon_url: null as string | null,
-  });
-  const [security, setSecurity] = useState({
+  }, brandingQuery.data);
+  const [security, setSecurity, acceptSecurity] = useServerDraft<SecuritySettings>({
     idle_timeout_minutes: 30,
     password_policy: {
       min_length: 12,
@@ -322,17 +332,17 @@ const Settings = () => {
       require_number: true,
       require_special: true,
     },
-  });
-  const [appearance, setAppearance] = useState({
+  }, securityQuery.data);
+  const [appearance, setAppearance, acceptAppearance] = useServerDraft<AppearanceSettings>({
     theme_mode: "light" as const,
     accent_preset: "emerald" as const,
     sidebar_mode: "expanded" as const,
-  });
-  const [backups, setBackups] = useState<BackupSettings>({
+  }, appearanceQuery.data);
+  const [backups, setBackups, acceptBackups] = useServerDraft<BackupSettings>({
     automatic_enabled: false,
     interval_hours: 24,
     log_level: "info" as const,
-  });
+  }, backupSettingsQuery.data);
   const [backupPendingDelete, setBackupPendingDelete] = useState<BackupRun | null>(null);
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
   const mobileBackRef = useRef<HTMLButtonElement | null>(null);
@@ -366,25 +376,13 @@ const Settings = () => {
     });
   };
 
-  useEffect(() => {
-    if (generalQuery.data) setGeneral(generalQuery.data);
-  }, [generalQuery.data]);
-
-  useEffect(() => {
-    if (brandingQuery.data) setBranding(brandingQuery.data);
-  }, [brandingQuery.data]);
-
-  useEffect(() => {
-    if (securityQuery.data) setSecurity(securityQuery.data);
-  }, [securityQuery.data]);
-
-  useEffect(() => {
-    if (appearanceQuery.data) setAppearance(appearanceQuery.data);
-  }, [appearanceQuery.data]);
-
-  useEffect(() => {
-    if (backupSettingsQuery.data) setBackups(backupSettingsQuery.data);
-  }, [backupSettingsQuery.data]);
+  const saveGeneral = () => { const submitted = general; updateGeneral.mutate(submitted, { onSuccess: data => acceptGeneral(submitted, queryClient.getQueryData<GeneralSettings>(queryKeys.settingsGeneral) ?? data) }); };
+  const saveBranding = () => { const submitted = branding; updateBranding.mutate({ app_name: submitted.app_name, logo_media_id: submitted.logo_media_id,
+    icon_media_id: submitted.icon_media_id, favicon_media_id: submitted.favicon_media_id },
+    { onSuccess: data => acceptBranding(submitted, queryClient.getQueryData<BrandingSettings>(queryKeys.settingsBranding) ?? data) }); };
+  const saveSecurity = () => { const submitted = security; updateSecurity.mutate(submitted, { onSuccess: data => acceptSecurity(submitted, queryClient.getQueryData<SecuritySettings>(queryKeys.settingsSecurity) ?? data) }); };
+  const saveAppearance = () => { const submitted = appearance; updateAppearance.mutate(submitted, { onSuccess: data => acceptAppearance(submitted, queryClient.getQueryData<AppearanceSettings>(queryKeys.settingsAppearance) ?? data) }); };
+  const saveBackups = () => { const submitted = backups; updateBackups.mutate(submitted, { onSuccess: data => acceptBackups(submitted, queryClient.getQueryData<BackupSettings>(queryKeys.settingsBackups) ?? data) }); };
 
   const backupRuns = backupRunsQuery.data?.items ?? [];
   const recentLogs = recentLogsQuery.data?.items ?? [];
@@ -493,7 +491,7 @@ const Settings = () => {
                   />
                 </div>
               </div>
-              <Button onClick={() => updateGeneral.mutate(general)} disabled={!canEditOrg || updateGeneral.isPending}>
+              <Button onClick={saveGeneral} disabled={!canEditOrg || updateGeneral.isPending}>
                 <Save className="mr-2 h-4 w-4" />
                 Save General
               </Button>
@@ -548,14 +546,7 @@ const Settings = () => {
                   </div>
 
                   <Button
-                    onClick={() =>
-                      updateBranding.mutate({
-                        app_name: branding.app_name,
-                        logo_media_id: branding.logo_media_id,
-                        icon_media_id: branding.icon_media_id,
-                        favicon_media_id: branding.favicon_media_id,
-                      })
-                    }
+                    onClick={saveBranding}
                     disabled={!canEditBranding || updateBranding.isPending}
                   >
                     <Save className="mr-2 h-4 w-4" />
@@ -677,7 +668,7 @@ const Settings = () => {
                 </div>
               </div>
 
-              <Button onClick={() => updateSecurity.mutate(security)} disabled={!canEditOrg || updateSecurity.isPending}>
+              <Button onClick={saveSecurity} disabled={!canEditOrg || updateSecurity.isPending}>
                 <Save className="mr-2 h-4 w-4" />
                 Save Security
               </Button>
@@ -752,7 +743,7 @@ const Settings = () => {
                   </Select>
                 </div>
               </div>
-              <Button onClick={() => updateAppearance.mutate(appearance)} disabled={!canEditOrg || updateAppearance.isPending}>
+              <Button onClick={saveAppearance} disabled={!canEditOrg || updateAppearance.isPending}>
                 <Save className="mr-2 h-4 w-4" />
                 Save Appearance
               </Button>
@@ -838,7 +829,7 @@ const Settings = () => {
                 </div>
               </div>
               <div className="flex flex-wrap gap-3">
-                <Button onClick={() => updateBackups.mutate(backups)} disabled={!canEditOrg || updateBackups.isPending}>
+                <Button onClick={saveBackups} disabled={!canEditOrg || updateBackups.isPending}>
                   <Save className="mr-2 h-4 w-4" />
                   Save Advanced
                 </Button>

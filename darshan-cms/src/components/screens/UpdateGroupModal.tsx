@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useMemo } from "react";
+import { useServerDraft } from "@/hooks/useServerDraft";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Save, Trash2 } from "lucide-react";
 import {
@@ -14,7 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { screensApi } from "@/api/domains/screens";
-import { queryKeys } from "@/api/queryKeys";
+import { applyMutationEffects } from "@/api/mutationEffects";
 import { useSafeMutation } from "@/hooks/useSafeMutation";
 import { toast } from "sonner";
 import { screenDeletionBlockers } from "./screenDeletionBlockers";
@@ -30,32 +31,20 @@ interface UpdateGroupModalProps {
 
 export function UpdateGroupModal({ open, onOpenChange, groupId, canDelete }: UpdateGroupModalProps) {
     const queryClient = useQueryClient();
-    const [formState, setFormState] = useState({
-        name: "",
-        description: "",
-    });
-    const [selectedScreenIds, setSelectedScreenIds] = useState<string[]>([]);
     const [pickerReady, setPickerReady] = useState(false);
-    const initializedGroupId = useRef<string | null>(null);
     const [confirmGroupDelete, setConfirmGroupDelete] = useState(false);
     const [deleteBlockers, setDeleteBlockers] = useState<string[]>([]);
 
-    const { data: groupData, isLoading: isLoadingGroup, isFetching: isFetchingGroup, isError: isGroupError, refetch: refetchGroup } = useQuery({
+    const { data: groupData, isLoading: isLoadingGroup, isError: isGroupError, refetch: refetchGroup } = useQuery({
         queryKey: ["screen-group", groupId],
-        queryFn: () => screensApi.getGroupById(groupId),
+        queryFn: ({ signal }) => screensApi.getGroupById(groupId, signal),
         enabled: open && !!groupId,
     });
 
-    useEffect(() => {
-        if (open && groupData && !isFetchingGroup && initializedGroupId.current !== groupId) {
-            setFormState({
-                name: groupData.name || "",
-                description: groupData.description || "",
-            });
-            setSelectedScreenIds(groupData.screen_ids || []);
-            initializedGroupId.current = groupId;
-        }
-    }, [groupData, groupId, isFetchingGroup, open]);
+    const savedForm = useMemo(() => groupData ? { name: groupData.name ?? "", description: groupData.description ?? "" } : undefined, [groupData]);
+    const savedScreens = useMemo(() => groupData ? groupData.screen_ids ?? [] : undefined, [groupData]);
+    const [formState, setFormState] = useServerDraft({ name: "", description: "" }, savedForm, `${groupId}:${open}`);
+    const [selectedScreenIds, setSelectedScreenIds] = useServerDraft<string[]>([], savedScreens, `${groupId}:${open}`);
 
     const updateGroup = useSafeMutation({
         mutationFn: (payload: {
@@ -63,14 +52,11 @@ export function UpdateGroupModal({ open, onOpenChange, groupId, canDelete }: Upd
             description?: string;
             screen_ids?: string[]
         }) => screensApi.updateGroup(groupId, payload),
-        onSuccess: () => {
+        onSuccess: async (data) => {
             setConfirmGroupDelete(false);
             setDeleteBlockers([]);
-            queryClient.invalidateQueries({ queryKey: queryKeys.screenGroups });
-            queryClient.invalidateQueries({ queryKey: queryKeys.screens });
-            queryClient.invalidateQueries({ queryKey: queryKeys.screensOverview({ includeMedia: true }) });
-            queryClient.invalidateQueries({ queryKey: ["screen-group", groupId] });
-            toast.success("Group updated successfully");
+            const result = await applyMutationEffects(queryClient, { domain: "group", id: groupId, canonical: { key: ["screen-group", groupId], data } });
+            toast.success(result.refreshed ? "Group updated successfully" : "Group saved. Refresh failed; retry loading data.");
             handleClose();
         },
         onError: (error) => setDeleteBlockers(screenDeletionBlockers(error)),
@@ -78,18 +64,15 @@ export function UpdateGroupModal({ open, onOpenChange, groupId, canDelete }: Upd
 
     const deleteGroup = useSafeMutation({
         mutationFn: () => screensApi.removeGroup(groupId),
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: queryKeys.screenGroups });
-            queryClient.invalidateQueries({ queryKey: queryKeys.screens });
-            queryClient.invalidateQueries({ queryKey: queryKeys.screensOverview({ includeMedia: true }) });
-            toast.success("Group deleted successfully");
+        onSuccess: async () => {
+            const result = await applyMutationEffects(queryClient, { domain: "group", id: groupId });
+            toast.success(result.refreshed ? "Group deleted successfully" : "Group deleted. Refresh failed; retry loading data.");
             handleClose();
         },
         onError: (error) => setDeleteBlockers(screenDeletionBlockers(error)),
     }, "Unable to delete group.");
 
     const handleClose = () => {
-        initializedGroupId.current = null;
         setConfirmGroupDelete(false);
         setDeleteBlockers([]);
         setFormState({ name: "", description: "" });
@@ -111,7 +94,7 @@ export function UpdateGroupModal({ open, onOpenChange, groupId, canDelete }: Upd
         setConfirmGroupDelete(true);
     };
 
-    const isLoading = isLoadingGroup || (!isGroupError && initializedGroupId.current !== groupId);
+    const isLoading = isLoadingGroup;
 
     return (
       <>
@@ -136,7 +119,7 @@ export function UpdateGroupModal({ open, onOpenChange, groupId, canDelete }: Upd
                         <Button variant="outline" size="sm" onClick={() => void refetchGroup()}>Retry</Button>
                     </div>
                 ) : (
-                    <div className="space-y-4 py-4">
+                    <fieldset className="min-w-0 space-y-4 py-4" disabled={updateGroup.isPending || deleteGroup.isPending}>
                         <div className="space-y-2">
                             <Label htmlFor="group-name">Group Name</Label>
                             <Input
@@ -164,7 +147,7 @@ export function UpdateGroupModal({ open, onOpenChange, groupId, canDelete }: Upd
                         <GroupScreenPicker open={open && Boolean(groupData)} groupId={groupId}
                             enabled={Boolean(groupData)} selectedScreenIds={selectedScreenIds}
                             onChange={setSelectedScreenIds} onReadyChange={setPickerReady} />
-                    </div>
+                    </fieldset>
                 )}
 
                 <DialogFooter className="flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end">

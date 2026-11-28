@@ -36,7 +36,7 @@ export function InviteUserForm({ onSubmit, onCancel, isLoading }: InviteUserForm
 
     const { data: departmentsData, isLoading: isDepartmentsLoading } = useQuery({
         queryKey: ["departments", "all"],
-        queryFn: departmentsApi.listAll,
+        queryFn: ({ signal }) => departmentsApi.listAll(signal),
         enabled: canPickDepartment,
     });
 
@@ -75,7 +75,7 @@ export function InviteUserForm({ onSubmit, onCancel, isLoading }: InviteUserForm
     const isValid = formData.email.trim() && Boolean(formData.role_id);
 
     return (
-        <div className="space-y-4 py-2">
+        <fieldset className="min-w-0 space-y-4 py-2" disabled={isLoading}>
             <Alert>
                 <Info className="h-4 w-4" />
                 <AlertDescription className="text-xs">
@@ -191,6 +191,6 @@ export function InviteUserForm({ onSubmit, onCancel, isLoading }: InviteUserForm
                     {isLoading ? "Creating..." : "Create Invitation"}
                 </Button>
             </DialogFooter>
-        </div>
+        </fieldset>
     );
 }

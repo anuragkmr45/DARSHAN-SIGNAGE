@@ -4,8 +4,9 @@ import { ChevronLeft, ChevronRight, Check, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { useSafeMutation } from "@/hooks/useSafeMutation";
-import { useQueries, useQuery } from "@tanstack/react-query";
-import { ApiError } from "@/api/apiClient";
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { applyMutationEffects } from "@/api/mutationEffects";
+import { ApiError, apiClient } from "@/api/apiClient";
 import { presentationsApi } from "@/api/domains/presentations";
 import { schedulesApi } from "@/api/domains/schedules";
 import { scheduleRequestsApi } from "@/api/domains/scheduleRequests";
@@ -135,6 +136,7 @@ const formatConflictLabel = (conflict: ReservationConflictItem) => {
 };
 
 export default function ScheduleCreator() {
+  const queryClient = useQueryClient();
   const location = useLocation();
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -163,7 +165,7 @@ export default function ScheduleCreator() {
     queries: isScheduleStep
       ? wizardState.selectedGroupIds.map((groupId) => ({
           queryKey: queryKeys.screenGroupSnapshot(groupId),
-          queryFn: () => screensApi.getGroupSnapshot(groupId, true),
+          queryFn: ({ signal }) => screensApi.getGroupSnapshot(groupId, true, signal),
           enabled: isScheduleStep,
           staleTime: 30_000,
         }))
@@ -311,10 +313,16 @@ export default function ScheduleCreator() {
     });
   };
 
+  const refreshSavedDraft = async (domain: "presentation" | "schedule") => {
+    const result = await applyMutationEffects(queryClient, { domain });
+    if (!result.refreshed) toast({ title: "Draft changes saved", description: "Active data could not refresh; reload the data." });
+  };
+
   const createPresentationMutation = useSafeMutation(
     {
       mutationFn: (payload: { name: string; description?: string; layout_id: string }) =>
         presentationsApi.create(payload),
+      onSuccess: () => refreshSavedDraft("presentation"),
     },
     "Unable to create presentation."
   );
@@ -327,6 +335,7 @@ export default function ScheduleCreator() {
       }) => {
         return presentationsApi.replaceSlots(payload.presentationId, payload.items);
       },
+      onSuccess: () => refreshSavedDraft("presentation"),
     },
     "Unable to save presentation slots."
   );
@@ -341,6 +350,7 @@ export default function ScheduleCreator() {
         end_at: string;
       }) =>
         schedulesApi.create(payload),
+      onSuccess: () => refreshSavedDraft("schedule"),
     },
     "Unable to create schedule."
   );
@@ -349,6 +359,7 @@ export default function ScheduleCreator() {
     {
       mutationFn: async (payload: { scheduleId: string; item: ScheduleItemPayload }) =>
         schedulesApi.createItem(payload.scheduleId, payload.item),
+      onSuccess: () => refreshSavedDraft("schedule"),
     },
     "Unable to attach presentation to schedule."
   );
@@ -427,6 +438,7 @@ export default function ScheduleCreator() {
   };
 
   const handleNext = async () => {
+    const expectedGeneration = apiClient.getSessionGeneration();
     if (currentStep >= STEPS.length) return;
 
     if (currentStep === 1) {
@@ -444,6 +456,7 @@ export default function ScheduleCreator() {
           description: wizardState.selectedLayout.description || undefined,
           layout_id: layoutId,
         });
+        if (expectedGeneration !== apiClient.getSessionGeneration()) return;
         updateState({
           presentationId: presentation.id,
           presentationLayoutId: layoutId,
@@ -481,6 +494,7 @@ export default function ScheduleCreator() {
           presentationId: wizardState.presentationId,
           items: payloadItems,
         });
+        if (expectedGeneration !== apiClient.getSessionGeneration()) return;
         updateState({
           presentationSlotSyncKey: syncKey,
           presentationSlotSyncPresentationId: wizardState.presentationId,
@@ -525,6 +539,7 @@ export default function ScheduleCreator() {
             start_at: formatScheduleTimestamp(wizardState.startAt),
             end_at: formatScheduleTimestamp(wizardState.endAt),
           });
+          if (expectedGeneration !== apiClient.getSessionGeneration()) return;
           scheduleId = schedule.id;
           updateState({
             scheduleId,
@@ -560,6 +575,7 @@ export default function ScheduleCreator() {
           scheduleId: scheduleId!,
           item: itemPayload,
         });
+        if (expectedGeneration !== apiClient.getSessionGeneration()) return;
         updateState({
           scheduleItemSyncKey: itemKey,
           scheduleItemSyncScheduleId: scheduleId,
@@ -581,6 +597,7 @@ export default function ScheduleCreator() {
   };
 
   const handleSubmit = async () => {
+    const expectedGeneration = apiClient.getSessionGeneration();
     if (!wizardState.scheduleId) {
       toast({
         title: "Missing schedule",
@@ -597,9 +614,12 @@ export default function ScheduleCreator() {
         schedule_id: wizardState.scheduleId,
         notes: wizardState.approvalNotes.trim() || "Need approval",
       });
+      if (expectedGeneration !== apiClient.getSessionGeneration()) return;
+      const freshness = await applyMutationEffects(queryClient, { domain: "schedule", expectedGeneration });
+      if (expectedGeneration !== apiClient.getSessionGeneration()) return;
       toast({
         title: "Request submitted",
-        description: "Your schedule request has been submitted for approval.",
+        description: freshness.refreshed ? "Your schedule request has been submitted for approval." : "Request saved. Active data could not refresh; retry loading the queue.",
       });
       navigate("/schedule");
     } catch (error) {

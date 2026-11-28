@@ -1,5 +1,8 @@
+import { useSessionMutation as useMutation } from "@/hooks/useSessionMutation";
 import { useEffect, useMemo, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { applyMutationEffects } from "@/api/mutationEffects";
+import { apiClient } from "@/api/apiClient";
 import { BellRing, CheckCheck } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { notificationsApi } from "@/api/domains/notifications";
@@ -41,17 +44,17 @@ export default function Notifications() {
 
   const unreadCountQuery = useQuery({
     queryKey: notificationUnreadCountQueryKey,
-    queryFn: () => notificationsApi.getUnreadCount(),
+    queryFn: ({ signal }) => notificationsApi.getUnreadCount(signal),
   });
 
   const notificationsQuery = useQuery({
     queryKey: ["notifications", "list", readFilter, page],
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       notificationsApi.list({
         page,
         limit: 50,
         read: readFilter === "all" ? undefined : readFilter === "read",
-      }),
+      }, signal),
   });
 
   const notifications = useMemo(() => notificationsQuery.data?.items ?? [], [notificationsQuery.data?.items]);
@@ -64,18 +67,22 @@ export default function Notifications() {
     if (pagination && page > totalPages) setPage(totalPages);
   }, [page, pagination, totalPages]);
 
-  const refreshNotifications = () => {
-    void queryClient.invalidateQueries({ queryKey: ["notifications"] });
+  const refreshNotifications = async (expectedGeneration = apiClient.getSessionGeneration()) => {
+    const result = await applyMutationEffects(queryClient, { domain: "notification", expectedGeneration });
+    if (expectedGeneration !== apiClient.getSessionGeneration()) return;
+    if (!result.refreshed) setActionError("Read status saved, but notifications could not refresh. Reload the data.");
   };
 
   const markReadMutation = useMutation({
+    retry: false,
     mutationFn: (notificationId: string) => notificationsApi.markRead(notificationId),
-    onSuccess: refreshNotifications,
+    onSuccess: () => refreshNotifications(),
   });
 
   const markAllMutation = useMutation({
+    retry: false,
     mutationFn: () => notificationsApi.markAllRead(),
-    onSuccess: () => { setActionError(null); refreshNotifications(); },
+    onSuccess: () => { setActionError(null); return refreshNotifications(); },
     onError: () => setActionError("Could not mark all notifications read. Try again."),
   });
 
@@ -87,8 +94,10 @@ export default function Notifications() {
   };
 
   const openConversation = (notification: Notification, data: ChatNotificationData) => {
+    const expectedGeneration = apiClient.getSessionGeneration();
     if (!notification.read && !notification.read_at) {
-      void notificationsApi.markRead(notification.id).then(refreshNotifications).catch(() => {
+      void notificationsApi.markRead(notification.id).then(() => refreshNotifications(expectedGeneration)).catch(() => {
+        if (expectedGeneration !== apiClient.getSessionGeneration()) return;
         toast({ title: "Notification still unread", description: "The conversation will open, but we could not update its read status.", variant: "destructive" });
       });
     }

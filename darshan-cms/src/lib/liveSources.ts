@@ -35,11 +35,11 @@ export function liveSourceUpdatePayload(source: LiveSession, values: LiveSourceV
 }
 
 /** Use the existing permission-scoped directory; never infer global users from source IDs. */
-export async function loadLivePresenters(): Promise<User[]> {
+export async function loadLivePresenters(signal?: AbortSignal): Promise<User[]> {
   const users = new Map<string, User>();
   let page = 1, totalPages = 1;
   while (page <= totalPages) {
-    const response = await usersApi.list({ page, limit: 100, is_active: true });
+    const response = await usersApi.list({ page, limit: 100, is_active: true }, signal);
     for (const user of response.items) if (user.is_active !== false) users.set(user.id, user);
     if (!response.items.length) break;
     totalPages = Number.isFinite(response.total) ? Math.max(1, Math.ceil(response.total / 100)) : page;

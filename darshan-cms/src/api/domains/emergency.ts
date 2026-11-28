@@ -24,10 +24,11 @@ export const emergencyApi = {
       headers: { "Idempotency-Key": idempotencyKey },
     }),
 
-  status: () =>
+  status: (signal?: AbortSignal) =>
     apiClient.request<EmergencyStatus>({
       path: endpoints.emergency.status,
       method: "GET",
+      signal,
     }),
 
   clear: (emergencyId: string, payload?: { clear_reason?: string }) =>
@@ -37,10 +38,11 @@ export const emergencyApi = {
       body: payload,
     }),
 
-  history: (params?: PaginationParams) =>
+  history: (params?: PaginationParams, signal?: AbortSignal) =>
     apiClient.request<PaginatedResponse<EmergencyStatus>>({
       path: endpoints.emergency.history,
       method: "GET",
       query: params,
+      signal,
     }),
 };

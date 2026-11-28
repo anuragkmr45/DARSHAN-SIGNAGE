@@ -1,5 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSessionMutation as useMutation } from "@/hooks/useSessionMutation";
+import { useMemo } from "react";
+import { useServerDraft } from "@/hooks/useServerDraft";
+import { applyMutationEffects } from "@/api/mutationEffects";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle, Copy, Shield } from "lucide-react";
 import { ApiError } from "@/api/apiClient";
 import { ssoApi } from "@/api/domains/ssoConfig";
@@ -68,44 +71,36 @@ const mapConfigToState = (config: SsoConfigRecord | null): SsoFormState => {
 export default function SsoConfig() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [formState, setFormState] = useState<SsoFormState>(createDefaultState);
 
   const { data: activeConfig, isLoading, error } = useQuery({
     queryKey: ["sso-config", "active"],
-    queryFn: ssoApi.getActive,
+    queryFn: ({ signal }) => ssoApi.getActive(signal),
   });
 
-  useEffect(() => {
-    setFormState(mapConfigToState(activeConfig ?? null));
-  }, [activeConfig]);
-
-  const scopes = useMemo(
-    () =>
-      formState.scopes
-        .split(",")
-        .map((value) => value.trim())
-        .filter(Boolean),
-    [formState.scopes],
-  );
+  const serverForm = useMemo(() => activeConfig === undefined ? undefined : mapConfigToState(activeConfig), [activeConfig]);
+  const [formState, setFormState, acceptSaved] = useServerDraft(createDefaultState(), serverForm);
 
   const saveMutation = useMutation({
-    mutationFn: () =>
+    retry: false,
+    mutationFn: (submitted: SsoFormState) =>
       ssoApi.upsert({
-        provider: formState.provider.trim() || "oidc",
-        issuer: formState.issuer.trim(),
-        client_id: formState.client_id.trim(),
-        client_secret: formState.client_secret.trim(),
-        authorization_url: formState.authorization_url.trim() || undefined,
-        token_url: formState.token_url.trim() || undefined,
-        jwks_url: formState.jwks_url.trim() || undefined,
-        redirect_uri: formState.redirect_uri.trim() || undefined,
-        scopes,
+        provider: submitted.provider.trim() || "oidc",
+        issuer: submitted.issuer.trim(),
+        client_id: submitted.client_id.trim(),
+        client_secret: submitted.client_secret.trim(),
+        authorization_url: submitted.authorization_url.trim() || undefined,
+        token_url: submitted.token_url.trim() || undefined,
+        jwks_url: submitted.jwks_url.trim() || undefined,
+        redirect_uri: submitted.redirect_uri.trim() || undefined,
+        scopes: submitted.scopes.split(",").map(value => value.trim()).filter(Boolean),
       }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["sso-config", "active"] });
+    onSuccess: async (data, submitted) => {
+      const result = await applyMutationEffects(queryClient, { domain: "sso", canonical: { key: ["sso-config", "active"], data } });
+      const canonical = queryClient.getQueryData<SsoConfigRecord | null>(["sso-config", "active"]);
+      acceptSaved(submitted, mapConfigToState(canonical === undefined ? data : canonical));
       toast({
         title: "Configuration saved",
-        description: "The active SSO configuration was persisted through the backend API.",
+        description: result.refreshed ? "The active SSO configuration was persisted through the backend API." : "Configuration saved. Active data could not refresh; reload the data.",
       });
     },
     onError: (mutationError) => {
@@ -121,12 +116,13 @@ export default function SsoConfig() {
   });
 
   const deactivateMutation = useMutation({
+    retry: false,
     mutationFn: (id: string) => ssoApi.deactivate(id),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["sso-config", "active"] });
+    onSuccess: async () => {
+      const result = await applyMutationEffects(queryClient, { domain: "sso", canonical: { key: ["sso-config", "active"], data: null } });
       toast({
         title: "Configuration deactivated",
-        description: "The active SSO configuration was disconnected.",
+        description: result.refreshed ? "The active SSO configuration was disconnected." : "Configuration deactivated. Active data could not refresh; reload the data.",
       });
     },
     onError: (mutationError) => {
@@ -151,7 +147,7 @@ export default function SsoConfig() {
       return;
     }
 
-    saveMutation.mutate();
+    saveMutation.mutate(formState);
   };
 
   return (

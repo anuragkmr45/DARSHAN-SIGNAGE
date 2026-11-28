@@ -1,29 +1,24 @@
+import { createQueryHintRefresher } from "@/api/queryHintRefresh";
+import { mutationDependencyKeys } from "@/api/mutationEffects";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { InfiniteData, useQueryClient } from "@tanstack/react-query";
 import { chatApi, normalizeChatError } from "@/api/domains/chat";
 import type {
   ChatBookmarkUpdateEvent,
-  ChatBookmarksListResponse,
   ChatConversationUpdatedEvent,
   ChatListMessagesResponse,
-  ChatMessage,
   ChatMessageDeletedEvent,
   ChatMessageNewEvent,
   ChatPinUpdateEvent,
-  ChatPinsListResponse,
   ChatSubscribeAck,
   ChatMessageUpdatedEvent,
-  ChatThreadResponse,
   ChatTypingEvent,
 } from "@/api/types";
 import { chatQueryKeys } from "@/hooks/chat/useChatQueries";
 import {
-  appendMessageInInfiniteData,
   appendMessagesInInfiniteData,
   flattenMessagePages,
   getLastSeenSeq,
-  patchMessageInInfiniteData,
-  normalizeDeletedMessagePatch,
 } from "@/hooks/chat/cursorUtils";
 import { connectChatSocket } from "@/lib/chatSocket";
 import { useAppSelector } from "@/store/hooks";
@@ -68,13 +63,6 @@ const normalizeRejectedIds = (ack?: Partial<ChatSubscribeAck> | null) => {
     .filter((value): value is string => Boolean(value));
 };
 
-const includeInMainTimeline = (message: ChatMessage) => {
-  if (!message.reply_to_message_id) return true;
-  if (typeof message.also_to_channel === "boolean") return message.also_to_channel;
-  if (typeof message.alsoToChannel === "boolean") return message.alsoToChannel;
-  return false;
-};
-
 export const clearChatTypingTimeouts = (timeouts: Record<string, number>) => {
   Object.values(timeouts).forEach((timeoutId) => {
     window.clearTimeout(timeoutId);
@@ -112,6 +100,25 @@ export const useChatRealtime = ({
     if (!socket) return;
     const typingTimeouts = typingTimeoutRef.current;
     let disposed = false;
+    const hintRefresher = createQueryHintRefresher(queryClient);
+    const pendingHints = new Map<string, readonly unknown[]>();
+    const afterHints = new Set<() => void>();
+    let hintTimer: number | undefined;
+    let accessProbe: AbortController | undefined;
+    const queueHints = (keys: ReadonlyArray<readonly unknown[]>, after?: () => void) => {
+      if (disposed) return;
+      keys.forEach(key => pendingHints.set(JSON.stringify(key), key));
+      if (after) afterHints.add(after);
+      if (hintTimer !== undefined) return;
+      hintTimer = window.setTimeout(() => {
+        hintTimer = undefined;
+        const keys = [...pendingHints.values()], callbacks = [...afterHints];
+        pendingHints.clear(); afterHints.clear();
+        void Promise.allSettled(keys.map(hintRefresher.refresh)).then(() => {
+          if (!disposed) callbacks.forEach(callback => callback());
+        });
+      }, 500);
+    };
     const activeSyncs = new Map<string, Promise<void>>();
 
     const syncMainFrom = (conversationId: string, startSeq: number) => {
@@ -122,7 +129,7 @@ export const useChatRealtime = ({
         let fetched = 0;
         let reachedHead = false;
         for (let pageIndex = 0; pageIndex < 20 && !disposed; pageIndex += 1) {
-          const response = await chatApi.listMessages(conversationId, { afterSeq: cursor, limit: 50 });
+          const response = await queryClient.fetchQuery({ queryKey: ["chat", "catch-up", conversationId, cursor], queryFn: ({ signal }) => chatApi.listMessages(conversationId, { afterSeq: cursor, limit: 50, signal }), retry: false, staleTime: 0 });
           if (disposed) return;
           if (response.items.length === 0) {
             reachedHead = true;
@@ -132,8 +139,10 @@ export const useChatRealtime = ({
           if (nextSeq <= cursor) throw new Error("Chat reconnect cursor did not advance.");
           queryClient.setQueriesData(
             { queryKey: ["chat", "messages", conversationId] },
-            (current: InfiniteData<ChatListMessagesResponse> | undefined) =>
-              appendMessagesInInfiniteData(current, response.items),
+            (current: InfiniteData<ChatListMessagesResponse> | undefined) => {
+              const existing = new Set(flattenMessagePages(current?.pages).map(message => message.id));
+              return appendMessagesInInfiniteData(current, response.items.filter(message => !existing.has(message.id)));
+            },
           );
           fetched += response.items.length;
           cursor = nextSeq;
@@ -147,8 +156,8 @@ export const useChatRealtime = ({
           lastSeenSeq: cursor,
           lastFetchCount: fetched,
         });
-        if (!reachedHead) void queryClient.invalidateQueries({ queryKey: chatQueryKeys.messages(conversationId) });
-        void queryClient.invalidateQueries({ queryKey: chatQueryKeys.conversations });
+        if (!reachedHead) queueHints([chatQueryKeys.messages(conversationId)]);
+        queueHints(mutationDependencyKeys("chat-message", conversationId));
       })();
       activeSyncs.set(conversationId, run);
       void run.finally(() => {
@@ -169,172 +178,53 @@ export const useChatRealtime = ({
     };
 
     const onConnect = () => {
-      setIsConnected(true);
-      void queryClient.invalidateQueries({ queryKey: chatQueryKeys.conversations });
-      if (activeConversationId) {
-        void queryClient.invalidateQueries({ queryKey: chatQueryKeys.resolveConversation(activeConversationId) });
-        // Socket.IO reports a recovered connection through `connect`; do not
-        // rely on a separate manager-level `reconnect` event reaching Socket.
-        const hasHistory = queryClient.getQueriesData({ queryKey: ["chat", "messages", activeConversationId] })
-          .some(([, value]) => Boolean(value));
-        if (hasHistory) {
-          void syncMainFrom(activeConversationId, getLastSeenSeqFromCache(queryClient, activeConversationId)).catch(() => {
-            if (!disposed) void queryClient.invalidateQueries({ queryKey: chatQueryKeys.messages(activeConversationId) });
-          });
-        }
-        void queryClient.invalidateQueries({ queryKey: ["chat", "thread", activeConversationId] });
-      }
-      subscribe();
+      setIsConnected(true); subscribe();
+      queueHints([chatQueryKeys.conversations]);
+      if (!activeConversationId) return;
+      queueHints([chatQueryKeys.resolveConversation(activeConversationId), ["chat", "thread", activeConversationId]]);
+      const hasHistory = queryClient.getQueriesData({ queryKey: ["chat", "messages", activeConversationId] }).some(([, value]) => Boolean(value));
+      if (hasHistory) void syncMainFrom(activeConversationId, getLastSeenSeqFromCache(queryClient, activeConversationId)).catch(() => {
+        if (!disposed) queueHints(mutationDependencyKeys("chat-message", activeConversationId));
+      });
     };
     const onDisconnect = () => setIsConnected(false);
 
     const onMessageNew = (payload: ChatMessageNewEvent) => {
-      // The socket announces a committed sequence. REST supplies the complete
-      // message, including attachment rows that are absent from the event.
-      const inMainTimeline = includeInMainTimeline(payload.message);
-      const rootId = payload.message.thread_root_id;
-      const priorMainSeq = inMainTimeline ? getLastSeenSeqFromCache(queryClient, payload.conversationId) : 0;
-      const hasMainCache = Boolean(queryClient.getQueryData(chatQueryKeys.messages(payload.conversationId)));
-      if (inMainTimeline && hasMainCache && payload.message.seq > priorMainSeq + 1) {
-        void syncMainFrom(payload.conversationId, priorMainSeq).catch(() => {
-          if (!disposed) void queryClient.invalidateQueries({ queryKey: chatQueryKeys.messages(payload.conversationId) });
-        });
-      }
-      const afterSeq = Math.max(0, (payload.message.seq ?? 1) - 1);
-      const loadMessage = inMainTimeline
-        ? chatApi.listMessages(payload.conversationId, { afterSeq, limit: 1 })
-        : rootId
-          ? chatApi.listThread(payload.conversationId, rootId, { afterSeq, limit: 1 })
-          : null;
-      if (!loadMessage) return;
-      void loadMessage.then((response) => {
-        if (disposed) return;
-        const message = response.items.find((item) => item.id === payload.message.id);
-        if (!message) throw new Error('Announced chat message is not available through REST');
-        if (inMainTimeline) {
-          queryClient.setQueriesData(
-            { queryKey: ["chat", "messages", payload.conversationId] },
-            (current: InfiniteData<ChatListMessagesResponse> | undefined) =>
-              appendMessageInInfiniteData(current, message),
-          );
-        }
-        if (rootId) {
-          queryClient.setQueriesData(
-            { queryKey: ["chat", "thread", payload.conversationId, rootId] },
-            (current: InfiniteData<ChatThreadResponse> | undefined) =>
-              appendMessageInInfiniteData(current, message),
-          );
-        }
-        queryClient.setQueryData(
-          chatQueryKeys.messagesCursor(payload.conversationId),
-          (current: { lastSeenSeq?: number; lastFetchCount?: number } | undefined) => ({
-            lastSeenSeq: Math.max(current?.lastSeenSeq ?? 0, message.seq ?? 0),
-            lastFetchCount: current?.lastFetchCount ?? 0,
-          }),
-        );
-        void queryClient.invalidateQueries({ queryKey: chatQueryKeys.conversations });
-      }).catch(() => {
-        if (disposed) return;
-        void queryClient.invalidateQueries({ queryKey: ["chat", "messages", payload.conversationId] });
-        if (rootId) void queryClient.invalidateQueries({ queryKey: ["chat", "thread", payload.conversationId, rootId] });
-      });
+      if (subscriptionIds.includes(payload.conversationId)) queueHints(mutationDependencyKeys("chat-message", payload.conversationId));
     };
 
     const onMessageUpdated = (payload: ChatMessageUpdatedEvent) => {
-      queryClient.setQueriesData(
-        { queryKey: ["chat", "messages", payload.conversationId] },
-        (current: InfiniteData<ChatListMessagesResponse> | undefined) =>
-          patchMessageInInfiniteData(current, payload.messageId, payload.patch),
-      );
-      queryClient.setQueriesData(
-        { queryKey: ["chat", "thread", payload.conversationId] },
-        (current: InfiniteData<ChatThreadResponse> | undefined) =>
-          patchMessageInInfiniteData(current, payload.messageId, payload.patch),
-      );
-      void queryClient.invalidateQueries({ queryKey: chatQueryKeys.conversations });
+      if (subscriptionIds.includes(payload.conversationId)) queueHints(mutationDependencyKeys("chat-message", payload.conversationId));
     };
 
     const onMessageDeleted = (payload: ChatMessageDeletedEvent) => {
-      const patch = normalizeDeletedMessagePatch();
-      queryClient.setQueriesData(
-        { queryKey: ["chat", "messages", payload.conversationId] },
-        (current: InfiniteData<ChatListMessagesResponse> | undefined) =>
-          patchMessageInInfiniteData(current, payload.messageId, patch),
-      );
-      queryClient.setQueriesData(
-        { queryKey: ["chat", "thread", payload.conversationId] },
-        (current: InfiniteData<ChatThreadResponse> | undefined) =>
-          patchMessageInInfiniteData(current, payload.messageId, patch),
-      );
-      void queryClient.invalidateQueries({ queryKey: chatQueryKeys.conversations });
+      if (subscriptionIds.includes(payload.conversationId)) queueHints(mutationDependencyKeys("chat-message", payload.conversationId));
     };
 
     const onConversationUpdated = (payload: ChatConversationUpdatedEvent) => {
-      if (payload.patch.membersChanged) {
-        void queryClient.invalidateQueries({ queryKey: chatQueryKeys.members(payload.conversationId) });
-      }
-      queryClient.setQueryData(chatQueryKeys.conversations, (current: { items?: unknown[] } | undefined) => {
-        if (!current?.items) return current;
-        return {
-          ...current,
-          items: current.items.map((item) => {
-            const typedItem = item as { id: string; metadata?: { settings?: unknown } | null };
-            if (typedItem.id !== payload.conversationId) return item;
-            if (!payload.patch.settings) return { ...item, ...payload.patch };
-            return {
-              ...item,
-              ...payload.patch,
-              settings: payload.patch.settings,
-              metadata: {
-                ...(typedItem.metadata || {}),
-                settings: payload.patch.settings,
-              },
-            };
-          }),
-        };
-      });
-      void queryClient.invalidateQueries({ queryKey: chatQueryKeys.conversations });
+      queueHints(mutationDependencyKeys("chat-conversation", payload.conversationId));
+      if (payload.patch.membersChanged) onInboxChanged({ conversationId: payload.conversationId });
     };
 
     const onInboxChanged = (payload?: { conversationId?: string }) => {
-      void queryClient.invalidateQueries({ queryKey: chatQueryKeys.conversations }).then(() => subscribe());
+      queueHints([chatQueryKeys.conversations], subscribe);
       if (!activeConversationId || payload?.conversationId !== activeConversationId) return;
-      void chatApi.resolveConversation(activeConversationId).catch((error) => {
+      queueHints([chatQueryKeys.resolveConversation(activeConversationId), chatQueryKeys.members(activeConversationId)]);
+      accessProbe?.abort();
+      const controller = new AbortController(); accessProbe = controller;
+      void chatApi.resolveConversation(activeConversationId, controller.signal).catch(error => {
+        if (disposed || controller.signal.aborted) return;
         const status = normalizeChatError(error).httpStatus;
         if (status === 403 || status === 404) onActiveConversationRejected?.(activeConversationId);
       });
     };
 
     const onPinUpdate = (payload: ChatPinUpdateEvent) => {
-      if (!subscriptionIds.includes(payload.conversationId)) return;
-
-      queryClient.setQueryData(chatQueryKeys.pins(payload.conversationId), (current: ChatPinsListResponse | undefined) => {
-        const currentItems = current?.items ?? [];
-        if (!payload.pinned) {
-          return { items: currentItems.filter((item) => item.message_id !== payload.messageId) };
-        }
-        if (!payload.pin) return current;
-        const exists = currentItems.some((item) => item.id === payload.pin?.id);
-        if (exists) return current;
-        return { items: [payload.pin, ...currentItems] };
-      });
+      if (subscriptionIds.includes(payload.conversationId)) queueHints([chatQueryKeys.pins(payload.conversationId)]);
     };
 
     const onBookmarkUpdate = (payload: ChatBookmarkUpdateEvent) => {
-      if (!subscriptionIds.includes(payload.conversationId)) return;
-
-      if (payload.op === "remove") {
-        queryClient.setQueryData(
-          chatQueryKeys.bookmarks(payload.conversationId),
-          (current: ChatBookmarksListResponse | undefined) => {
-            const currentItems = current?.items ?? [];
-            return { items: currentItems.filter((item) => item.id !== payload.bookmarkId) };
-          },
-        );
-        return;
-      }
-
-      void queryClient.invalidateQueries({ queryKey: chatQueryKeys.bookmarks(payload.conversationId) });
+      if (subscriptionIds.includes(payload.conversationId)) queueHints([chatQueryKeys.bookmarks(payload.conversationId)]);
     };
 
     const onTyping = (payload: ChatTypingEvent) => {
@@ -367,16 +257,7 @@ export const useChatRealtime = ({
       }
     };
 
-    const onReconnect = () => {
-      subscribe();
-      if (!activeConversationId) return;
-
-      const lastSeenSeq = getLastSeenSeqFromCache(queryClient, activeConversationId);
-      void syncMainFrom(activeConversationId, lastSeenSeq).catch(() => {
-        if (!disposed) void queryClient.invalidateQueries({ queryKey: chatQueryKeys.messages(activeConversationId) });
-      });
-      void queryClient.invalidateQueries({ queryKey: ["chat", "thread", activeConversationId] });
-    };
+    const onReconnect = () => { onConnect(); };
 
     socket.on("connect", onConnect);
     socket.on("disconnect", onDisconnect);
@@ -395,6 +276,10 @@ export const useChatRealtime = ({
 
     return () => {
       disposed = true;
+      hintRefresher.dispose();
+      if (hintTimer !== undefined) window.clearTimeout(hintTimer);
+      accessProbe?.abort();
+      for (const id of activeSyncs.keys()) void queryClient.cancelQueries({ queryKey: ["chat", "catch-up", id] });
       clearChatTypingTimeouts(typingTimeouts);
       socket.off("connect", onConnect);
       socket.off("disconnect", onDisconnect);

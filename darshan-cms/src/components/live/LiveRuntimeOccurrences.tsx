@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { ApiError } from '@/api/apiClient';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { applyMutationEffects } from '@/api/mutationEffects';
+import { ApiError, apiClient } from '@/api/apiClient';
 import { createLiveAdminIntent, liveRuntimeApi, sendLiveAdminIntent, type LiveAdminIntent } from '@/api/domains/liveRuntime';
 import type { LiveRuntimeOccurrence } from '@/api/liveRuntimeTypes';
 import { useAuthorization } from '@/hooks/useAuthorization';
@@ -17,7 +18,7 @@ import { serverLiveReportingWindow } from '@/lib/liveTargetReports';
 const message = (error: unknown) => error instanceof Error ? error.message : 'The live action could not be confirmed. Reload its current state.';
 export function LiveRuntimeOccurrenceCard({ occurrence, actorId, mayPublish, mayManage, onPresent, onChanged, onPending }: {
   occurrence: LiveRuntimeOccurrence; actorId: string; mayPublish: boolean; mayManage: boolean;
-  onPresent: (id: string) => void; onChanged: () => void; onPending: (id: string, row?: LiveRuntimeOccurrence) => void;
+  onPresent: (id: string) => void; onChanged: (expectedGeneration?: number) => void; onPending: (id: string, row?: LiveRuntimeOccurrence) => void;
 }) {
   const [latest, setLatest] = useState<LiveRuntimeOccurrence | null>(null), [kind, setKind] = useState<LiveAdminIntent['kind'] | null>(null);
   const [reason, setReason] = useState(''), [intent, setIntent] = useState<LiveAdminIntent | null>(null), [error, setError] = useState<unknown>(null);
@@ -28,17 +29,18 @@ export function LiveRuntimeOccurrenceCard({ occurrence, actorId, mayPublish, may
   useEffect(() => { onPending(occurrence.id, intent ? occurrence : undefined); return () => onPending(occurrence.id); }, [intent, occurrence, onPending]);
   const manage = mayManage && row.can_manage;
   const send = async () => {
+    const expectedGeneration = apiClient.getSessionGeneration();
     if (working.current || !manage || !kind) return;
     working.current = true; setBusy(true); setError(null);
     try {
       const command = intent ?? createLiveAdminIntent(row, kind, reason, (await liveRuntimeApi.epoch(createUuid())).epoch_id);
-      if (!active.current) return;
+      if (!active.current || expectedGeneration !== apiClient.getSessionGeneration()) return;
       setIntent(command);
-      const result = await sendLiveAdminIntent(command); if (!active.current) return;
+      const result = await sendLiveAdminIntent(command); if (!active.current || expectedGeneration !== apiClient.getSessionGeneration()) return;
       setLatest(result); setIntent(null); setKind(null); setReason('');
-      setNotice(command.kind === 'STOP' ? 'Disable/stop accepted. Check the run state while media teardown completes.' : 'Occurrence enabled. A presenter must explicitly start a new attempt when eligible.'); onChanged();
-    } catch (failure) { if (active.current) setError(failure); }
-    finally { working.current = false; if (active.current) setBusy(false); }
+      setNotice(command.kind === 'STOP' ? 'Disable/stop accepted. Check the run state while media teardown completes.' : 'Occurrence enabled. A presenter must explicitly start a new attempt when eligible.'); onChanged(expectedGeneration);
+    } catch (failure) { if (active.current && expectedGeneration === apiClient.getSessionGeneration()) setError(failure); }
+    finally { working.current = false; if (active.current && expectedGeneration === apiClient.getSessionGeneration()) setBusy(false); }
   };
   const reload = async () => {
     if (working.current) return; working.current = true; setBusy(true);
@@ -91,6 +93,13 @@ export function LiveRuntimeOccurrenceCard({ occurrence, actorId, mayPublish, may
 }
 
 export function LiveRuntimeOccurrences({ actorId, onPresent }: { actorId: string; onPresent: (occurrenceId: string) => void }) {
+  const client = useQueryClient();
+  const [refreshNotice, setRefreshNotice] = useState<string | null>(null);
+  const refreshAfterAction = async (expectedGeneration = apiClient.getSessionGeneration()) => {
+    const result = await applyMutationEffects(client, { domain: "live-runtime", expectedGeneration });
+    if (expectedGeneration !== apiClient.getSessionGeneration()) return;
+    setRefreshNotice(result.refreshed ? null : "The action finished, but current live data could not refresh. Reload the data.");
+  };
   const { can, isLoading } = useAuthorization(), allowed = !isLoading && (can('read', 'LiveBroadcast') || can('publish', 'LiveBroadcast') || can('manage', 'LiveBroadcast'));
   const [page, setPage] = useState(1), [pendingState, setPending] = useState<{ actorId: string; rows: Record<string, LiveRuntimeOccurrence> }>(() => ({ actorId, rows: {} }));
   const pending: Record<string, LiveRuntimeOccurrence> = pendingState.actorId === actorId ? pendingState.rows : {};
@@ -111,7 +120,7 @@ export function LiveRuntimeOccurrences({ actorId, onPresent }: { actorId: string
     if (!current.rows[id]) return current; const next = { ...current.rows }; delete next[id]; return { actorId, rows: next };
   }), [actorId]);
   const params = { page, page_size: 25, from: `${window?.from ?? ''}T00:00:00.000Z`, until: `${window?.until ?? ''}T00:00:00.000Z` };
-  const query = useQuery({ queryKey: ['live-runtime-occurrences', actorId, params], queryFn: () => liveRuntimeApi.list(params), enabled: allowed && Boolean(actorId) && Boolean(window), retry: false, staleTime: 0, refetchInterval: allowed && window ? 3000 : false });
+  const query = useQuery({ queryKey: ['live-runtime-occurrences', actorId, params], queryFn: ({ signal }) => liveRuntimeApi.list(params, signal), enabled: allowed && Boolean(actorId) && Boolean(window), retry: false, staleTime: 0, refetchInterval: allowed && window ? 3000 : false });
   const rows = [...(query.data?.items ?? []), ...Object.values(pending).filter(row => !query.data?.items.some(item => item.id === row.id))];
   const locked = Object.keys(pending).length > 0, pages = Math.max(1, Math.ceil((query.data?.total ?? 0) / 25));
   const apply = () => { const from = Date.parse(`${dates.from}T00:00:00Z`), until = Date.parse(`${dates.until}T00:00:00Z`);
@@ -128,7 +137,8 @@ export function LiveRuntimeOccurrences({ actorId, onPresent }: { actorId: string
     {(error || query.isError) && <p role="alert" className="text-sm text-destructive">{error ?? message(query.error)}</p>}
     {locked && <p className="text-sm">Pending administrative actions remain visible, including rows that leave the current page. Resolve them before changing the reporting window.</p>}
     {!window ? !error && <p role="status">Loading authenticated backend time…</p> : query.isLoading ? <p role="status">Loading current live occurrences…</p> : rows.length ? <div className="grid gap-4 xl:grid-cols-2">{rows.map(row => <LiveRuntimeOccurrenceCard key={`${actorId}:${row.id}`} occurrence={row} actorId={actorId} mayPublish={can('publish', 'LiveBroadcast')} mayManage={can('manage', 'LiveBroadcast')}
-      onPresent={onPresent} onChanged={() => void query.refetch()} onPending={onPending} />)}</div> : !query.isError && <p>No active published live occurrences were found in this window.</p>}
+      onPresent={onPresent} onChanged={generation => void refreshAfterAction(generation)} onPending={onPending} />)}</div> : !query.isError && <p>No active published live occurrences were found in this window.</p>}
+    {refreshNotice && <p role="status" className="text-sm text-muted-foreground">{refreshNotice}</p>}
     {query.data && (query.data.total > 25 || page > 1) && <div className="flex flex-wrap items-center justify-between gap-2">
       <span className="w-full text-sm">Page {page} of {pages} · {query.data.total} matching occurrences</span>
       <Button variant="outline" disabled={locked || page <= 1 || query.isFetching} onClick={() => setPage(value => value - 1)}>Previous live page</Button>

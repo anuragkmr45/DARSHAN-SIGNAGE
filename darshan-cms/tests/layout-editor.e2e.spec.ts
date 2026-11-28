@@ -18,8 +18,10 @@ async function signIn(page: Page) {
   await page.waitForURL(/\/dashboard/);
 }
 
-async function installLayoutApi(page: Page) {
+async function installLayoutApi(page: Page, options: { holdSave?: boolean } = {}) {
   const saved: Array<Record<string, unknown>> = [];
+  const methods: string[] = [];
+  let releaseSave: (() => void) | undefined;
   await page.route("**/api/v1/**", async (route) => {
     const path = new URL(route.request().url()).pathname;
     const method = route.request().method();
@@ -31,8 +33,14 @@ async function installLayoutApi(page: Page) {
     else if (path === "/api/v1/layouts" && method === "POST") {
       const payload = route.request().postDataJSON() as Record<string, unknown>;
       saved.push(payload);
+      methods.push(method);
+      if (options.holdSave) await new Promise<void>(resolve => { releaseSave = resolve; });
       body = { id: "layout-created", ...payload };
-    } else if (path === "/api/v1/layouts") body = {
+    } else if (path === "/api/v1/layouts/layout-created") {
+      if (method === "PATCH") { saved.push(route.request().postDataJSON() as Record<string, unknown>); methods.push(method); }
+      body = { id: "layout-created", ...saved.at(-1) };
+    }
+    else if (path === "/api/v1/layouts") body = {
       items: saved.map((payload) => ({
         id: "layout-created",
         ...payload,
@@ -44,8 +52,28 @@ async function installLayoutApi(page: Page) {
     else if (path === "/api/v1/notifications/unread-count") body = { unread_total: 0 };
     await route.fulfill({ status: path === "/api/v1/layouts" && method === "POST" ? 201 : 200, contentType: "application/json", body: JSON.stringify(body) });
   });
-  return saved;
+  return Object.assign(saved, { methods, releaseSave: () => releaseSave?.() });
 }
+
+test("layout save preserves edits typed after submit and keeps the editor open", async ({ page }) => {
+  const saved = await installLayoutApi(page, { holdSave: true });
+  await signIn(page);
+  await page.goto("/layouts/new");
+  await page.getByLabel("Name *").fill("Submitted layout");
+  await page.getByRole("button", { name: "Add Slot" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect.poll(() => saved.length).toBe(1);
+  await page.getByLabel("Name *").fill("Later unsaved layout");
+  saved.releaseSave();
+  await expect(page.getByText("Layout created", { exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/\/layouts\/new$/);
+  await expect(page.getByLabel("Name *")).toHaveValue("Later unsaved layout");
+  expect(saved[0].name).toBe("Submitted layout");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page).toHaveURL(/\/layouts$/);
+  expect(saved.methods).toEqual(["POST", "PATCH"]);
+  expect(saved[1].name).toBe("Later unsaved layout");
+});
 
 test("layout editor fits a phone, supports numeric edits and undo, then saves the authored geometry", async ({ page }, testInfo) => {
   const saved = await installLayoutApi(page);

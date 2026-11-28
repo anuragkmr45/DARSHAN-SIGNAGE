@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { applyMutationEffects } from "@/api/mutationEffects";
 import { AlertTriangle, Copy, RefreshCcw, Server, ShieldAlert, ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -104,7 +105,7 @@ export function PairingHealthPanel({
 
   const orphanQuery = useQuery({
     queryKey: queryKeys.devicePairingOrphans(ORPHAN_REPORT_LIMIT),
-    queryFn: () => devicePairingApi.orphans({ limit: ORPHAN_REPORT_LIMIT }),
+    queryFn: ({ signal }) => devicePairingApi.orphans({ limit: ORPHAN_REPORT_LIMIT }, signal),
     enabled: canView,
   });
 
@@ -133,7 +134,8 @@ export function PairingHealthPanel({
         reason: "admin_revoked_stale_pairing",
         note: payload.note,
       }),
-    onSuccess: (response) => {
+    onSuccess: async (response) => {
+      const result = await applyMutationEffects(queryClient, { domain: "pairing" });
       toast.success(
         response.status === "PAIRING_REVOKED"
           ? "Pairing revoked. The player must pair again."
@@ -141,9 +143,7 @@ export function PairingHealthPanel({
       );
       setRevokeTarget(null);
       setRevokeNote("");
-      void queryClient.invalidateQueries({ queryKey: queryKeys.devicePairingOrphans(ORPHAN_REPORT_LIMIT) });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.screens });
-      void queryClient.invalidateQueries({ queryKey: ["device-pairings"] });
+      if (!result.refreshed) toast.info("Pairing action saved. Active data could not refresh; reload the data.");
     },
   }, "Unable to revoke pairing.");
 

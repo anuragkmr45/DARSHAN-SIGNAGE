@@ -159,6 +159,32 @@
       ],
       "scope": "real local PostgreSQL74 transaction only; heap deltas may include GC; no renderer or representative capacity/latency claim",
       "full_affected_suite": "PASS28/28;28.91s"
+    },
+    {
+      "name": "CMS frozen mutation freshness checkpoint",
+      "result": "PASS_LOCAL_GATES",
+      "unit": {
+        "files": 53,
+        "passed": 318
+      },
+      "build_and_budget": "PASS",
+      "latest_browser": {
+        "passed": 34,
+        "screens_cases": 25,
+        "skipped": 0
+      },
+      "typescript": {
+        "result": "EXISTING_ERRORS",
+        "baseline_diagnostics": 125,
+        "current_diagnostics": 120,
+        "introduced_complete_diagnostics": 0
+      },
+      "source": "docs/implementation/take-down-cms-progress.md",
+      "limits": [
+        "mocked browser HTTP; no real backend whole-module qualification",
+        "external chat opt-in cases not executed",
+        "full TypeScript command still exits2 for existing errors"
+      ]
     }
   ],
   "external_gates_not_tested": [

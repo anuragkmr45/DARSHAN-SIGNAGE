@@ -22,8 +22,9 @@ describe("admin ops domain clients", () => {
     });
 
     const { apiKeysApi } = await import("@/api/domains/apiKeys");
-    await expect(apiKeysApi.list()).resolves.toEqual([{ id: "key-1", name: "Primary key" }]);
-    expect(requestMock).toHaveBeenCalledWith({ path: "/api-keys", method: "GET" });
+    const signal = new AbortController().signal;
+    await expect(apiKeysApi.list(signal)).resolves.toEqual([{ id: "key-1", name: "Primary key" }]);
+    expect(requestMock).toHaveBeenCalledWith({ path: "/api-keys", method: "GET", signal });
   });
 
   it("unwraps webhook list responses into an array", async () => {

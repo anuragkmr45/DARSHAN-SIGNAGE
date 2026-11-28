@@ -1,5 +1,6 @@
+import { useSessionMutation as useMutation } from "@/hooks/useSessionMutation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   X,
   FileText,
@@ -29,6 +30,7 @@ import { useToast } from "@/hooks/use-toast";
 import { mediaApi } from "@/api/domains/media";
 import { scheduleRequestsApi } from "@/api/domains/scheduleRequests";
 import { schedulesApi } from "@/api/domains/schedules";
+import { applyMutationEffects } from "@/api/mutationEffects";
 import type { DisplayPreflightResponse, MediaAsset, PresentationSlot, ScheduleRequestListItem } from "@/api/types";
 import { MediaPreview } from "@/components/common/MediaPreview";
 import { AspectFrame } from "@/components/common/AspectFrame";
@@ -36,6 +38,7 @@ import { resolveMediaDisplayName } from "@/lib/media";
 import { resolveVideoLoopLabel } from "@/lib/scheduleCreatorState";
 import { getContentCreatorLabel, getContentOwnershipLabel } from "@/lib/access";
 import { LiveRequestReview } from "@/components/live/LiveRequestReview";
+import { WithdrawalProgress } from "@/components/schedule/WithdrawalProgress";
 import { approveThenPublish, recheckRequestLivePolicy, reloadScheduleRequest, requestActionFailure } from "@/lib/liveRequestReview";
 
 interface RequestDetailDrawerProps {
@@ -191,7 +194,7 @@ export function RequestDetailDrawer({ request, onClose }: RequestDetailDrawerPro
   };
 
   const invalidateList = () =>
-    queryClient.invalidateQueries({ queryKey: ["schedule-requests"] });
+    applyMutationEffects(queryClient, { domain: "schedule", id: currentRequest.id });
   const previewMutation = useMutation({
     retry: false,
     mutationFn: (media: MediaAsset) => media.media_url ? Promise.resolve(media) : mediaApi.getById(media.id),
@@ -360,8 +363,10 @@ export function RequestDetailDrawer({ request, onClose }: RequestDetailDrawerPro
       void invalidateList();
       closeActionDialog();
       toast({
-        title: "Schedule taken down",
-        description: data.message ?? "Published schedule removed from targeted screens.",
+        title: "Withdrawal saved",
+        // A committed authority response is not evidence of player disposal.
+        // Legacy message strings can claim removal, so use phase-aware copy.
+        description: `${data.authority_status === "WITHDRAWN" ? "Schedule authority withdrawn." : "Take Down saved."} Player confirmation has not been verified.`,
       });
     },
     onError: (error) => {
@@ -679,6 +684,7 @@ export function RequestDetailDrawer({ request, onClose }: RequestDetailDrawerPro
               </Card>
             )}
 
+            {statusUpper === "TAKEN_DOWN" && <WithdrawalProgress key={currentRequest.id} parent={{ requestId: currentRequest.id }} />}
             {liveApproval && <LiveRequestReview requestId={currentRequest.id} approval={liveApproval} />}
 
             {showScheduleOverview && (

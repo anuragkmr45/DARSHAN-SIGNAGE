@@ -7,9 +7,9 @@ export const liveFallbacksApi = {
   prepare: (presentationId: string, retryFailed = false) => apiClient.request<LiveFallbackPreparation>({
     path: endpoints.liveFallbacks.base, method: "POST", body: { presentation_id: presentationId, retry_failed: retryFailed },
   }),
-  get: (id: string) => apiClient.request<LiveFallbackPreparation>({ path: endpoints.liveFallbacks.byId(id), method: "GET" }),
-  preview: (id: string) => apiClient.request<LiveFallbackPreview>({ path: endpoints.liveFallbacks.preview(id), method: "GET" }),
-  getDraft: (id: string) => apiClient.request<LiveDraftDetail>({ path: endpoints.liveDrafts.byId(id), method: "GET" }),
+  get: (id: string, signal?: AbortSignal) => apiClient.request<LiveFallbackPreparation>({ path: endpoints.liveFallbacks.byId(id), method: "GET", signal }),
+  preview: (id: string, signal?: AbortSignal) => apiClient.request<LiveFallbackPreview>({ path: endpoints.liveFallbacks.preview(id), method: "GET", signal }),
+  getDraft: (id: string, signal?: AbortSignal) => apiClient.request<LiveDraftDetail>({ path: endpoints.liveDrafts.byId(id), method: "GET", signal }),
   reviewDraft: (id: string, payload: LiveDraftReviewPayload) => apiClient.request<LiveDraftReview>({
     path: endpoints.liveDrafts.review(id), method: "POST", body: payload,
   }),

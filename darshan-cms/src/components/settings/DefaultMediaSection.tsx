@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerDraft } from "@/hooks/useServerDraft";
 import { FileText, Globe, Image as ImageIcon, MonitorPlay, Upload, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -28,6 +29,7 @@ import { useAuthorization } from "@/hooks/useAuthorization";
 import { ApiError } from "@/api/apiClient";
 import type {
   DefaultMediaTargetAssignment,
+  DefaultMediaTargetsSetting,
   MediaAsset,
   MediaType,
   Screen,
@@ -37,6 +39,8 @@ import { resolveMediaDisplayName } from "@/lib/media";
 
 const MEDIA_PAGE_SIZE = 100;
 const TARGETS_PAGE_SIZE = 100;
+const priorities = (assignments: DefaultMediaTargetAssignment[]) => Object.fromEntries(assignments
+  .filter(assignment => assignment.target_type === "GROUP").map(assignment => [assignment.target_id, String(assignment.priority ?? 0)]));
 
 type PickerContext =
   | { type: "SCREEN"; targetIds: string[]; aspectRatio: string }
@@ -166,6 +170,7 @@ async function fetchAllPages<T>(
 }
 
 export function DefaultMediaSection() {
+  const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { toast } = useToast();
   const { can } = useAuthorization();
@@ -178,17 +183,18 @@ export function DefaultMediaSection() {
   const [removeContext, setRemoveContext] = useState<RemoveContext>(null);
   const [mediaSearch, setMediaSearch] = useState("");
   const [mediaTypeFilter, setMediaTypeFilter] = useState("all");
-  const [priorityDrafts, setPriorityDrafts] = useState<Record<string, string>>({});
   const [conflictedAssignments, setConflictedAssignments] = useState<DefaultMediaTargetAssignment[] | null>(null);
 
   const assignmentsQuery = useDefaultMediaTargets();
+  const savedPriorities = useMemo(() => assignmentsQuery.data ? priorities(assignmentsQuery.data.assignments) : undefined, [assignmentsQuery.data]);
+  const [priorityDrafts, setPriorityDrafts, acceptPriorities] = useServerDraft<Record<string, string>>({}, savedPriorities);
   const updateAssignments = useUpdateDefaultMediaTargets();
 
   const screensQuery = useQuery({
     queryKey: queryKeys.defaultMediaScreens,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       fetchAllPages((page) =>
-        screensApi.list({ page, limit: TARGETS_PAGE_SIZE }) as Promise<{
+        screensApi.list({ page, limit: TARGETS_PAGE_SIZE }, signal) as Promise<{
           items: Screen[];
           total?: number;
           pagination?: { total?: number };
@@ -199,9 +205,9 @@ export function DefaultMediaSection() {
 
   const groupsQuery = useQuery({
     queryKey: queryKeys.defaultMediaScreenGroups,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       fetchAllPages((page) =>
-        screensApi.listGroups({ page, limit: TARGETS_PAGE_SIZE }) as Promise<{
+        screensApi.listGroups({ page, limit: TARGETS_PAGE_SIZE }, signal) as Promise<{
           items: ScreenGroup[];
           total?: number;
           pagination?: { total?: number };
@@ -215,7 +221,7 @@ export function DefaultMediaSection() {
 
   const mediaListQuery = useQuery({
     queryKey: ["media", "default-media-picker", typeFilter],
-    queryFn: () => mediaApi.list({ limit: MEDIA_PAGE_SIZE, page: 1, status: "READY", type: typeFilter }),
+    queryFn: ({ signal }) => mediaApi.list({ limit: MEDIA_PAGE_SIZE, page: 1, status: "READY", type: typeFilter }, signal),
     enabled: isPickerOpen,
     keepPreviousData: true,
   });
@@ -300,18 +306,6 @@ export function DefaultMediaSection() {
     [assignments],
   );
 
-  useEffect(() => {
-    setPriorityDrafts((current) => {
-      const next = { ...current };
-      assignments.forEach((assignment) => {
-        if (assignment.target_type === "GROUP" && next[assignment.target_id] === undefined) {
-          next[assignment.target_id] = String(assignment.priority ?? 0);
-        }
-      });
-      return next;
-    });
-  }, [assignments]);
-
   const sanitizeAssignments = (items: DefaultMediaTargetAssignment[]) => {
     const dropped: DefaultMediaTargetAssignment[] = [];
     const kept = items.filter((assignment) => {
@@ -342,7 +336,9 @@ export function DefaultMediaSection() {
     }
 
     updateAssignments.mutate(kept, {
-      onSuccess: () => {
+      onSuccess: (data) => {
+        const canonical = queryClient.getQueryData<DefaultMediaTargetsSetting>(queryKeys.defaultMediaTargets) ?? data;
+        acceptPriorities(priorities(kept), priorities(canonical.assignments));
         setConflictedAssignments(null);
         setPickerContext(null);
         setRemoveContext(null);

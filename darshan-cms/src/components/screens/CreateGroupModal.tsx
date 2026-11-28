@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { screensApi } from "@/api/domains/screens";
-import { queryKeys } from "@/api/queryKeys";
+import { applyMutationEffects } from "@/api/mutationEffects";
 import { useSafeMutation } from "@/hooks/useSafeMutation";
 import { toast } from "sonner";
 import { GroupScreenPicker } from "./GroupScreenPicker";
@@ -39,11 +39,9 @@ export function CreateGroupModal({ open, onOpenChange, canReadGroups }: CreateGr
             description?: string;
             screen_ids?: string[]
         }) => screensApi.createGroup(payload),
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: queryKeys.screenGroups });
-            queryClient.invalidateQueries({ queryKey: queryKeys.screens });
-            queryClient.invalidateQueries({ queryKey: queryKeys.screensOverview({ includeMedia: true }) });
-            toast.success("Group created successfully");
+        onSuccess: async () => {
+            const result = await applyMutationEffects(queryClient, { domain: "group" });
+            toast.success(result.refreshed ? "Group created successfully" : "Group saved. Refresh failed; retry loading data.");
             handleClose();
         },
     }, "Unable to create group.");
@@ -73,7 +71,7 @@ export function CreateGroupModal({ open, onOpenChange, canReadGroups }: CreateGr
                     </DialogDescription>
                 </DialogHeader>
 
-                <div className="space-y-4 py-4">
+                <fieldset className="min-w-0 space-y-4 py-4" disabled={createGroup.isPending}>
                     <div className="space-y-2">
                         <Label htmlFor="group-name">Group Name</Label>
                         <Input
@@ -101,7 +99,7 @@ export function CreateGroupModal({ open, onOpenChange, canReadGroups }: CreateGr
                     <GroupScreenPicker open={open} enabled={canReadGroups}
                         selectedScreenIds={selectedScreenIds} onChange={setSelectedScreenIds}
                         onReadyChange={setPickerReady} />
-                </div>
+                </fieldset>
 
                 <DialogFooter className="flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                     <Button variant="outline" onClick={handleClose} disabled={createGroup.isPending}>

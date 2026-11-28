@@ -146,10 +146,10 @@ export function AllScreensDetailsModal({ open, onOpenChange }: AllScreensDetails
 
   const overviewQuery = useQuery({
     queryKey: ["dashboard", "all-screens-overview"],
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       screensApi.getOverview(
         { include_media: true, include_preview: true },
-        { timeoutMs: 30_000 },
+        { timeoutMs: 30_000, signal },
       ),
     enabled: open,
     staleTime: 30_000,

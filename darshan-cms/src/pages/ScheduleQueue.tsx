@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Search, Plus, Calendar, Clock, Zap, Copy } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -86,7 +86,6 @@ const toEndOfDayIso = (value: string) => (value ? new Date(`${value}T23:59:59.99
 
 export default function ScheduleQueue() {
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const { toast } = useToast();
   const currentUser = useAppSelector((state) => state.auth.user);
   const { can } = useAuthorization();
@@ -129,27 +128,17 @@ export default function ScheduleQueue() {
     [debouncedSearchQuery, dateField, dateFromIso, dateToIso],
   );
 
-  const invalidateScheduleData = useCallback(() => {
-    // Publish, take-down, emergency and default-media changes are emitted on
-    // the authorized screens namespace. Refresh the schedule views from the
-    // API rather than trusting a notification payload as business state.
-    void Promise.all([
-      queryClient.invalidateQueries({ queryKey: ["schedule-requests"] }),
-      queryClient.invalidateQueries({ queryKey: ["device-schedule"] }),
-      queryClient.invalidateQueries({ queryKey: ["schedule-snapshot-group-members"] }),
-    ]);
-  }, [queryClient]);
+  const scheduleStateKeys = useMemo(() => [["schedule-requests"], ["device-schedule"], ["schedule-snapshot-group-members"]], []);
 
   useScreensRealtime({
     enabled: Boolean(currentUser),
     syncMode: "invalidate",
-    onRefreshRequired: invalidateScheduleData,
-    onScheduleRequestsChanged: invalidateScheduleData,
+    stateQueryKeys: scheduleStateKeys,
   });
 
   const summaryQuery = useQuery({
     queryKey: queryKeys.scheduleRequestSummary(sharedFilters),
-    queryFn: () => scheduleRequestsApi.statusSummary(sharedFilters),
+    queryFn: ({ signal }) => scheduleRequestsApi.statusSummary(sharedFilters, signal),
     enabled: !invalidDateRange,
     staleTime: 30_000,
   });
@@ -169,7 +158,7 @@ export default function ScheduleQueue() {
       date_to: sharedFilters.date_to,
       sort_direction: sortDirection,
     }),
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       scheduleRequestsApi.list({
         page: activePage,
         limit: PAGE_SIZE,
@@ -180,7 +169,7 @@ export default function ScheduleQueue() {
         date_from: sharedFilters.date_from,
         date_to: sharedFilters.date_to,
         sort_direction: sortDirection,
-      }),
+      }, signal),
     enabled: !invalidDateRange,
     placeholderData: keepPreviousData,
     staleTime: 30_000,
@@ -239,7 +228,7 @@ export default function ScheduleQueue() {
     ? snapshotSource.slice(6) : undefined;
   const groupMembersQuery = useQuery({
     queryKey: ["schedule-snapshot-group-members", selectedGroupId],
-    queryFn: () => screensApi.getGroupById(selectedGroupId!),
+    queryFn: ({ signal }) => screensApi.getGroupById(selectedGroupId!, signal),
     enabled: activeTab === "published" && Boolean(selectedGroupId) && canReadGroups,
     staleTime: 0,
   });
@@ -251,11 +240,11 @@ export default function ScheduleQueue() {
       : selectedGroupId && groupScreenIds.includes(groupMemberId) ? groupMemberId : undefined;
   const deviceScheduleQuery = useQuery({
     queryKey: ["device-schedule", selectedDeviceId ?? null],
-    queryFn: async () => {
+    queryFn: ({ signal }) => {
       if (!selectedDeviceId) {
         throw new Error("Select a published request with a paired screen to load the device snapshot.");
       }
-      return deviceScheduleApi.getSchedule(selectedDeviceId);
+      return deviceScheduleApi.getSchedule(selectedDeviceId, signal);
     },
     enabled: activeTab === "published" && Boolean(selectedDeviceId),
     staleTime: 0,

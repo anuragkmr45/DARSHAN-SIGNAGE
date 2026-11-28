@@ -1,3 +1,4 @@
+import { useSessionMutation as useMutation } from "@/hooks/useSessionMutation";
 import { useEffect, useMemo, useState } from "react";
 import { Activity, AlertTriangle, Calendar, Eye, HardDrive, Monitor, Plus, Server, Trash2 } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -20,7 +21,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ToastAction } from "@/components/ui/toast";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { metricsApi } from "@/api/domains/metrics";
 import { observabilityApi } from "@/api/domains/observability";
 import { ApiError } from "@/api/apiClient";
@@ -182,14 +183,14 @@ export default function Dashboard() {
     queryKey: ["dashboard", "media-storage-modal"],
     enabled: isAuthenticated && canReadMedia && selectedKPI === "storage",
     staleTime: 60_000,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const limit = 100;
       let page = 1;
       let total = 0;
       const items: MediaAsset[] = [];
 
       do {
-        const response = await mediaApi.list({ page, limit, status: "READY" });
+        const response = await mediaApi.list({ page, limit, status: "READY" }, signal);
         total = response.total ?? 0;
         items.push(...(response.items ?? []));
         page += 1;
@@ -200,20 +201,18 @@ export default function Dashboard() {
   });
 
   const deleteMediaMutation = useMutation({
+    retry: false,
     mutationFn: async (mediaId: string) => {
       const response = await mediaApi.remove(mediaId);
       return response as { message?: string } | void;
     },
-    onSuccess: (response) => {
+    onSuccess: async (response) => {
+      const result = await applyMutationEffects(queryClient, { domain: "media" });
       toast({
         title: "Media deleted",
-        description: (response as { message?: string } | undefined)?.message ?? "Media hidden and retained for administrator restore.",
+        description: result.refreshed ? (response as { message?: string } | undefined)?.message ?? "Media hidden and retained for administrator restore." : "Media deleted. Active data could not refresh; reload the data.",
       });
       setDeleteTarget(null);
-      void queryClient.invalidateQueries({ queryKey: ["dashboard", "media-storage-modal"] });
-      void queryClient.invalidateQueries({ queryKey: ["media"] });
-      void queryClient.invalidateQueries({ queryKey: ["reports-storage"] });
-      void queryClient.invalidateQueries({ queryKey: ["metrics-overview"] });
     },
     onError: (error) => {
       const mapped = mapMediaDeleteError(error);
@@ -221,8 +220,7 @@ export default function Dashboard() {
         setDeleteTarget(null);
       }
       if (error instanceof ApiError && error.code === "NOT_FOUND") {
-        void queryClient.invalidateQueries({ queryKey: ["dashboard", "media-storage-modal"] });
-        void queryClient.invalidateQueries({ queryKey: ["media"] });
+        void applyMutationEffects(queryClient, { domain: "media" });
       }
       toast({
         title: mapped.title,
@@ -1069,3 +1067,4 @@ export default function Dashboard() {
     </div>
   );
 }
+import { applyMutationEffects } from "@/api/mutationEffects";

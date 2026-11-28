@@ -1,5 +1,8 @@
+import { useSessionMutation as useMutation } from "@/hooks/useSessionMutation";
 import { useEffect, useMemo, useState, type ChangeEvent } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { applyMutationEffects } from "@/api/mutationEffects";
+import { apiClient } from "@/api/apiClient";
 import { Upload, FileText, Copy, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -156,7 +159,7 @@ export default function MediaLibrary() {
   const [previewPage, setPreviewPage] = useState(1);
   const previewDetailQuery = useQuery({
     queryKey: ["media", "preview", previewMedia?.id],
-    queryFn: () => mediaApi.getById(previewMedia!.id),
+    queryFn: ({ signal }) => mediaApi.getById(previewMedia!.id, signal),
     enabled: Boolean(previewMedia),
   });
   const previewRecord = previewDetailQuery.data?.id === previewMedia?.id ? previewDetailQuery.data : previewMedia;
@@ -164,17 +167,19 @@ export default function MediaLibrary() {
   const [showDeleted, setShowDeleted] = useState(false);
   const [deletedPage, setDeletedPage] = useState(1);
   const canRestore = can('manage', 'Media');
-  const deletedMediaQuery = useQuery({ queryKey: ['media', 'deleted', deletedPage], queryFn: () => mediaApi.deleted(deletedPage), enabled: canRestore && showDeleted });
+  const deletedMediaQuery = useQuery({ queryKey: ['media', 'deleted', deletedPage], queryFn: ({ signal }) => mediaApi.deleted(deletedPage, signal), enabled: canRestore && showDeleted });
   const restoreMutation = useMutation({
+    retry: false,
     mutationFn: mediaApi.restore,
-    onSuccess: () => {
-      toast({ title: 'Media restored' });
-      void queryClient.invalidateQueries({ queryKey: ['media'] });
+    onSuccess: async () => {
+      const result = await applyMutationEffects(queryClient, { domain: "media" });
+      toast({ title: 'Media restored', description: result.refreshed ? undefined : "Restore saved. Active data could not refresh; reload the data." });
     },
     onError: (error: Error) => toast({ title: 'Restore failed', description: error.message, variant: 'destructive' }),
   });
 
   const uploadMutation = useMutation({
+    retry: false,
     mutationFn: async (file: File) => {
       return uploadMediaWithPresign(file, {
         displayName,
@@ -199,7 +204,10 @@ export default function MediaLibrary() {
         },
       });
     },
-    onSuccess: (result) => {
+    onSuccess: async (result) => {
+      const expectedGeneration = apiClient.getSessionGeneration();
+      const effects = await applyMutationEffects(queryClient, { domain: "media", expectedGeneration });
+      if (expectedGeneration !== apiClient.getSessionGeneration()) return;
       const compressionNote = result.didCompress
         ? ` Compressed ${(result.originalSize / 1024 / 1024).toFixed(2)} MB -> ${(result.finalSize / 1024 / 1024).toFixed(2)} MB.`
         : "";
@@ -207,22 +215,23 @@ export default function MediaLibrary() {
       const description = isProcessing
         ? `Media uploaded and verified.${compressionNote} Playback preparation is running; the preview will appear when ready.`
         : `Media uploaded and verified.${compressionNote}`;
-      toast({ title: "Upload complete", description });
+      toast({ title: "Upload complete", description: effects.refreshed ? description : `${description} Active data could not refresh; reload the data.` });
       setIsUploadOpen(false);
       setSelectedFile(null);
       setDisplayName("");
       setUploadProgress(0);
-      void queryClient.invalidateQueries({ queryKey: ["media"] });
       if (isProcessing) {
         void waitForMediaReady(result.media.id)
           .then(() => {
-            void queryClient.invalidateQueries({ queryKey: ["media"] });
+            if (expectedGeneration !== apiClient.getSessionGeneration()) return;
+            void applyMutationEffects(queryClient, { domain: "media", expectedGeneration });
             toast({
               title: "Media ready",
               description: `${resolveMediaDisplayName(result.media)} is now ready to use.`,
             });
           })
           .catch((error) => {
+            if (expectedGeneration !== apiClient.getSessionGeneration()) return;
             toast({
               title: "Verification delayed",
               description: getFriendlyUploadError(error),
@@ -246,15 +255,16 @@ export default function MediaLibrary() {
   });
 
   const deleteMutation = useMutation({
+    retry: false,
     mutationFn: async (mediaId: string) => {
       const response = await mediaApi.remove(mediaId);
       return response as { message?: string } | void;
     },
-    onSuccess: (res) => {
+    onSuccess: async (res) => {
+      const result = await applyMutationEffects(queryClient, { domain: "media" });
       const description = (res as { message?: string } | undefined)?.message ?? "Media deleted.";
-      toast({ title: "Deleted", description });
+      toast({ title: "Deleted", description: result.refreshed ? description : `${description} Active data could not refresh; reload the data.` });
       setDeleteTarget(null);
-      void queryClient.invalidateQueries({ queryKey: ["media"] });
     },
     onError: (err) => {
       const mapped = mapMediaDeleteError(err);
@@ -262,7 +272,7 @@ export default function MediaLibrary() {
         setDeleteTarget(null);
       }
       if (err instanceof ApiError && err.code === "NOT_FOUND") {
-        void queryClient.invalidateQueries({ queryKey: ["media"] });
+        void applyMutationEffects(queryClient, { domain: "media" });
       }
       toast({
         title: mapped.title,
@@ -283,12 +293,12 @@ export default function MediaLibrary() {
 
   const { data, isLoading, isFetching, isError, error, refetch } = useQuery({
     queryKey: ["media", "library", typeFilter, activePage, MEDIA_PAGE_SIZE],
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       mediaApi.list({
         limit: MEDIA_PAGE_SIZE,
         page: activePage,
         type: typeFilter,
-      }),
+      }, signal),
     refetchInterval: 45 * 60 * 1000,
   });
 

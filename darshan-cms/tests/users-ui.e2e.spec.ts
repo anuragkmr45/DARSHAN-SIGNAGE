@@ -10,6 +10,7 @@ async function setup(page: Page, grants: TestCapability[], options: { failUsers?
   let failUsers = Boolean(options.failUsers);
   let failInvites = Boolean(options.failInvites);
   let currentInvitation = invitation;
+  let currentAccount = account;
   const requests: string[] = [];
   await page.context().addCookies([
     { name: "access_token", value: "users-qa-session", url: origin, httpOnly: true, sameSite: "Lax" },
@@ -29,7 +30,7 @@ async function setup(page: Page, grants: TestCapability[], options: { failUsers?
     if (url.pathname === "/api/v1/notifications/unread-count") return json({ unread_total: 0 });
     if (url.pathname === "/api/v1/roles") return json({ items: [{ id: "custom-role", name: "CUSTOM", is_system: false }], page: 1, limit: 100, total: 1 });
     if (url.pathname === "/api/v1/departments") return json({ items: [], page: 1, limit: 100, total: 0 });
-    if (url.pathname === "/api/v1/users") return failUsers ? json({ error: { message: "Service unavailable" } }, 503) : json({ items: [account], pagination: { page: 1, limit: 9, total: 21 } });
+    if (url.pathname === "/api/v1/users") return failUsers ? json({ error: { message: "Service unavailable" } }, 503) : json({ items: [currentAccount], pagination: { page: 1, limit: 9, total: 21 } });
     if (url.pathname === "/api/v1/users/invite" && route.request().method() === "POST") {
       currentInvitation = { ...invitation, email: (route.request().postDataJSON() as { email: string }).email };
       return json({ ...currentInvitation, invite_token: "initial-code", invite_expires_at: currentInvitation.invite_expires_at }, 201);
@@ -44,8 +45,24 @@ async function setup(page: Page, grants: TestCapability[], options: { failUsers?
     }
     return json({});
   });
-  return { requests, restoreUsers: () => { failUsers = false; }, restoreInvites: () => { failInvites = false; } };
+  return { requests, restoreUsers: () => { failUsers = false; }, restoreInvites: () => { failInvites = false; },
+    changeAccount: (next: Partial<typeof account>) => { currentAccount = { ...currentAccount, ...next }; } };
 }
+
+test("user background refresh preserves a dirty name and adopts a clean surname", async ({ page }) => {
+  const state = await setup(page, [{ action: "read", subject: "User" }, { action: "update", subject: "User" }]);
+  await page.goto("/users");
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  const editor = page.getByRole("dialog", { name: "Edit User" });
+  await editor.getByLabel("First Name", { exact: true }).fill("Local unsaved");
+  state.changeAccount({ first_name: "Remote first", last_name: "Remote surname" });
+  const reads = state.requests.filter(request => request.startsWith("GET /api/v1/users?")).length;
+  await page.evaluate(() => { window.dispatchEvent(new Event("offline")); window.dispatchEvent(new Event("online")); });
+  await expect.poll(() => state.requests.filter(request => request.startsWith("GET /api/v1/users?")).length).toBeGreaterThan(reads);
+  await expect(editor.getByLabel("First Name", { exact: true })).toHaveValue("Local unsaved");
+  await expect(editor.getByLabel("Last Name", { exact: true })).toHaveValue("Remote surname");
+  expect(state.requests.some(request => request.startsWith("PATCH "))).toBe(false);
+});
 
 test("read-only actor sees real total and no account mutations", async ({ page }) => {
   await setup(page, [{ action: "read", subject: "User" }]);

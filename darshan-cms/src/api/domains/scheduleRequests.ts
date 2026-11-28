@@ -11,16 +11,18 @@ import type {
 } from "../types";
 
 export const scheduleRequestsApi = {
-  list: (params?: ScheduleRequestListParams) =>
+  list: (params?: ScheduleRequestListParams, signal?: AbortSignal) =>
     apiClient.request<ScheduleRequestListResponse>({
       path: endpoints.scheduleRequests.base,
       method: "GET",
+      signal,
       query: params,
     }),
-  statusSummary: (params?: Pick<ScheduleRequestListParams, "q" | "date_field" | "date_from" | "date_to">) =>
+  statusSummary: (params?: Pick<ScheduleRequestListParams, "q" | "date_field" | "date_from" | "date_to">, signal?: AbortSignal) =>
     apiClient.request<ScheduleRequestStatusSummary>({
       path: endpoints.scheduleRequests.statusSummary,
       method: "GET",
+      signal,
       query: params,
     }),
   approve: (requestId: string, payload?: { comment?: string }) =>

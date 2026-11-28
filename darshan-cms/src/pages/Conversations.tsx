@@ -536,10 +536,10 @@ export default function Conversations() {
   const mediaQueries = useQueries({
     queries: allMediaIds.map((mediaId) => ({
       queryKey: ["media", "chat", activeConversationId, mediaId],
-      queryFn: () =>
+      queryFn: ({ signal }) =>
         activeConversationId && (messageMediaIds.includes(mediaId) || bookmarkFileMediaIds.includes(mediaId))
-          ? chatApi.getAttachmentMedia(activeConversationId, mediaId)
-          : mediaApi.getById(mediaId),
+          ? chatApi.getAttachmentMedia(activeConversationId, mediaId, signal)
+          : mediaApi.getById(mediaId, signal),
       enabled: Boolean(activeConversationId),
       staleTime: 60_000,
       retry: 1,

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ComponentProps } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ApiError } from "@/api/apiClient";
+import { applyMutationEffects } from "@/api/mutationEffects";
+import { ApiError, apiClient } from "@/api/apiClient";
 import { liveSessionsApi } from "@/api/domains/liveSessions";
 import { presentationsApi } from "@/api/domains/presentations";
 import { liveFallbacksApi } from "@/api/domains/liveFallbacks";
@@ -19,16 +20,16 @@ import { instantFromLocalInput, liveDraftReviewPayload, liveDraftStorageKey, loc
 import { createUuid } from "@/lib/uuid";
 import { browserScheduleTimeZone } from "@/lib/scheduleTimeZone";
 
-async function allSources(): Promise<LiveSession[]> {
+async function allSources(signal?: AbortSignal): Promise<LiveSession[]> {
   const rows = new Map<string, LiveSession>(); let page = 1, pages = 1;
-  while (page <= pages) { const result = await liveSessionsApi.list({ page, limit: 100, active_only: true });
+  while (page <= pages) { const result = await liveSessionsApi.list({ page, limit: 100, active_only: true }, signal);
     result.items.forEach(row => rows.set(row.id, row)); if (!result.items.length) break;
     pages = result.pagination.pages; page++; }
   return [...rows.values()];
 }
-async function allPresentations(): Promise<Presentation[]> {
+async function allPresentations(signal?: AbortSignal): Promise<Presentation[]> {
   const rows = new Map<string, Presentation>(); let page = 1, pages = 1;
-  while (page <= pages) { const result = await presentationsApi.list({ page, limit: 100 });
+  while (page <= pages) { const result = await presentationsApi.list({ page, limit: 100 }, signal);
     result.items.forEach(row => rows.set(row.id, row)); if (!result.items.length) break;
     pages = Math.ceil(result.total / 100); page++; }
   return [...rows.values()];
@@ -63,10 +64,11 @@ export function LiveScheduleWizard({ actorId, canReadGroups, onClose, onCreateSo
     sessionStorage.setItem(liveDraftStorageKey(actorId), serializeLiveDraftJournal(next));
     setJournal(next);
   };
-  const run = async (label: string, action: () => Promise<void>) => {
+  const run = async (label: string, action: (expectedGeneration: number) => Promise<void>) => {
+    const expectedGeneration = apiClient.getSessionGeneration();
     if (inFlight.current) return; inFlight.current = true; setBusy(label); setError(null);
-    try { await action(); } catch (failure) { if (active.current) setError(errorText(failure)); }
-    finally { inFlight.current = false; if (active.current) setBusy(null); }
+    try { await action(expectedGeneration); } catch (failure) { if (active.current && expectedGeneration === apiClient.getSessionGeneration()) setError(errorText(failure)); }
+    finally { inFlight.current = false; if (active.current && expectedGeneration === apiClient.getSessionGeneration()) setBusy(null); }
   };
   const unresolved = Boolean(journal.pending_review || journal.pending_submit);
   const needsSavedLoad = journal.draft_revision > 0 && editableSaved === null;
@@ -79,25 +81,26 @@ export function LiveScheduleWizard({ actorId, canReadGroups, onClose, onCreateSo
     try { save({ ...journal, form: { ...form, ...changes } }); setReview(null); setPreview(null); setAccepted(false); setError(null); }
     catch { setError("The browser could not save this draft. Check browser storage before continuing."); }
   };
-  const sources = useQuery({ queryKey: ["live-authoring-sources", actorId], queryFn: allSources, retry: false, staleTime: 0 });
-  const presentations = useQuery({ queryKey: ["live-authoring-presentations", actorId], queryFn: allPresentations, retry: false, staleTime: 0 });
-  const source = useQuery({ queryKey: ["live-authoring-source", actorId, form.live_session_id], queryFn: () => liveSessionsApi.getById(form.live_session_id),
+  const sources = useQuery({ queryKey: ["live-authoring-sources", actorId], queryFn: ({ signal }) => allSources(signal), retry: false, staleTime: 0 });
+  const presentations = useQuery({ queryKey: ["live-authoring-presentations", actorId], queryFn: ({ signal }) => allPresentations(signal), retry: false, staleTime: 0 });
+  const source = useQuery({ queryKey: ["live-authoring-source", actorId, form.live_session_id], queryFn: ({ signal }) => liveSessionsApi.getById(form.live_session_id, signal),
     enabled: Boolean(form.live_session_id), retry: false, staleTime: 0 });
   const preparation = useQuery({ queryKey: ["live-authoring-preparation", actorId, form.preparation_id],
-    queryFn: () => liveFallbacksApi.get(form.preparation_id), enabled: Boolean(form.preparation_id), retry: false, staleTime: 0,
+    queryFn: ({ signal }) => liveFallbacksApi.get(form.preparation_id, signal), enabled: Boolean(form.preparation_id), retry: false, staleTime: 0,
     refetchInterval: query => query.state.status !== "error" && ["PENDING", "PROCESSING"].includes(query.state.data?.state ?? "") ? 3000 : false });
-  const prepare = () => void run("prepare", async () => {
-    const result = await liveFallbacksApi.prepare(form.presentation_id, preparation.data?.state === "FAILED"); if (!active.current) return;
+  const prepare = () => void run("prepare", async expectedGeneration => {
+    const result = await liveFallbacksApi.prepare(form.presentation_id, preparation.data?.state === "FAILED"); if (!active.current || expectedGeneration !== apiClient.getSessionGeneration()) return;
     save({ ...journal, form: { ...form, preparation_id: result.id } }); setReview(null); setPreview(null); setAccepted(false);
-    client.setQueryData(["live-authoring-preparation", actorId, result.id], result);
+    const effects = await applyMutationEffects(client, { domain: "settings", expectedGeneration, canonical: { key: ["live-authoring-preparation", actorId, result.id], data: result } });
+    if (!effects.refreshed && active.current && expectedGeneration === apiClient.getSessionGeneration()) setError("Preparation saved. Its current status could not refresh; refresh preparation status before continuing.");
   });
-  const reviewDraft = () => void run("review", async () => {
+  const reviewDraft = () => void run("review", async expectedGeneration => {
     if (journal.pending_submit) throw new Error("Resolve the previous submission before changing this draft.");
     const input = journal.pending_review ?? liveDraftReviewPayload({ ...form, timezone: browserTimezone }, journal.draft_revision);
     const nextPreview = await liveFallbacksApi.preview(input.preparation_id); preparedLivePreview(nextPreview);
-    if (!active.current) return;
+    if (!active.current || expectedGeneration !== apiClient.getSessionGeneration()) return;
     const pending: LiveDraftJournal = { ...journal, pending_review: input }; save(pending);
-    const result = await liveFallbacksApi.reviewDraft(journal.draft_id, input); if (!active.current) return;
+    const result = await liveFallbacksApi.reviewDraft(journal.draft_id, input); if (!active.current || expectedGeneration !== apiClient.getSessionGeneration()) return;
     const policy = result.items[0];
     if (!policy || policy.fallback.preparation_id !== nextPreview.preparation_id || policy.fallback.source_fingerprint !== nextPreview.source_fingerprint) {
       throw new Error("The prepared fallback changed while reviewing. Reload the saved draft and review again.");
@@ -106,16 +109,16 @@ export function LiveScheduleWizard({ actorId, canReadGroups, onClose, onCreateSo
     setEditableSaved(result.can_edit);
     setReview(result); setPreview(nextPreview); setAccepted(false); setStep(3);
   });
-  const refreshPreview = () => void run("preview", async () => {
-    const result = await liveFallbacksApi.preview(form.preparation_id); preparedLivePreview(result); if (!active.current) return;
+  const refreshPreview = () => void run("preview", async expectedGeneration => {
+    const result = await liveFallbacksApi.preview(form.preparation_id); preparedLivePreview(result); if (!active.current || expectedGeneration !== apiClient.getSessionGeneration()) return;
     if (review && result.source_fingerprint !== review.items[0]?.fallback.source_fingerprint) {
       setReview(null); setAccepted(false); throw new Error("The fallback changed. Prepare and review its current revision again.");
     }
     setPreview(result);
   });
-  const reload = () => void run("reload", async () => {
+  const reload = () => void run("reload", async expectedGeneration => {
     try {
-      const result = await liveFallbacksApi.getDraft(journal.draft_id); if (!active.current) return;
+      const result = await liveFallbacksApi.getDraft(journal.draft_id); if (!active.current || expectedGeneration !== apiClient.getSessionGeneration()) return;
       if (result.submitted_request_id) { sessionStorage.removeItem(liveDraftStorageKey(actorId)); onSubmitted(result.submitted_request_id); return; }
       const loadedForm = { ...result.form, description: result.form.description ?? "" };
       // A creator without update permission can re-open the SAME review,
@@ -124,7 +127,7 @@ export function LiveScheduleWizard({ actorId, canReadGroups, onClose, onCreateSo
       save({ ...journal, draft_revision: result.draft_revision, form: loadedForm, pending_review: readonlyRetry, pending_submit: null });
       setEditableSaved(result.can_edit); setRetired(false); setReview(null); setPreview(null); setAccepted(false); setStep(0);
     } catch (failure) {
-      if (failure instanceof ApiError && active.current && (failure.code === "LIVE_DRAFT_RETIRED" || failure.status === 404)) {
+      if (failure instanceof ApiError && active.current && expectedGeneration === apiClient.getSessionGeneration() && (failure.code === "LIVE_DRAFT_RETIRED" || failure.status === 404)) {
         if (journal.draft_revision === 0 && failure.status === 404) {
           save({ ...journal, pending_review: null, pending_submit: null }); setEditableSaved(null); setStep(0); return;
         }
@@ -133,14 +136,14 @@ export function LiveScheduleWizard({ actorId, canReadGroups, onClose, onCreateSo
       throw failure;
     }
   });
-  const submit = () => void run("submit", async () => {
+  const submit = () => void run("submit", async expectedGeneration => {
     const input = journal.pending_submit ?? (review && accepted ? { request_id: createUuid(), expected_revision: journal.draft_revision,
       expected_live_fingerprint: review.approval_fingerprint, notes: journal.notes.trim() || undefined } : null);
     if (!input) throw new Error("Review the prepared files and approved audience before submitting.");
     save({ ...journal, pending_submit: input });
-    const result = await liveFallbacksApi.submitDraft(journal.draft_id, input); if (!active.current) return;
+    const result = await liveFallbacksApi.submitDraft(journal.draft_id, input); if (!active.current || expectedGeneration !== apiClient.getSessionGeneration()) return;
     sessionStorage.removeItem(liveDraftStorageKey(actorId));
-    void client.invalidateQueries({ queryKey: ["schedule-requests"] }); onSubmitted(result.id);
+    await applyMutationEffects(client, { domain: "schedule", expectedGeneration }); if (expectedGeneration === apiClient.getSessionGeneration()) onSubmitted(result.id);
   });
   const sourceReady = Boolean(source.data?.id === form.live_session_id && source.data.is_active && !source.isError && !preparation.isError &&
     preparation.data?.presentation_id === form.presentation_id && preparation.data?.state === "READY");

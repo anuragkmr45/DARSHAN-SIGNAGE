@@ -36,7 +36,7 @@ export function InviteMembersModal({
 
   const usersQuery = useQuery({
     queryKey: ["chat", "invite", "users"],
-    queryFn: () => usersApi.list({ page: 1, limit: 100, is_active: true }),
+    queryFn: ({ signal }) => usersApi.list({ page: 1, limit: 100, is_active: true }, signal),
     enabled: open,
   });
 

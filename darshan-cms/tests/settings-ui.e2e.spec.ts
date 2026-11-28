@@ -7,9 +7,11 @@ const actor = { id: ADMIN_TEST_USER_ID, email: "settings@example.invalid", role_
 const imageId = "00000000-0000-4000-8000-000000000041";
 const logoUrl = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Crect width='64' height='64' fill='%23a40024'/%3E%3C/svg%3E";
 
-async function setup(page: Page, grants: TestCapability[], options: { failGeneral?: boolean } = {}) {
+async function setup(page: Page, grants: TestCapability[], options: { failGeneral?: boolean; holdGeneralSave?: boolean } = {}) {
   let failGeneral = Boolean(options.failGeneral);
   const requests: string[] = [];
+  let general = { company_name: "DARSHAN", timezone: "Asia/Kolkata", language: "en" };
+  let releaseGeneralSave: (() => void) | undefined;
   let branding = {
     app_name: "DARSHAN CMS", logo_media_id: imageId, icon_media_id: null, favicon_media_id: null,
     logo_url: logoUrl, icon_url: null, favicon_url: null,
@@ -23,7 +25,7 @@ async function setup(page: Page, grants: TestCapability[], options: { failGenera
     api: { baseUrl: new URL(route.request().url()).origin },
     realtime: { socketBaseUrl: new URL(route.request().url()).origin, socketTransports: ["websocket"] },
   } }) }));
-  await page.route("**/api/v1/**", (route) => {
+  await page.route("**/api/v1/**", async (route) => {
     const url = new URL(route.request().url());
     const path = url.pathname;
     const method = route.request().method();
@@ -34,7 +36,12 @@ async function setup(page: Page, grants: TestCapability[], options: { failGenera
     if (path === "/api/v1/notifications/unread-count") return json({ unread_total: 0 });
     if (path === "/api/v1/settings/general") {
       if (failGeneral) return json({ error: { message: "Temporarily unavailable" } }, 503);
-      return json({ company_name: "DARSHAN", timezone: "Asia/Kolkata", language: "en" });
+      if (method === "PUT") {
+        const submitted = route.request().postDataJSON() as typeof general;
+        if (options.holdGeneralSave) await new Promise<void>(resolve => { releaseGeneralSave = resolve; });
+        general = { ...submitted, company_name: submitted.company_name.trim().toUpperCase(), language: "hi" };
+      }
+      return json(general);
     }
     if (path === "/api/v1/settings/branding") {
       if (method === "PUT") {
@@ -51,8 +58,39 @@ async function setup(page: Page, grants: TestCapability[], options: { failGenera
     if (path === "/api/v1/media") return json({ items: [{ id: imageId, name: "DARSHAN logo", type: "IMAGE", status: "READY", media_url: logoUrl }], page: 1, limit: 50, total: 1 });
     return json({});
   });
-  return { requests, restoreGeneral: () => { failGeneral = false; }, branding: () => branding };
+  return { requests, restoreGeneral: () => { failGeneral = false; }, branding: () => branding, releaseGeneralSave: () => releaseGeneralSave?.(),
+    changeGeneral: (next: Partial<typeof general>) => { general = { ...general, ...next }; } };
 }
+
+test("settings background refresh preserves dirty fields and updates clean fields", async ({ page }) => {
+  const state = await setup(page, [{ action: "read", subject: "OrgSettings" }, { action: "update", subject: "OrgSettings" }]);
+  await page.clock.install();
+  await page.goto("/settings");
+  await expect(page.getByLabel("Company name")).toHaveValue("DARSHAN");
+  await page.getByLabel("Company name").fill("Unsaved company");
+  state.changeGeneral({ company_name: "Remote company", language: "hi" });
+  await page.clock.fastForward(60_001);
+  const reads = state.requests.filter(request => request === "GET /api/v1/settings/general").length;
+  await page.evaluate(() => { window.dispatchEvent(new Event("offline")); window.dispatchEvent(new Event("online")); });
+  await expect.poll(() => state.requests.filter(request => request === "GET /api/v1/settings/general").length).toBeGreaterThan(reads);
+  await expect(page.getByLabel("Company name")).toHaveValue("Unsaved company");
+  await expect(page.getByLabel("Language")).toHaveValue("hi");
+  expect(state.requests.some(request => request.startsWith("PUT "))).toBe(false);
+});
+
+for (const postSubmitTyping of [true, false]) test(`settings save reconciles canonical clean fields and ${postSubmitTyping ? "preserves later typing" : "accepts canonical submitted values"}`, async ({ page }) => {
+  const state = await setup(page, [{ action: "read", subject: "OrgSettings" }, { action: "update", subject: "OrgSettings" }], { holdGeneralSave: true });
+  await page.goto("/settings");
+  await page.getByLabel("Company name").fill("  acme  ");
+  await page.getByRole("button", { name: "Save General" }).click();
+  await expect.poll(() => state.requests.filter(request => request === "PUT /api/v1/settings/general").length).toBe(1);
+  if (postSubmitTyping) await page.getByLabel("Company name").fill("Next unsaved draft");
+  state.releaseGeneralSave();
+  await expect(page.getByRole("button", { name: "Save General" })).toBeEnabled();
+  await expect(page.getByLabel("Company name")).toHaveValue(postSubmitTyping ? "Next unsaved draft" : "ACME");
+  await expect(page.getByLabel("Language")).toHaveValue("hi");
+  expect(state.requests.filter(request => request === "PUT /api/v1/settings/general")).toHaveLength(1);
+});
 
 test("read-only settings never offer a write or media upload", async ({ page }) => {
   const state = await setup(page, [

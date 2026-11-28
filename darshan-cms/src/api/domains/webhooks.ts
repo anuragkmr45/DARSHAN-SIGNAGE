@@ -18,11 +18,12 @@ export const webhooksApi = {
       body: payload,
     }),
 
-  list: () =>
+  list: (signal?: AbortSignal) =>
     apiClient
       .request<{ items: Webhook[] } | PaginatedResponse<Webhook>>({
         path: endpoints.webhooks.base,
         method: "GET",
+        signal,
       })
       .then((response) => response.items),
 

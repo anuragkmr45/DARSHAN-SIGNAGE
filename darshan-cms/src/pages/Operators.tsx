@@ -22,6 +22,7 @@ import { SearchBar } from "@/components/common/SearchBar";
 import { EmptyState } from "@/components/common/EmptyState";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { queryKeys } from "@/api/queryKeys";
+import { applyMutationEffects } from "@/api/mutationEffects";
 import { useSafeMutation } from "@/hooks/useSafeMutation";
 import { LoadingIndicator } from "@/components/common/LoadingIndicator";
 import { useRolesList } from "@/hooks/useRolesApi";
@@ -31,6 +32,7 @@ import { useAppSelector } from "@/store/hooks";
 import { departmentsApi } from "@/api/domains/departments";
 import { useAuthorization } from "@/hooks/useAuthorization";
 import { AdditionalDepartmentsPicker } from "@/components/users/AdditionalDepartmentsPicker";
+import { useServerDraft } from "@/hooks/useServerDraft";
 
 const PAGE_SIZE = 9;
 
@@ -43,16 +45,6 @@ export default function Operators() {
   const [searchQuery, setSearchQuery] = useState("");
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<ApiUser | null>(null);
-  const [formData, setFormData] = useState({
-    email: "",
-    first_name: "",
-    last_name: "",
-    role_id: "",
-    department_id: "",
-    additional_department_ids: [] as string[],
-    password: "",
-    confirm_password: "",
-  });
   const [pendingActionUser, setPendingActionUser] = useState<ApiUser | null>(null);
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
   const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
@@ -62,7 +54,7 @@ export default function Operators() {
 
   const { data, isLoading, isFetching, isError, error, isPlaceholderData, refetch } = useQuery({
     queryKey: operatorsQueryKey,
-    queryFn: () => usersApi.list({ page, limit: PAGE_SIZE, role: "OPERATOR", search: searchQuery || undefined }),
+    queryFn: ({ signal }) => usersApi.list({ page, limit: PAGE_SIZE, role: "OPERATOR", search: searchQuery || undefined }, signal),
     placeholderData: (previousData) => previousData,
   });
 
@@ -75,14 +67,20 @@ export default function Operators() {
   const canPickDepartment = can("manage", "User") && can("read", "Department");
   const { data: departmentsData, isLoading: isDepartmentsLoading } = useQuery({
     queryKey: [...queryKeys.departments, "all"],
-    queryFn: departmentsApi.listAll,
+    queryFn: ({ signal }) => departmentsApi.listAll(signal),
     enabled: canPickDepartment,
   });
   const departments = useMemo(() => departmentsData ?? [], [departmentsData]);
   const departmentMap = useMemo(() => new Map(departments.map((department) => [department.id, department.name])), [departments]);
-  const passwordMismatch = !selectedUser && Boolean(formData.confirm_password) && formData.password !== formData.confirm_password;
-
   const users = useMemo(() => data?.items ?? [], [data]);
+  const selectedCurrent = users.find(user => user.id === selectedUser?.id) ?? selectedUser;
+  const savedForm = useMemo(() => ({ email: selectedCurrent?.email ?? "", first_name: selectedCurrent?.first_name ?? "",
+    last_name: selectedCurrent?.last_name ?? "", role_id: operatorRole?.id ?? selectedCurrent?.role_id ?? "",
+    department_id: !canPickDepartment ? currentUser?.department_id ?? "" : selectedCurrent?.department_id ?? "",
+    additional_department_ids: selectedCurrent?.additional_department_ids ?? [], password: "", confirm_password: "" }),
+  [canPickDepartment, currentUser?.department_id, operatorRole?.id, selectedCurrent]);
+  const [formData, setFormData] = useServerDraft(savedForm, savedForm, `${isFormOpen}:${selectedUser?.id ?? "create"}`);
+  const passwordMismatch = !selectedUser && Boolean(formData.confirm_password) && formData.password !== formData.confirm_password;
 
   const filtered = users;
   const totalPages = Math.max(1, Math.ceil((data?.total ?? 0) / PAGE_SIZE));
@@ -96,33 +94,6 @@ export default function Operators() {
       setPage(totalPages);
     }
   }, [data, isPlaceholderData, page, totalPages]);
-
-  useEffect(() => {
-    if (selectedUser) {
-      setFormData({
-        email: selectedUser.email,
-        first_name: selectedUser.first_name ?? "",
-        last_name: selectedUser.last_name ?? "",
-        role_id: operatorRole?.id ?? selectedUser.role_id,
-        department_id:
-          !canPickDepartment ? currentUser?.department_id ?? "" : selectedUser.department_id ?? "",
-        additional_department_ids: selectedUser.additional_department_ids ?? [],
-        password: "",
-        confirm_password: "",
-      });
-    } else {
-      setFormData({
-        email: "",
-        first_name: "",
-        last_name: "",
-        role_id: operatorRole?.id ?? "",
-        department_id: !canPickDepartment ? currentUser?.department_id ?? "" : "",
-        additional_department_ids: [],
-        password: "",
-        confirm_password: "",
-      });
-    }
-  }, [canPickDepartment, currentUser?.department_id, isFormOpen, operatorRole?.id, selectedUser]);
 
   useEffect(() => {
     if (operatorRole && formData.role_id !== operatorRole.id) {
@@ -161,10 +132,9 @@ export default function Operators() {
       };
       return usersApi.create(payload);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.users });
-      queryClient.invalidateQueries({ queryKey: ["users", "operators"] });
-      queryClient.invalidateQueries({ queryKey: queryKeys.departments });
+    onSuccess: async () => {
+      const result = await applyMutationEffects(queryClient, { domain: "user" });
+      if (!result.refreshed) toast({ title: "Operator saved", description: "Active data could not refresh; reload the data." });
       setIsFormOpen(false);
       setSelectedUser(null);
     },
@@ -172,9 +142,9 @@ export default function Operators() {
 
   const deleteUser = useSafeMutation({
     mutationFn: (id: string) => usersApi.remove(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.users });
-      queryClient.invalidateQueries({ queryKey: ["users", "operators"] });
+    onSuccess: async () => {
+      const result = await applyMutationEffects(queryClient, { domain: "user" });
+      if (!result.refreshed) toast({ title: "Operator deleted", description: "Active data could not refresh; reload the data." });
       setPendingActionUser(null);
       setIsDeleteConfirmOpen(false);
     },
@@ -191,9 +161,9 @@ export default function Operators() {
 
   const activateUser = useSafeMutation({
     mutationFn: (id: string) => usersApi.update(id, { is_active: true } as Partial<ApiUser>),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.users });
-      queryClient.invalidateQueries({ queryKey: ["users", "operators"] });
+    onSuccess: async () => {
+      const result = await applyMutationEffects(queryClient, { domain: "user" });
+      if (!result.refreshed) toast({ title: "Operator activated", description: "Active data could not refresh; reload the data." });
       setPendingActionUser(null);
       setIsActivateConfirmOpen(false);
     },

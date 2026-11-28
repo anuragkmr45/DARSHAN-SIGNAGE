@@ -26,10 +26,11 @@ import type {
 
 export const screensApi = {
   // Screens
-  list: (params?: PaginationParams & { status?: string }) =>
+  list: (params?: PaginationParams & { status?: string }, signal?: AbortSignal) =>
     apiClient.request<PaginatedResponse<Screen>>({
       path: endpoints.screens.base,
       method: "GET",
+      signal,
       query: params,
     }),
 
@@ -41,20 +42,23 @@ export const screensApi = {
       include_media?: boolean;
       include_preview?: boolean;
     },
+    signal?: AbortSignal,
   ) =>
     apiClient.request<ScreenListSummaryResponse>({
       path: endpoints.screens.base,
       method: "GET",
+      signal,
       query: {
         ...params,
         include_summary: true,
       },
     }),
 
-  getSummary: () =>
+  getSummary: (signal?: AbortSignal) =>
     apiClient.request<ScreenFleetSummary>({
       path: endpoints.screens.summary,
       method: "GET",
+      signal,
     }),
 
   getById: (screenId: string, signal?: AbortSignal) =>
@@ -86,11 +90,12 @@ export const screensApi = {
 
   getOverview: (
     query?: { include_media?: boolean; include_preview?: boolean; online_only?: boolean },
-    options?: { timeoutMs?: number },
+    options?: { timeoutMs?: number; signal?: AbortSignal },
   ) =>
     apiClient.request<ScreensOverview>({
       path: endpoints.screens.overview,
       method: "GET",
+      signal: options?.signal,
       query,
       timeoutMs: options?.timeoutMs,
     }),
@@ -101,11 +106,12 @@ export const screensApi = {
       window_hours?: number;
       only_active_now?: boolean;
     },
-    options?: { timeoutMs?: number },
+    options?: { timeoutMs?: number; signal?: AbortSignal },
   ) =>
     apiClient.request<ScreenScheduleTimelineResponse>({
       path: endpoints.screens.scheduleTimeline,
       method: "GET",
+      signal: options?.signal,
       query,
       timeoutMs: options?.timeoutMs,
     }),
@@ -184,10 +190,11 @@ export const screensApi = {
       body: payload,
     }),
 
-  getGroupSnapshot: (groupId: string, includeUrls = true) =>
+  getGroupSnapshot: (groupId: string, includeUrls = true, signal?: AbortSignal) =>
     apiClient.request<ScreenSnapshot>({
       path: endpoints.screenGroups.snapshot(groupId),
       method: "GET",
+      signal,
       query: { include_urls: includeUrls },
     }),
 
@@ -199,17 +206,19 @@ export const screensApi = {
       body: payload,
     }),
 
-  listGroups: (params?: PaginationParams) =>
+  listGroups: (params?: PaginationParams, signal?: AbortSignal) =>
     apiClient.request<PaginatedResponse<ScreenGroup>>({
       path: endpoints.screens.groups,
       method: "GET",
+      signal,
       query: params,
     }),
 
-  listAvailableGroupScreens: (params: PaginationParams & { group_id?: string; q?: string }) =>
+  listAvailableGroupScreens: (params: PaginationParams & { group_id?: string; q?: string }, signal?: AbortSignal) =>
     apiClient.request<PaginatedApiResponse<Screen>>({
       path: endpoints.screens.availableGroupScreens,
       method: "GET",
+      signal,
       query: params,
     }),
 
@@ -217,20 +226,23 @@ export const screensApi = {
     params?: PaginationParams & {
       q?: string;
     },
+    signal?: AbortSignal,
   ) =>
     apiClient.request<ScreenGroupListSummaryResponse>({
       path: endpoints.screens.groups,
       method: "GET",
+      signal,
       query: {
         ...params,
         include_summary: true,
       },
     }),
 
-  getGroupById: (groupId: string) =>
+  getGroupById: (groupId: string, signal?: AbortSignal) =>
     apiClient.request<ScreenGroup>({
       path: endpoints.screens.groupById(groupId),
       method: "GET",
+      signal,
     }),
 
   updateGroup: (groupId: string, payload: Partial<{ name?: string; description?: string; screen_ids?: string[] }>) =>
@@ -246,29 +258,33 @@ export const screensApi = {
       method: "DELETE",
     }),
 
-  getGroupAvailability: (groupId: string) =>
+  getGroupAvailability: (groupId: string, signal?: AbortSignal) =>
     apiClient.request<ScreenGroupAvailability>({
       path: `/screen-groups/${groupId}/availability`,
       method: "GET",
+      signal,
     }),
 
-  getGroupNowPlaying: (groupId: string) =>
+  getGroupNowPlaying: (groupId: string, signal?: AbortSignal) =>
     apiClient.request<ScreenGroupNowPlaying>({
       path: `/screen-groups/${groupId}/now-playing`,
       method: "GET",
+      signal,
     }),
 
-  listAspectRatios: (params?: { search?: string; configured_only?: boolean }) =>
+  listAspectRatios: (params?: { search?: string; configured_only?: boolean }, signal?: AbortSignal) =>
     apiClient.request<ScreenAspectRatioListResponse>({
       path: endpoints.screens.aspectRatios,
       method: "GET",
+      signal,
       query: params,
     }),
 
-  listAvailableScreens: (params?: PaginationParams) =>
+  listAvailableScreens: (params?: PaginationParams, signal?: AbortSignal) =>
     apiClient.request<PaginatedResponse<Screen>>({
       path: "/screens",
       method: "GET",
+      signal,
       query: params,
     }),
 };

@@ -3,9 +3,9 @@ import { endpoints } from "../endpoints";
 import type { CreateLiveSessionPayload, LiveSession, LiveSessionListResponse, PaginationParams, UpdateLiveSessionPayload } from "../types";
 
 export const liveSessionsApi = {
-  list: (params?: PaginationParams & { search?: string; active_only?: boolean }) =>
-    apiClient.request<LiveSessionListResponse>({ path: endpoints.liveSessions.base, method: "GET", query: params }),
-  getById: (id: string) => apiClient.request<LiveSession>({ path: endpoints.liveSessions.byId(id), method: "GET" }),
+  list: (params?: PaginationParams & { search?: string; active_only?: boolean }, signal?: AbortSignal) =>
+    apiClient.request<LiveSessionListResponse>({ path: endpoints.liveSessions.base, method: "GET", query: params, signal }),
+  getById: (id: string, signal?: AbortSignal) => apiClient.request<LiveSession>({ path: endpoints.liveSessions.byId(id), method: "GET", signal }),
   create: (payload: CreateLiveSessionPayload) =>
     apiClient.request<LiveSession>({ path: endpoints.liveSessions.base, method: "POST", body: payload }),
   update: (id: string, payload: UpdateLiveSessionPayload) =>

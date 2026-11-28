@@ -1,4 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSessionMutation as useMutation } from "@/hooks/useSessionMutation";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { applyMutationEffects } from "@/api/mutationEffects";
 import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
@@ -33,7 +35,7 @@ const ApiKeys = () => {
 
   const { data: keys, isLoading, isFetching, isError, error, refetch } = useQuery({
     queryKey: ["api-keys"],
-    queryFn: apiKeysApi.list,
+    queryFn: ({ signal }) => apiKeysApi.list(signal),
     staleTime: 30_000,
   });
   const showError = (failure: unknown, title: string) => toast({
@@ -44,10 +46,10 @@ const ApiKeys = () => {
   const revokeMutation = useMutation({
     retry: false,
     mutationFn: apiKeysApi.revoke,
-    onSuccess: () => {
+    onSuccess: async () => {
       setRevokeTarget(null);
-      void queryClient.invalidateQueries({ queryKey: ["api-keys"] });
-      toast({ title: "API key revoked", description: "The stored record is now marked revoked." });
+      const result = await applyMutationEffects(queryClient, { domain: "api-key" });
+      toast({ title: "API key revoked", description: result.refreshed ? "The stored record is now marked revoked." : "Revocation saved. Active data could not refresh; reload the data." });
     },
     onError: (failure) => showError(failure, "Could not revoke API key"),
   });
