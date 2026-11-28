@@ -4,6 +4,44 @@ import type { ContentOwner } from './content-owner'
 
 export type PendingAuthorityObservation = { requestId: string; contentEpoch: string; senderId: number; control: PlaybackControl; key: string; lastObservation?: string }
 
+/** Ordinary withdrawal disposal, bound to the exact current window/epoch. */
+export function createOrdinaryDisposalHandler(deps: {
+  getWindow: () => BrowserWindow | null
+  owner: ContentOwner
+  hasCurrentRendererEvidence: (epoch: string) => boolean
+  acknowledgeDisposal: (control: PlaybackControl, epoch: string) => boolean
+  sendHeartbeat: () => Promise<unknown>
+  recoverWindow: (window: BrowserWindow) => void
+  onError: (error: unknown) => void
+}): (control: PlaybackControl) => Promise<void> {
+  return async control => {
+    try {
+      const window = deps.getWindow()
+      if (!window || window.isDestroyed() || window.webContents.isDestroyed()) return
+      const disposed = deps.owner.disposeRenderer(window, 1500, 'ordinary')
+      const epoch = deps.owner.getEpoch()
+      const accepted = await disposed
+      if (window !== deps.getWindow() || window.isDestroyed() || window.webContents.isDestroyed()) return
+      if (!accepted) {
+        // A newer ordinary disposal owns its own ACK/deadline. Security's
+        // blocked epoch is different: it cancels IPC without clearing pixels.
+        if (deps.owner.getEpoch() !== epoch && deps.owner.getOwner() !== 'blocked') return
+        if (deps.owner.getOwner() === 'live-fallback') return
+        // A current renderer observation may already prove the old surface is
+        // gone even when this particular disposal ACK did not arrive. A new
+        // blocked epoch alone (e.g. security expiry) proves no such clearance.
+        if (deps.hasCurrentRendererEvidence(deps.owner.getEpoch())) return
+        if (deps.owner.getOwner() !== 'blocked') deps.owner.advance('blocked')
+        deps.recoverWindow(window)
+        return
+      }
+      if (deps.owner.getEpoch() !== epoch) return
+      window.webContents.setAudioMuted(false)
+      if (deps.acknowledgeDisposal(control, epoch)) await deps.sendHeartbeat()
+    } catch (error) { deps.onError(error) }
+  }
+}
+
 /** Revalidate the actual window after every asynchronous service boundary. */
 export function createAuthorityObservationHandler(deps: {
   getWindow: () => BrowserWindow | null
@@ -73,8 +111,12 @@ export function scheduleRendererRestart(delay: number, deps: {
   getWindow: () => BrowserWindow | null
   clearWindow: () => void
   createWindow: () => void
+  retireImmediately?: boolean
 }): NodeJS.Timeout {
   const expectedWindow = deps.getWindow()
+  // Retirement is a main-process operation, independent of the hung renderer
+  // and restart backoff. Keep muted withdrawn pixels off-screen while waiting.
+  if (deps.retireImmediately && expectedWindow && expectedWindow === deps.getWindow() && !expectedWindow.isDestroyed()) expectedWindow.hide()
   return setTimeout(() => {
     const window = deps.getWindow()
     if (window !== expectedWindow) return

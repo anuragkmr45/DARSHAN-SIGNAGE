@@ -2,7 +2,7 @@ const { expect } = require('chai')
 const sinon = require('sinon')
 const { EventEmitter } = require('events')
 const { ContentOwner } = require('../../../src/main/services/playback/content-owner')
-const { createAuthorityObservationHandler, fenceLostRenderer, registerRendererWindowLifecycle, scheduleRendererRestart } = require('../../../src/main/services/playback/renderer-authority-observation')
+const { createAuthorityObservationHandler, createOrdinaryDisposalHandler, fenceLostRenderer, registerRendererWindowLifecycle, scheduleRendererRestart } = require('../../../src/main/services/playback/renderer-authority-observation')
 
 describe('Renderer authority IPC window lifecycle', () => {
   let owner, window, current, pending, observation, deps, handler, ipc
@@ -66,6 +66,163 @@ describe('Renderer authority IPC window lifecycle', () => {
     await handler({ sender: window.webContents }, observation)
     expect(deps.ack.calledOnce).to.equal(true)
     expect(deps.onError.calledOnce).to.equal(true)
+  })
+  it('TD-45 a hung ordinary renderer gets bounded current-window recovery without a false disposal receipt', async () => {
+    const clock = sinon.useFakeTimers()
+    let observed
+    const acknowledge = sinon.stub().returns(true), heartbeat = sinon.stub().resolves()
+    window.webContents.setAudioMuted = sinon.spy()
+    window.webContents.send = sinon.spy()
+    window.destroy = sinon.spy()
+    const replacement = { ...window, webContents: { ...window.webContents, id: 10 } }
+    const recreate = sinon.spy(() => { current = replacement; owner.attach(replacement) })
+    const recover = sinon.spy(() => scheduleRendererRestart(1000, {
+      getWindow: () => current, clearWindow: () => { current = null }, createWindow: recreate,
+    }))
+    ipc.on('authority-fenced', createOrdinaryDisposalHandler({ getWindow: () => current, owner,
+      hasCurrentRendererEvidence: () => false, acknowledgeDisposal: acknowledge, sendHeartbeat: heartbeat,
+      recoverWindow: recover, onError: error => { observed = error } }))
+    try {
+      ipc.emit('authority-fenced', {})
+      expect(window.webContents.setAudioMuted.calledOnceWithExactly(true)).to.equal(true)
+      const request = window.webContents.send.lastCall.args[1]
+      await clock.tickAsync(1499)
+      expect(recover.called).to.equal(false)
+      await clock.tickAsync(1)
+      expect(recover.calledOnceWithExactly(window)).to.equal(true)
+      expect(owner.getOwner()).to.equal('blocked')
+      expect(acknowledge.called).to.equal(false)
+      expect(heartbeat.called).to.equal(false)
+      expect(owner.acknowledge(9, request)).to.equal(false)
+      await clock.tickAsync(1000)
+      expect(window.destroy.calledOnce).to.equal(true)
+      expect(recreate.calledOnce).to.equal(true)
+      expect(current).to.equal(replacement)
+      expect(observed).to.equal(undefined)
+    } finally { clock.restore() }
+  })
+  it('TD-45 high recovery backoff cannot leave withdrawn ordinary pixels visible after disposal timeout', async () => {
+    const { ExponentialBackoff } = require('../../../src/common/utils')
+    const clock = sinon.useFakeTimers()
+    const backoff = new ExponentialBackoff(1000, 60000, 10)
+    for (let attempt = 0; attempt < 10; attempt++) backoff.getDelay()
+    let visible = true
+    window.hide = sinon.spy(() => { visible = false })
+    window.destroy = sinon.spy()
+    window.webContents.setAudioMuted = sinon.spy(); window.webContents.send = sinon.spy()
+    const acknowledge = sinon.spy(), heartbeat = sinon.stub().resolves(), recreate = sinon.spy()
+    const waiting = createOrdinaryDisposalHandler({ getWindow: () => current, owner, hasCurrentRendererEvidence: () => false,
+      acknowledgeDisposal: acknowledge, sendHeartbeat: heartbeat, onError: error => { throw error },
+      recoverWindow: () => scheduleRendererRestart(backoff.getDelay(), {
+        getWindow: () => current, clearWindow: () => { current = null }, createWindow: recreate, retireImmediately: true,
+      }) })({})
+    try {
+      await clock.tickAsync(1500)
+      await waiting
+      expect(visible, 'old pixels must retire before the exhausted 60-second restart delay').to.equal(false)
+      expect(window.hide.calledOnce).to.equal(true)
+      expect(window.destroy.called).to.equal(false)
+      expect(recreate.called).to.equal(false)
+      expect(acknowledge.called).to.equal(false)
+      expect(heartbeat.called).to.equal(false)
+      // A healthy replacement arriving during the delay is never retired by
+      // this old window's pending restart callback.
+      const replacement = { ...window, hide: sinon.spy(), destroy: sinon.spy(), webContents: { ...window.webContents, id: 10 } }
+      current = replacement; owner.attach(replacement); owner.advance('ordinary')
+      await clock.tickAsync(60000)
+      expect(replacement.hide.called).to.equal(false)
+      expect(replacement.destroy.called).to.equal(false)
+      expect(recreate.called).to.equal(false)
+    } finally { clock.restore() }
+  })
+  it('TD-45 an obsolete ordinary disposal cannot restart or block a healthy replacement window', async () => {
+    const clock = sinon.useFakeTimers()
+    window.webContents.setAudioMuted = sinon.spy(); window.webContents.send = sinon.spy()
+    const recover = sinon.spy(), acknowledge = sinon.spy(), heartbeat = sinon.stub().resolves()
+    const waiting = createOrdinaryDisposalHandler({ getWindow: () => current, owner, hasCurrentRendererEvidence: () => false,
+      acknowledgeDisposal: acknowledge, sendHeartbeat: heartbeat, recoverWindow: recover, onError: error => { throw error } })({})
+    try {
+      const replacement = { ...window, webContents: { ...window.webContents, id: 10 } }
+      current = replacement; owner.attach(replacement)
+      const replacementEpoch = owner.advance('ordinary')
+      await clock.tickAsync(2500)
+      await waiting
+      expect(recover.called).to.equal(false)
+      expect(acknowledge.called).to.equal(false)
+      expect(heartbeat.called).to.equal(false)
+      expect(owner.accepts(10, replacementEpoch)).to.equal(true)
+    } finally { clock.restore() }
+  })
+  it('TD-45 canceled disposal A cannot retire same-window ordinary B while B awaits its own ACK', async () => {
+    const clock = sinon.useFakeTimers()
+    window.webContents.setAudioMuted = sinon.spy(); window.webContents.send = sinon.spy()
+    const recover = sinon.spy(), acknowledge = sinon.stub().returns(true), heartbeat = sinon.stub().resolves()
+    const dispose = createOrdinaryDisposalHandler({ getWindow: () => current, owner, hasCurrentRendererEvidence: () => false,
+      acknowledgeDisposal: acknowledge, sendHeartbeat: heartbeat, recoverWindow: recover, onError: error => { throw error } })
+    const a = { revision: 'A' }, b = { revision: 'B' }
+    const first = dispose(a)
+    let second
+    try {
+      await clock.tickAsync(500)
+      second = dispose(b)
+      const requestB = window.webContents.send.lastCall.args[1]
+      await first
+      expect(recover.called, 'A must leave the newer ordinary disposal responsible for its own timeout').to.equal(false)
+      expect(owner.getEpoch()).to.equal(requestB.contentEpoch)
+      expect(owner.getOwner()).to.equal('ordinary')
+      expect(owner.acknowledge(9, requestB)).to.equal(true)
+      await second
+      expect(acknowledge.calledOnceWithExactly(b, requestB.contentEpoch)).to.equal(true)
+      expect(heartbeat.calledOnce).to.equal(true)
+      expect(recover.called).to.equal(false)
+    } finally {
+      owner.advance('blocked')
+      await Promise.all([first, second])
+      clock.restore()
+    }
+  })
+  it('TD-45 current disposal ACK reports actual clearance and unmutes without recovery', async () => {
+    window.webContents.setAudioMuted = sinon.spy(); window.webContents.send = sinon.spy()
+    const recover = sinon.spy(), acknowledge = sinon.stub().returns(true), heartbeat = sinon.stub().resolves(), control = {}
+    const waiting = createOrdinaryDisposalHandler({ getWindow: () => current, owner, hasCurrentRendererEvidence: () => false,
+      acknowledgeDisposal: acknowledge, sendHeartbeat: heartbeat, recoverWindow: recover, onError: error => { throw error } })(control)
+    const request = window.webContents.send.lastCall.args[1]
+    expect(owner.acknowledge(9, request)).to.equal(true)
+    await waiting
+    expect(acknowledge.calledOnceWithExactly(control, request.contentEpoch)).to.equal(true)
+    expect(heartbeat.calledOnce).to.equal(true)
+    expect(window.webContents.setAudioMuted.lastCall.args).to.deep.equal([false])
+    expect(recover.called).to.equal(false)
+  })
+  it('TD-45 current installed renderer evidence suppresses an obsolete missing-ACK recovery', async () => {
+    const clock = sinon.useFakeTimers()
+    window.webContents.setAudioMuted = sinon.spy(); window.webContents.send = sinon.spy()
+    const recover = sinon.spy(), acknowledge = sinon.spy(), heartbeat = sinon.stub().resolves()
+    const waiting = createOrdinaryDisposalHandler({ getWindow: () => current, owner, hasCurrentRendererEvidence: epoch => epoch === owner.getEpoch(),
+      acknowledgeDisposal: acknowledge, sendHeartbeat: heartbeat, recoverWindow: recover, onError: error => { throw error } })({})
+    try {
+      const epoch = owner.advance('ordinary') // Healthy newer ordinary selection in this same window.
+      await clock.tickAsync(1500)
+      await waiting
+      expect(recover.called).to.equal(false)
+      expect(owner.getEpoch()).to.equal(epoch)
+      expect(acknowledge.called).to.equal(false)
+      expect(heartbeat.called).to.equal(false)
+    } finally { clock.restore() }
+  })
+  it('TD-45 ordinary disposal cancellation cannot retire a superseding LIVE fallback owner', async () => {
+    const clock = sinon.useFakeTimers()
+    window.webContents.setAudioMuted = sinon.spy(); window.webContents.send = sinon.spy()
+    const recover = sinon.spy(), acknowledge = sinon.spy(), heartbeat = sinon.stub().resolves()
+    const waiting = createOrdinaryDisposalHandler({ getWindow: () => current, owner, hasCurrentRendererEvidence: () => false,
+      acknowledgeDisposal: acknowledge, sendHeartbeat: heartbeat, recoverWindow: recover, onError: error => { throw error } })({})
+    try {
+      owner.advance('live-fallback')
+      await waiting
+      expect(recover.called).to.equal(false)
+      expect(owner.getOwner()).to.equal('live-fallback')
+      expect(acknowledge.called).to.equal(false)
+    } finally { clock.restore() }
   })
   it('TD-45 registered crash hook fences ordinary reports before bounded destroy and renderer recreation', () => {
     const clock = sinon.useFakeTimers()

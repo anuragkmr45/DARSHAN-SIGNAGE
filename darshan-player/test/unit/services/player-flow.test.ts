@@ -164,6 +164,50 @@ describe('Player Flow', () => {
     }
   })
 
+  it('TD-45 security expiry during a hung ordinary disposal retires old pixels despite the superseding blocked epoch', async () => {
+    const { getPlayerFlow } = require('../../../src/main/services/player-flow')
+    const { getSecurePlaybackGuard } = require('../../../src/main/services/secure-playback-guard')
+    const { getContentOwner } = require('../../../src/main/services/playback/content-owner')
+    const { createOrdinaryDisposalHandler, scheduleRendererRestart } = require('../../../src/main/services/playback/renderer-authority-observation')
+    const clock = sandbox.useFakeTimers({ now: Date.parse('2026-11-28T10:00:00Z') })
+    const flow = getPlayerFlow(), guard = getSecurePlaybackGuard(), owner = getContentOwner()
+    let visible = true, current
+    const window = { isDestroyed: () => false, hide: sinon.spy(() => { visible = false }), destroy: sinon.spy(),
+      webContents: { id: 91, isDestroyed: () => false, send: sinon.spy(), setAudioMuted: sinon.spy() } }
+    current = window; owner.attach(window); owner.advance('ordinary')
+    flow.state = 'PAIRED_RUNTIME'
+    sandbox.stub(flow, 'onSecurePlaybackPurgeRequested')
+    flow.bindSecurePlaybackGuard()
+    const acknowledge = sinon.spy(), heartbeat = sinon.stub().resolves(), recreate = sinon.spy()
+    const recover = sinon.spy(() => scheduleRendererRestart(60000, {
+      getWindow: () => current, clearWindow: () => { current = null }, createWindow: recreate, retireImmediately: true,
+    }))
+    try {
+      guard.markPlaybackAuthoritySuccess('accepted-control', 500)
+      const waiting = createOrdinaryDisposalHandler({ getWindow: () => current, owner,
+        hasCurrentRendererEvidence: () => false, acknowledgeDisposal: acknowledge, sendHeartbeat: heartbeat,
+        recoverWindow: recover, onError: error => { throw error } })({})
+      const disposalEpoch = owner.getEpoch()
+      await clock.tickAsync(501)
+      await waiting
+      expect(owner.getEpoch()).not.to.equal(disposalEpoch)
+      expect(owner.getOwner()).to.equal('blocked')
+      expect(recover.calledOnce, 'security cancellation is not proof that the renderer cleared').to.equal(true)
+      expect(visible).to.equal(false)
+      expect(acknowledge.called).to.equal(false)
+      expect(heartbeat.called).to.equal(false)
+      expect(flow.getStatus().securityLock.locked).to.equal(true)
+      const replacement = { ...window, hide: sinon.spy(), destroy: sinon.spy(), webContents: { ...window.webContents, id: 92 } }
+      current = replacement; owner.attach(replacement); owner.advance('ordinary')
+      await clock.tickAsync(60000)
+      expect(replacement.hide.called).to.equal(false)
+      expect(replacement.destroy.called).to.equal(false)
+      expect(recreate.called).to.equal(false)
+    } finally {
+      flow.unbindSecurePlaybackGuard(); guard.reset(); clock.restore()
+    }
+  })
+
   it('TD-39 secure recovery rejected during purge stays locked and retries fresh authority on its short recovery timer', async () => {
     const { getPlayerFlow } = require('../../../src/main/services/player-flow')
     const { getDeviceStateStore } = require('../../../src/main/services/device-state-store')
@@ -354,6 +398,36 @@ describe('Player Flow', () => {
     await flow.start()
     expect(getSecurePlaybackGuard().isPlaybackLocked()).to.equal(true)
     await flow.stop()
+  })
+
+  for (const future of [true, false]) it(`TD-40 ${future ? 'future' : 'valid past'} persisted pairing anchor ${future ? 'cannot grant' : 'retains'} legacy offline grace`, async () => {
+    const { getPlayerFlow } = require('../../../src/main/services/player-flow')
+    const { getConfigManager } = require('../../../src/common/config')
+    const { getDeviceStateStore } = require('../../../src/main/services/device-state-store')
+    const { getPairingService } = require('../../../src/main/services/pairing-service')
+    const { getSecurePlaybackGuard } = require('../../../src/main/services/secure-playback-guard')
+    const { DeviceApiError } = require('../../../src/common/types')
+    getConfigManager().updateConfig({ security: { ...getConfigManager().getConfig().security,
+      offlinePlaybackPolicy: 'secure', backendRequiredForPlayback: true, playbackLeaseMs: 120000 } })
+    const deviceId = '11111111-1111-4111-8111-111111111111'
+    await getDeviceStateStore().update({ deviceId, fingerprint: 'fixture-only', lastValidatedDeviceId: deviceId,
+      lastPairingValidationStatus: 'VALID', lastPairingValidatedAt: new Date(Date.now() + (future ? 86400000 : -5000)).toISOString() })
+    const stubs = createCompleteBootstrapStubs()
+    sandbox.stub(getPairingService(), 'getStoredIdentityHealth').returns({ health: 'complete', issues: [] })
+    sandbox.stub(getPairingService(), 'hasTrustworthyDeviceId').returns(true)
+    stubs.pairingService.fetchBackendPairingStatus.rejects(new DeviceApiError({ code: 'NETWORK_ERROR', message: 'owned offline fixture', transient: true }))
+    sandbox.stub(stubs.snapshotManager, 'getCurrentPlaylist').returns({ mode: 'offline', items: [], scheduleId: 'legacy-cached' })
+    const flow = getPlayerFlow()
+    sandbox.stub(flow, 'onSecurePlaybackPurgeRequested')
+    try {
+      await flow.start()
+      expect(flow.getState()).to.equal(future ? 'LOCAL_IDENTITY_PRESENT' : 'OFFLINE_USING_LAST_VALID_PAIRING')
+      expect(getSecurePlaybackGuard().isPlaybackLocked()).to.equal(future)
+      expect(flow.getStatus().awaitingManualRecovery).to.equal(future)
+    } finally {
+      await flow.stop()
+      getSecurePlaybackGuard().reset()
+    }
   })
 
   it('should bootstrap to PAIRED_RUNTIME when stored credentials authenticate successfully', async () => {

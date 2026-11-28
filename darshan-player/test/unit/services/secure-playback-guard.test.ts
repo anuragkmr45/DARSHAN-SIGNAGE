@@ -40,6 +40,63 @@ describe('secure playback guard', () => {
     expect(guard.getStatus().locked).to.equal(true)
   })
 
+  it('TD-40 legacy authenticated success expires by monotonic elapsed time after a wall-clock rollback', () => {
+    clock = sinon.useFakeTimers({ now: Date.parse('2026-11-28T10:00:00Z') })
+    const { SecurePlaybackGuard } = require('../../../src/main/services/secure-playback-guard')
+    const guard = new SecurePlaybackGuard({ configProvider: () => makeConfig({ offlinePlaybackPolicy: 'secure', playbackLeaseMs: 120000 }) })
+    const locked = sinon.spy(status => status.locked)
+    guard.on('changed', locked)
+    guard.markBackendSuccess('legacy-authenticated-response')
+    clock.tick(60000)
+    clock.setSystemTime(Date.now() - 3600000)
+    clock.tick(59999)
+    expect(guard.isPlaybackLocked()).to.equal(false)
+    clock.tick(1)
+    expect(guard.getStatus().locked).to.equal(true)
+    expect(locked.getCalls().some(call => call.args[0].locked)).to.equal(true)
+    guard.reset()
+  })
+
+  it('TD-40 legacy secure suspend requires revalidation while permissive offline policy stays permissive', () => {
+    clock = sinon.useFakeTimers({ now: Date.parse('2026-11-28T10:00:00Z') })
+    const { SecurePlaybackGuard } = require('../../../src/main/services/secure-playback-guard')
+    const strict = new SecurePlaybackGuard({ configProvider: () => makeConfig({ offlinePlaybackPolicy: 'secure', playbackLeaseMs: 120000 }) })
+    const permissive = new SecurePlaybackGuard({ configProvider: () => makeConfig({ offlinePlaybackPolicy: 'standard', backendRequiredForPlayback: false }) })
+    strict.markBackendSuccess('legacy-secure'); permissive.markBackendSuccess('legacy-permissive')
+    strict.invalidatePlaybackAuthority('suspend'); permissive.invalidatePlaybackAuthority('suspend')
+    expect(strict.isPlaybackLocked()).to.equal(true)
+    expect(permissive.getStatus().enabled).to.equal(false)
+    expect(permissive.isPlaybackLocked()).to.equal(false)
+    strict.reset(); permissive.reset()
+  })
+
+  for (const strict of [false, true]) it(`TD-40 ${strict ? 'strict control' : 'legacy success'} overdue monotonic age remains stable after rollback and purges once at the existing lock boundary`, () => {
+    clock = sinon.useFakeTimers({ now: Date.parse('2026-11-28T10:00:00Z') })
+    const { SecurePlaybackGuard } = require('../../../src/main/services/secure-playback-guard')
+    const guard = new SecurePlaybackGuard({ configProvider: () => makeConfig({ offlinePlaybackPolicy: 'secure',
+      playbackLeaseMs: 120000, purgeCacheAfterOfflineMs: 600000 }) })
+    const purge = sinon.spy()
+    guard.on('purge-requested', purge)
+    try {
+      if (strict) { guard.markBackendSuccess('validated-identity'); guard.markPlaybackAuthoritySuccess('strict', 120000) }
+      else guard.markBackendSuccess('legacy')
+      clock.tick(60000)
+      clock.setSystemTime(Date.now() - 3600000)
+      clock.tick(60001)
+      const expired = guard.getStatus()
+      expect(expired.locked).to.equal(true)
+      // Current policy purges with the lock; the legacy delay field is not a
+      // second lease and must not silently change that accepted policy.
+      expect(expired.purgeDue).to.equal(true)
+      expect(purge.calledOnce).to.equal(true)
+      clock.tick(5000)
+      const later = guard.getStatus()
+      expect(later.lockedAt, 'overdue age cannot be capped away on each read').to.equal(expired.lockedAt)
+      expect(later.purgeDueAt).to.equal(expired.purgeDueAt)
+      expect(purge.calledOnce).to.equal(true)
+    } finally { guard.reset() }
+  })
+
   it('does not lock playback when secure mode is disabled', () => {
     const { SecurePlaybackGuard } = require('../../../src/main/services/secure-playback-guard')
     const guard = new SecurePlaybackGuard({

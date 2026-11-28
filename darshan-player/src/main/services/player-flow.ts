@@ -1031,7 +1031,8 @@ export class PlayerFlow extends EventEmitter {
 
     const offlineGraceMs =
       getConfigManager().getConfig().pairing?.offlineValidationGraceMs ?? DEFAULT_PAIRING_VALIDATION_OFFLINE_GRACE_MS
-    return Date.now() - validatedAt <= offlineGraceMs
+    const ageMs = Date.now() - validatedAt
+    return ageMs >= 0 && ageMs <= offlineGraceMs
   }
 
   private async enterOfflineUsingLastValidPairing(reason: string): Promise<void> {

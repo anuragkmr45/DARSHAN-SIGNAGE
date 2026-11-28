@@ -28,7 +28,7 @@ import { ensureAutostartRegistration } from './services/autostart'
 import { getSecurePlaybackGuard } from './services/secure-playback-guard'
 import { randomUUID } from 'crypto'
 import { playbackSelectionKey, type PlaybackControl } from '../common/playback-control'
-import { createAuthorityObservationHandler, registerRendererWindowLifecycle, scheduleRendererRestart } from './services/playback/renderer-authority-observation'
+import { createAuthorityObservationHandler, createOrdinaryDisposalHandler, registerRendererWindowLifecycle, scheduleRendererRestart } from './services/playback/renderer-authority-observation'
 import { registerNormalProfileAutostart } from './live-development-profile'
 import { getDisplayManager } from './services/display-manager'
 import { RendererReadinessGate } from './services/renderer-readiness-gate'
@@ -528,7 +528,7 @@ function createWindow(): void {
 /**
  * Handle application crash with bounded exponential backoff
  */
-function handleCrash(): void {
+function handleCrash(retireImmediately = false): void {
   const delay = restartBackoff.getDelay()
   logger.info({ delay, attempt: restartBackoff.getAttempt() }, 'Scheduling restart after crash')
 
@@ -536,6 +536,7 @@ function handleCrash(): void {
     getWindow: () => mainWindow,
     clearWindow: () => { mainWindow = null },
     createWindow,
+    retireImmediately,
   })
 }
 
@@ -573,21 +574,21 @@ async function initializeServices(): Promise<void> {
     }
     snapshots.on('authority-accepted', () => queueMicrotask(() => requestRendererAuthorityObservation()))
     snapshots.on('playlist-updated', () => queueMicrotask(() => requestRendererAuthorityObservation()))
-    snapshots.on('authority-fenced', control => {
-      const window = mainWindow
-      if (!window || window.isDestroyed()) return
-      const owner = getContentOwner()
-      const disposed = owner.disposeRenderer(window, 1500, 'ordinary')
-      const contentEpoch = owner.getEpoch()
-      void disposed.then(accepted => {
-        if (!accepted || window !== mainWindow || window.isDestroyed() || owner.getEpoch() !== contentEpoch) return
-        window.webContents.setAudioMuted(false)
-        if (snapshots.acknowledgeOrdinaryDisposal(control, contentEpoch)) {
-          void import('./services/telemetry/heartbeat.js').then(({ getHeartbeatService }) => getHeartbeatService().sendImmediate())
-            .catch(error => logger.warn({ error }, 'Could not report renderer disposal'))
-        }
-      })
-    })
+    snapshots.on('authority-fenced', createOrdinaryDisposalHandler({
+      getWindow: () => mainWindow,
+      owner: getContentOwner(),
+      hasCurrentRendererEvidence: epoch => {
+        const receipt = snapshots.getPlaybackReceipt()
+        return Boolean(receipt && receipt.phase !== 'CONTROL_ACCEPTED' && receipt.content_epoch === epoch)
+      },
+      acknowledgeDisposal: (control, epoch) => snapshots.acknowledgeOrdinaryDisposal(control, epoch),
+      sendHeartbeat: async () => (await import('./services/telemetry/heartbeat.js')).getHeartbeatService().sendImmediate(),
+      recoverWindow: () => {
+        logger.warn('Ordinary renderer did not acknowledge disposal; scheduling current-window recovery')
+        handleCrash(true)
+      },
+      onError: error => logger.warn({ error }, 'Could not report renderer disposal'),
+    }))
     const playerFlow = getPlayerFlow()
 
     if (mainWindow) {
