@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { FastifyInstance } from 'fastify';
 import { randomUUID } from 'crypto';
 import { eq } from 'drizzle-orm';
@@ -8,6 +8,7 @@ import { generateAccessToken } from '@/auth/jwt';
 import { createSessionRepository } from '@/db/repositories/session';
 import { hashPassword } from '@/auth/password';
 import { HTTP_STATUS } from '@/http-status-codes';
+import * as screenNotifications from '@/realtime/screens-namespace';
 
 async function issueSuperAdminToken(userId: string, email: string) {
   const db = getDatabase();
@@ -111,8 +112,9 @@ describe('Hybrid schedule reservations', () => {
     tokenOne = firstAuth.token;
 
     secondUserId = randomUUID();
-    await ensureUser(secondUserId, 'second-admin@example.com', firstAuth.roleId);
-    tokenTwo = (await issueSuperAdminToken(secondUserId, 'second-admin@example.com')).token;
+    const secondEmail = `second-admin-${secondUserId}@example.com`;
+    await ensureUser(secondUserId, secondEmail, firstAuth.roleId);
+    tokenTwo = (await issueSuperAdminToken(secondUserId, secondEmail)).token;
   });
 
   afterAll(async () => {
@@ -371,6 +373,7 @@ describe('Hybrid schedule reservations', () => {
 
     expect(published.statusCode).toBe(HTTP_STATUS.OK);
 
+    const notificationFailure = vi.spyOn(screenNotifications, 'emitScreensRefreshRequired').mockImplementationOnce(() => { throw new Error('injected postcommit socket failure'); });
     const takenDown = await server.inject({
       method: 'POST',
       url: `/api/v1/schedule-requests/${requestId}/take-down`,
@@ -379,7 +382,11 @@ describe('Hybrid schedule reservations', () => {
     });
 
     expect(takenDown.statusCode).toBe(HTTP_STATUS.OK);
+    expect(notificationFailure).toHaveBeenCalled();
+    notificationFailure.mockRestore();
     const takenDownBody = JSON.parse(takenDown.body);
+    expect(takenDownBody.operation_id).toEqual(expect.any(String));
+    expect(takenDownBody.authority_status).toBe('WITHDRAWN');
     expect(takenDownBody.status).toBe('TAKEN_DOWN');
     expect(takenDownBody.takedown_reason).toBe('Removed by admin');
     expect(takenDownBody.resolved_screen_ids).toContain(screenId);

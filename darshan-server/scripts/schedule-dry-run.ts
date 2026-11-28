@@ -149,6 +149,7 @@ async function run() {
       type: 'IMAGE',
       status: 'READY',
       created_by: adminUser.id,
+      owner_scope: 'ORGANIZATION',
       width: 1920,
       height: 1080,
     });
@@ -156,6 +157,7 @@ async function run() {
       id: presentationId,
       name: 'Schedule Dry Run Presentation',
       created_by: adminUser.id,
+      owner_scope: 'ORGANIZATION',
     });
     await db.insert(schema.presentationItems).values({
       id: randomUUID(),

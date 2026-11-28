@@ -1,0 +1,210 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { randomUUID } from 'node:crypto';
+import { and, eq, sql } from 'drizzle-orm';
+import { initializeDatabase, closeDatabase, getDatabase, schema } from '@/db';
+import { seedTestData, testUser } from '@/test/helpers';
+import { createScheduleReservationService } from '@/services/scheduling/reservation-service';
+
+const flags = vi.hoisted(() => ({ enabled: true }));
+vi.mock('@/config', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/config')>();
+  return { ...actual, config: { ...actual.config, get COMMAND_OUTBOX_WRITE_ENABLED() { return flags.enabled; } } };
+});
+
+describe('atomic playback withdrawal', () => {
+  beforeAll(async () => { await initializeDatabase(); await seedTestData(); });
+  beforeEach(() => { flags.enabled = true; });
+  afterAll(closeDatabase);
+
+  async function fixture(screenId = randomUUID(), request = true) {
+    const db = getDatabase(), scheduleId = randomUUID(), snapshotId = randomUUID(), publishId = randomUUID();
+    const requestId = request ? randomUUID() : null, itemId = randomUUID(), presentationId = randomUUID();
+    const start = new Date(Date.now() + 3600_000), end = new Date(Date.now() + 7200_000);
+    await db.insert(schema.screens).values({ id: screenId, name: 'Withdrawal fixture' }).onConflictDoNothing();
+    await db.insert(schema.schedules).values({ id: scheduleId, name: 'Withdrawal fixture', created_by: testUser.id, start_at: start, end_at: end });
+    await db.insert(schema.scheduleSnapshots).values({ id: snapshotId, schedule_id: scheduleId, payload: { schedule: { id: scheduleId, items: [] } } });
+    await db.insert(schema.publishes).values({ id: publishId, snapshot_id: snapshotId, schedule_id: scheduleId, published_by: testUser.id });
+    await db.insert(schema.publishTargets).values({ publish_id: publishId, screen_id: screenId, resolved_screen_ids: [screenId] });
+    if (requestId) {
+      await db.insert(schema.presentations).values({ id: presentationId, name: 'Fixture', created_by: testUser.id });
+      await db.insert(schema.scheduleItems).values({ id: itemId, schedule_id: scheduleId, presentation_id: presentationId, start_at: start, end_at: end, screen_ids: [screenId] });
+      await db.insert(schema.scheduleRequests).values({ id: requestId, schedule_id: scheduleId, schedule_payload: {}, requested_by: testUser.id, status: 'PUBLISHED' });
+      await db.insert(schema.scheduleReservations).values({ screen_id: screenId, schedule_id: scheduleId, schedule_item_id: itemId,
+        schedule_request_id: requestId, publish_id: publishId, owner_user_id: testUser.id, state: 'PUBLISHED', start_at: start, end_at: end, reservation_token: randomUUID() });
+    }
+    return { screenId, publishId, requestId };
+  }
+
+  it('gives unrelated withdrawals fresh correlated intent on the same screen (TD-01)', async () => {
+    const service = createScheduleReservationService(), a = await fixture();
+    const first = await service.takeDownPublishedRequest({ scheduleRequestId: a.requestId!, takenDownBy: testUser.id });
+    const b = await fixture(a.screenId);
+    const second = await service.takeDownPublishedRequest({ scheduleRequestId: b.requestId!, takenDownBy: testUser.id });
+    const commands = await getDatabase().select().from(schema.deviceCommands).where(eq(schema.deviceCommands.screen_id, a.screenId));
+    expect(commands.filter(command => (command.payload as any)?.reason === 'TAKE_DOWN')).toHaveLength(2);
+    expect((first as any).operationId).toEqual(expect.any(String));
+    expect((second as any).operationId).not.toBe((first as any).operationId);
+  });
+
+  it('unifies linked endpoints and preserves original publication audit on retry (TD-02)', async () => {
+    const service = createScheduleReservationService(), a = await fixture();
+    const first = await service.takeDownPublishedRequest({ scheduleRequestId: a.requestId!, takenDownBy: testUser.id, takedownReason: 'original' });
+    const [before] = await getDatabase().select().from(schema.publishes).where(eq(schema.publishes.id, a.publishId));
+    const again = await service.takeDownPublish({ publishId: a.publishId, takenDownBy: testUser.id, takedownReason: 'must not replace' });
+    const [after] = await getDatabase().select().from(schema.publishes).where(eq(schema.publishes.id, a.publishId));
+    expect(after).toEqual(before);
+    expect((again as any).operationId).toBe((first as any).operationId);
+    expect(again.alreadyTakenDown).toBe(true);
+  });
+
+  it('withdraws legacy direct publication target audience without reservations (TD-06/10)', async () => {
+    const a = await fixture(undefined, false);
+    const result = await createScheduleReservationService().takeDownPublish({ publishId: a.publishId, takenDownBy: testUser.id });
+    expect(result.screenIds).toContain(a.screenId);
+    const commands = await getDatabase().select().from(schema.deviceCommands).where(eq(schema.deviceCommands.screen_id, a.screenId));
+    expect(commands).toHaveLength(1);
+  });
+
+  it('rolls authority and every intent write back when outbox materialization fails (TD-03)', async () => {
+    const a = await fixture();
+    await expect(getDatabase().transaction(async tx => {
+      // Transaction-local trigger affects only this owned fixture and rolls
+      // back with the test; it cannot poison unrelated workers or later cases.
+      await tx.execute(sql`CREATE FUNCTION pg_temp.reject_withdrawal_outbox() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'injected outbox failure'; END $$`);
+      await tx.execute(sql`CREATE TRIGGER withdrawal_fault BEFORE INSERT ON command_outbox FOR EACH ROW EXECUTE FUNCTION pg_temp.reject_withdrawal_outbox()`);
+      await createScheduleReservationService().takeDownPublishedRequest({ scheduleRequestId: a.requestId!, takenDownBy: testUser.id }, tx);
+    })).rejects.toThrow('injected outbox failure');
+    const [publication] = await getDatabase().select().from(schema.publishes).where(eq(schema.publishes.id, a.publishId));
+    expect(publication.status).toBe('ACTIVE');
+    const [request] = await getDatabase().select().from(schema.scheduleRequests).where(eq(schema.scheduleRequests.id, a.requestId!));
+    expect(request.status).toBe('PUBLISHED');
+    expect(await getDatabase().select().from(schema.deviceCommands).where(eq(schema.deviceCommands.screen_id, a.screenId))).toHaveLength(0);
+    expect(await getDatabase().select().from(schema.scheduleReservations).where(and(eq(schema.scheduleReservations.publish_id, a.publishId), eq(schema.scheduleReservations.state, 'PUBLISHED')))).toHaveLength(1);
+    expect(await getDatabase().select().from(schema.playbackTransitions).where(eq(schema.playbackTransitions.schedule_request_id, a.requestId!))).toHaveLength(0);
+    expect(await getDatabase().select().from(schema.playbackAuthority).where(eq(schema.playbackAuthority.screen_id, a.screenId))).toHaveLength(0);
+  });
+
+  it('rejects disabled durable intent before any authority change (TD-19)', async () => {
+    const a = await fixture(); flags.enabled = false;
+    await expect(createScheduleReservationService().takeDownPublishedRequest({ scheduleRequestId: a.requestId!, takenDownBy: testUser.id }))
+      .rejects.toMatchObject({ code: 'WITHDRAWAL_INTENT_DISABLED', statusCode: 503 });
+    const [publication] = await getDatabase().select().from(schema.publishes).where(eq(schema.publishes.id, a.publishId));
+    expect(publication.status).toBe('ACTIVE');
+    expect(await getDatabase().select().from(schema.playbackTransitions).where(eq(schema.playbackTransitions.schedule_request_id, a.requestId!))).toHaveLength(0);
+  });
+
+  it('serializes two callers to one operation and one initial generation', async () => {
+    const a = await fixture(), service = createScheduleReservationService();
+    const results = await Promise.all([
+      service.takeDownPublishedRequest({ scheduleRequestId: a.requestId!, takenDownBy: testUser.id, takedownReason: 'first' }),
+      service.takeDownPublish({ publishId: a.publishId, takenDownBy: testUser.id, takedownReason: 'second' }),
+    ]);
+    expect(results[0].operationId).toBe(results[1].operationId);
+    expect(results.filter(row => !row.alreadyTakenDown)).toHaveLength(1);
+    const targets = await getDatabase().select().from(schema.playbackTransitionTargets).where(eq(schema.playbackTransitionTargets.operation_id, results[0].operationId));
+    expect(targets).toHaveLength(1);
+    expect(targets[0].generation).toBe(0);
+    expect(targets[0].required_revision).toBe(1n);
+    expect(await getDatabase().select().from(schema.deviceCommands).where(eq(schema.deviceCommands.screen_id, a.screenId))).toHaveLength(1);
+  });
+
+  it('retains canonical history after legacy reservation linkage is pruned', async () => {
+    const a = await fixture(), service = createScheduleReservationService(), db = getDatabase();
+    const first = await service.takeDownPublishedRequest({ scheduleRequestId: a.requestId!, takenDownBy: testUser.id, takedownReason: 'retained' });
+    await db.delete(schema.scheduleReservations).where(eq(schema.scheduleReservations.publish_id, a.publishId));
+    const throughPublish = await service.takeDownPublish({ publishId: a.publishId, takenDownBy: testUser.id, takedownReason: 'ignored' });
+    const throughRequest = await service.takeDownPublishedRequest({ scheduleRequestId: a.requestId!, takenDownBy: testUser.id });
+    expect(throughPublish.operationId).toBe(first.operationId);
+    expect(throughRequest.operationId).toBe(first.operationId);
+    expect(throughRequest.screenIds).toEqual([a.screenId]);
+    const [operation] = await db.select().from(schema.playbackTransitions).where(eq(schema.playbackTransitions.id, first.operationId));
+    expect(operation.reason).toBe('retained');
+  });
+
+  it('preserves historical target identity after permitted Screen deletion without recreating the Screen (TD-08)', async () => {
+    const a = await fixture(undefined, false), db = getDatabase(), service = createScheduleReservationService();
+    const first = await service.takeDownPublish({ publishId: a.publishId, takenDownBy: testUser.id });
+    await db.delete(schema.screens).where(eq(schema.screens.id, a.screenId));
+    const again = await service.takeDownPublish({ publishId: a.publishId, takenDownBy: testUser.id });
+    expect(again.operationId).toBe(first.operationId);
+    const [target] = await db.select().from(schema.playbackTransitionTargets).where(eq(schema.playbackTransitionTargets.operation_id, first.operationId));
+    expect(target).toMatchObject({ screen_id: a.screenId, status: 'MISSING', generation: 0 });
+    expect(await db.select().from(schema.screens).where(eq(schema.screens.id, a.screenId))).toHaveLength(0);
+    expect(await db.select().from(schema.deviceCommands).where(eq(schema.deviceCommands.screen_id, a.screenId))).toHaveLength(1);
+  });
+
+  it('rejects ambiguous historical request linkage through either endpoint (TD-07)', async () => {
+    const a = await fixture(), db = getDatabase();
+    const [request] = await db.select().from(schema.scheduleRequests).where(eq(schema.scheduleRequests.id, a.requestId!));
+    const [reservation] = await db.select().from(schema.scheduleReservations).where(eq(schema.scheduleReservations.publish_id, a.publishId));
+    const other = randomUUID();
+    await db.insert(schema.scheduleRequests).values({ schedule_id: request.schedule_id, id: other, schedule_payload: {}, requested_by: testUser.id, status: 'PUBLISHED' });
+    await db.insert(schema.scheduleReservations).values({ ...reservation, id: randomUUID(), schedule_request_id: other, state: 'RELEASED' });
+    const service = createScheduleReservationService();
+    for (const invocation of [() => service.takeDownPublish({ publishId: a.publishId, takenDownBy: testUser.id }),
+      () => service.takeDownPublishedRequest({ scheduleRequestId: a.requestId!, takenDownBy: testUser.id })]) {
+      await expect(invocation()).rejects.toMatchObject({ statusCode: 409, details: { conflict_type: 'INVALID_PUBLISH_LINKAGE' } });
+    }
+    const [publication] = await db.select().from(schema.publishes).where(eq(schema.publishes.id, a.publishId));
+    expect(publication.status).toBe('ACTIVE');
+    expect(await db.select().from(schema.deviceCommands).where(eq(schema.deviceCommands.screen_id, a.screenId))).toHaveLength(0);
+  });
+
+  it('rejects reassignment to a different request when retained operation proves the original owner', async () => {
+    const a = await fixture(), db = getDatabase(), service = createScheduleReservationService();
+    const first = await service.takeDownPublishedRequest({ scheduleRequestId: a.requestId!, takenDownBy: testUser.id });
+    const [request] = await db.select().from(schema.scheduleRequests).where(eq(schema.scheduleRequests.id, a.requestId!));
+    const other = randomUUID();
+    await db.insert(schema.scheduleRequests).values({ id: other, schedule_id: request.schedule_id, schedule_payload: {}, requested_by: testUser.id, status: 'PUBLISHED' });
+    await db.delete(schema.scheduleReservations).where(eq(schema.scheduleReservations.publish_id, a.publishId));
+    await db.update(schema.publishes).set({ schedule_request_id: other }).where(eq(schema.publishes.id, a.publishId));
+    await expect(service.takeDownPublishedRequest({ scheduleRequestId: other, takenDownBy: testUser.id })).rejects.toMatchObject({
+      statusCode: 409, details: { conflict_type: 'INVALID_PUBLISH_LINKAGE' },
+    });
+    const [operation] = await db.select().from(schema.playbackTransitions).where(eq(schema.playbackTransitions.id, first.operationId));
+    expect(operation.schedule_request_id).toBe(a.requestId);
+    const [otherRequest] = await db.select().from(schema.scheduleRequests).where(eq(schema.scheduleRequests.id, other));
+    expect(otherRequest.status).toBe('PUBLISHED');
+  });
+
+  it('withdraws proven active publication under a regressed request status and releases stranded future ownership (TD-13)', async () => {
+    const a = await fixture(), db = getDatabase(), otherScreen = randomUUID();
+    const [reservation] = await db.select().from(schema.scheduleReservations).where(eq(schema.scheduleReservations.publish_id, a.publishId));
+    await db.insert(schema.screens).values({ id: otherScreen, name: 'Historical stranded reservation' });
+    await db.insert(schema.scheduleReservations).values({ ...reservation, id: randomUUID(), screen_id: otherScreen, publish_id: null, state: 'RESERVED' });
+    await db.update(schema.scheduleRequests).set({ status: 'APPROVED' }).where(eq(schema.scheduleRequests.id, a.requestId!));
+    const result = await createScheduleReservationService().takeDownPublishedRequest({ scheduleRequestId: a.requestId!, takenDownBy: testUser.id });
+    expect(result.screenIds).toEqual([a.screenId, otherScreen].sort());
+    const rows = await db.select().from(schema.scheduleReservations).where(eq(schema.scheduleReservations.schedule_request_id, a.requestId!));
+    expect(rows.every(row => row.state === 'RELEASED')).toBe(true);
+    const [request] = await db.select().from(schema.scheduleRequests).where(eq(schema.scheduleRequests.id, a.requestId!));
+    expect(request.status).toBe('TAKEN_DOWN');
+  });
+
+  it('unions distinct reservation, concrete and saved resolved recipients (TD-10)', async () => {
+    const a = await fixture(), other = randomUUID(), saved = randomUUID(), db = getDatabase();
+    await db.insert(schema.screens).values([{ id: other, name: 'Concrete' }, { id: saved, name: 'Historical saved group recipient' }]);
+    await db.insert(schema.publishTargets).values({ publish_id: a.publishId, screen_id: other, resolved_screen_ids: [saved] });
+    const result = await createScheduleReservationService().takeDownPublishedRequest({ scheduleRequestId: a.requestId!, takenDownBy: testUser.id });
+    expect(result.screenIds).toEqual([a.screenId, other, saved].sort());
+    const targets = await db.select().from(schema.playbackTransitionTargets).where(eq(schema.playbackTransitionTargets.operation_id, result.operationId));
+    expect(targets).toHaveLength(3);
+    expect(targets.every(row => row.command_id && row.status === 'PENDING')).toBe(true);
+  });
+
+  it('materializes the entire 4,682-screen withdrawal in one bounded transaction (TD-18)', async () => {
+    const a = await fixture(undefined, false), db = getDatabase();
+    const ids = [a.screenId, ...Array.from({ length: 4681 }, () => randomUUID())].sort();
+    for (let offset = 0; offset < ids.length; offset += 100) {
+      await db.insert(schema.screens).values(ids.slice(offset, offset + 100).map(id => ({ id, name: 'Fleet fixture' }))).onConflictDoNothing();
+    }
+    await db.update(schema.publishTargets).set({ resolved_screen_ids: ids }).where(eq(schema.publishTargets.publish_id, a.publishId));
+    const result = await createScheduleReservationService().takeDownPublish({ publishId: a.publishId, takenDownBy: testUser.id });
+    expect(result.screenIds).toEqual(ids);
+    const targets = await db.select().from(schema.playbackTransitionTargets).where(eq(schema.playbackTransitionTargets.operation_id, result.operationId));
+    expect(targets).toHaveLength(4682);
+    expect(targets.every(target => target.command_id && target.required_revision === 1n)).toBe(true);
+    const count = await db.execute(sql`SELECT count(*)::int AS count FROM command_outbox o JOIN playback_transition_targets t ON t.command_id=o.command_id WHERE t.operation_id=${result.operationId}::uuid`);
+    expect(count.rows[0]).toMatchObject({ count: 4682 });
+  }, 30_000);
+});

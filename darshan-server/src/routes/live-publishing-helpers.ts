@@ -71,7 +71,9 @@ export async function existingRequestPublish(executor: DbExecutor, request: { id
   // reservation rows alone are not a durable identity after that cleanup.
   const liveRows = await executor.select({ publish_id: schema.liveScheduleOccurrences.publish_id }).from(schema.liveScheduleOccurrences)
     .where(and(eq(schema.liveScheduleOccurrences.schedule_request_id, request.id), isNotNull(schema.liveScheduleOccurrences.publish_id)));
-  const ids = [...new Set([...rows, ...liveRows].map(row => row.publish_id!).filter(Boolean))];
+  const linked = await executor.select({ publish_id: schema.publishes.id }).from(schema.publishes)
+    .where(eq(schema.publishes.schedule_request_id, request.id));
+  const ids = [...new Set([...rows, ...liveRows, ...linked].map(row => row.publish_id!).filter(Boolean))];
   if (ids.length !== 1) throw AppError.conflict('Published request has no unique publication record. Refresh and contact an administrator.');
   const [publish] = await executor.select().from(schema.publishes).where(eq(schema.publishes.id, ids[0]!));
   if (!publish || publish.schedule_id !== request.schedule_id) throw AppError.conflict('The request publication record could not be found.');

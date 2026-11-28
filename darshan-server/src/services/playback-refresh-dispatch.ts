@@ -3,7 +3,7 @@ import { FastifyInstance } from 'fastify';
 import { inArray } from 'drizzle-orm';
 import { getDatabase, schema } from '@/db';
 import { isJobsInitialized, queuePlaybackRefreshDispatch } from '@/jobs';
-import { emitScreensRefreshRequired } from '@/realtime/screens-namespace';
+import { emitScreensRefreshRequired, emitScheduleRequestsChanged } from '@/realtime/screens-namespace';
 import {
   createPlaybackRefreshCommands,
   REFRESH_COMMAND_DEDUPE_MS,
@@ -13,6 +13,18 @@ import {
 import { createLogger } from '@/utils/logger';
 
 const logger = createLogger('playback-refresh-dispatch');
+
+/** Only called after the authority/intent transaction has committed. */
+export function notifyCommittedPlaybackWithdrawal(fastify: FastifyInstance, screenIds: string[], operationId: string) {
+  try {
+    emitScreensRefreshRequired(fastify, { reason: 'TAKE_DOWN', screen_ids: screenIds, transition_version: operationId });
+    emitScheduleRequestsChanged(fastify);
+  } catch (error) {
+    // Durable outbox and REST reconciliation own delivery. Never turn a lost
+    // optional UI notification into an HTTP failure for a committed mutation.
+    logger.warn({ err: error, operationId }, 'Committed withdrawal UI hint unavailable');
+  }
+}
 
 export type DispatchPlaybackRefreshParams = {
   reason: PlaybackRefreshReason;

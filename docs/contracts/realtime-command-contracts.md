@@ -76,6 +76,40 @@ remain separate implementation and acceptance work.
 
 ## Refresh Reasons And Consumers
 
+### Transactional Take Down (implementation branch, 2026-11-28)
+
+Migration `0066_playback_withdrawal_ledger.sql` adds canonical withdrawal operations,
+historical recipients and per-screen authority counters. Both existing request and
+publication Take Down endpoints call the same transaction-owned withdrawal service.
+The authority update, released ownership, initial target records, REFRESH commands,
+command history, desired-state invalidation and outbox intent commit or roll back
+together. Both durable intent flags must be enabled; otherwise withdrawal fails
+with `WITHDRAWAL_INTENT_DISABLED` before changing authority.
+
+Responses retain existing fields and add `operation_id` and
+`authority_status: WITHDRAWN`. This status means the backend commit succeeded;
+it does not mean the player received control, rendered replacement media or cleared
+the physical display. Targets remain PENDING until correlated evidence exists.
+Retries through either proven linked endpoint retain operation UUID, actor, time
+and reason. Ambiguous historical linkage returns a conflict; schedule UUID alone
+is insufficient proof. Audience recovery unions reservations, concrete/saved
+publication recipients, snapshot recipients and frozen occurrence targets. Current
+ordinary group members only supplement wake recipients. Historical target UUIDs
+do not hold a required live-Screen foreign key.
+
+Commands use operation UUID plus delivery generation for idempotence. Command SQL
+inserts are globally screen/key ordered in bounded chunks, followed by ordered
+history/desired-state/outbox work in the same transaction; same-screen input
+semantics and caller return order are preserved. Optional browser hints occur after
+commit and their failure cannot turn the committed operation into an HTTP failure.
+
+The separate complete control envelope, every authority mutation's revision writer,
+external recovery witness, receipt validation, repair resources and reconnect
+reconciliation remain implementation/acceptance work. The initial counter table is
+not yet a claim that every publish/default/emergency/boundary writer is integrated.
+See [control protocol](../implementation/take-down-control-protocol.md) and
+[execution ledger](../implementation/take-down-loop-ledger.md) for staged evidence.
+
 | Trigger | Code source of truth | Expected player action |
 |---|---|---|
 | Schedule publish/takedown | `routes/schedules.ts`, `schedule-publish-helper.ts`, `playback-refresh-dispatch.ts` | Fetch commands, desired state, snapshot. |

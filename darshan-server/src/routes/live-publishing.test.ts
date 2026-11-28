@@ -27,7 +27,7 @@ const fixture = vi.hoisted(() => ({ db: undefined as Database | undefined,
 vi.mock('@/db', async () => ({ schema: await vi.importActual('@/db/schema'), getDatabase: () => fixture.db }));
 // JWT decoding and postcommit device dispatch alone are replaced; current
 // accounts/sessions, CASL, SQL locks, reservations and snapshots remain real.
-vi.mock('@/services/playback-refresh-dispatch', () => ({ dispatchPlaybackRefresh: vi.fn(async () => undefined) }));
+vi.mock('@/services/playback-refresh-dispatch', () => ({ dispatchPlaybackRefresh: vi.fn(async () => undefined), notifyCommittedPlaybackWithdrawal: vi.fn() }));
 vi.mock('@/auth/jwt', () => ({
   extractTokenFromHeader: (header?: string) => header?.startsWith('Bearer ') ? header.slice(7) : undefined,
   verifyAccessToken: async (token: string) => {
@@ -152,13 +152,14 @@ describe('LIVE publishing and approval against an independently owned PostgreSQL
     for (const row of enums.rows) await pool.query(`CREATE TYPE ${quote(row.typname)} AS ENUM (${row.labels.map((value: string) => `'${value.replace(/'/g, "''")}'`).join(',')})`);
     for (const table of ['roles', 'departments', 'users', 'sessions', 'user_additional_departments', 'schedules', 'schedule_items',
       'schedule_snapshots', 'publishes', 'publish_targets', 'schedule_requests', 'schedule_reservations', 'presentations', 'presentation_items',
-      'presentation_slot_items', 'layouts', 'media', 'screens', 'screen_groups', 'screen_group_members', 'audit_logs', 'storage_objects', 'screen_display_states', 'system_logs']) {
+      'presentation_slot_items', 'layouts', 'media', 'screens', 'screen_groups', 'screen_group_members', 'audit_logs', 'storage_objects', 'screen_display_states', 'system_logs',
+      'device_commands', 'device_command_status_history', 'device_desired_state', 'device_desired_state_history', 'command_outbox']) {
       const columns = await source.query(`SELECT a.attname,format_type(a.atttypid,a.atttypmod) type,a.attnotnull,pg_get_expr(d.adbin,d.adrelid) default_sql
         FROM pg_attribute a JOIN pg_class c ON c.oid=a.attrelid JOIN pg_namespace n ON n.oid=c.relnamespace
         LEFT JOIN pg_attrdef d ON d.adrelid=a.attrelid AND d.adnum=a.attnum
         WHERE n.nspname='public' AND c.relname=$1 AND a.attnum>0 AND NOT a.attisdropped ORDER BY a.attnum`, [table]);
       expect(columns.rows.length).toBeGreaterThan(0);
-      const excluded = table === 'schedule_items' ? new Set(['source_kind', 'live_session_id']) : new Set<string>();
+      const excluded = table === 'schedule_items' ? new Set(['source_kind', 'live_session_id']) : table === 'publishes' ? new Set(['schedule_request_id']) : new Set<string>();
       const definitions = columns.rows.filter(row => !excluded.has(row.attname)).map(row => {
         if (row.default_sql && /\bnextval\s*\(/i.test(row.default_sql)) throw new Error('Fixture refuses source sequence defaults');
         return `${quote(row.attname)} ${localize(row.type)}${row.attnotnull ? ' NOT NULL' : ''}${row.default_sql ? ` DEFAULT ${localize(row.default_sql)}` : ''}`;
@@ -172,7 +173,7 @@ describe('LIVE publishing and approval against an independently owned PostgreSQL
       await pool.query(`CREATE TABLE ${quote(table)} (${definitions.join(',')})`);
     }
     await pool.query(`CREATE EXTENSION btree_gist WITH SCHEMA ${quote(namespace)}`);
-    for (const migration of ['0057_live_broadcast_sessions.sql', '0058_live_scheduling.sql']) {
+    for (const migration of ['0057_live_broadcast_sessions.sql', '0058_live_scheduling.sql', '0066_playback_withdrawal_ledger.sql']) {
       const client = await pool.connect();
       try { await client.query('BEGIN'); await client.query(await readFile(new URL(`../../drizzle/migrations/${migration}`, import.meta.url), 'utf8')); await client.query('COMMIT'); }
       catch (error) { await client.query('ROLLBACK'); throw error; } finally { client.release(); }
@@ -413,7 +414,8 @@ describe('LIVE publishing and approval against an independently owned PostgreSQL
       const filtered=await invoke(reader,'GET',`/api/v1/schedule-requests?q=${id}`);
       expect(filtered.statusCode,filtered.body).toBe(200);expect(filtered.json()).toMatchObject({items:[],pagination:{total:0}});
       const summary=await invoke(reader,'GET',`/api/v1/schedule-requests/status-summary?q=${id}`);
-      expect(summary.statusCode,summary.body).toBe(200);expect(Object.values(summary.json().counts)).toEqual([0,0,0,0,0,0]);
+      expect(summary.statusCode,summary.body).toBe(200);
+      expect(summary.json().counts).toEqual({ pending:0, approved:0, rejected:0, cancelled:0, published:0, taken_down:0, expired:0 });
     }
     expect((await invoke(reader,'GET',reqPath(own.id))).json().live_approval).toEqual(own.live_approval);
     const listed=await invoke(reader,'GET','/api/v1/schedule-requests?limit=1');expect(listed.statusCode,listed.body).toBe(200);

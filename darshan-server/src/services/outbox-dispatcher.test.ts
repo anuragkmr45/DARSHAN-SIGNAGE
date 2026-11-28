@@ -5,6 +5,9 @@ const mocks = vi.hoisted(() => ({
   transaction: vi.fn(),
   registerDatabaseShutdownHook: vi.fn(),
   warn: vi.fn(),
+  update: vi.fn(),
+  set: vi.fn(),
+  where: vi.fn(),
 }));
 
 vi.mock('@/config', () => ({
@@ -18,7 +21,7 @@ vi.mock('@/config', () => ({
 }));
 
 vi.mock('@/db', () => ({
-  getDatabase: () => ({ transaction: mocks.transaction }),
+  getDatabase: () => ({ transaction: mocks.transaction, update: mocks.update }),
   registerDatabaseShutdownHook: mocks.registerDatabaseShutdownHook,
   schema: {
     commandOutbox: {
@@ -28,6 +31,7 @@ vi.mock('@/db', () => ({
       max_attempts: 'max_attempts',
       payload: 'payload',
       screen_id: 'screen_id',
+      updated_at: 'updated_at',
     },
   },
 }));
@@ -36,7 +40,8 @@ vi.mock('@/observability/metrics', () => ({ recordOutboxDispatch: vi.fn() }));
 vi.mock('@/realtime/device-gateway', () => ({ sendDeviceNotification: vi.fn() }));
 vi.mock('@/utils/logger', () => ({ createLogger: () => ({ warn: mocks.warn }) }));
 
-import { startOutboxDispatcher, stopOutboxDispatcher } from './outbox-dispatcher';
+import { dispatchPendingCommandOutboxBatch, OUTBOX_DISPATCH_CONCURRENCY, startOutboxDispatcher, stopOutboxDispatcher } from './outbox-dispatcher';
+import { sendDeviceNotification } from '@/realtime/device-gateway';
 
 describe('outbox dispatcher lifecycle', () => {
   afterEach(async () => {
@@ -45,6 +50,10 @@ describe('outbox dispatcher lifecycle', () => {
     mocks.execute.mockReset();
     mocks.transaction.mockReset();
     mocks.warn.mockReset();
+    mocks.update.mockReset();
+    mocks.set.mockReset();
+    mocks.where.mockReset();
+    vi.mocked(sendDeviceNotification).mockReset();
   });
 
   it('serializes ticks and waits for the active database operation during shutdown', async () => {
@@ -61,11 +70,11 @@ describe('outbox dispatcher lifecycle', () => {
     expect(startOutboxDispatcher()).toBe(true);
     vi.advanceTimersByTime(10);
     await Promise.resolve();
-    expect(mocks.transaction).toHaveBeenCalledTimes(1);
+    expect(mocks.transaction).toHaveBeenCalledTimes(OUTBOX_DISPATCH_CONCURRENCY);
 
     vi.advanceTimersByTime(100);
     await Promise.resolve();
-    expect(mocks.transaction).toHaveBeenCalledTimes(1);
+    expect(mocks.transaction).toHaveBeenCalledTimes(OUTBOX_DISPATCH_CONCURRENCY);
 
     let stopped = false;
     const stopping = stopOutboxDispatcher().then(() => {
@@ -84,5 +93,44 @@ describe('outbox dispatcher lifecycle', () => {
       'outbox-dispatcher',
       expect.any(Function)
     );
+  });
+
+  it('dispatches healthy recipients while an earlier recipient is blocked (TD-49)', async () => {
+    let release: () => void = () => undefined;
+    const blocked = new Promise<number>(resolve => { release = () => resolve(0); });
+    const rows = ['offline', 'healthy'].map((id) => ({ id, screen_id: id,
+      event_type: 'COMMAND_AVAILABLE', payload: {}, attempt_count: 0, max_attempts: 5, updated_at: new Date() }));
+    mocks.transaction.mockImplementation(async callback => callback({ execute: mocks.execute }));
+    mocks.execute.mockResolvedValueOnce({ rows: [rows[0]] }).mockResolvedValueOnce({ rows: [rows[1]] }).mockResolvedValue({ rows: [] });
+    mocks.update.mockReturnValue({ set: mocks.set });
+    mocks.set.mockReturnValue({ where: mocks.where });
+    mocks.where.mockReturnValue({ returning: async () => [{ id: 'updated' }] });
+    vi.mocked(sendDeviceNotification).mockImplementation(async (id) => id === 'offline' ? blocked : 1);
+    const dispatch = dispatchPendingCommandOutboxBatch();
+    try {
+      await vi.waitFor(() => expect(sendDeviceNotification).toHaveBeenCalledWith('healthy', 'COMMAND_AVAILABLE', expect.anything()), { timeout: 100 });
+    } finally {
+      release();
+      await dispatch;
+    }
+  });
+
+  it('bounds a stuck send and ignores its late success', async () => {
+    vi.useFakeTimers();
+    const row = { id: 'stuck', screen_id: 'stuck', event_type: 'COMMAND_AVAILABLE', payload: {}, attempt_count: 0, max_attempts: 5, updated_at: new Date() };
+    mocks.transaction.mockImplementation(async callback => callback({ execute: mocks.execute }));
+    mocks.execute.mockResolvedValueOnce({ rows: [row] }).mockResolvedValue({ rows: [] });
+    mocks.update.mockReturnValue({ set: mocks.set });
+    mocks.set.mockReturnValue({ where: mocks.where });
+    mocks.where.mockReturnValue({ returning: async () => [{ id: 'updated' }] });
+    let release: (value: number) => void = () => undefined;
+    vi.mocked(sendDeviceNotification).mockReturnValue(new Promise(resolve => { release = resolve; }));
+    const dispatch = dispatchPendingCommandOutboxBatch();
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(await dispatch).toMatchObject({ claimed: 1, dispatched: 0, deferred: 1, failed: 0 });
+    expect(mocks.set).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'PENDING', last_error: 'Realtime delivery deadline exceeded' }));
+    release(1);
+    await Promise.resolve();
+    expect(mocks.set).toHaveBeenCalledTimes(1);
   });
 });

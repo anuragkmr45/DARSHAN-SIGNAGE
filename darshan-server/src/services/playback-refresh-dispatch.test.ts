@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { randomUUID } from 'crypto';
-import { eq, inArray } from 'drizzle-orm';
+import { eq, inArray, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 
 const {
@@ -22,7 +22,7 @@ vi.mock('@/jobs', () => ({
   queuePlaybackRefreshDispatch: queuePlaybackRefreshDispatchMock,
 }));
 
-import { closeDatabase, getDatabase, initializeDatabase, schema } from '@/db';
+import { closeDatabase, getDatabase, getDatabasePool, initializeDatabase, schema } from '@/db';
 import { createDeviceCommandsInTransaction } from '@/services/command-lifecycle-service';
 import {
   PLAYBACK_REFRESH_JOB_CHUNK_SIZE,
@@ -89,6 +89,56 @@ describe('playback refresh dispatch', () => {
     expect(state.snapshot_id).toBe(snapshots[100]);
     expect(state.command_version).toBe(101);
   });
+
+  it('avoids cross-chunk unique-key/desired-state deadlock for opposite same-screen inputs', async () => {
+    const db = getDatabase(), screenId = randomUUID(), application = `td-chunks-${randomUUID()}`;
+    let firstInserted!: () => void, releaseFirst!: () => void;
+    const inserted = new Promise<void>(resolve => { firstInserted = resolve; });
+    const release = new Promise<void>(resolve => { releaseFirst = resolve; });
+    const input = (key: string) => ({ screenId, type: 'REFRESH', createdBy: randomUUID(), idempotencyKey: key });
+    let didPause = false;
+    const first = db.transaction(async tx => {
+      // Only a deterministic I/O barrier: all statements still use the real
+      // transaction and real PostgreSQL unique/row locking behavior.
+      const gated = new Proxy(tx, { get(target, property) {
+        if (property !== 'insert') { const value = Reflect.get(target, property); return typeof value === 'function' ? value.bind(target) : value; }
+        return (table: unknown) => {
+          const builder = tx.insert(table as any), values = builder.values.bind(builder);
+          builder.values = ((rows: any) => {
+            const query = values(rows), returning = query.returning.bind(query);
+            if (table === schema.deviceCommands) query.returning = ((...args: any[]) => returning(...args).then(async records => {
+              if (!didPause) { didPause = true; firstInserted(); await release; }
+              return records;
+            })) as any;
+            return query;
+          }) as any;
+          return builder;
+        };
+      } });
+      return createDeviceCommandsInTransaction(gated, [...Array.from({ length: 100 }, (_, i) => input(`z${String(i).padStart(3, '0')}`)), input('a000')], { ignoreIdempotencyConflicts: true });
+    });
+    await inserted;
+    const second = db.transaction(async tx => {
+      await tx.execute(sql`SELECT set_config('application_name', ${application}, true)`);
+      return createDeviceCommandsInTransaction(tx, [...Array.from({ length: 100 }, (_, i) => input(`a${String(i).padStart(3, '0')}`)), input('z000')], { ignoreIdempotencyConflicts: true });
+    });
+    // Attach failure observers while waiting so an actual deadlock never
+    // becomes an unhandled rejection or leaves the other transaction paused.
+    const completed = Promise.all([first, second]);
+    void completed.catch(() => undefined);
+    try {
+      const deadline = Date.now() + 3000;
+      let waiting = false;
+      while (Date.now() < deadline) {
+        const state = await getDatabasePool()!.query('SELECT 1 FROM pg_stat_activity WHERE application_name=$1 AND wait_event_type=$2', [application, 'Lock']);
+        if (state.rowCount) { waiting = true; break; }
+        await new Promise(resolve => setTimeout(resolve, 10));
+      }
+      expect(waiting).toBe(true);
+    } finally { releaseFirst(); }
+    await completed;
+    expect(await db.select().from(schema.deviceCommands).where(eq(schema.deviceCommands.screen_id, screenId))).toHaveLength(200);
+  }, 15_000);
 
   it('queues chunked refresh-dispatch jobs when the job runtime is available', async () => {
     isJobsInitializedMock.mockReturnValue(true);

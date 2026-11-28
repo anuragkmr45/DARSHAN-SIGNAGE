@@ -12,6 +12,24 @@ let dispatcherRun: Promise<void> | null = null;
 let dispatcherGeneration = 0;
 
 type CommandOutboxRow = typeof schema.commandOutbox.$inferSelect;
+export const OUTBOX_DISPATCH_CONCURRENCY = 8;
+const MAX_BATCH_SIZE = 1000;
+
+async function withDeliveryDeadline(row: CommandOutboxRow) {
+  const timeoutMs = Math.max(1, Math.min(10_000, Math.floor(config.OUTBOX_DISPATCH_LEASE_MS / 2)));
+  let timer: NodeJS.Timeout | undefined;
+  try {
+    const notification = buildNotification(row);
+    return await Promise.race([
+      sendDeviceNotification(row.screen_id, notification.type, notification.payload),
+      new Promise<never>((_resolve, reject) => {
+        timer = setTimeout(() => reject(new Error('Realtime delivery deadline exceeded')), timeoutMs);
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
 
 function buildCommandAvailablePayload(row: CommandOutboxRow) {
   const payload = (row.payload && typeof row.payload === 'object' ? row.payload : {}) as Record<string, unknown>;
@@ -44,7 +62,7 @@ function buildNotification(row: CommandOutboxRow) {
   };
 }
 
-async function claimDispatchableRows(limit: number) {
+async function claimDispatchableRows(limit: number, alreadyAttempted: string[], eligibleAt: Date) {
   const db = getDatabase();
   const now = new Date();
   const staleDispatchBefore = new Date(now.getTime() - config.OUTBOX_DISPATCH_LEASE_MS);
@@ -53,15 +71,15 @@ async function claimDispatchableRows(limit: number) {
       WITH candidates AS (
         SELECT id
         FROM command_outbox
-        WHERE (
+        WHERE ((
             status = 'PENDING'
-            AND available_at <= ${now}
-            AND (next_attempt_at IS NULL OR next_attempt_at <= ${now})
+            AND available_at <= ${eligibleAt}
+            AND (next_attempt_at IS NULL OR next_attempt_at <= ${eligibleAt})
           )
           OR (
             status = 'DISPATCHING'
             AND updated_at <= ${staleDispatchBefore}
-          )
+          )) AND id <> ALL(${sql.param(alreadyAttempted)}::uuid[])
         ORDER BY priority DESC, available_at ASC, created_at ASC, id ASC
         LIMIT ${limit}
         FOR UPDATE SKIP LOCKED
@@ -81,7 +99,7 @@ async function claimDispatchableRows(limit: number) {
 async function updateOutboxSuccess(row: CommandOutboxRow, deliveredConnections: number) {
   const db = getDatabase();
   const now = new Date();
-  await db
+  return await db
     .update(schema.commandOutbox)
     .set({
       status: 'DISPATCHED',
@@ -96,7 +114,9 @@ async function updateOutboxSuccess(row: CommandOutboxRow, deliveredConnections: 
       })}::jsonb`,
       updated_at: now,
     })
-    .where(and(eq(schema.commandOutbox.id, row.id), eq(schema.commandOutbox.status, 'DISPATCHING')));
+    .where(and(eq(schema.commandOutbox.id, row.id), eq(schema.commandOutbox.status, 'DISPATCHING'),
+      sql`${schema.commandOutbox.updated_at} = ${row.updated_at}`))
+    .returning({ id: schema.commandOutbox.id });
 }
 
 async function updateOutboxRetry(row: CommandOutboxRow, errorMessage: string) {
@@ -107,7 +127,7 @@ async function updateOutboxRetry(row: CommandOutboxRow, errorMessage: string) {
   const nextAttempts = currentAttempts + 1;
   const shouldFail = nextAttempts >= maxAttempts;
 
-  await db
+  const updated = await db
     .update(schema.commandOutbox)
     .set({
       status: shouldFail ? 'FAILED' : 'PENDING',
@@ -116,9 +136,11 @@ async function updateOutboxRetry(row: CommandOutboxRow, errorMessage: string) {
       last_error: errorMessage,
       updated_at: now,
     })
-    .where(and(eq(schema.commandOutbox.id, row.id), eq(schema.commandOutbox.status, 'DISPATCHING')));
+    .where(and(eq(schema.commandOutbox.id, row.id), eq(schema.commandOutbox.status, 'DISPATCHING'),
+      sql`${schema.commandOutbox.updated_at} = ${row.updated_at}`))
+    .returning({ id: schema.commandOutbox.id });
 
-  return shouldFail;
+  return updated.length ? (shouldFail ? 'failed' : 'deferred') : 'superseded';
 }
 
 export async function dispatchPendingCommandOutboxBatch(options: { force?: boolean; batchSize?: number } = {}) {
@@ -133,42 +155,71 @@ export async function dispatchPendingCommandOutboxBatch(options: { force?: boole
     };
   }
 
-  const rows = await claimDispatchableRows(options.batchSize ?? config.OUTBOX_DISPATCH_BATCH_SIZE);
+  const requestedSize = options.batchSize ?? config.OUTBOX_DISPATCH_BATCH_SIZE;
+  const batchSize = Number.isFinite(requestedSize) ? Math.min(MAX_BATCH_SIZE, Math.max(1, Math.floor(requestedSize))) : 1;
+  const attempted: string[] = [];
+  const eligibleAt = new Date();
   let dispatched = 0;
   let deferred = 0;
   let failed = 0;
 
-  for (const row of rows) {
+  const dispatchRow = async (row: CommandOutboxRow) => {
     try {
-      const notification = buildNotification(row);
-      const deliveredConnections = await sendDeviceNotification(row.screen_id, notification.type, notification.payload);
+      const deliveredConnections = await withDeliveryDeadline(row);
       if (deliveredConnections <= 0) {
-        const exhaustedAttempts = await updateOutboxRetry(row, 'No active device realtime connection');
-        if (exhaustedAttempts) {
+        const outcome = await updateOutboxRetry(row, 'No active device realtime connection');
+        if (outcome === 'failed') {
           failed += 1;
           recordOutboxDispatch('failed', row.event_type);
-        } else {
+        } else if (outcome === 'deferred') {
           deferred += 1;
           recordOutboxDispatch('deferred', row.event_type);
         }
-        continue;
+        return;
       }
 
-      dispatched += 1;
-      recordOutboxDispatch('dispatched', row.event_type);
-      await updateOutboxSuccess(row, deliveredConnections);
+      const updated = await updateOutboxSuccess(row, deliveredConnections);
+      if (updated.length) {
+        dispatched += 1;
+        recordOutboxDispatch('dispatched', row.event_type);
+      }
     } catch (error) {
-      failed += 1;
-      recordOutboxDispatch('failed', row.event_type);
       const message = error instanceof Error ? error.message : 'Outbox dispatch failed';
       logger.warn({ err: error, outboxId: row.id }, 'Command outbox dispatch failed');
-      await updateOutboxRetry(row, message);
+      const outcome = await updateOutboxRetry(row, message);
+      if (outcome === 'failed') { failed += 1; recordOutboxDispatch('failed', row.event_type); }
+      else if (outcome === 'deferred') { deferred += 1; recordOutboxDispatch('deferred', row.event_type); }
     }
+  };
+
+  let claimBudget = batchSize;
+  const worker = async () => {
+    while (claimBudget > 0) {
+      // Reserve a budget slot synchronously, then claim only work this worker
+      // can attempt now. Idle workers keep progressing past a stalled send.
+      claimBudget -= 1;
+      const [row] = await claimDispatchableRows(1, [...attempted], eligibleAt);
+      if (!row) return;
+      attempted.push(row.id);
+      try {
+        await dispatchRow(row);
+      } catch (error) {
+        // Preserve recoverability on DB failure and drain all workers before
+        // another tick; one failed row cannot strand independent recipients.
+        failed += 1;
+        recordOutboxDispatch('failed', row.event_type);
+        logger.warn({ err: error, outboxId: row.id }, 'Outbox outcome persistence failed; lease remains recoverable');
+      }
+    }
+  };
+  const results = await Promise.allSettled(Array.from({ length: Math.min(OUTBOX_DISPATCH_CONCURRENCY, batchSize) }, worker));
+  for (const result of results) {
+    if (result.status === 'rejected') throw result.reason;
   }
 
   return {
     skipped: false,
-    claimed: rows.length,
+    claimed: attempted.length,
     dispatched,
     deferred,
     failed,

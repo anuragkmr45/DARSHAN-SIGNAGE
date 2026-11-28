@@ -43,7 +43,7 @@ import {
   resolveContentOwnershipViews,
 } from '@/rbac/content-ownership';
 import { createScheduleReservationService } from '@/services/scheduling/reservation-service';
-import { dispatchPlaybackRefresh } from '@/services/playback-refresh-dispatch';
+import { dispatchPlaybackRefresh, notifyCommittedPlaybackWithdrawal } from '@/services/playback-refresh-dispatch';
 import { lockScreenTargetReferences } from '@/services/screen-deletion-guard';
 import { preloadLiveSchedulingHints, prepareLiveSchedule, type LiveSchedulingHints } from '@/services/live-scheduling';
 import { assertLiveApprovalFingerprint, existingRequestPublish, liveApprovalMetadata, prepareReviewedLiveSchedule, prepareStoredLiveApproval } from './live-publishing-helpers';
@@ -1113,7 +1113,7 @@ export async function scheduleRoutes(fastify: FastifyInstance) {
             .select()
             .from(schema.publishes)
             .where(eq(schema.publishes.id, (request.params as any).id))
-            .for('update');
+            .limit(1);
           if (!publish) throw AppError.notFound('Publish not found');
           const [schedule] = await executor
             .select()
@@ -1134,21 +1134,15 @@ export async function scheduleRoutes(fastify: FastifyInstance) {
           return { takedownResult, publish, actor };
         });
 
-        if (authorized.takedownResult.screenIds.length > 0) {
-          await dispatchPlaybackRefresh(fastify, {
-            reason: 'TAKE_DOWN',
-            screenIds: authorized.takedownResult.screenIds,
-            createdBy: authorized.actor.userId,
-            publishId: authorized.publish.id,
-          });
-        }
-
         const responsePublish = authorized.takedownResult.publish ?? authorized.publish;
+        notifyCommittedPlaybackWithdrawal(fastify, authorized.takedownResult.screenIds, authorized.takedownResult.operationId);
         return reply.send({
           ...responsePublish,
           published_at: responsePublish.published_at.toISOString?.() ?? responsePublish.published_at,
           taken_down_at: responsePublish.taken_down_at?.toISOString?.() ?? responsePublish.taken_down_at ?? null,
           resolved_screen_ids: authorized.takedownResult.screenIds,
+          operation_id: authorized.takedownResult.operationId,
+          authority_status: authorized.takedownResult.authorityStatus,
           message: authorized.takedownResult.alreadyTakenDown
             ? 'Publish was already taken down'
             : 'Publish removed from targeted screens.',

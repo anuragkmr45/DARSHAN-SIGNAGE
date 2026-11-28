@@ -29,7 +29,7 @@ import {
   resolveContentOwnershipViews,
 } from '@/rbac/content-ownership';
 import { createScheduleReservationService } from '@/services/scheduling/reservation-service';
-import { dispatchPlaybackRefresh } from '@/services/playback-refresh-dispatch';
+import { dispatchPlaybackRefresh, notifyCommittedPlaybackWithdrawal } from '@/services/playback-refresh-dispatch';
 import { emitScheduleRequestsChanged } from '@/realtime/screens-namespace';
 import { liveFallbackPreparationIdsSchema } from '@/schemas/schedule';
 import { preloadLiveSchedulingHints, prepareLiveSchedule, type LiveSchedulingHints } from '@/services/live-scheduling';
@@ -1420,16 +1420,8 @@ export async function scheduleRequestRoutes(fastify: FastifyInstance) {
           { action: 'publish' }
         );
 
-        if (authorized.takedownResult.screenIds.length > 0) {
-          await dispatchPlaybackRefresh(fastify, {
-            reason: 'TAKE_DOWN',
-            screenIds: authorized.takedownResult.screenIds as string[],
-            createdBy: authorized.actor.userId,
-          });
-        }
-
         const updated = authorized.updated;
-        emitScheduleRequestsChanged(fastify);
+        notifyCommittedPlaybackWithdrawal(fastify, authorized.takedownResult.screenIds, authorized.takedownResult.operationId);
         return reply.send({
           id: updated!.id,
           status: updated!.status,
@@ -1439,6 +1431,8 @@ export async function scheduleRequestRoutes(fastify: FastifyInstance) {
           reservation_summary: mapReservationSummary(updated),
           ...mapTakedownSummary(updated),
           resolved_screen_ids: authorized.takedownResult.screenIds,
+          operation_id: authorized.takedownResult.operationId,
+          authority_status: authorized.takedownResult.authorityStatus,
           message: authorized.takedownResult.alreadyTakenDown
             ? 'Schedule request was already taken down'
             : 'Published schedule request taken down',

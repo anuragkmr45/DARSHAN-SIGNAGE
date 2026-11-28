@@ -25,7 +25,8 @@ const baseTables = ['roles', 'departments', 'users', 'user_additional_department
   'storage_objects', 'media', 'presentations', 'presentation_items', 'presentation_slot_items',
   'layouts', 'screens', 'screen_groups', 'screen_group_members', 'schedules', 'schedule_items',
   'schedule_snapshots', 'publishes', 'schedule_requests', 'schedule_reservations', 'heartbeats', 'proof_of_play',
-  'screenshots', 'request_attachments', 'audit_logs', 'system_logs', 'login_attempts', 'log_archives'];
+  'screenshots', 'request_attachments', 'audit_logs', 'system_logs', 'login_attempts', 'log_archives',
+  'publish_targets', 'device_commands', 'device_command_status_history', 'device_desired_state', 'device_desired_state_history', 'command_outbox'];
 const quote = (value: string) => `"${value.replace(/"/g, '""')}"`;
 const literal = (value: string) => `'${value.replace(/'/g, "''")}'`;
 const localize = (value: string) => value.replace(/\bpublic\./g, '');
@@ -56,7 +57,7 @@ describe('live scheduling on independently owned PostgreSQL databases', () => {
         LEFT JOIN pg_catalog.pg_attrdef d ON d.adrelid=a.attrelid AND d.adnum=a.attnum
         WHERE n.nspname='public' AND c.relname=$1 AND a.attnum>0 AND NOT a.attisdropped ORDER BY a.attnum`, [table]);
       expect(columns.rows.length, `Missing source table definition: ${table}`).toBeGreaterThan(0);
-      const excluded = table === 'schedule_items' ? new Set(['source_kind', 'live_session_id']) : new Set<string>();
+      const excluded = table === 'schedule_items' ? new Set(['source_kind', 'live_session_id']) : table === 'publishes' ? new Set(['schedule_request_id']) : new Set<string>();
       const definitions = columns.rows.filter(row => !excluded.has(row.attname)).map(row => {
         if (row.default_sql && /\bnextval\s*\(/i.test(row.default_sql)) throw new Error('Fixture refuses a source sequence default');
         return `${quote(row.attname)} ${localize(row.type)}${row.attnotnull ? ' NOT NULL' : ''}${row.default_sql ? ` DEFAULT ${localize(row.default_sql)}` : ''}`;
@@ -98,6 +99,7 @@ describe('live scheduling on independently owned PostgreSQL databases', () => {
       await pool.query(`CREATE EXTENSION btree_gist WITH SCHEMA ${quote(namespace)}`);
       await pool.query(migration57);
       if (apply58) await applyMigration58(pool);
+      await pool.query(await readFile(new URL('../../drizzle/migrations/0066_playback_withdrawal_ledger.sql', import.meta.url), 'utf8'));
       return handle;
     } catch (error) { await handle.close(); throw error; }
   }

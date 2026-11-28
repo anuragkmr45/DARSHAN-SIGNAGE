@@ -491,65 +491,35 @@ export async function createDeviceCommandsInTransaction(
   inputs: CreateDeviceCommandInput[],
   options: { ignoreIdempotencyConflicts?: boolean } = {}
 ) {
-  // Sort the entire audience before chunking: per-chunk sorting alone permits
-  // overlapping fleet transactions to acquire screen locks in opposite order.
-  // Every chunk and all side effects still belong to the caller's transaction.
-  const ordered = inputs.map((input, index) => ({ input, index })).sort((a, b) =>
-    compareOpaque(a.input.screenId.toLowerCase(), b.input.screenId.toLowerCase()) || a.index - b.index);
-  const results: Array<{ command: DeviceCommandRecord; index: number }> = [];
-  for (let offset = 0; offset < ordered.length; offset += 100) {
-    const chunk = ordered.slice(offset, offset + 100);
-    const commands = await createDeviceCommandChunkInTransaction(tx, chunk.map(row => row.input), options);
-    const unmatched = [...chunk];
-    for (const command of commands) {
-      const match = unmatched.findIndex(row => row.input.screenId.toLowerCase() === command.screen_id &&
-        (row.input.idempotencyKey ?? null) === command.idempotency_key);
-      if (match < 0) throw new Error('Unable to correlate command chunk');
-      const [row] = unmatched.splice(match, 1);
-      results.push({ command, index: row.index });
-    }
+  if (!inputs.length) return [];
+  await tx.execute(sql`SAVEPOINT live_command_transaction_guard`);
+  await tx.execute(sql`RELEASE SAVEPOINT live_command_transaction_guard`);
+  const values = inputs.map(buildCreateCommandValues);
+  // Acquire every unique command key in one global order before any desired
+  // state lock. Interleaving these two phases per chunk can deadlock when a
+  // single screen has more than 100 distinct keys in opposite input orders.
+  const insertOrder = values.map((value, index) => ({ value, index })).sort((a, b) =>
+    compareOpaque(a.value.screen_id, b.value.screen_id) ||
+    compareIdempotencyKeys(a.value.idempotency_key, b.value.idempotency_key) || a.index - b.index);
+  const insertedById = new Map<string, DeviceCommandRecord>();
+  for (let offset = 0; offset < insertOrder.length; offset += 100) {
+    const insert = tx.insert(schema.deviceCommands).values(insertOrder.slice(offset, offset + 100).map(row => row.value));
+    const inserted = await (options.ignoreIdempotencyConflicts ? insert.onConflictDoNothing().returning() : insert.returning());
+    for (const command of inserted) insertedById.set(command.id, command);
   }
-  return results.sort((a, b) => a.index - b.index).map(row => row.command);
-}
-
-async function createDeviceCommandChunkInTransaction(
-  tx: CommandLifecycleTx,
-  inputs: CreateDeviceCommandInput[],
-  options: { ignoreIdempotencyConflicts?: boolean } = {}
-) {
-    if (!inputs.length) return [];
-    // Refuse an accidentally supplied autocommit database before any write.
-    await tx.execute(sql`SAVEPOINT live_command_transaction_guard`);
-    await tx.execute(sql`RELEASE SAVEPOINT live_command_transaction_guard`);
-    const commandValues = inputs.map(buildCreateCommandValues);
-    const insertOrder = commandValues.map((value, index) => ({ value, index })).sort((left, right) =>
-      compareOpaque(left.value.screen_id, right.value.screen_id) ||
-      compareIdempotencyKeys(left.value.idempotency_key, right.value.idempotency_key) || left.index - right.index);
-    const insert = tx.insert(schema.deviceCommands).values(insertOrder.map(({ value }) => value));
-    const inserted = await (options.ignoreIdempotencyConflicts
-      ? insert.onConflictDoNothing().returning()
-      : insert.returning());
-    const insertedById = new Map(inserted.map(command => [command.id, command]));
-    const commands = commandValues.flatMap(value => { const command = insertedById.get(value.id); return command ? [command] : []; });
-
-    if (commands.length === 0) {
-      return [];
-    }
-
-    const inputByCommandId = new Map<string, CreateDeviceCommandInput>(commandValues.map((value, index) => [value.id, inputs[index]]));
-    const insertedInputs = commands.map((command) => {
-      const input = inputByCommandId.get(command.id);
-      if (!input) {
-        throw new Error(`Unable to match inserted command to input for screen ${command.screen_id}`);
-      }
-      return input;
-    });
-
+  // Return caller order and preserve each screen's original semantic sequence,
+  // separately from the physical unique-key insertion order above.
+  const ordered = values.map((value, index) => ({ command: insertedById.get(value.id), input: inputs[index], index }))
+    .filter((row): row is { command: DeviceCommandRecord; input: CreateDeviceCommandInput; index: number } => Boolean(row.command));
+  const effects = [...ordered].sort((a, b) => compareOpaque(a.command.screen_id, b.command.screen_id) || a.index - b.index);
+  for (let offset = 0; offset < effects.length; offset += 100) {
+    const chunk = effects.slice(offset, offset + 100);
+    const commands = chunk.map(row => row.command), insertedInputs = chunk.map(row => row.input);
     await insertCreateCommandHistory(tx, commands);
-    const desiredStates = await recordDesiredStatesForCommands(tx, commands, insertedInputs);
-    await insertCommandOutboxEvents(tx, commands, insertedInputs, desiredStates);
-
-    return commands;
+    const states = await recordDesiredStatesForCommands(tx, commands, insertedInputs);
+    await insertCommandOutboxEvents(tx, commands, insertedInputs, states);
+  }
+  return ordered.map(row => row.command);
 }
 
 export async function createDeviceCommand(input: CreateDeviceCommandInput) {

@@ -694,6 +694,7 @@ export const publishes = pgTable(
     schedule_id: uuid('schedule_id').notNull(),
     snapshot_id: uuid('snapshot_id').notNull(),
     published_by: uuid('published_by').notNull(),
+    schedule_request_id: uuid('schedule_request_id'),
     status: publishStatusEnum('status').notNull().default('ACTIVE'),
     taken_down_at: timestamp('taken_down_at'),
     taken_down_by: uuid('taken_down_by'),
@@ -702,11 +703,37 @@ export const publishes = pgTable(
   },
   (table) => ({
     scheduleIdIdx: index('publishes_schedule_id_idx').on(table.schedule_id),
+    requestIdx: index('publishes_request_idx').on(table.schedule_request_id),
     statusIdx: index('publishes_status_idx').on(table.status),
   })
 );
 
 // Screens table
+// Historical identity is retained without a cascading live-Screen reference.
+export const playbackAuthority = pgTable('playback_authority', {
+  screen_id: uuid('screen_id').primaryKey(),
+  revision: bigint('revision', { mode: 'bigint' }).notNull().default(sql`0`),
+  updated_at: timestamp('updated_at').notNull().defaultNow(),
+});
+export const playbackTransitions = pgTable('playback_transitions', {
+  id: uuid('id').primaryKey(), operation_key: text('operation_key').notNull().unique(),
+  schedule_request_id: uuid('schedule_request_id'), publish_ids: uuid('publish_ids').array().notNull(),
+  actor_id: uuid('actor_id').notNull(), reason: text('reason'), committed_at: timestamp('committed_at').notNull(),
+  latest_generation: integer('latest_generation').notNull().default(0),
+}, table => ({
+  requestIdx: index('playback_transitions_request_idx').on(table.schedule_request_id, table.committed_at),
+  publicationsIdx: index('playback_transitions_publications_idx').on(table.publish_ids).using(sql`gin`),
+}));
+export const playbackTransitionTargets = pgTable('playback_transition_targets', {
+  operation_id: uuid('operation_id').notNull().references(() => playbackTransitions.id, { onDelete: 'restrict' }),
+  screen_id: uuid('screen_id').notNull(), generation: integer('generation').notNull(),
+  required_revision: bigint('required_revision', { mode: 'bigint' }).notNull(), provenance: jsonb('provenance').notNull(),
+  command_id: uuid('command_id'), status: text('status').notNull().default('PENDING'),
+  control_accepted_at: timestamp('control_accepted_at'), renderer_applied_at: timestamp('renderer_applied_at'),
+  replacement_ready_at: timestamp('replacement_ready_at'), next_attempt_at: timestamp('next_attempt_at').notNull().defaultNow(),
+  attempts: integer('attempts').notNull().default(0), created_at: timestamp('created_at').notNull().defaultNow(),
+}, table => ({ pk: primaryKey({ columns: [table.operation_id, table.screen_id, table.generation] }) }));
+
 export const screens = pgTable(
   'screens',
   {
