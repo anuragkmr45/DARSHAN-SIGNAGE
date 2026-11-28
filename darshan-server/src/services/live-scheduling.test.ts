@@ -100,7 +100,7 @@ describe('live scheduling on independently owned PostgreSQL databases', () => {
       await pool.query(migration57);
       if (apply58) await applyMigration58(pool);
       await pool.query(await readFile(new URL('../../drizzle/migrations/0066_playback_withdrawal_ledger.sql', import.meta.url), 'utf8'));
-      for (const migration of ['0067_playback_repair_requests.sql', '0068_ordinary_authority_control.sql', '0069_historical_emergency_deactivation.sql', '0070_playback_receipt_evidence.sql']) {
+      for (const migration of ['0067_playback_repair_requests.sql', '0068_ordinary_authority_control.sql', '0069_historical_emergency_deactivation.sql', '0070_playback_receipt_evidence.sql', '0071_historical_reservation_release.sql', '0072_authenticated_applied_reports.sql']) {
         await pool.query(await readFile(new URL(`../../drizzle/migrations/${migration}`, import.meta.url), 'utf8'));
       }
       return handle;

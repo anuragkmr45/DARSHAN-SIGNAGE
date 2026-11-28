@@ -72,6 +72,7 @@ import { playerCapabilitiesSchema } from '@/schemas/player-capabilities';
 import { recordPlayerCapabilityReport } from '@/services/player-capabilities';
 import { capturePlaybackControl, resolveDefaultMediaControl } from '@/services/playback-control';
 import { acceptPlaybackReceipt } from '@/services/playback-control-receipts';
+import { recordAuthenticatedAppliedReport } from '@/services/playback-applied-reports';
 import { requestRetainedPlaybackRepair } from '@/services/playback-authority-reconciliation';
 
 const logger = createLogger('device-telemetry-routes');
@@ -983,6 +984,12 @@ export async function deviceTelemetryRoutes(fastify: FastifyInstance) {
         if (capabilities) data.player_capabilities = capabilities;
         else delete data.player_capabilities;
         const receivedAt = new Date();
+        if (identity.type === 'device' && identity.authMethod === 'signature' && data.applied_publish_id && data.applied_snapshot_id) {
+          // Capture before the telemetry Screen row lock: report/withdrawal
+          // both acquire target-reference ownership first.
+          await recordAuthenticatedAppliedReport({screenId:data.device_id,publishId:data.applied_publish_id,snapshotId:data.applied_snapshot_id,
+            authMethod:identity.authMethod,certificateId:request.device?.certificateId,runtimeSessionId:data.runtime_session_id,receivedAt});
+        }
         const receivedAtIso = receivedAt.toISOString();
         const storageObjectId = randomUUID();
         const objectKey = buildHeartbeatObjectKey(data.device_id, receivedAtIso, data as unknown as Record<string, unknown>);

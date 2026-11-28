@@ -756,6 +756,16 @@ export const playbackTransitionReceipts = pgTable('playback_transition_receipts'
   selection: jsonb('selection').notNull(), observed_at: timestamp('observed_at').notNull().defaultNow(),
 }, table => ({ pk: primaryKey({ columns: [table.operation_id, table.screen_id, table.generation, table.phase] }) }));
 
+export const playbackAppliedReports = pgTable('playback_applied_reports', {
+  publish_id: uuid('publish_id').notNull(), snapshot_id: uuid('snapshot_id').notNull(), screen_id: uuid('screen_id').notNull(),
+  auth_method: text('auth_method').notNull().default('SIGNATURE_AUTHENTICATED_TRANSPORT'),
+  signature_version: text('signature_version').notNull().default('v1'), body_signature_verified: boolean('body_signature_verified').notNull().default(false),
+  first_received_at: timestamp('first_received_at').notNull(), last_received_at: timestamp('last_received_at').notNull(),
+  first_certificate_id: uuid('first_certificate_id').notNull(), last_certificate_id: uuid('last_certificate_id').notNull(),
+  first_runtime_session_id: uuid('first_runtime_session_id'), last_runtime_session_id: uuid('last_runtime_session_id'),
+}, table => ({ pk: primaryKey({ columns: [table.publish_id, table.snapshot_id, table.screen_id] }),
+  screenIdx: index('playback_applied_reports_screen_idx').on(table.screen_id, table.publish_id, table.snapshot_id) }));
+
 export const screens = pgTable(
   'screens',
   {

@@ -173,7 +173,7 @@ describe('LIVE publishing and approval against an independently owned PostgreSQL
       await pool.query(`CREATE TABLE ${quote(table)} (${definitions.join(',')})`);
     }
     await pool.query(`CREATE EXTENSION btree_gist WITH SCHEMA ${quote(namespace)}`);
-    for (const migration of ['0057_live_broadcast_sessions.sql', '0058_live_scheduling.sql', '0066_playback_withdrawal_ledger.sql', '0067_playback_repair_requests.sql', '0068_ordinary_authority_control.sql', '0069_historical_emergency_deactivation.sql', '0070_playback_receipt_evidence.sql']) {
+    for (const migration of ['0057_live_broadcast_sessions.sql', '0058_live_scheduling.sql', '0066_playback_withdrawal_ledger.sql', '0067_playback_repair_requests.sql', '0068_ordinary_authority_control.sql', '0069_historical_emergency_deactivation.sql', '0070_playback_receipt_evidence.sql', '0071_historical_reservation_release.sql', '0072_authenticated_applied_reports.sql']) {
       const client = await pool.connect();
       try { await client.query('BEGIN'); await client.query(await readFile(new URL(`../../drizzle/migrations/${migration}`, import.meta.url), 'utf8')); await client.query('COMMIT'); }
       catch (error) { await client.query('ROLLBACK'); throw error; } finally { client.release(); }

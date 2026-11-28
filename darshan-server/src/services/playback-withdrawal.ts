@@ -90,6 +90,9 @@ export async function withdrawPlayback(tx: DbExecutor, input: WithdrawalInput) {
     throw AppError.conflict('Publication has conflicting reservation owners.', { conflict_type: 'INVALID_PUBLISH_LINKAGE' });
   }
   reservations.forEach(row => add(row.screen_id, 'reservation'));
+  const reports = await tx.select({screen_id:schema.playbackAppliedReports.screen_id}).from(schema.playbackAppliedReports)
+    .where(inArray(schema.playbackAppliedReports.publish_id,publishIds));
+  reports.forEach(row => add(row.screen_id,'authenticated_applied_report'));
   const targets = await tx.select().from(schema.publishTargets).where(inArray(schema.publishTargets.publish_id, publishIds));
   targets.forEach(row => { add(row.screen_id, 'publish_target'); row.resolved_screen_ids.forEach(id => add(id, 'resolved_publish_target')); });
   const snapshots = await tx.select().from(schema.scheduleSnapshots).where(inArray(schema.scheduleSnapshots.id, unique(publications.map(row => row.snapshot_id))));
