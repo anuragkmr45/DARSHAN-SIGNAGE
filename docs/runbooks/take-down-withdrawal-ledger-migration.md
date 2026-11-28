@@ -97,3 +97,6 @@ ROLLBACK;
 ```
 
 For each PUBLISHED request with no proven publication link, inspect explicit publication.request, reservation, frozen occurrence and retained operation references first. Schedule-level publication candidates may be listed for human investigation but are not an automatic link. Preserve original audit, unresolved ownership and every pending target. Use current parent-authorized operation APIs for scoped status; a screenshot, command success or routed wake cannot supply missing renderer proof. Legacy trusted-report inventory and any reviewed backfill must identify its provenance and cannot fabricate historical receipts.
+
+
+Migration0073 classifies unresolved current-generation targets as MISSING when their Screen is legitimately deleted, in the same deletion transaction. It also classifies already-absent current identities during upgrade. It retains historical Screen UUIDs, original audit/attempt/backoff values, old generations and completed receipts. The existing ordinary authority deletion trigger runs before target classification; canonical reference locking precedes Screen tuple locks. Apply the whole managed manifest under the same drained-writer upgrade procedure. MISSING is not renderer or physical-output confirmation.

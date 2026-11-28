@@ -185,6 +185,30 @@
         "external chat opt-in cases not executed",
         "full TypeScript command still exits2 for existing errors"
       ]
+    },
+    {
+      "name": "deleted withdrawal target and lock review",
+      "result": "PASS",
+      "baseline": {
+        "failed": 2,
+        "skipped": 5,
+        "log": "/tmp/take-down-deleted-target-red.log"
+      },
+      "final": {
+        "passed": 19,
+        "files": 3,
+        "duration_seconds": 22.25,
+        "log": "/tmp/take-down-deleted-target-review.log"
+      },
+      "migrations": 75,
+      "assertions": [
+        "deletion marks only unresolved current generation MISSING independent of capability/backoff/cap",
+        "Screen deletion rollback restores target status atomically",
+        "audit, revision requirement, attempts, provenance and older generations retained",
+        "actual receipt completes while another connection holds operation row FOR UPDATE",
+        "receipt FK references target composite key; proposed operation-FK cycle disproven"
+      ],
+      "independent_review": "CMS and transport specialists confirmed canonical delete/authority/target lock order; no speculative receipt lock added"
     }
   ],
   "external_gates_not_tested": [

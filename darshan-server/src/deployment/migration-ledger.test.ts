@@ -129,6 +129,7 @@ suite('production migration ledger', () => {
         '0070_playback_receipt_evidence.sql',
         '0071_historical_reservation_release.sql',
         '0072_authenticated_applied_reports.sql',
+        '0073_deleted_withdrawal_target_outcome.sql',
       ] });
       expect(adopted.applied).toHaveLength(36);
       expect(adopted.applied.at(-1)).toMatchObject({ migration_id: '0034_display_authority.sql', applied_method: 'ADOPTED', approval_ticket: 'CHG-500' });

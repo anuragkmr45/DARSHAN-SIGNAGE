@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sql } from 'drizzle-orm';
-import { closeDatabase, getDatabase, initializeDatabase } from '@/db';
+import { closeDatabase, getDatabase, getDatabasePool, initializeDatabase } from '@/db';
+import { acceptPlaybackReceipt } from './playback-control-receipts';
 
 const fixture = vi.hoisted(() => ({ failCommand: false, enabled: true, readyReads: 0 }));
 vi.mock('./ordinary-authority-epoch', () => ({
@@ -34,6 +35,63 @@ describe.runIf(process.env.TAKE_DOWN_AUTHORITY_SQL_TEST === '1')('authority boun
     return id;
   };
   const commandCount = async (id: string) => Number((await getDatabase().execute(sql`SELECT count(*) FROM device_commands WHERE screen_id=${id}`)).rows[0].count);
+  it.each([true, false])('marks a deleted current target MISSING without repair retry or authority capability (%s)', async (enabled) => {
+    fixture.enabled = enabled;
+    const id = await screen(), operation = randomUUID(), actor = randomUUID(), db = getDatabase();
+    await db.execute(sql`INSERT INTO playback_transitions(id,operation_key,publish_ids,actor_id,reason,committed_at,latest_generation)
+      VALUES(${operation},${operation},ARRAY[${randomUUID()}::uuid],${actor},'original deletion audit',now() AT TIME ZONE 'UTC',1)`);
+    await db.execute(sql`INSERT INTO playback_transition_targets(operation_id,screen_id,generation,required_revision,provenance,status,attempts,next_attempt_at)
+      VALUES(${operation},${id},0,1,'["historical"]'::jsonb,'PENDING',0,now() AT TIME ZONE 'UTC'),
+        (${operation},${id},1,2,'["current"]'::jsonb,'CONTROL_ACCEPTED',5,(now() AT TIME ZONE 'UTC')+interval '1 day')`);
+    const audit = (await db.execute(sql`SELECT * FROM playback_transitions WHERE id=${operation}`)).rows[0];
+    await expect(db.transaction(async tx => {
+      await tx.execute(sql`DELETE FROM screens WHERE id=${id}`);
+      expect((await tx.execute(sql`SELECT status FROM playback_transition_targets
+        WHERE operation_id=${operation} AND generation=1`)).rows[0].status).toBe('MISSING');
+      throw new Error('rollback admitted Screen deletion');
+    })).rejects.toThrow('rollback admitted Screen deletion');
+    expect((await db.execute(sql`SELECT id FROM screens WHERE id=${id}`)).rows).toHaveLength(1);
+    expect((await db.execute(sql`SELECT status FROM playback_transition_targets
+      WHERE operation_id=${operation} AND generation=1`)).rows[0].status).toBe('CONTROL_ACCEPTED');
+    await db.execute(sql`DELETE FROM screens WHERE id=${id}`);
+    await reconcilePlaybackAuthorityBatch(1, id);
+    const rows = (await db.execute(sql`SELECT generation,status,attempts,required_revision::text AS revision,provenance
+      FROM playback_transition_targets WHERE operation_id=${operation} ORDER BY generation`)).rows;
+    expect(rows).toEqual([
+      { generation: 0, status: 'PENDING', attempts: 0, revision: '1', provenance: ['historical'] },
+      { generation: 1, status: 'MISSING', attempts: 5, revision: '2', provenance: ['current'] },
+    ]);
+    expect((await db.execute(sql`SELECT * FROM playback_transitions WHERE id=${operation}`)).rows[0]).toEqual(audit);
+    expect(await commandCount(id)).toBe(0);
+    expect((await db.execute(sql`SELECT id FROM screens WHERE id=${id}`)).rows).toHaveLength(0);
+  });
+  it('accepts target evidence while an unrelated operation row lock is held (actual receipt FK)', async () => {
+    const id = await screen(), operation = randomUUID(), actor = randomUUID(), db = getDatabase();
+    const frame = await capturePlaybackControl(id);
+    await db.execute(sql`INSERT INTO playback_transitions(id,operation_key,publish_ids,actor_id,committed_at)
+      VALUES(${operation},${operation},ARRAY[${randomUUID()}::uuid],${actor},now() AT TIME ZONE 'UTC')`);
+    await db.execute(sql`INSERT INTO playback_transition_targets(operation_id,screen_id,generation,required_revision,provenance)
+      VALUES(${operation},${id},0,${frame!.control.revision}::bigint,'["receipt lock review"]'::jsonb)`);
+    const references = (await db.execute(sql`SELECT confrelid::regclass::text AS relation FROM pg_constraint
+      WHERE conrelid='playback_transition_receipts'::regclass AND contype='f'`)).rows;
+    expect(references).toContainEqual({ relation: 'playback_transition_targets' });
+    const holder = await getDatabasePool().connect(), runtime = randomUUID();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let receipt: ReturnType<typeof acceptPlaybackReceipt> | undefined;
+    try {
+      await holder.query('BEGIN');
+      await holder.query('SELECT id FROM playback_transitions WHERE id=$1 FOR UPDATE', [operation]);
+      receipt = acceptPlaybackReceipt(id, runtime, { control: frame!.control, phase: 'RENDERER_APPLIED',
+        runtime_session_id: runtime, content_epoch: randomUUID(), selection: { kind: 'empty' } });
+      expect(await Promise.race([receipt, new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error('Receipt unexpectedly waited for the operation row')), 1000);
+      })])).toEqual({ accepted: true, updated_targets: 1 });
+    } finally {
+      if (timer) clearTimeout(timer);
+      await holder.query('ROLLBACK'); holder.release();
+      if (receipt) await receipt;
+    }
+  });
   it('persists a wake even when an earlier HTTP capture already consumed the fingerprint change', async () => {
     const id = await screen();
     const control = await capturePlaybackControl(id);
