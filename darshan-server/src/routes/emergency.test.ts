@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { FastifyInstance } from 'fastify';
 import { randomUUID } from 'crypto';
 import { eq, inArray } from 'drizzle-orm';
@@ -60,6 +60,26 @@ describe('Emergency routes production contract', () => {
 
   afterAll(async () => {
     await closeTestServer(server);
+  });
+  afterEach(async () => {
+    await getDatabase().update(schema.emergencies).set({ is_active: false, cleared_at: new Date() })
+      .where(eq(schema.emergencies.triggered_by, testUser.id));
+  });
+
+  it('expires historical missing-target records without blocking another emergency', async () => {
+    const db = getDatabase(), removed = randomUUID(), good = randomUUID(), badId = randomUUID(), goodId = randomUUID();
+    await db.insert(schema.screens).values([{ id: removed, name: 'Historical removed' }, { id: good, name: 'Expiry healthy' }]);
+    await db.insert(schema.emergencies).values([
+      { id: badId, message: 'Historical missing target', screen_ids: [removed], triggered_by: testUser.id, expires_at: new Date(Date.now() - 1000) },
+      { id: goodId, message: 'Healthy expiry', screen_ids: [good], triggered_by: testUser.id, expires_at: new Date(Date.now() - 1000) },
+    ]);
+    // Simulates historical/imported data; API deletion remains guarded.
+    await db.delete(schema.screens).where(eq(schema.screens.id, removed));
+    await expect(reconcileEmergencyTransitions({ maxRows: 25 })).resolves.toMatchObject({ expiredCount: 2 });
+    const rows = await db.select().from(schema.emergencies).where(inArray(schema.emergencies.id, [badId, goodId]));
+    expect(rows.every(row => row.is_active === false)).toBe(true);
+    const transitions = await db.select().from(schema.emergencyTransitionOutbox).where(inArray(schema.emergencyTransitionOutbox.emergency_id, [badId, goodId]));
+    expect(transitions).toHaveLength(2);
   });
 
   it('rejects emergency media until document processing reaches READY', async () => {
@@ -212,6 +232,9 @@ describe('Emergency routes production contract', () => {
 
     await reconcileEmergencyTransitions({ maxRows: 100 });
 
+    const stillActive = await db.select().from(schema.emergencies).where(inArray(schema.emergencies.id,
+      [JSON.parse(globalResponse.body).id, JSON.parse(groupResponse.body).id]));
+    expect(stillActive.every(row => row.is_active)).toBe(true);
     const refreshCommands = await db
       .select()
       .from(schema.deviceCommands)
@@ -222,8 +245,10 @@ describe('Emergency routes production contract', () => {
         (command) => (command.payload as { emergency_version?: string } | null)?.emergency_version
       )
     );
-    expect(emergencyVersions).toContain(`${JSON.parse(globalResponse.body).id}:1`);
     expect(emergencyVersions).toContain(`${JSON.parse(groupResponse.body).id}:1`);
+    expect(emergencyVersions).not.toContain(`${JSON.parse(globalResponse.body).id}:1`);
+    const desired = (await db.select().from(schema.deviceDesiredState).where(eq(schema.deviceDesiredState.screen_id, screenId)))[0];
+    expect(desired.emergency_version).toBe(`${JSON.parse(groupResponse.body).id}:1`);
   });
 
   it('resolves severity, scope, recency, and UUID ties deterministically', async () => {
@@ -410,10 +435,12 @@ describe('Emergency routes production contract', () => {
     const commands = (await db.select().from(schema.deviceCommands).where(eq(schema.deviceCommands.screen_id, screenId)))
       .filter((command) => command.type === 'REFRESH');
     const versions = new Set(
-      commands.map((command) => (command.payload as { emergency_version?: string } | null)?.emergency_version)
+      commands.map((command) => (command.payload as { transition_emergency_version?: string } | null)?.transition_emergency_version)
     );
     expect(versions).toContain(`${triggered.id}:1`);
     expect(versions).toContain(`${triggered.id}:2`);
+    const desired = (await db.select().from(schema.deviceDesiredState).where(eq(schema.deviceDesiredState.screen_id, screenId)))[0];
+    expect(desired.emergency_version).toBeNull();
   });
 
   it('requires an idempotency key, replays identical requests, and rejects key reuse', async () => {
@@ -575,7 +602,7 @@ describe('Emergency routes production contract', () => {
       .where(inArray(schema.deviceCommands.screen_id, [originalScreenId, replacementScreenId])))
       .filter((command) =>
         command.type === 'REFRESH'
-        && (command.payload as { emergency_version?: string } | null)?.emergency_version === `${emergencyId}:2`
+        && (command.payload as { transition_emergency_version?: string } | null)?.transition_emergency_version === `${emergencyId}:2`
       );
     expect(new Set(clearCommands.map((command) => command.screen_id))).toEqual(
       new Set([originalScreenId, replacementScreenId])

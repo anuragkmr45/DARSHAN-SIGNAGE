@@ -236,7 +236,7 @@ groups:
           description: "{{ $labels.job }} on {{ $labels.instance }} has been above 90% memory utilization for 15 minutes."
 
       - alert: DARSHANFleetHeartbeatsStalled
-        expr: darshan_fleet_latest_heartbeat_age_seconds > 600 and darshan:fleet_total_players >= 1
+        expr: max by (site) (darshan_fleet_latest_heartbeat_age_seconds) > 600 and on (site) darshan:fleet_total_players >= 1
         for: 10m
         labels:
           severity: critical
@@ -274,6 +274,56 @@ groups:
         annotations:
           summary: "Realtime outbox dispatch failures detected"
           description: "The outbox dispatcher has recorded failed notification dispatch attempts."
+
+      - alert: DARSHANRealtimeOutboxFailedRows
+        expr: max by (site) (darshan_server_command_outbox_rows{status="FAILED"}) > 0
+        for: 2m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "Realtime outbox work remains failed"
+          description: "Failed durable notification rows require reconciliation even after the error-rate window expires."
+
+      - alert: DARSHANWithdrawalRendererObservationPending
+        expr: max by (site) (darshan_server_playback_transition_oldest_unobserved_age_seconds) > 120
+        for: 2m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "Withdrawal renderer observation is overdue"
+          description: "A committed withdrawal still lacks renderer observation. Check per-target operation evidence; a dispatched command is insufficient."
+
+      - alert: DARSHANObservabilityCollectionUnavailable
+        expr: darshan_server_observability_collector_available == 0
+        for: 2m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "Backend evidence collection is unavailable"
+          description: "Collector {{ $labels.collector }} on {{ $labels.instance }} cannot establish current state. Do not interpret missing or NaN evidence as healthy zero."
+
+      - alert: DARSHANPlayersNeverObserved
+        expr: max by (site) (darshan_fleet_players_never_seen) > 0
+        for: 10m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "Registered players have never sent a heartbeat"
+          description: "At least one registered screen has no heartbeat observation; its delivery state is unknown."
+
+      - alert: DARSHANPlayerScrapeInventoryMissing
+        expr: absent(up{job="players"})
+        for: 10m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "Player scrape inventory is empty or unavailable"
+          description: "No player targets are being scraped. Configure and validate the site's player inventory before claiming per-player monitoring coverage."
 
       - alert: DARSHANRealtimePayloadTooLarge
         expr: darshan:realtime_payload_too_large_rate_per_second > 0
@@ -366,7 +416,7 @@ groups:
           description: "More than 10% of command acknowledgements are failing or returning error."
 
       - alert: DARSHANDeviceCommandDeadLettersPresent
-        expr: sum by (site) (darshan_server_device_commands_rows{status=~"DEAD_LETTER|EXPIRED"}) > 0
+        expr: sum by (site) (max by (site, status) (darshan_server_device_commands_rows{status=~"DEAD_LETTER|EXPIRED"})) > 0
         for: 15m
         labels:
           severity: warning
@@ -386,7 +436,7 @@ groups:
           description: "Players are reporting ERROR or CRITICAL media/cache failures above the warning threshold."
 
       - alert: DARSHANCriticalMediaCacheReportsUnresolved
-        expr: sum by (site) (darshan_server_media_cache_reports_unresolved{severity="CRITICAL"}) > 0
+        expr: sum by (site) (max by (site, severity, event_type) (darshan_server_media_cache_reports_unresolved{severity="CRITICAL"})) > 0
         for: 15m
         labels:
           severity: critical

@@ -167,6 +167,7 @@ const envSchema = z.object({
   COMMAND_EMERGENCY_EXPIRES_MS: z.coerce.number().int().positive().default(300_000),
   COMMAND_OUTBOX_WRITE_ENABLED: optionalBooleanString,
   DEVICE_DESIRED_STATE_ENABLED: optionalBooleanString,
+  DARSHAN_PLAYBACK_AUTHORITY_FILE: optionalTrimmedString,
   DARSHAN_LIVE_RUNTIME_ENABLED: optionalBooleanString,
   DARSHAN_LIVE_AUTHORITY_FILE: optionalTrimmedString,
   DARSHAN_LIVE_MEDIA_CONTROL_URL: optionalTrimmedString.pipe(z.string().url().optional()),

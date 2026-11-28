@@ -62,10 +62,12 @@ import { setRuntimeLogLevel } from '@/utils/logger';
 import { getHttpAllowedOrigins, isAllowedOrigin } from '@/realtime/socket-server';
 import { setupDeviceRealtimeGateway } from '@/realtime/device-gateway';
 import { startOutboxDispatcher, stopOutboxDispatcher } from '@/services/outbox-dispatcher';
+import { startPlaybackAuthorityReconciliation, stopPlaybackAuthorityReconciliation } from '@/services/playback-authority-reconciliation';
 import { registerObservabilityHttp } from '@/observability/http';
 import { ensureObservabilityInitialized } from '@/observability/metrics';
 import { loadServerTlsOptions } from '@/server/tls';
 import { collectReadiness } from '@/runtime/readiness';
+import { ordinaryAuthorityEnabled, assertOrdinaryAuthorityReady } from '@/services/ordinary-authority-epoch';
 import { buildFastifyLoggerOptions } from '@/server/logger-options';
 import { startScreenAvailabilityMonitor, stopScreenAvailabilityMonitor } from '@/services/screen-availability';
 
@@ -224,6 +226,8 @@ export interface CreateServerOptions {
    * Isolated HTTP tests can opt out so they can exercise dispatch deterministically.
    */
   startOutboxDispatcher?: boolean;
+  /** Isolated tests can drive boundary and retained-target sweeps explicitly. */
+  startAuthorityReconciliation?: boolean;
   /** Tests may disable the wall-clock monitor and drive availability explicitly. */
   startAvailabilityMonitor?: boolean;
 }
@@ -376,6 +380,11 @@ export async function createServer(options: CreateServerOptions = {}) {
   fastify.addHook('preHandler', async (request) => {
     hydrateAuthorizationHeaderFromCookie(request);
     await refreshSessionFromRequestToken(request);
+    // Restore maintenance must close mutation admission as well as readiness.
+    // A configured witness never degrades silently to the legacy protocol.
+    if (ordinaryAuthorityEnabled() && !['GET', 'HEAD', 'OPTIONS'].includes(request.method)) {
+      await assertOrdinaryAuthorityReady();
+    }
   });
 
   await fastify.register(csrfProtectionPlugin);
@@ -479,12 +488,16 @@ export async function createServer(options: CreateServerOptions = {}) {
   if (options.startOutboxDispatcher !== false) {
     startOutboxDispatcher();
   }
+  if (options.startAuthorityReconciliation !== false) {
+    startPlaybackAuthorityReconciliation();
+  }
   if (options.startAvailabilityMonitor !== false) {
     startScreenAvailabilityMonitor();
   }
   fastify.addHook('onClose', async () => {
     stopScreenAvailabilityMonitor();
     await stopOutboxDispatcher();
+    await stopPlaybackAuthorityReconciliation();
   });
 
   return fastify;

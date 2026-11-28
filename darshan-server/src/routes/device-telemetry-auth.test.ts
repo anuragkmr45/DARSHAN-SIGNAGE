@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { FastifyInstance } from 'fastify';
 import { createSign, generateKeyPairSync, randomUUID } from 'crypto';
 import { AddressInfo } from 'net';
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { createTestServer, closeTestServer, testUser } from '@/test/helpers';
 import { getDatabase, schema } from '@/db';
 import { HTTP_STATUS } from '@/http-status-codes';
@@ -53,15 +53,21 @@ function createSignedDeviceHeaders(params: {
 describe('Device telemetry auth runtime validation', () => {
   let server: FastifyInstance;
   let baseUrl: string;
+  let previousDefaults: Array<typeof schema.settings.$inferSelect> = [];
+  const defaultKeys = ['default_media_id', 'default_media_variants', 'default_media_targets'];
 
   beforeAll(async () => {
     server = await createTestServer();
+    previousDefaults = await getDatabase().select().from(schema.settings).where(inArray(schema.settings.key, defaultKeys));
+    await getDatabase().delete(schema.settings).where(inArray(schema.settings.key, defaultKeys));
     await server.listen({ host: '127.0.0.1', port: 0 });
     const address = server.server.address() as AddressInfo;
     baseUrl = `http://127.0.0.1:${address.port}`;
   });
 
   afterAll(async () => {
+    await getDatabase().delete(schema.settings).where(inArray(schema.settings.key, defaultKeys));
+    if (previousDefaults.length) await getDatabase().insert(schema.settings).values(previousDefaults);
     await closeTestServer(server);
   });
 
@@ -878,7 +884,9 @@ describe('Device telemetry auth runtime validation', () => {
     expect(body.default_media_resolution).toEqual({
       source: 'SCREEN',
       aspect_ratio: '16:9',
+      availability: 'UNAVAILABLE',
     });
+    expect(body.default_media.media_url).toBeNull();
   });
 
   it('returns an empty snapshot payload for a registered device with no publish or default media', async () => {

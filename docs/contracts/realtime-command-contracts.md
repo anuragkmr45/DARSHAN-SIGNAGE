@@ -1,5 +1,13 @@
 # Realtime And Command Contracts
 
+## Ordinary authority and receipt integration —2026-11-28
+
+The optional `playback_control` version1 envelope is emitted by device heartbeat, desired-state and snapshot reads when a protected ordinary recovery witness is configured. It captures device/deployment/generation/epoch/revision plus exact current/next selection and reported publication validity in one PostgreSQL transaction before optional media hydration. Missing/changed/mismatched configured witness returns503; no silent legacy fallback. Witness-disabled service retains legacy fields and periodic retained-target repair. Wire details, validity bounds, signed receipt token,304 header pairing and receipt phases are in [the protocol](../implementation/take-down-control-protocol.md).
+
+Request/publication operation list/detail/reconcile resources reuse current parent permissions. Repair keys identify one retained generation, preserve original audit and reread current authority. Old queued PUBLISH/EMERGENCY work is a cause to reconcile current state. Boundary capture, legacy REFRESH intent and notified-revision checkpoint commit together. Failed/expired/pruned command work remains tied to retained targets and bounded background repair; exhausting command growth never removes authority or permits old content.
+
+A signed device heartbeat may carry `playback_receipt`; browser or legacy serial-only credentials cannot produce application evidence. Control acceptance, renderer disposal and replacement readiness are separate durable phases, with UUID content epoch/current renderer session and exact authority evidence. Generic ACK and routed wake do not close renderer targets. Software receipts do not prove physical display output. Implementation/developer checks are in [the ledger](../implementation/take-down-loop-ledger.md); native/fleet acceptance is still open.
+
 Last full code-truth audit: 2026-06-28. Desired-state prerequisite update: 2026-11-03.
 
 Realtime in DARSHAN is notification-only. PostgreSQL plus REST APIs remain authoritative for commands, desired state, schedules, default media, emergency state, telemetry, and evidence.

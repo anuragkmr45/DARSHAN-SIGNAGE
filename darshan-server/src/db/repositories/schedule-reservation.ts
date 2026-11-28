@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, gt, inArray, isNotNull, lt, lte, ne, or, sql } from 'drizzle-orm';
 import { getDatabase, schema } from '@/db';
+import { lockScreenTargetReferences } from '@/services/screen-deletion-guard';
 
 type DBLike = ReturnType<typeof getDatabase> | any;
 
@@ -8,7 +9,9 @@ const ACTIVE_STATES = ['HELD', 'RESERVED', 'PUBLISHED'] as const;
 export type ScheduleReservationState = (typeof schema.scheduleReservationStateEnum.enumValues)[number];
 
 export class ScheduleReservationRepository {
-  async expireStaleHolds(now = new Date(), db: DBLike = getDatabase()) {
+  async expireStaleHolds(now = new Date(), db: DBLike = getDatabase()): Promise<Array<{ id: string; schedule_request_id: string | null }>> {
+    if (db === getDatabase()) return getDatabase().transaction(tx => this.expireStaleHolds(now, tx));
+    await lockScreenTargetReferences(db);
     const expiredRows = await db
       .update(schema.scheduleReservations)
       .set({
@@ -21,7 +24,7 @@ export class ScheduleReservationRepository {
         and(
           eq(schema.scheduleReservations.state, 'HELD'),
           isNotNull(schema.scheduleReservations.hold_expires_at),
-          lt(schema.scheduleReservations.hold_expires_at, now)
+          lte(schema.scheduleReservations.hold_expires_at, now)
         )
       )
       .returning({
@@ -40,7 +43,7 @@ export class ScheduleReservationRepository {
       .where(
         and(
           eq(schema.scheduleReservations.state, 'RESERVED'),
-          lt(schema.scheduleReservations.end_at, now)
+          lte(schema.scheduleReservations.end_at, now)
         )
       )
       .returning({
@@ -59,7 +62,7 @@ export class ScheduleReservationRepository {
       .where(
         and(
           eq(schema.scheduleReservations.state, 'PUBLISHED'),
-          lt(schema.scheduleReservations.end_at, now)
+          lte(schema.scheduleReservations.end_at, now)
         )
       );
 
@@ -72,7 +75,7 @@ export class ScheduleReservationRepository {
     ) as string[];
 
     if (expiredRequestIds.length > 0) {
-      await db
+      const expiredRequests = await db
         .update(schema.scheduleRequests)
         .set({
           status: 'EXPIRED',
@@ -84,7 +87,21 @@ export class ScheduleReservationRepository {
             inArray(schema.scheduleRequests.id, expiredRequestIds as any),
             inArray(schema.scheduleRequests.status, ['PENDING', 'APPROVED'] as any)
           )
-        );
+        ).returning({ id: schema.scheduleRequests.id });
+      const ids = expiredRequests.map((row: { id: string }) => row.id);
+      if (ids.length) {
+        // Approval is all-or-nothing: once one owned item expires, no future
+        // prepublication ownership from that request can remain stranded.
+        await db.update(schema.scheduleReservations).set({ state: 'EXPIRED', released_at: now,
+          release_reason: 'request-window-expired', hold_expires_at: null, updated_at: now })
+          .where(and(inArray(schema.scheduleReservations.schedule_request_id, ids),
+            inArray(schema.scheduleReservations.state, ['HELD', 'RESERVED'])));
+        await db.execute(sql`SELECT pg_advisory_xact_lock(hashtext('darshan_live_scheduled_capacity_v1'))`);
+        await db.update(schema.liveScheduleOccurrences).set({ state: 'EXPIRED', released_at: now,
+          release_reason: 'request-window-expired', hold_expires_at: null, updated_at: now })
+          .where(and(inArray(schema.liveScheduleOccurrences.schedule_request_id, ids),
+            inArray(schema.liveScheduleOccurrences.state, ['HELD', 'RESERVED'])));
+      }
     }
 
     return expiredRows;

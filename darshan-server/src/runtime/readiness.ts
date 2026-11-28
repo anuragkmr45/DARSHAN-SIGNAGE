@@ -7,12 +7,13 @@ import { PRODUCTION_BUCKETS } from '@/deployment/storage-buckets';
 import { ValkeyCommandClient } from '@/realtime/valkey-resp-client';
 import { getS3Client } from '@/s3';
 import { getCurrentWorkerHeartbeat } from '@/runtime/worker-heartbeat';
+import { ordinaryAuthorityEnabled, assertOrdinaryAuthorityReady } from '@/services/ordinary-authority-epoch';
 
 export type ReadinessState = 'ok' | 'failed' | 'not_required';
 export type ReadinessReport = {
   ready: boolean;
   timestamp: string;
-  checks: Record<'database' | 'migrations' | 'bootstrap' | 'minio' | 'valkey' | 'worker', ReadinessState>;
+  checks: Record<'database' | 'migrations' | 'bootstrap' | 'minio' | 'valkey' | 'worker' | 'playback_authority', ReadinessState>;
 };
 
 function failed<T>(operation: Promise<T>): Promise<ReadinessState> {
@@ -86,15 +87,16 @@ async function verifyWorker() {
 }
 
 export async function collectReadiness(): Promise<ReadinessReport> {
-  const [database, migrations, bootstrap, minio, valkey, worker] = await Promise.all([
+  const [database, migrations, bootstrap, minio, valkey, worker, playback_authority] = await Promise.all([
     failed(getDatabase().execute(sql`SELECT 1`)),
     failed(verifyMigrationLedger()),
     failed(verifyBootstrap()),
     failed(verifyMinio()),
     verifyValkey(),
     failed(verifyWorker()),
+    ordinaryAuthorityEnabled() ? failed(assertOrdinaryAuthorityReady()) : Promise.resolve('not_required' as const),
   ]);
-  const checks = { database, migrations, bootstrap, minio, valkey, worker };
+  const checks = { database, migrations, bootstrap, minio, valkey, worker, playback_authority };
   return {
     ready: Object.values(checks).every((state) => state === 'ok' || state === 'not_required'),
     timestamp: new Date().toISOString(),

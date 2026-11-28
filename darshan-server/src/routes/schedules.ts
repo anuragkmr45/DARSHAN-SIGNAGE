@@ -48,6 +48,7 @@ import { lockScreenTargetReferences } from '@/services/screen-deletion-guard';
 import { preloadLiveSchedulingHints, prepareLiveSchedule, type LiveSchedulingHints } from '@/services/live-scheduling';
 import { assertLiveApprovalFingerprint, existingRequestPublish, liveApprovalMetadata, prepareReviewedLiveSchedule, prepareStoredLiveApproval } from './live-publishing-helpers';
 import { canReadScheduleRecord } from '@/rbac/schedule-read-authorization';
+import { registerPlaybackTransitionRoutes } from './playback-transitions';
 
 const logger = createLogger('schedule-routes');
 const { CREATED } = HTTP_STATUS;
@@ -64,6 +65,22 @@ export async function scheduleRoutes(fastify: FastifyInstance) {
   const presentationRepo = createPresentationRepository();
   const reservationService = createScheduleReservationService();
   const db = getDatabase();
+  registerPlaybackTransitionRoutes(fastify, `${apiEndpoints.schedules.publishStatus}/playback-transitions`, async (request, action, run) => {
+    const token = extractTokenFromHeader(request.headers.authorization);
+    if (!token) throw AppError.unauthorized();
+    const payload = await verifyAccessToken(token);
+    return withCurrentMutationAuthorization(payload, async context => {
+      await lockScreenTargetReferences(context.executor);
+      const [publication] = await context.executor.select().from(schema.publishes).where(eq(schema.publishes.id, (request.params as any).id));
+      if (!publication) throw AppError.notFound('Publication not found');
+      const [schedule] = await context.executor.select().from(schema.schedules).where(eq(schema.schedules.id, publication.schedule_id)).for('update');
+      if (!schedule) throw AppError.notFound('Schedule not found');
+      const canReconcile = (context.ability.can('publish', 'ScheduleRequest') || context.ability.can('manage', 'Schedule')) &&
+        canAccessContentMutationScope(context.actor, schedule, context.ability, 'Schedule');
+      if (action === 'read' ? !canReadScheduleRecord(context.actor, schedule, context.ability) : !canReconcile) throw AppError.forbidden();
+      return run({ ...context, parent: { publishId: publication.id }, canReconcile });
+    });
+  });
   const actorFor = (payload: { sub: string; role: string; department_id?: string | null; department_ids?: string[] }): ActorContext => ({
     userId: payload.sub,
     roleName: payload.role,
@@ -1145,7 +1162,7 @@ export async function scheduleRoutes(fastify: FastifyInstance) {
           authority_status: authorized.takedownResult.authorityStatus,
           message: authorized.takedownResult.alreadyTakenDown
             ? 'Publish was already taken down'
-            : 'Publish removed from targeted screens.',
+            : 'Withdrawal saved. Check per-screen delivery status for player confirmation.',
         });
       } catch (error) {
         logger.error(error, 'Take down publish error');

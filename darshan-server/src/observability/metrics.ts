@@ -5,6 +5,19 @@ import { getDatabasePool } from '@/db';
 import { requireLiveAuthorityEpoch } from '@/services/live-authority-epoch';
 
 const registry = new Registry();
+type CollectingGauge = { collect?: () => void | Promise<void> };
+const collectionRuns = new Map<CollectingGauge, Promise<void>>();
+const collectorAvailableGauge = new Gauge({
+  name: 'darshan_server_observability_collector_available',
+  help: 'Whether the latest collection succeeded; zero means evidence is unavailable, not a healthy empty result.',
+  labelNames: ['collector'], registers: [registry],
+  collect: async () => {
+    // Registry starts collectors concurrently. Sample availability only after
+    // this scrape's database collectors settle, rather than one scrape late.
+    await Promise.resolve();
+    await Promise.all([...collectionRuns.values()]);
+  },
+});
 
 const OBSERVED_QUEUE_NAMES = [
   'playback:refresh-dispatch',
@@ -248,10 +261,11 @@ const deviceCommandRowsGauge = new Gauge({
   registers: [registry],
   collect: async function collectDeviceCommandRows() {
     for (const status of DEVICE_COMMAND_STATUSES) {
-      this.set({ status }, 0);
+      this.set({ status }, Number.NaN);
     }
 
     const pool = getDatabasePool();
+    collectorAvailableGauge.set({ collector: 'device_commands' }, 0);
     if (!pool) return;
 
     try {
@@ -263,6 +277,8 @@ const deviceCommandRowsGauge = new Gauge({
         `
       );
 
+      for (const status of DEVICE_COMMAND_STATUSES) this.set({ status }, 0);
+      collectorAvailableGauge.set({ collector: 'device_commands' }, 1);
       for (const row of result.rows) {
         this.set({ status: row.status }, Number(row.count));
       }
@@ -280,10 +296,11 @@ const commandOutboxRowsGauge = new Gauge({
   registers: [registry],
   collect: async function collectCommandOutboxRows() {
     for (const status of COMMAND_OUTBOX_STATUSES) {
-      this.set({ status }, 0);
+      this.set({ status }, Number.NaN);
     }
 
     const pool = getDatabasePool();
+    collectorAvailableGauge.set({ collector: 'command_outbox_rows' }, 0);
     if (!pool) return;
 
     try {
@@ -295,6 +312,8 @@ const commandOutboxRowsGauge = new Gauge({
         `
       );
 
+      for (const status of COMMAND_OUTBOX_STATUSES) this.set({ status }, 0);
+      collectorAvailableGauge.set({ collector: 'command_outbox_rows' }, 1);
       for (const row of result.rows) {
         this.set({ status: row.status }, Number(row.count));
       }
@@ -311,8 +330,9 @@ const commandOutboxOldestPendingAgeGauge = new Gauge({
   registers: [registry],
   collect: async function collectCommandOutboxOldestPendingAge() {
     const pool = getDatabasePool();
+    collectorAvailableGauge.set({ collector: 'command_outbox_age' }, 0);
     if (!pool) {
-      this.set(0);
+      this.set(Number.NaN);
       return;
     }
 
@@ -327,10 +347,11 @@ const commandOutboxOldestPendingAgeGauge = new Gauge({
         `
       );
       const ageSeconds = result.rows[0]?.age_seconds;
+      collectorAvailableGauge.set({ collector: 'command_outbox_age' }, 1);
       this.set(Number.isFinite(ageSeconds) && ageSeconds !== null ? Math.max(ageSeconds, 0) : 0);
     } catch (error) {
       recordCollectionError('command_outbox');
-      this.set(0);
+      this.set(Number.NaN);
       void error;
     }
   },
@@ -706,11 +727,12 @@ const unresolvedMediaCacheReportsGauge = new Gauge({
   collect: async function collectUnresolvedMediaCacheReports() {
     for (const eventType of MEDIA_CACHE_EVENT_TYPES) {
       for (const severity of MEDIA_CACHE_SEVERITIES) {
-        this.set({ event_type: eventType, severity }, 0);
+        this.set({ event_type: eventType, severity }, Number.NaN);
       }
     }
 
     const pool = getDatabasePool();
+    collectorAvailableGauge.set({ collector: 'media_cache_reports' }, 0);
     if (!pool) return;
 
     try {
@@ -723,6 +745,8 @@ const unresolvedMediaCacheReportsGauge = new Gauge({
         `
       );
 
+      for (const eventType of MEDIA_CACHE_EVENT_TYPES) for (const severity of MEDIA_CACHE_SEVERITIES) this.set({ event_type: eventType, severity }, 0);
+      collectorAvailableGauge.set({ collector: 'media_cache_reports' }, 1);
       for (const row of result.rows) {
         this.set({ event_type: row.event_type, severity: row.severity }, Number(row.count));
       }
@@ -740,21 +764,24 @@ const fleetPlayersGauge = new Gauge({
   registers: [registry],
   collect: async function collectFleetPlayers() {
     for (const state of FLEET_STATES) {
-      this.set({ state }, 0);
+      this.set({ state }, Number.NaN);
     }
 
     const pool = getDatabasePool();
+    collectorAvailableGauge.set({ collector: 'fleet_rollups' }, 0);
     if (!pool) {
-      latestHeartbeatAgeGauge.set(0);
-      recentHeartbeatsGauge.set(0);
+      latestHeartbeatAgeGauge.set(Number.NaN);
+      recentHeartbeatsGauge.set(Number.NaN);
+      neverSeenPlayersGauge.set(Number.NaN);
       return;
     }
 
     try {
       const [screenCounts, latestHeartbeat, heartbeatsLast5m] = await Promise.all([
-        pool.query<{ status: string; count: string }>(
+        pool.query<{ status: string; count: string; never_seen: string }>(
           `
-            SELECT status, COUNT(*)::bigint AS count
+            SELECT status, COUNT(*)::bigint AS count,
+              COUNT(*) FILTER (WHERE last_heartbeat_at IS NULL)::bigint AS never_seen
             FROM screens
             GROUP BY status
           `
@@ -774,6 +801,9 @@ const fleetPlayersGauge = new Gauge({
         ),
       ]);
 
+      for (const state of FLEET_STATES) this.set({ state }, 0);
+      collectorAvailableGauge.set({ collector: 'fleet_rollups' }, 1);
+      neverSeenPlayersGauge.set(screenCounts.rows.reduce((sum, row) => sum + Number(row.never_seen ?? 0), 0));
       for (const row of screenCounts.rows) {
         if (FLEET_STATES.includes(row.status as (typeof FLEET_STATES)[number])) {
           this.set({ state: row.status }, Number(row.count));
@@ -781,27 +811,75 @@ const fleetPlayersGauge = new Gauge({
       }
 
       const latestAge = latestHeartbeat.rows[0]?.age_seconds;
-      latestHeartbeatAgeGauge.set(Number.isFinite(latestAge) && latestAge !== null ? Math.max(latestAge, 0) : 0);
+      latestHeartbeatAgeGauge.set(Number.isFinite(latestAge) && latestAge !== null ? Math.max(latestAge, 0) : Number.NaN);
       recentHeartbeatsGauge.set(Number(heartbeatsLast5m.rows[0]?.count ?? 0));
     } catch (error) {
       recordCollectionError('fleet_rollups');
-      latestHeartbeatAgeGauge.set(0);
-      recentHeartbeatsGauge.set(0);
+      latestHeartbeatAgeGauge.set(Number.NaN);
+      recentHeartbeatsGauge.set(Number.NaN);
+      neverSeenPlayersGauge.set(Number.NaN);
       void error;
     }
   },
+});
+
+const neverSeenPlayersGauge = new Gauge({
+  name: 'darshan_fleet_players_never_seen', help: 'Registered screens with no recorded heartbeat; not an age of zero.', registers: [registry],
+  collect: async () => { await collectionRuns.get(fleetPlayersGauge as unknown as CollectingGauge); },
 });
 
 const latestHeartbeatAgeGauge = new Gauge({
   name: 'darshan_fleet_latest_heartbeat_age_seconds',
   help: 'Age in seconds of the most recent heartbeat persisted by the backend.',
   registers: [registry],
+  collect: async () => { await collectionRuns.get(fleetPlayersGauge as unknown as CollectingGauge); },
 });
 
 const recentHeartbeatsGauge = new Gauge({
   name: 'darshan_fleet_heartbeats_last_5m',
   help: 'Heartbeats persisted during the last five minutes.',
   registers: [registry],
+  collect: async () => { await collectionRuns.get(fleetPlayersGauge as unknown as CollectingGauge); },
+});
+
+const playbackTransitionTargetsGauge = new Gauge({
+  name: 'darshan_server_playback_transition_targets',
+  help: 'Current-generation withdrawal targets by persisted authority/renderer phase and command delivery state; dispatch is not renderer observation.',
+  labelNames: ['phase', 'delivery_state'], registers: [registry],
+  collect: async function () {
+    this.reset();
+    collectorAvailableGauge.set({ collector: 'playback_transitions' }, 0);
+    playbackTransitionOldestPendingGauge.set(Number.NaN);
+    const pool = getDatabasePool();
+    if (!pool) return;
+    try {
+      const result = await pool.query<{ phase: string; delivery_state: string; count: string; age_seconds: number }>(`
+        SELECT target.status AS phase, COALESCE(command.status::text, 'MISSING_COMMAND') AS delivery_state,
+          COUNT(*)::bigint AS count,
+          MAX(EXTRACT(EPOCH FROM (NOW() - operation.committed_at)))::double precision AS age_seconds
+        FROM playback_transition_targets target
+        JOIN playback_transitions operation ON operation.id = target.operation_id AND operation.latest_generation = target.generation
+        LEFT JOIN device_commands command ON command.id = target.command_id
+        GROUP BY target.status, command.status
+      `);
+      let pendingAge = 0;
+      for (const row of result.rows) {
+        this.set({ phase: row.phase, delivery_state: row.delivery_state }, Number(row.count));
+        if (!['RENDERER_APPLIED', 'MISSING'].includes(row.phase)) pendingAge = Math.max(pendingAge, Number(row.age_seconds) || 0);
+      }
+      playbackTransitionOldestPendingGauge.set(Math.max(0, pendingAge));
+      collectorAvailableGauge.set({ collector: 'playback_transitions' }, 1);
+    } catch (error) {
+      recordCollectionError('playback_transitions');
+      void error;
+    }
+  },
+});
+const playbackTransitionOldestPendingGauge = new Gauge({
+  name: 'darshan_server_playback_transition_oldest_unobserved_age_seconds',
+  help: 'Age of oldest current-generation withdrawal without renderer observation; NaN if collection is unavailable.',
+  registers: [registry],
+  collect: async () => { await collectionRuns.get(playbackTransitionTargetsGauge as unknown as CollectingGauge); },
 });
 
 const liveMediaRuntimeEnabledGauge = new Gauge({
@@ -924,6 +1002,10 @@ const collectionErrorsCounter = new Counter({
   name: 'darshan_server_observability_collection_errors_total',
   help: 'Observability collector errors encountered while gathering scrape-time gauges.',
   labelNames: ['collector'],
+  collect: async () => {
+    await Promise.resolve();
+    await Promise.all([...collectionRuns.values()]);
+  },
   registers: [registry],
 });
 
@@ -936,9 +1018,21 @@ const registeredCollectors = [
   commandOutboxOldestPendingAgeGauge,
   unresolvedMediaCacheReportsGauge,
   fleetPlayersGauge,
+  playbackTransitionTargetsGauge,
   liveMediaRuntimeReadyGauge,
 ];
-void registeredCollectors;
+for (const metric of registeredCollectors) {
+  const collector = metric as unknown as CollectingGauge;
+  const collect = collector.collect;
+  if (!collect) continue;
+  collector.collect = function () {
+    const running = collectionRuns.get(collector);
+    if (running) return running;
+    const pending = Promise.resolve().then(() => collect.call(metric)).finally(() => collectionRuns.delete(collector));
+    collectionRuns.set(collector, pending);
+    return pending;
+  };
+}
 
 let defaultMetricsInitialized = false;
 
@@ -956,7 +1050,7 @@ function quoteIdentifier(identifier: string) {
 }
 
 function recordCollectionError(
-  collector: 'pg_boss' | 'fleet_rollups' | 'device_commands' | 'command_outbox' | 'media_cache_reports' | 'live_runtime'
+  collector: 'pg_boss' | 'fleet_rollups' | 'device_commands' | 'command_outbox' | 'media_cache_reports' | 'live_runtime' | 'playback_transitions'
 ) {
   try {
     collectionErrorsCounter.inc({ collector });

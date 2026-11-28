@@ -26,7 +26,7 @@ const baseTables = ['roles', 'departments', 'users', 'user_additional_department
   'layouts', 'screens', 'screen_groups', 'screen_group_members', 'schedules', 'schedule_items',
   'schedule_snapshots', 'publishes', 'schedule_requests', 'schedule_reservations', 'heartbeats', 'proof_of_play',
   'screenshots', 'request_attachments', 'audit_logs', 'system_logs', 'login_attempts', 'log_archives',
-  'publish_targets', 'device_commands', 'device_command_status_history', 'device_desired_state', 'device_desired_state_history', 'command_outbox'];
+  'publish_targets', 'device_commands', 'device_command_status_history', 'device_desired_state', 'device_desired_state_history', 'command_outbox', 'settings', 'emergencies'];
 const quote = (value: string) => `"${value.replace(/"/g, '""')}"`;
 const literal = (value: string) => `'${value.replace(/'/g, "''")}'`;
 const localize = (value: string) => value.replace(/\bpublic\./g, '');
@@ -100,6 +100,9 @@ describe('live scheduling on independently owned PostgreSQL databases', () => {
       await pool.query(migration57);
       if (apply58) await applyMigration58(pool);
       await pool.query(await readFile(new URL('../../drizzle/migrations/0066_playback_withdrawal_ledger.sql', import.meta.url), 'utf8'));
+      for (const migration of ['0067_playback_repair_requests.sql', '0068_ordinary_authority_control.sql', '0069_historical_emergency_deactivation.sql', '0070_playback_receipt_evidence.sql']) {
+        await pool.query(await readFile(new URL(`../../drizzle/migrations/${migration}`, import.meta.url), 'utf8'));
+      }
       return handle;
     } catch (error) { await handle.close(); throw error; }
   }
@@ -571,8 +574,10 @@ describe('live scheduling on independently owned PostgreSQL databases', () => {
       .rejects.toMatchObject({ code: 'LIVE_AUDIENCE_LIMIT' });
     const ordinary = await serviceSchedule({ count: 2 });
     await owned.pool.query(`UPDATE schedule_items SET source_kind='PRESENTATION',live_session_id=NULL WHERE id=$1`, [ordinary.itemId]);
-    const legacy = await createScheduleReservationService().resolveScheduleWindows({ scheduleId: ordinary.scheduleId, explicitScreenIds: [outsider] }, owned.db);
-    expect(legacy.windows.map(window => window.screen_id).sort()).toEqual(ordinary.screens.sort());
+    // Ordinary scope now follows the explicit Take Down plan decision: reject
+    // mismatched recipients rather than reserving invisible extra targets.
+    await expect(createScheduleReservationService().resolveScheduleWindows({ scheduleId: ordinary.scheduleId, explicitScreenIds: [outsider] }, owned.db))
+      .rejects.toMatchObject({ statusCode: 409, details: { conflict_type: 'TARGET_SCOPE_MISMATCH' } });
   });
 
   it('rejects inactive schedules and unavailable presenter identities without reservation writes', async () => {

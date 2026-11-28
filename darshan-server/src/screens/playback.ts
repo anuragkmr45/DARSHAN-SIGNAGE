@@ -448,7 +448,7 @@ export async function getLatestPublishForScreen(
   };
 }
 
-async function getLatestPublishByScreenId(
+export async function getLatestPublishByScreenId(
   screenIds: string[],
   db = getDatabase(),
   now = new Date()
@@ -456,8 +456,9 @@ async function getLatestPublishByScreenId(
   const result = new Map(screenIds.map((screenId) => [screenId, null as LatestPublishForScreen | null]));
   if (screenIds.length === 0) return result;
 
-  const [activeReservations, upcomingReservations, latestPublishes] = await Promise.all([
-    db
+  // Also used inside transaction-owned repair/control reads. A PostgreSQL
+  // transaction has one connection; do not submit concurrent client queries.
+  const activeReservations = await db
       .select({
         screen_id: schema.scheduleReservations.screen_id,
         reservation_version: schema.scheduleReservations.reservation_version,
@@ -486,8 +487,8 @@ async function getLatestPublishByScreenId(
         desc(schema.scheduleReservations.start_at),
         desc(schema.scheduleReservations.published_at),
         desc(schema.scheduleReservations.publish_id)
-      ),
-    db
+      );
+  const upcomingReservations = await db
       .select({
         screen_id: schema.scheduleReservations.screen_id,
         reservation_version: schema.scheduleReservations.reservation_version,
@@ -515,8 +516,8 @@ async function getLatestPublishByScreenId(
         schema.scheduleReservations.start_at,
         desc(schema.scheduleReservations.published_at),
         desc(schema.scheduleReservations.publish_id)
-      ),
-    db
+      );
+  const latestPublishes = await db
       .select({
         screen_id: schema.publishTargets.screen_id,
         publish_id: schema.publishes.id,
@@ -539,8 +540,7 @@ async function getLatestPublishByScreenId(
         schema.publishTargets.screen_id,
         desc(schema.publishes.published_at),
         desc(schema.publishes.id)
-      ),
-  ]);
+      );
 
   for (const row of activeReservations) {
     if (result.get(row.screen_id)) continue;

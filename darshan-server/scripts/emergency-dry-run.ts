@@ -91,6 +91,7 @@ async function apiRequest(baseUrl: string, token: string, method: string, path: 
       Authorization: `Bearer ${token}`,
       Accept: 'application/json',
       ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+      ...(method === 'POST' && path === '/api/v1/emergency/trigger' ? { 'Idempotency-Key': randomUUID() } : {}),
     },
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
@@ -110,7 +111,7 @@ async function run() {
     const baseUrl = `http://127.0.0.1:${address.port}`;
     recordStep('Server boot', true, baseUrl);
 
-    const adminRole = await ensureRole('ADMIN', [{ action: 'update', subject: 'Screen' }]);
+    const adminRole = await ensureRole('ADMIN', [{ action: 'manage', subject: 'all' }]);
     const adminUser = await createUser(`emergency-dry-run-${Date.now()}@example.com`, adminRole.id);
     const adminToken = await issueToken(adminUser, adminRole);
     recordStep('Admin token issued', true);
@@ -127,6 +128,7 @@ async function run() {
       id: screenId,
       name: 'Emergency Dry Run Screen',
       status: 'ACTIVE',
+      device_info: { player_capabilities: { features: ['message_emergency_v1'] } },
     });
     await db.insert(schema.screenGroups).values({
       id: groupId,
@@ -160,8 +162,8 @@ async function run() {
 
     const statusResponse = await apiRequest(baseUrl, adminToken, 'GET', '/api/v1/emergency/status');
     if (statusResponse.status !== 200) throw new Error(`Emergency status failed: ${statusResponse.status}`);
-    if (!statusResponse.data.active || statusResponse.data.emergency.scope !== 'GLOBAL') {
-      throw new Error('Emergency precedence did not resolve to GLOBAL as expected');
+    if (!statusResponse.data.active || statusResponse.data.emergency.id !== groupResponse.data.id || statusResponse.data.emergency.scope !== 'GROUP' || statusResponse.data.emergency.severity !== 'CRITICAL') {
+      throw new Error('Emergency precedence did not select the CRITICAL group over the LOW global emergency');
     }
     recordStep('Emergency precedence verified', true, statusResponse.data.emergency.scope);
 
@@ -173,6 +175,12 @@ async function run() {
       throw new Error('clear_reason not returned from clear response');
     }
     recordStep('Group emergency cleared', true);
+
+    const resumed = await apiRequest(baseUrl, adminToken, 'GET', '/api/v1/emergency/status');
+    if (resumed.status !== 200 || resumed.data.emergency?.id !== globalResponse.data.id || resumed.data.emergency?.scope !== 'GLOBAL') {
+      throw new Error('Remaining global emergency did not resume after clearing the CRITICAL group');
+    }
+    recordStep('Remaining global emergency resumed', true);
 
     const clearGlobal = await apiRequest(baseUrl, adminToken, 'POST', `/api/v1/emergency/${globalResponse.data.id}/clear`, {
       clear_reason: 'dry-run-complete',

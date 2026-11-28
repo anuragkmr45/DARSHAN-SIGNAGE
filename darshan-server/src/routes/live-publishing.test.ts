@@ -153,7 +153,7 @@ describe('LIVE publishing and approval against an independently owned PostgreSQL
     for (const table of ['roles', 'departments', 'users', 'sessions', 'user_additional_departments', 'schedules', 'schedule_items',
       'schedule_snapshots', 'publishes', 'publish_targets', 'schedule_requests', 'schedule_reservations', 'presentations', 'presentation_items',
       'presentation_slot_items', 'layouts', 'media', 'screens', 'screen_groups', 'screen_group_members', 'audit_logs', 'storage_objects', 'screen_display_states', 'system_logs',
-      'device_commands', 'device_command_status_history', 'device_desired_state', 'device_desired_state_history', 'command_outbox']) {
+      'device_commands', 'device_command_status_history', 'device_desired_state', 'device_desired_state_history', 'command_outbox', 'settings', 'emergencies']) {
       const columns = await source.query(`SELECT a.attname,format_type(a.atttypid,a.atttypmod) type,a.attnotnull,pg_get_expr(d.adbin,d.adrelid) default_sql
         FROM pg_attribute a JOIN pg_class c ON c.oid=a.attrelid JOIN pg_namespace n ON n.oid=c.relnamespace
         LEFT JOIN pg_attrdef d ON d.adrelid=a.attrelid AND d.adnum=a.attnum
@@ -173,7 +173,7 @@ describe('LIVE publishing and approval against an independently owned PostgreSQL
       await pool.query(`CREATE TABLE ${quote(table)} (${definitions.join(',')})`);
     }
     await pool.query(`CREATE EXTENSION btree_gist WITH SCHEMA ${quote(namespace)}`);
-    for (const migration of ['0057_live_broadcast_sessions.sql', '0058_live_scheduling.sql', '0066_playback_withdrawal_ledger.sql']) {
+    for (const migration of ['0057_live_broadcast_sessions.sql', '0058_live_scheduling.sql', '0066_playback_withdrawal_ledger.sql', '0067_playback_repair_requests.sql', '0068_ordinary_authority_control.sql', '0069_historical_emergency_deactivation.sql', '0070_playback_receipt_evidence.sql']) {
       const client = await pool.connect();
       try { await client.query('BEGIN'); await client.query(await readFile(new URL(`../../drizzle/migrations/${migration}`, import.meta.url), 'utf8')); await client.query('COMMIT'); }
       catch (error) { await client.query('ROLLBACK'); throw error; } finally { client.release(); }

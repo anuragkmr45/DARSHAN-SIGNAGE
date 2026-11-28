@@ -6,6 +6,7 @@ import { AppError } from '@/utils/app-error';
 import { lockScreenTargetReferences } from './screen-deletion-guard';
 import { createDeviceCommandsInTransaction } from './command-lifecycle-service';
 import { releaseLiveReservations } from './live-scheduling';
+import { ordinaryAuthorityEnabled, assertOrdinaryAuthorityReady } from './ordinary-authority-epoch';
 
 type WithdrawalInput = { requestId?: string; publishId?: string; takenDownBy: string; reason?: string | null };
 const unique = (values: Array<string | null | undefined>) => [...new Set(values.filter((value): value is string => Boolean(value)))].sort();
@@ -15,6 +16,7 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export async function withdrawPlayback(tx: DbExecutor, input: WithdrawalInput) {
   await tx.execute(sql`SAVEPOINT playback_withdrawal_transaction_guard`);
   await tx.execute(sql`RELEASE SAVEPOINT playback_withdrawal_transaction_guard`);
+  if (ordinaryAuthorityEnabled()) await assertOrdinaryAuthorityReady(tx);
   if (!config.COMMAND_OUTBOX_WRITE_ENABLED || !config.DEVICE_DESIRED_STATE_ENABLED) {
     throw new AppError({ statusCode: 503, code: 'WITHDRAWAL_INTENT_DISABLED', message: 'Take Down requires durable command outbox and desired-state writes.' });
   }
@@ -48,7 +50,8 @@ export async function withdrawPlayback(tx: DbExecutor, input: WithdrawalInput) {
   if (publications.length !== publishIds.length || publications.some(row => row.schedule_id !== scheduleId || (row.schedule_request_id && row.schedule_request_id !== requestId))) {
     throw AppError.conflict('Publication linkage is inconsistent.', { conflict_type: 'INVALID_PUBLISH_LINKAGE' });
   }
-  if (request && !['PUBLISHED', 'TAKEN_DOWN'].includes(request.status) && !publications.some(row => row.status === 'ACTIVE')) {
+  if (request && !['PUBLISHED', 'TAKEN_DOWN'].includes(request.status) && !publications.some(row => row.status === 'ACTIVE') &&
+    !requestReservations.some(row => row.state === 'PUBLISHED') && !requestOccurrences.some(row => row.state === 'PUBLISHED')) {
     throw AppError.badRequest('Only a published schedule request can be taken down');
   }
   const key = requestId ? `request:${requestId}` : `publish:${publishIds[0]}`;

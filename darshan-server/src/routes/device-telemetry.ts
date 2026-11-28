@@ -70,6 +70,9 @@ import { acknowledgeAppliedPublish } from '@/services/publish-delivery-service';
 import { displayProfileV1Schema } from '@/utils/display-profile';
 import { playerCapabilitiesSchema } from '@/schemas/player-capabilities';
 import { recordPlayerCapabilityReport } from '@/services/player-capabilities';
+import { capturePlaybackControl, resolveDefaultMediaControl } from '@/services/playback-control';
+import { acceptPlaybackReceipt } from '@/services/playback-control-receipts';
+import { requestRetainedPlaybackRepair } from '@/services/playback-authority-reconciliation';
 
 const logger = createLogger('device-telemetry-routes');
 const { CREATED } = HTTP_STATUS;
@@ -114,6 +117,11 @@ const heartbeatSchema = z.object({
   current_scene_id: z.string().optional(),
   applied_publish_id: z.string().uuid().optional(),
   applied_snapshot_id: z.string().uuid().optional(),
+  playback_receipt: z.object({
+    control: z.record(z.any()), phase: z.enum(['CONTROL_ACCEPTED', 'RENDERER_APPLIED', 'REPLACEMENT_READY']),
+    runtime_session_id: z.string().uuid(), content_epoch: z.string().uuid(),
+    selection: z.unknown(),
+  }).optional(),
   active_slots: z.array(activeSlotSchema).optional(),
   memory_total_mb: z.number().nonnegative().optional(),
   memory_used_mb: z.number().nonnegative().optional(),
@@ -265,7 +273,15 @@ const createCommandSchema = z.object({
 
 const snapshotQuerySchema = z.object({
   include_urls: z.string().optional(),
+  reported_publish_id: z.string().uuid().optional(),
+  reported_snapshot_id: z.string().uuid().optional(),
+}).refine(value => Boolean(value.reported_publish_id) === Boolean(value.reported_snapshot_id), {
+  message: 'reported_publish_id and reported_snapshot_id must be provided together',
 });
+
+const captureReportedControl = (deviceId: string, query: ReturnType<typeof snapshotQuerySchema.parse>) =>
+  capturePlaybackControl(deviceId, query.reported_publish_id && query.reported_snapshot_id
+    ? { publish_id: query.reported_publish_id, snapshot_id: query.reported_snapshot_id } : undefined);
 
 const ackCommandSchema = z.object({
   delivery_token: z.string().uuid().optional(),
@@ -494,7 +510,7 @@ export async function deviceTelemetryRoutes(fastify: FastifyInstance) {
   const filterItemsForScreen = filterPublishedItemsForScreen;
 
   const serializeResolvedDefaultMedia = async (
-    resolvedDefaultMedia: Awaited<ReturnType<typeof resolveDefaultMediaForScreen>>,
+    resolvedDefaultMedia: Pick<Awaited<ReturnType<typeof resolveDefaultMediaForScreen>>, 'media' | 'source' | 'aspect_ratio'> | Awaited<ReturnType<typeof resolveDefaultMediaControl>>,
     includeUrls: boolean
   ) => {
     if (!resolvedDefaultMedia.media) {
@@ -507,18 +523,26 @@ export async function deviceTelemetryRoutes(fastify: FastifyInstance) {
       };
     }
 
-    const mediaAccess = await resolveMediaAccess(resolvedDefaultMedia.media, db, { audience: 'device' });
+    let mediaAccess: Awaited<ReturnType<typeof resolveMediaAccess>> | null = null;
+    if (includeUrls) {
+      try { mediaAccess = await resolveMediaAccess(resolvedDefaultMedia.media, db, { audience: 'device' }); }
+      catch {
+        // Optional URL delivery must not hide a complete database authority
+        // decision. Do not serialize storage errors or credentials to players.
+        logger.warn({ mediaId: resolvedDefaultMedia.media.id }, 'Default media URL unavailable; playback authority retained');
+      }
+    }
     const serialized = serializeMediaRecord(
       resolvedDefaultMedia.media,
-      includeUrls ? mediaAccess.media_url : null,
-      {
+      mediaAccess?.media_url ?? null,
+      mediaAccess ? {
         content_type: mediaAccess.content_type,
         source_content_type: mediaAccess.source_content_type,
         size: mediaAccess.size,
         ready_object_id: mediaAccess.ready_object_id,
         ready_object_sha256: mediaAccess.ready_object_sha256,
         ready_object_created_at: mediaAccess.ready_object_created_at,
-      }
+      } : undefined
     );
     return {
       default_media: {
@@ -529,6 +553,7 @@ export async function deviceTelemetryRoutes(fastify: FastifyInstance) {
       default_media_resolution: {
         source: resolvedDefaultMedia.source,
         aspect_ratio: resolvedDefaultMedia.aspect_ratio,
+        ...(includeUrls ? { availability: mediaAccess?.media_url ? 'AVAILABLE' : 'UNAVAILABLE' } : {}),
       },
     };
   };
@@ -662,7 +687,7 @@ export async function deviceTelemetryRoutes(fastify: FastifyInstance) {
           throw AppError.notFound('Device not registered');
         }
 
-        const resolvedDefaultMedia = await resolveDefaultMediaForScreen(screen, db);
+        const resolvedDefaultMedia = await resolveDefaultMediaControl(screen, db);
         const defaultMediaAccess = resolvedDefaultMedia.media
           ? await resolveMediaAccess(resolvedDefaultMedia.media, db, { audience: 'device' })
           : null;
@@ -684,6 +709,7 @@ export async function deviceTelemetryRoutes(fastify: FastifyInstance) {
           source: resolvedDefaultMedia.source,
           aspect_ratio: resolvedDefaultMedia.aspect_ratio,
           media_id: resolvedDefaultMedia.media_id,
+          default_media_version: resolvedDefaultMedia.version,
           media: serializedDefaultMedia
             ? {
                 ...serializedDefaultMedia,
@@ -723,12 +749,17 @@ export async function deviceTelemetryRoutes(fastify: FastifyInstance) {
           throw AppError.notFound('Device not registered');
         }
 
-        const emergency = await getActiveEmergencyForRuntime(deviceId, { db, includeUrls });
-        const resolvedDefaultMedia = await resolveDefaultMediaForScreen(screen, db);
+        const frame = await captureReportedControl(deviceId, query);
+        // The control frame is fixed before URL/media access. Never select again
+        // when a captured frame deliberately has no scheduled publication.
+        const emergency = frame ? frame.emergencyRow ? await getActiveEmergencyForRuntime(deviceId, {
+          db, includeUrls, groupIds: frame.groups, activeEmergencies: [frame.emergencyRow],
+        }) : null : await getActiveEmergencyForRuntime(deviceId, { db, includeUrls });
+        const resolvedDefaultMedia = frame ? frame.fallback : await resolveDefaultMediaForScreen(screen, db);
         const defaultMediaPayload = await serializeResolvedDefaultMedia(resolvedDefaultMedia, includeUrls);
 
-        const latest = await getLatestPublishForScreen(deviceId, db);
-        const groupIds = (await getGroupIdsForScreen(deviceId)).sort();
+        const latest = frame ? frame.latest : await getLatestPublishForScreen(deviceId, db);
+        const groupIds = (frame ? frame.groups : await getGroupIdsForScreen(deviceId)).sort();
         const rawPayload = (latest?.payload as any) || {};
         const representationMediaIds = new Set<string>();
         const collectRepresentationMediaIds = (value: any) => {
@@ -749,6 +780,7 @@ export async function deviceTelemetryRoutes(fastify: FastifyInstance) {
           : [];
         let representationRevision = createHash('sha256')
           .update(JSON.stringify({
+            authority: frame ? { generation: frame.control.generation, epoch: frame.control.epoch, revision: frame.control.revision, selection: frame.control.selection } : null,
             snapshot_id: latest?.snapshot_id ?? null,
             reservation_version: (latest as any)?.reservation_version ?? null,
             reservation_start_at: (latest as any)?.reservation_start_at ?? null,
@@ -777,6 +809,7 @@ export async function deviceTelemetryRoutes(fastify: FastifyInstance) {
           representationRevision = liveFallbackDeliveryRevision(representationRevision, filteredItems);
         }
         reply.header('ETag', `W/"${representationRevision}"`);
+        if (frame) reply.header('x-darshan-playback-control', Buffer.from(JSON.stringify(frame.control)).toString('base64url'));
         if (ifNoneMatchValues.includes('*') || ifNoneMatchValues.includes(representationRevision)) {
           return reply.status(304).send();
         }
@@ -787,6 +820,7 @@ export async function deviceTelemetryRoutes(fastify: FastifyInstance) {
             content_state: defaultMediaPayload.default_media ? 'default' : 'empty',
             server_time: new Date().toISOString(),
             representation_revision: representationRevision,
+            ...(frame ? { playback_control: frame.control, default_media_version: frame.fallback.version } : {}),
             publish: null,
             snapshot: null,
             media_urls: undefined,
@@ -836,6 +870,7 @@ export async function deviceTelemetryRoutes(fastify: FastifyInstance) {
           content_state: hasFilteredScheduledContent ? 'scheduled' : defaultMediaPayload.default_media ? 'default' : 'empty',
           server_time: new Date().toISOString(),
           representation_revision: representationRevision,
+          ...(frame ? { playback_control: frame.control, default_media_version: frame.fallback.version } : {}),
           publish: {
             publish_id: latest.publish_id,
             schedule_id: latest.schedule_id,
@@ -937,11 +972,14 @@ export async function deviceTelemetryRoutes(fastify: FastifyInstance) {
         const identity = await authenticateDeviceOrThrow(request, data.device_id);
         const capabilities = identity.type === 'device' && identity.authMethod === 'signature' && data.player_capabilities !== undefined
           ? playerCapabilitiesSchema.parse(data.player_capabilities) : undefined;
-        if (capabilities) {
+        if (capabilities || data.playback_receipt) {
           z.string().uuid().parse(data.runtime_session_id);
           const runtimeHeader = request.headers['x-darshan-runtime-session-id'] ?? request.headers['x-signhex-runtime-session-id'];
           if (runtimeHeader !== undefined && runtimeHeader !== data.runtime_session_id) throw AppError.badRequest('Runtime session header does not match the signed heartbeat.');
         }
+        const playbackReceiptAck = data.playback_receipt && identity.type === 'device' && identity.authMethod === 'signature'
+          ? await acceptPlaybackReceipt(data.device_id, data.runtime_session_id, data.playback_receipt as Parameters<typeof acceptPlaybackReceipt>[2])
+          : undefined;
         if (capabilities) data.player_capabilities = capabilities;
         else delete data.player_capabilities;
         const receivedAt = new Date();
@@ -1008,6 +1046,9 @@ export async function deviceTelemetryRoutes(fastify: FastifyInstance) {
             })
           : null;
 
+        if (publishDeliveryAck?.status === 'REJECTED') {
+          void requestRetainedPlaybackRepair(data.device_id);
+        }
         if (data.display_profile_v1) {
           const displayWrite = await recordDisplayProfile(data.device_id, data.display_profile_v1);
           if (!displayWrite.applied) {
@@ -1045,9 +1086,13 @@ export async function deviceTelemetryRoutes(fastify: FastifyInstance) {
 
         const pendingCommands = await claimDeviceCommands(data.device_id);
         recordDeviceCommandClaim('heartbeat', pendingCommands.length);
+        const frame = await capturePlaybackControl(data.device_id, data.applied_publish_id && data.applied_snapshot_id
+          ? { publish_id: data.applied_publish_id, snapshot_id: data.applied_snapshot_id } : undefined);
 
         return reply.send({
           success: true,
+          ...(frame ? { playback_control: frame.control } : {}),
+          ...(playbackReceiptAck ? { playback_receipt_ack: playbackReceiptAck } : {}),
           timestamp: new Date().toISOString(),
           publish_delivery_ack: publishDeliveryAck,
           duplicate_identity: duplicateIdentity.active
@@ -1321,19 +1366,22 @@ export async function deviceTelemetryRoutes(fastify: FastifyInstance) {
         const deviceId = (request.params as any).deviceId;
         await authenticateDeviceOrThrow(request, deviceId);
 
+        const query = snapshotQuerySchema.parse(request.query);
+        const frame = await captureReportedControl(deviceId, query);
         const state = await getDeviceDesiredState(deviceId);
         const displayState = await getScreenDisplayState(deviceId);
 
         return reply.send({
           device_id: deviceId,
           server_time: new Date().toISOString(),
+          ...(frame ? { playback_control: frame.control } : {}),
           state: state
             ? {
                 state_version: Number(state.state_version ?? 0),
                 command_version: Number(state.command_version ?? 0),
-                snapshot_id: state.snapshot_id ?? null,
-                default_media_version: state.default_media_version ?? null,
-                emergency_version: state.emergency_version ?? null,
+                snapshot_id: frame ? frame.control.selection.kind === 'scheduled' ? frame.control.selection.snapshot_id : null : state.snapshot_id ?? null,
+                default_media_version: frame ? frame.fallback.version : state.default_media_version ?? null,
+                emergency_version: frame ? frame.emergency?.version ?? null : state.emergency_version ?? null,
                 live_version: state.live_version ?? null,
                 last_command_id: state.last_command_id ?? null,
                 last_command_type: state.last_command_type ?? null,
@@ -1344,9 +1392,9 @@ export async function deviceTelemetryRoutes(fastify: FastifyInstance) {
             : {
                 state_version: 0,
                 command_version: 0,
-                snapshot_id: null,
-                default_media_version: null,
-                emergency_version: null,
+                snapshot_id: frame?.control.selection.kind === 'scheduled' ? frame.control.selection.snapshot_id : null,
+                default_media_version: frame?.fallback.version ?? null,
+                emergency_version: frame?.emergency?.version ?? null,
                 live_version: null,
                 last_command_id: null,
                 last_command_type: null,

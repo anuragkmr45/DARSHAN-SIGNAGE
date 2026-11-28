@@ -21,7 +21,8 @@ describe('withdrawal ledger expand migration', () => {
         const manifest = await loadMigrationManifest();
         const migration = manifest.find(row => row.id === '0066_playback_withdrawal_ledger.sql')!;
         expect(migration).toBeTruthy();
-        await applyDatabaseMigrations(client, manifest.filter(row => row.id !== migration.id), 'withdrawal-before');
+        const prior = manifest.filter(row => row.id < migration.id);
+        await applyDatabaseMigrations(client, prior, 'withdrawal-before');
         const role = randomUUID(), user = randomUUID(), schedule = randomUUID(), snapshot = randomUUID(), publication = randomUUID();
         await client.query('INSERT INTO roles(id,name,permissions) VALUES($1,$2,$3)', [role, `fixture-${role}`, { grants: [] }]);
         await client.query('INSERT INTO users(id,email,password_hash,role_id) VALUES($1,$2,$3,$4)', [user, `${user}@example.test`, 'unused-test-hash', role]);
@@ -32,7 +33,7 @@ describe('withdrawal ledger expand migration', () => {
         const before = (await client.query('SELECT to_jsonb(p) AS row FROM publishes p WHERE id=$1', [publication])).rows[0].row;
         const injectedSql = `${migration.sql}\nSELECT 1 / 0;`;
         const broken = { ...migration, sql: injectedSql, checksum: createHash('sha256').update(injectedSql).digest('hex') };
-        await expect(applyDatabaseMigrations(client, [...manifest.filter(row => row.id !== migration.id), broken], 'withdrawal-injected-failure')).rejects.toBeTruthy();
+        await expect(applyDatabaseMigrations(client, [...prior, broken], 'withdrawal-injected-failure')).rejects.toBeTruthy();
         expect((await client.query("SELECT to_regclass('playback_transitions') AS name")).rows[0].name).toBeNull();
         expect((await client.query('SELECT to_jsonb(p) AS row FROM publishes p WHERE id=$1', [publication])).rows[0].row).toEqual(before);
         expect((await client.query('SELECT 1 FROM darshan_schema_migrations WHERE migration_id=$1', [migration.id])).rowCount).toBe(0);

@@ -1,5 +1,11 @@
 # CMS Feature Contracts
 
+## Mutation freshness and Take Down delivery —2026-11-28
+
+Signal-owned reads use React Query cancellation and cannot reuse a canceled prewrite request. Mutation effects declare their list/detail/picker/dashboard/auth aliases, cancel prior reads, apply canonical saved data and refetch active dependencies while marking inactive queries stale. A committed save followed by refresh failure is saved/refresh-failed; retrying the original write blindly is incorrect. Clean fields adopt canonical/background changes; dirty and post-submit edits retain their draft against the submitted/baseline revision.
+
+Unversioned socket hints trigger bounded authorized REST reconciliation instead of overwriting current state. Explicit null clears stale assignments. Operation UI distinguishes persisted withdrawal, control acceptance, renderer disposal and replacement readiness; pending/legacy/offline targets never become aggregate success. Current parent/Screen read scope controls identities and repair actions, including hiding cached evidence after permission revocation. Stable Idempotency-Key survives lost repair response/navigation. [Mutation inventory](../implementation/cms-mutation-freshness-inventory.md) and [test plan](../qa/take-down-reliability-test-plan-2026-11-28.md) track the full caller/QA scope; unfinished cases remain open.
+
 Last code-truth audit: 2026-06-28.
 
 The CMS contract is defined by `darshan-cms/src/App.tsx`, API domain modules under `darshan-cms/src/api/domains/*`, auth/permission helpers, runtime config, and realtime hooks. Backend route contracts are in `docs/contracts/backend-api-contracts.md`.

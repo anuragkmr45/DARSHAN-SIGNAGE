@@ -74,6 +74,10 @@ export const serializeMediaRecord = (
   const size = options?.size ?? media.source_size;
   const isWebpage = (media.type ?? '').toUpperCase() === 'WEBPAGE';
   const playableMediaUrl = isWebpage ? null : mediaUrl ?? null;
+  // This is the delivered READY representation, which may differ from its
+  // uploaded source (for example Office -> PDF). Never infer a source digest.
+  const readySha256 = !isWebpage && typeof options?.ready_object_sha256 === 'string' && /^[0-9a-f]{64}$/i.test(options.ready_object_sha256)
+    ? options.ready_object_sha256.toLowerCase() : undefined;
 
   return {
     id: media.id,
@@ -89,8 +93,11 @@ export const serializeMediaRecord = (
     source_content_type: sourceContentType ?? undefined,
     source_size: media.source_size ?? undefined,
     source_url: null,
-    size: size ?? undefined,
-    ready_object_id: media.ready_object_id ?? undefined,
+    size: typeof size === 'number' && Number.isSafeInteger(size) && size > 0 ? size : undefined,
+    sha256: readySha256,
+    ready_object_id: options?.ready_object_id ?? media.ready_object_id ?? undefined,
+    ready_object_sha256: readySha256,
+    ready_object_created_at: toIso(options?.ready_object_created_at),
     thumbnail_object_id: media.thumbnail_object_id ?? undefined,
     duration_seconds: media.duration_seconds ?? undefined,
     width: media.width ?? undefined,

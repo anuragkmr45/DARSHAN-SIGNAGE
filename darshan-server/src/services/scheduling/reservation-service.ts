@@ -8,6 +8,7 @@ import {
   type ScheduleReservationState,
 } from '@/db/repositories/schedule-reservation';
 import { AppError } from '@/utils/app-error';
+import { lockScreenTargetReferences } from '@/services/screen-deletion-guard';
 
 type DBLike = ReturnType<typeof getDatabase> | any;
 
@@ -68,7 +69,21 @@ export class ScheduleReservationService {
   private repo = createScheduleReservationRepository();
 
   private mutation<T>(db: DBLike, execute: (executor: DbExecutor) => Promise<T>): Promise<T> {
-    return db === getDatabase() ? getDatabase().transaction(execute) : execute(db);
+    const locked = async (executor: DbExecutor) => {
+      await lockScreenTargetReferences(executor);
+      return execute(executor);
+    };
+    return db === getDatabase() ? getDatabase().transaction(locked) : locked(db);
+  }
+
+  private async assertCurrentAudience(scheduleId: string, rows: Array<ReservationWindow>, db: DbExecutor) {
+    const current = await this.resolveScheduleWindows({ scheduleId }, db);
+    const key = (row: ReservationWindow) => `${row.schedule_item_id}|${row.screen_id}|${row.start_at.toISOString()}|${row.end_at.toISOString()}`;
+    if (JSON.stringify(rows.map(key).sort()) !== JSON.stringify(current.windows.map(key).sort())) {
+      throw AppError.conflict('The concrete screen windows changed after reservation. Cancel and resubmit for fresh approval.', {
+        conflict_type: 'STALE_RESERVATION',
+      });
+    }
   }
 
   private async requireLiveContext(scheduleId: string, live: LiveReservationContext | undefined, db: DbExecutor) {
@@ -82,6 +97,25 @@ export class ScheduleReservationService {
       (await import('@/services/live-scheduling')).assertPreparedLiveSchedule(db, live.prepared);
     }
     return Boolean(item);
+  }
+
+  /** Status labels may regress in legacy/imported data. Published ownership
+   * remains authority until Take Down releases it under its retained audit. */
+  private async assertNoPublishedRequestOwnership(requestId: string, db: DbExecutor) {
+    // The caller holds target-reference ownership first. Keep the live owner
+    // set fixed until this review transaction commits, including direct live
+    // metadata transitions which serialize on this capacity lock.
+    await db.execute(sql`SELECT pg_advisory_xact_lock(hashtext('darshan_live_scheduled_capacity_v1'))`);
+    const result = await db.execute(sql`SELECT (
+      EXISTS (SELECT 1 FROM schedule_reservations owner WHERE owner.schedule_request_id=${requestId} AND owner.state='PUBLISHED')
+      OR EXISTS (SELECT 1 FROM live_schedule_occurrences owner WHERE owner.schedule_request_id=${requestId} AND owner.state='PUBLISHED')
+      OR EXISTS (SELECT 1 FROM publishes publication WHERE publication.status='ACTIVE' AND publication.taken_down_at IS NULL AND (
+        publication.schedule_request_id=${requestId}
+        OR publication.id IN (SELECT publish_id FROM schedule_reservations owner WHERE owner.schedule_request_id=${requestId} AND owner.publish_id IS NOT NULL)
+        OR publication.id IN (SELECT publish_id FROM live_schedule_occurrences owner WHERE owner.schedule_request_id=${requestId} AND owner.publish_id IS NOT NULL)
+      ))) AS published`);
+    if (result.rows[0]?.published) throw new AppError({ statusCode:409,code:'PUBLISHED_OWNERSHIP_REQUIRES_TAKE_DOWN',
+      message:'This request retains published ownership. Use Take Down before changing its review status.' });
   }
 
   private async expectedLiveFingerprint(live: LiveReservationContext, token: string, db: DbExecutor) {
@@ -269,6 +303,15 @@ export class ScheduleReservationService {
       }
     }
 
+    if ((params.explicitScreenIds?.length || params.explicitScreenGroupIds?.length) && scheduleItems.some((item: typeof schema.scheduleItems.$inferSelect) => item.source_kind !== 'LIVE')) {
+      const actual = [...new Set(windows.map(window => window.screen_id))].sort();
+      const selected = [...publishScopeScreenIds].sort();
+      if (JSON.stringify(actual) !== JSON.stringify(selected)) {
+        throw AppError.conflict('Explicit publication recipients must match the concrete schedule item recipients. Review the targets before publishing.', {
+          conflict_type: 'TARGET_SCOPE_MISMATCH', selected_count: selected.length, item_target_count: actual.length,
+        });
+      }
+    }
     return {
       schedule,
       scheduleItems,
@@ -560,9 +603,13 @@ export class ScheduleReservationService {
       .from(schema.scheduleRequests)
       .where(eq(schema.scheduleRequests.id, params.scheduleRequestId));
     if (!request) throw AppError.notFound('Schedule request not found');
+    await this.assertNoPublishedRequestOwnership(params.scheduleRequestId, executor);
     await this.requireLiveContext(request.schedule_id, params.live, executor);
     if (request.status === 'EXPIRED') {
       throw AppError.conflict('The pending hold expired before approval. Refresh and resubmit the request.');
+    }
+    if (!['PENDING', 'APPROVED'].includes(request.status)) {
+      throw AppError.conflict('This request is no longer pending or approved. Refresh its current status before reviewing.');
     }
 
     const [schedule] = await db.select().from(schema.schedules).where(eq(schema.schedules.id, request.schedule_id));
@@ -574,6 +621,7 @@ export class ScheduleReservationService {
     }
 
     const rows = await this.repo.listActiveByRequest(params.scheduleRequestId, db);
+    await this.assertCurrentAudience(request.schedule_id, rows, executor);
     if (rows.length === 0) {
       throw AppError.conflict('No active hold exists for this request. Refresh and resubmit.', {
         conflict_type: 'MISSING_RESERVATION',
@@ -634,6 +682,13 @@ export class ScheduleReservationService {
   ) {
     return this.mutation(db, async executor => {
     db = executor;
+    const [request] = await db.select().from(schema.scheduleRequests).where(eq(schema.scheduleRequests.id, params.scheduleRequestId)).for('update');
+    if (!request) throw AppError.notFound('Schedule request not found');
+    await this.assertNoPublishedRequestOwnership(params.scheduleRequestId, executor);
+    if (request.status === params.nextStatus) return;
+    if (!['PENDING', 'APPROVED'].includes(request.status)) {
+      throw AppError.conflict('This request is no longer pending or approved. Refresh its current status before reviewing.');
+    }
     await this.repo.markRequestReservationsReleased(params.scheduleRequestId, params.releaseState, params.releaseReason, db);
     await db
       .update(schema.scheduleRequests)
@@ -719,6 +774,7 @@ export class ScheduleReservationService {
         conflict_type: 'MISSING_RESERVATION',
       });
     }
+    await this.assertCurrentAudience(request.schedule_id, reservedRows, executor);
 
     if (live && request.reservation_token) await this.verifyLiveReuse(live, request.reservation_token, executor);
 

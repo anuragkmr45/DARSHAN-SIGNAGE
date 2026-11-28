@@ -292,13 +292,9 @@ describe('playback refresh dispatch', () => {
     const snapshotId = randomUUID();
     const createdBy = randomUUID();
 
-    await dispatchPlaybackRefresh(fastify, {
-      reason: 'PUBLISH',
-      screenIds: [screenId],
-      createdBy,
-      publishId: randomUUID(),
-      snapshotId,
-    });
+    await getDatabase().transaction(tx => createDeviceCommandsInTransaction(tx, [{
+      screenId, type: 'REFRESH', createdBy, desiredSnapshotId: snapshotId,
+    }]));
 
     await dispatchPlaybackRefresh(fastify, {
       reason: 'DEFAULT_MEDIA',
@@ -356,7 +352,7 @@ describe('playback refresh dispatch', () => {
       .from(schema.deviceDesiredState)
       .where(inArray(schema.deviceDesiredState.screen_id, screenIds as string[]));
     expect(desiredStates).toHaveLength(2);
-    expect(desiredStates.every((state) => state.emergency_version !== null)).toBe(true);
+    expect(desiredStates.every((state) => state.emergency_version === null)).toBe(true);
     expect(desiredStates.every((state) => state.last_command_reason === 'EMERGENCY')).toBe(true);
 
     const outboxRows = await db

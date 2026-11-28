@@ -1,5 +1,13 @@
 # Scheduling and Emergency Spec
 
+## Reservation/withdrawal reliability decisions —2026-11-28
+
+Approval and publication compare exact concrete item/screen/start/end windows against retained reservations. Membership expansion and same-count replacement before publication return409 and require resubmission/reapproval. Ordinary explicit direct-publication recipients must exactly equal item reservation recipients; target mismatch returns409 before writes, without silent expansion or intersection. LIVE's separately approved explicit-scope intersection remains unchanged.
+
+Stale approve/reject cannot regress a published/withdrawn/terminal request. Review state and ownership change under the common target-reference lock. At a half-open end boundary, expiry transitions the whole pending/approved request and all remaining prepublication HELD/RESERVED screen and LIVE scheduled ownership atomically. Published runtime ownership is not part of this prepublication release. Publication ACK and emergency clear take the advisory reference lock before row locks.
+
+Canonical Take Down preserves original actor/time/reason and writes authority, target, command, desired/history and outbox intent atomically. Delayed jobs reread current state. Historical inactive emergency targets may be absent without blocking deactivation; active references still validate. Expiry compares explicit UTC times and does not expire a future alert because of host timezone. Independent operation phases and restore behavior follow [the protocol](../implementation/take-down-control-protocol.md). These source changes do not establish native timing or physical/fleet acceptance.
+
 ## Problem summary
 Before this change, DARSHAN behaved like a governed request flow in the CMS but like a `last publish wins` system in the backend:
 - selecting a screen did not reserve it

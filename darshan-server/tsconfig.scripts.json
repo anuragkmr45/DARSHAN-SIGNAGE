@@ -10,6 +10,7 @@
     "scripts/backfill-document-page-counts.ts",
     "scripts/production-bootstrap.ts",
     "scripts/migrate-production.ts",
+    "scripts/ordinary-authority-witness.ts",
     "scripts/seed.ts"
   ],
   "exclude": ["node_modules", "dist", "src/**/*.test.ts"]

@@ -756,6 +756,7 @@ export async function emergencyRoutes(fastify: FastifyInstance) {
 
         const clearPayload = clearEmergencySchema.parse(request.body || {});
         const clearResult = await withCurrentMutationAuthorization(payload, async ({ actor, ability, executor }) => {
+          await executor.execute(sql`SELECT pg_advisory_xact_lock(hashtext('darshan_screen_target_references_v1'))`);
           const [currentEmergency] = await executor
             .select()
             .from(schema.emergencies)

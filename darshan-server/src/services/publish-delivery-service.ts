@@ -1,5 +1,6 @@
 import { and, eq } from 'drizzle-orm';
 import { getDatabase, schema, type DbExecutor } from '@/db';
+import { lockScreenTargetReferences } from './screen-deletion-guard';
 
 export type PublishDeliveryAckResult =
   | { status: 'APPLIED'; publish_id: string; snapshot_id: string; applied_at: string }
@@ -56,6 +57,7 @@ export async function acknowledgeAppliedPublish(params: {
 }): Promise<PublishDeliveryAckResult> {
   const db = params.db ?? getDatabase();
   return db.transaction(async (tx) => {
+    await lockScreenTargetReferences(tx);
     const [publish] = await tx
       .select({
         id: schema.publishes.id,

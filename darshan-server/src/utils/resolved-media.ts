@@ -14,6 +14,11 @@ export type ResolvedMediaAsset = {
   source_content_type: string | null;
   status: string | null;
   page_count: number | null;
+  sha256?: string | null;
+  size?: number | null;
+  ready_object_id?: string | null;
+  ready_object_sha256?: string | null;
+  ready_object_created_at?: string | null;
   fallback_revision?: string | null;
   fallback_sha256?: string | null;
   fallback_captured_at?: string | null;
@@ -35,6 +40,11 @@ export function buildResolvedMediaRepresentation(
     source_content_type: media.source_content_type ?? null,
     status: media.status ?? null,
     page_count: media.page_count ?? null,
+    sha256: isWebpage ? null : media.sha256 ?? null,
+    size: media.size ?? null,
+    ready_object_id: media.ready_object_id ?? null,
+    ready_object_sha256: isWebpage ? null : media.ready_object_sha256 ?? null,
+    ready_object_created_at: media.ready_object_created_at ?? null,
     fallback_revision: null,
     fallback_sha256: null,
     fallback_captured_at: null,

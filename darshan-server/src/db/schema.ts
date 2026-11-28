@@ -713,7 +713,16 @@ export const publishes = pgTable(
 export const playbackAuthority = pgTable('playback_authority', {
   screen_id: uuid('screen_id').primaryKey(),
   revision: bigint('revision', { mode: 'bigint' }).notNull().default(sql`0`),
+  selection_fingerprint: text('selection_fingerprint'),
+  next_check_at: timestamp('next_check_at').notNull().defaultNow(),
+  last_notified_revision: bigint('last_notified_revision', { mode: 'bigint' }).notNull().default(sql`0`),
+  reconciliation_lease_until: timestamp('reconciliation_lease_until'),
   updated_at: timestamp('updated_at').notNull().defaultNow(),
+});
+export const playbackAuthorityEpochs = pgTable('playback_authority_epochs', {
+  singleton: boolean('singleton').primaryKey().default(true),
+  deployment_id: text('deployment_id').notNull(),
+  generation: bigint('generation', { mode: 'bigint' }).notNull(), epoch: uuid('epoch').notNull(),
 });
 export const playbackTransitions = pgTable('playback_transitions', {
   id: uuid('id').primaryKey(), operation_key: text('operation_key').notNull().unique(),
@@ -733,6 +742,19 @@ export const playbackTransitionTargets = pgTable('playback_transition_targets', 
   replacement_ready_at: timestamp('replacement_ready_at'), next_attempt_at: timestamp('next_attempt_at').notNull().defaultNow(),
   attempts: integer('attempts').notNull().default(0), created_at: timestamp('created_at').notNull().defaultNow(),
 }, table => ({ pk: primaryKey({ columns: [table.operation_id, table.screen_id, table.generation] }) }));
+export const playbackTransitionRepairs = pgTable('playback_transition_repairs', {
+  operation_id: uuid('operation_id').notNull().references(() => playbackTransitions.id, { onDelete: 'restrict' }),
+  idempotency_key: varchar('idempotency_key', { length: 128 }).notNull(), generation: integer('generation').notNull(),
+  requested_by: uuid('requested_by').notNull(), requested_at: timestamp('requested_at').notNull().defaultNow(),
+}, table => ({ pk: primaryKey({ columns: [table.operation_id, table.idempotency_key] }),
+  generation: uniqueIndex('playback_transition_repairs_operation_id_generation_key').on(table.operation_id, table.generation) }));
+export const playbackTransitionReceipts = pgTable('playback_transition_receipts', {
+  operation_id: uuid('operation_id').notNull(), screen_id: uuid('screen_id').notNull(), generation: integer('generation').notNull(),
+  phase: text('phase').notNull(), authority_generation: bigint('authority_generation', { mode: 'bigint' }).notNull(),
+  authority_epoch: uuid('authority_epoch').notNull(), authority_revision: bigint('authority_revision', { mode: 'bigint' }).notNull(),
+  runtime_session_id: uuid('runtime_session_id').notNull(), content_epoch: uuid('content_epoch').notNull(),
+  selection: jsonb('selection').notNull(), observed_at: timestamp('observed_at').notNull().defaultNow(),
+}, table => ({ pk: primaryKey({ columns: [table.operation_id, table.screen_id, table.generation, table.phase] }) }));
 
 export const screens = pgTable(
   'screens',

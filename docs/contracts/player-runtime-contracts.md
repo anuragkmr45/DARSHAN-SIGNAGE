@@ -1,5 +1,11 @@
 # Player Runtime Contracts
 
+## Accepted authority versus resource readiness —2026-11-28
+
+New ordinary authority acceptance synchronously fences removed selection before persistence/media preparation. One immutable accepted representation binds payload, ETag, representation revision and authority/selection identity. A304 may renew validation only with fresh complete control paired to that exact cached representation; invalid control forces a full bounded read. Requests use monotonic elapsed validity and high-water generation/revision. Suspend invalidates the lease; reachability alone cannot renew it, including after the new capability was accepted in a standard runtime profile.
+
+Current renderer/window/sender, UUID content epoch, exact installed selection and unpredictable observation/disposal request must match before application evidence is submitted. CONTROL_ACCEPTED does not establish disposal; RENDERER_APPLIED can prove empty disposal while B prepares; REPLACEMENT_READY is separate and does not imply a renderer ACK. Persistence failure keeps the removed selection fenced in memory and requires trusted bootstrap on restart. Ordinary media descriptors carry delivered object SHA-256/size/identity rather than source document size. Keep missing legacy hashes explicitly unverified. [Detailed protocol](../implementation/take-down-control-protocol.md) and [developer ledger](../implementation/take-down-loop-ledger.md) define implemented slices and unclosed gates.
+
 Last code-truth audit: 2026-06-28.
 
 The Electron player contract is implemented across main process services, a preload bridge, renderer playback/pairing code, and local runtime state. The backend player-facing REST contract is described in `backend-api-contracts.md`; realtime/command behavior is described in `realtime-command-contracts.md`.

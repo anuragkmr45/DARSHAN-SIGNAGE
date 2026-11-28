@@ -35,6 +35,7 @@ import { liveFallbackPreparationIdsSchema } from '@/schemas/schedule';
 import { preloadLiveSchedulingHints, prepareLiveSchedule, type LiveSchedulingHints } from '@/services/live-scheduling';
 import { existingRequestPublish, freezeLiveApproval, liveApprovalMetadata, prepareStoredLiveApproval } from './live-publishing-helpers';
 import { canReadScheduleRecord, canReadScheduleRequestRecord } from '@/rbac/schedule-read-authorization';
+import { registerPlaybackTransitionRoutes } from './playback-transitions';
 
 const logger = createLogger('schedule-request-routes');
 const { CREATED } = HTTP_STATUS;
@@ -681,7 +682,7 @@ export async function scheduleRequestRoutes(fastify: FastifyInstance) {
         liveHints?: LiveSchedulingHints;
       }
     ) => Promise<T>,
-    options: { action?: 'update' | 'approve' | 'publish' } = {}
+    options: { action?: 'read' | 'update' | 'approve' | 'publish' } = {}
   ) => {
     const action = options.action ?? 'update';
     const [reference] = action === 'approve' || action === 'publish'
@@ -723,7 +724,9 @@ export async function scheduleRequestRoutes(fastify: FastifyInstance) {
         throw new AppError({ statusCode: 409, code: 'LIVE_AUTHORIZATION_RETRY', message: 'Schedule identity changed. Refresh and retry.' });
       }
       if (!context.ability.can(action, subject('ScheduleRequest', scheduleRequest) as never)) throw AppError.forbidden();
-      if (
+      if (action === 'read' && (!canReadScheduleRequestRecord(scheduleRequest, context.ability) ||
+        !canReadScheduleRecord(context.actor, schedule, context.ability))) throw AppError.forbidden();
+      if (action !== 'read' &&
         !context.ability.can('manage', subject('ScheduleRequest', scheduleRequest) as never) &&
         !canAccessContentMutationScope(context.actor, schedule,
           { can: action => context.ability.can(action as never, subject('Schedule', schedule) as never) }, 'Schedule')
@@ -734,6 +737,17 @@ export async function scheduleRequestRoutes(fastify: FastifyInstance) {
       return execute({ ...context, scheduleRequest, schedule, liveHints });
     }, liveHints?.sessions.length ? { userLock: 'share', additionalUserIdsToLock: liveHints.presenter_user_ids } : {});
   };
+
+  registerPlaybackTransitionRoutes(fastify, `${apiEndpoints.scheduleRequests.get}/playback-transitions`, async (request, action, run) => {
+    const token = extractTokenFromHeader(request.headers.authorization);
+    if (!token) throw AppError.unauthorized();
+    const payload = await verifyAccessToken(token);
+    return withScheduleRequestMutation(payload, (request.params as any).id, async context => run({ ...context,
+      parent: { requestId: context.scheduleRequest.id }, canReconcile: context.ability.can('publish', subject('ScheduleRequest', context.scheduleRequest) as never) &&
+        (context.ability.can('manage', subject('ScheduleRequest', context.scheduleRequest) as never) ||
+          canAccessContentMutationScope(context.actor, context.schedule, { can: action => context.ability.can(action as never, subject('Schedule', context.schedule) as never) }, 'Schedule')),
+    }), { action: action === 'read' ? 'read' : 'publish' });
+  });
 
   // Create schedule request (draft)
   fastify.post<{ Body: typeof createRequestSchema._type; Querystring: typeof createRequestQuerySchema._type }>(
@@ -1435,7 +1449,7 @@ export async function scheduleRequestRoutes(fastify: FastifyInstance) {
           authority_status: authorized.takedownResult.authorityStatus,
           message: authorized.takedownResult.alreadyTakenDown
             ? 'Schedule request was already taken down'
-            : 'Published schedule request taken down',
+            : 'Withdrawal saved. Check per-screen delivery status for player confirmation.',
         });
       } catch (error) {
         logger.error(error, 'Take down schedule request error');

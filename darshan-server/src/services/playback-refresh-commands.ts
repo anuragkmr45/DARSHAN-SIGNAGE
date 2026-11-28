@@ -1,7 +1,9 @@
 import { createHash } from 'node:crypto';
-import { and, eq, gte, inArray, isNull, or } from 'drizzle-orm';
+import { and, eq, gt, gte, inArray, isNull, or } from 'drizzle-orm';
 import { getDatabase, schema } from '@/db';
-import { createDeviceCommands } from '@/services/command-lifecycle-service';
+import { createDeviceCommandsInTransaction } from '@/services/command-lifecycle-service';
+import { lockScreenTargetReferences } from './screen-deletion-guard';
+import { getActiveEmergencyForScreen, getLatestPublishByScreenId } from '@/screens/playback';
 
 export type PlaybackRefreshReason =
   'PUBLISH' | 'EMERGENCY' | 'GROUP_MEMBERSHIP' | 'TAKE_DOWN' | 'DEFAULT_MEDIA';
@@ -147,27 +149,44 @@ export async function createPlaybackRefreshCommands(params: PlaybackRefreshComma
             : null;
   const idempotencyKey = buildRefreshIdempotencyKey({ reason: params.reason, transitionVersion });
 
-  const inserted = await createDeviceCommands(
-    screenIdsToQueue.map((screenId) => ({
+  const inserted = await db.transaction(async tx => {
+    await lockScreenTargetReferences(tx);
+    // A job may run after withdrawal or after B supersedes A. Its payload is
+    // a wake-up cause, never permission to reinstall the old snapshot.
+    const current = params.reason === 'PUBLISH' || params.reason === 'TAKE_DOWN'
+      ? await getLatestPublishByScreenId(screenIdsToQueue, tx as any) : null;
+    const emergencyVersions = new Map<string, string | null>();
+    if (params.reason === 'EMERGENCY') {
+      const active = await tx.select().from(schema.emergencies).where(and(eq(schema.emergencies.is_active, true),
+        isNull(schema.emergencies.cleared_at), or(isNull(schema.emergencies.expires_at), gt(schema.emergencies.expires_at, new Date()))));
+      const members = await tx.select().from(schema.screenGroupMembers).where(inArray(schema.screenGroupMembers.screen_id, screenIdsToQueue));
+      for (const screenId of screenIdsToQueue) {
+        const emergency = await getActiveEmergencyForScreen(screenId, { db: tx as any, includeUrls: false, activeEmergencies: active,
+          groupIds: members.filter(row => row.screen_id === screenId).map(row => row.group_id) });
+        emergencyVersions.set(screenId, emergency?.version ?? null);
+      }
+    }
+    return createDeviceCommandsInTransaction(tx, screenIdsToQueue.map((screenId) => ({
       screenId,
       type: 'REFRESH',
       createdBy: params.createdBy,
       correlationId: params.publishId ?? null,
       idempotencyKey,
-      desiredSnapshotId,
+      desiredSnapshotId: current ? current.get(screenId)?.snapshot_id ?? null : desiredSnapshotId,
       desiredDefaultMediaVersion,
-      desiredEmergencyVersion,
+      desiredEmergencyVersion: params.reason === 'EMERGENCY' ? emergencyVersions.get(screenId) ?? null : desiredEmergencyVersion,
       payload: {
         reason: params.reason,
         publish_id: params.publishId ?? null,
         snapshot_id: params.snapshotId ?? null,
         default_media_version: desiredDefaultMediaVersion ?? null,
-        emergency_version: desiredEmergencyVersion ?? null,
+        emergency_version: params.reason === 'EMERGENCY' ? emergencyVersions.get(screenId) ?? null : desiredEmergencyVersion ?? null,
+        transition_emergency_version: params.reason === 'EMERGENCY' ? desiredEmergencyVersion ?? null : undefined,
         requested_at: requestedAt,
       },
     })),
-    { ignoreIdempotencyConflicts: true }
-  );
+    { ignoreIdempotencyConflicts: true });
+  });
 
   return {
     resolvedScreenIds,

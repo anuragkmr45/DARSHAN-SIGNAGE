@@ -67,3 +67,33 @@ and a reviewed roll-forward repair if a previous build can recreate known gaps;
 do not drop the operation ledger or overwrite its historical proof to downgrade.
 
 Current execution evidence: [loop ledger](../implementation/take-down-loop-ledger.md).
+
+## Subsequent additive migrations and compatibility
+
+0067 retains operator repair request keys/generations.0068 adds selection fingerprints, boundary notification checkpoints/leases and the ordinary epoch singleton; it deliberately does not mint the recovery epoch.0069 permits historical emergency deactivation without validating removed targets.0070 retains exact device software receipt evidence.0071 permits inactive reservation history to retain removed Screen IDs while HELD/RESERVED/PUBLISHED admission still validates live references. Apply the complete managed manifest; do not cherry-pick a table from a later migration or edit an applied checksum. Witness provisioning/restore is in [the ordinary recovery runbook](ordinary-playback-authority-recovery.md).
+
+Operation list/detail/reconcile paths remain authorized through their request/publication parent. An Idempotency-Key identifies one operator repair request; repeated responses cannot create another generation or replace original audit. Internal repair is separate, bounded/backed off and rereads current selection. Pending authority is retained after command growth caps; legacy evidence remains unknown. Rollout requires every writer to use the corrected current-state job and lock-order paths.
+
+## Bounded read-only linkage inventory
+
+Run only through the site's approved support access and maintenance process. The following is a read-only publication page, not a mapping/repair command. Change the UUID keyset cursor between pages; never infer a request owner merely because it shares schedule_id. A zero-owner direct publication can be legitimate. Multiple proven owners require reviewed correction before action. A single proven owner is linkage evidence, not permission to bypass current endpoint scope.
+
+```sql
+BEGIN TRANSACTION READ ONLY;
+WITH page AS (
+  SELECT id,schedule_id,schedule_request_id,status FROM publishes
+  WHERE id > '00000000-0000-0000-0000-000000000000'::uuid ORDER BY id LIMIT 100
+), owners AS (
+  SELECT id AS publish_id,schedule_request_id AS request_id FROM page WHERE schedule_request_id IS NOT NULL
+  UNION SELECT r.publish_id,r.schedule_request_id FROM schedule_reservations r JOIN page p ON p.id=r.publish_id WHERE r.schedule_request_id IS NOT NULL
+  UNION SELECT r.publish_id,r.schedule_request_id FROM live_schedule_occurrences r JOIN page p ON p.id=r.publish_id WHERE r.schedule_request_id IS NOT NULL
+  UNION SELECT p.id,o.schedule_request_id FROM page p JOIN playback_transitions o ON o.publish_ids @> ARRAY[p.id] WHERE o.schedule_request_id IS NOT NULL
+)
+SELECT p.id,p.schedule_id,p.status,
+  (SELECT count(*) FROM owners o WHERE o.publish_id=p.id) AS proven_owner_count,
+  ARRAY(SELECT request_id FROM owners o WHERE o.publish_id=p.id ORDER BY request_id LIMIT 20) AS first_proven_owners
+FROM page p ORDER BY p.id;
+ROLLBACK;
+```
+
+For each PUBLISHED request with no proven publication link, inspect explicit publication.request, reservation, frozen occurrence and retained operation references first. Schedule-level publication candidates may be listed for human investigation but are not an automatic link. Preserve original audit, unresolved ownership and every pending target. Use current parent-authorized operation APIs for scoped status; a screenshot, command success or routed wake cannot supply missing renderer proof. Legacy trusted-report inventory and any reviewed backfill must identify its provenance and cannot fabricate historical receipts.

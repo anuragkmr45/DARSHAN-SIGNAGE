@@ -38,26 +38,25 @@ groups:
             rate(darshan_server_http_requests_total{status_class="5xx"}[5m])
           )
           /
-          clamp_min(
+          (
             sum by (site) (
               rate(darshan_server_http_requests_total[5m])
-            ),
-            1
+            ) > 0
           )
       - record: darshan:fleet_total_players
         expr: |
           sum by (site) (
-            darshan_fleet_players_total
+            max by (site, state) (darshan_fleet_players_total)
           )
       - record: darshan:fleet_offline_players_ratio
         expr: |
           sum by (site) (
-            darshan_fleet_players_total{state="OFFLINE"}
+            max by (site, state) (darshan_fleet_players_total{state="OFFLINE"})
           )
           /
           clamp_min(
             sum by (site) (
-              darshan_fleet_players_total
+              max by (site, state) (darshan_fleet_players_total)
             ),
             1
           )
@@ -67,7 +66,7 @@ groups:
     rules:
       - record: darshan:realtime_outbox_pending_rows
         expr: |
-          sum by (site) (
+          max by (site) (
             darshan_server_command_outbox_rows{status="PENDING"}
           )
       - record: darshan:realtime_outbox_dispatch_failure_rate_per_second
@@ -106,11 +105,10 @@ groups:
             rate(darshan_server_player_realtime_diagnostics_total{connection_state="REST_FALLBACK"}[5m])
           )
           /
-          clamp_min(
+          (
             sum by (site) (
               rate(darshan_server_player_realtime_diagnostics_total[5m])
-            ),
-            1
+            ) > 0
           )
       - record: darshan:player_release_mismatch_rate_per_second
         expr: |
@@ -123,11 +121,10 @@ groups:
             rate(darshan_server_device_command_acks_total{result=~"failure|error"}[5m])
           )
           /
-          clamp_min(
+          (
             sum by (site) (
               rate(darshan_server_device_command_acks_total[5m])
-            ),
-            1
+            ) > 0
           )
       - record: darshan:media_cache_failure_rate_per_second
         expr: |

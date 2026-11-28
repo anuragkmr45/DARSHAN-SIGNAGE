@@ -73,6 +73,8 @@ describe('backend observability instrumentation', () => {
     expect(output).toContain('darshan_server_s3_operations_total{operation="put_object",result="success"} 1');
     expect(output).toContain('# HELP darshan_server_live_media_runtime_ready');
     expect(output).toContain('# HELP darshan_server_live_runtime_occupied_slots');
+    expect(output).toContain('darshan_server_observability_collector_available{collector="playback_transitions"} 1');
+    expect(output).toContain('darshan_server_observability_collector_available{collector="fleet_rollups"} 1');
   });
 
   it('records runtime hardening metrics for pairing, auth, and command claim paths', async () => {

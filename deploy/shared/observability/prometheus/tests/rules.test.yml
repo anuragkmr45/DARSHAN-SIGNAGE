@@ -7,6 +7,116 @@ evaluation_interval: 1m
 tests:
   - interval: 1m
     input_series:
+      - series: 'darshan_server_http_requests_total{status_class="5xx",job="darshan-server",instance="api-a:3000",role="backend",machine="vm2",site="labels"}'
+        values: '0+1x21'
+      - series: 'darshan_server_player_realtime_diagnostics_total{connection_state="REST_FALLBACK",job="darshan-server",instance="api-a:3000",role="backend",machine="vm2",site="labels"}'
+        values: '0+1x21'
+      - series: 'darshan_server_device_command_acks_total{result="failure",job="darshan-server",instance="api-a:3000",role="backend",machine="vm2",site="labels"}'
+        values: '0+1x21'
+      - series: 'darshan_fleet_players_total{state="ACTIVE",job="darshan-server",instance="api-a:3000",role="backend",machine="vm2",site="labels"}'
+        values: '5+0x21'
+      - series: 'darshan_fleet_players_total{state="ACTIVE",job="darshan-server",instance="api-b:3000",role="backend",machine="vm2",site="labels"}'
+        values: '5+0x21'
+      - series: 'darshan_fleet_latest_heartbeat_age_seconds{job="darshan-server",instance="api-a:3000",role="backend",machine="vm2",site="labels"}'
+        values: '700+0x21'
+      - series: 'darshan_server_command_outbox_rows{status="FAILED",job="darshan-server",instance="api-a:3000",role="backend",machine="vm2",site="labels"}'
+        values: '1+0x21'
+      - series: 'darshan_server_observability_collector_available{collector="fleet_rollups",job="darshan-server",instance="api-a:3000",role="backend",machine="vm2",site="labels"}'
+        values: '0+0x21'
+      - series: 'darshan_fleet_players_never_seen{job="darshan-server",instance="api-a:3000",role="backend",machine="vm2",site="labels"}'
+        values: '3+0x21'
+      - series: 'darshan_server_playback_transition_oldest_unobserved_age_seconds{job="darshan-server",instance="api-a:3000",role="backend",machine="vm2",site="labels"}'
+        values: '180+0x21'
+    promql_expr_test:
+      - expr: 'darshan:backend_http_error_rate:ratio{site="labels"}'
+        eval_time: 5m
+        exp_samples:
+          - labels: '{__name__="darshan:backend_http_error_rate:ratio",site="labels"}'
+            value: 1
+      - expr: 'darshan:player_realtime_fallback_ratio{site="labels"}'
+        eval_time: 5m
+        exp_samples:
+          - labels: '{__name__="darshan:player_realtime_fallback_ratio",site="labels"}'
+            value: 1
+      - expr: 'darshan:device_command_ack_failure_ratio{site="labels"}'
+        eval_time: 5m
+        exp_samples:
+          - labels: '{__name__="darshan:device_command_ack_failure_ratio",site="labels"}'
+            value: 1
+      - expr: 'darshan:fleet_total_players{site="labels"}'
+        eval_time: 5m
+        exp_samples:
+          - labels: '{__name__="darshan:fleet_total_players",site="labels"}'
+            value: 5
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: DARSHANPlayerScrapeInventoryMissing
+        exp_alerts:
+          - exp_labels:
+              job: players
+              severity: warning
+              team: platform
+            exp_annotations:
+              summary: "Player scrape inventory is empty or unavailable"
+              description: "No player targets are being scraped. Configure and validate the site's player inventory before claiming per-player monitoring coverage."
+      - eval_time: 20m
+        alertname: DARSHANPlayersNeverObserved
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              site: labels
+              team: platform
+            exp_annotations:
+              summary: "Registered players have never sent a heartbeat"
+              description: "At least one registered screen has no heartbeat observation; its delivery state is unknown."
+      - eval_time: 20m
+        alertname: DARSHANWithdrawalRendererObservationPending
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              site: labels
+              team: platform
+            exp_annotations:
+              summary: "Withdrawal renderer observation is overdue"
+              description: "A committed withdrawal still lacks renderer observation. Check per-target operation evidence; a dispatched command is insufficient."
+      - eval_time: 20m
+        alertname: DARSHANRealtimeOutboxFailedRows
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              site: labels
+              team: platform
+            exp_annotations:
+              summary: "Realtime outbox work remains failed"
+              description: "Failed durable notification rows require reconciliation even after the error-rate window expires."
+      - eval_time: 20m
+        alertname: DARSHANObservabilityCollectionUnavailable
+        exp_alerts:
+          - exp_labels:
+              collector: fleet_rollups
+              job: darshan-server
+              instance: api-a:3000
+              role: backend
+              machine: vm2
+              severity: warning
+              site: labels
+              team: platform
+            exp_annotations:
+              summary: "Backend evidence collection is unavailable"
+              description: "Collector fleet_rollups on api-a:3000 cannot establish current state. Do not interpret missing or NaN evidence as healthy zero."
+      - eval_time: 20m
+        alertname: DARSHANFleetHeartbeatsStalled
+        exp_alerts:
+          - exp_labels:
+              alertname: DARSHANFleetHeartbeatsStalled
+              severity: critical
+              site: labels
+              team: platform
+            exp_annotations:
+              summary: "Player fleet heartbeats are stalled"
+              description: "The backend has not recorded a fresh player heartbeat for more than 10 minutes."
+  - interval: 1m
+    input_series:
       - series: 'up{job="prometheus",instance="127.0.0.1:9090",role="observability",machine="local",site="dev"}'
         values: "1+0x21"
       - series: 'up{job="darshan-server",instance="10.0.0.20:3000",role="backend",machine="vm2",site="dev"}'

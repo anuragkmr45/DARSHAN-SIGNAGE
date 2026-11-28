@@ -1,5 +1,11 @@
 # Player Flow Contract
 
+## Restart and authority behavior —2026-11-28
+
+Normal Windows launch registers the current executable with Electron `setLoginItemSettings({openAtLogin:true,path})` unless autostart is explicitly disabled or runtime mode is dev. This is per-user login launch; the code does not configure boot-before-login service/autologon. Registration requires a normal launch. Startup begins at BOOT, validates a complete stored identity against the backend and fetches current authority before PAIRED_RUNTIME. Pending approval, partial identity and missing identity use their pairing/recovery branches. Production/QA modes select kiosk/fullscreen. Actual installed registration, reboot and physical output remain native QA gates.
+
+After new control acceptance, persisted authority/high-water identity cannot grant fresh restart playback permission. A complete trusted current response is required; delayed/bare heartbeat success cannot renew authority. Existing legacy-server compatibility is explicit and cannot silently replace an accepted new protocol. Offline/secure lock and ordered recovery remain bounded by the configured security policy and the120s authority limit. [Protocol](../implementation/take-down-control-protocol.md), [native checklist](../environments/player-windows-runtime-validation-checklist.md).
+
 Last code-truth audit: 2026-06-28.
 
 This document records the current desktop Electron player flow from code. It intentionally avoids stale example payloads; route-local schemas and player TypeScript types remain the exact field source of truth.

@@ -1,5 +1,9 @@
 # Screens Realtime Playback Guide
 
+## Withdrawal observations —2026-11-28
+
+Take Down revokes the named publication/request over its historical audience and selects current authorized content; it preserves media and audit. Authoritative withdrawal can be saved while a Screen remains pending, offline, legacy or unknown. Operation targets retain original identity after permitted Screen deletion and expose per-phase timestamps only within current read scope. A repaired target receives current selection rather than a withdrawn cached snapshot. Screen socket messages remain wake hints; authorized REST reconciliation handles explicit nulls and all list/detail/now-playing variants. See [the control/operation protocol](../implementation/take-down-control-protocol.md) and [planned acceptance](../qa/take-down-reliability-test-plan-2026-11-28.md).
+
 ## Summary
 Use `GET /api/v1/screens/overview` as the dashboard bootstrap and `/screens` Socket.IO as the live delta channel.
 

@@ -387,6 +387,17 @@ describe('Hybrid schedule reservations', () => {
     const takenDownBody = JSON.parse(takenDown.body);
     expect(takenDownBody.operation_id).toEqual(expect.any(String));
     expect(takenDownBody.authority_status).toBe('WITHDRAWN');
+    expect(takenDownBody.message).toBe('Withdrawal saved. Check per-screen delivery status for player confirmation.');
+    const operationPath = `/api/v1/schedule-requests/${requestId}/playback-transitions/${takenDownBody.operation_id}`;
+    const operationRead = await server.inject({ method: 'GET', url: operationPath, headers: { authorization: `Bearer ${tokenOne}` } });
+    expect(operationRead.statusCode, operationRead.body).toBe(HTTP_STATUS.OK);
+    expect(operationRead.json()).toMatchObject({ operation_id: takenDownBody.operation_id, authority_status: 'WITHDRAWN', target_counts: { total: 1, confirmed: 0 } });
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const repair = await server.inject({ method: 'POST', url: `${operationPath}/reconcile`,
+        headers: { authorization: `Bearer ${tokenOne}`, 'idempotency-key': 'lost-repair-response' } });
+      expect(repair.statusCode, repair.body).toBe(HTTP_STATUS.OK);
+      expect(repair.json()).toMatchObject({ operation_id: takenDownBody.operation_id, delivery_generation: 1 });
+    }
     expect(takenDownBody.status).toBe('TAKEN_DOWN');
     expect(takenDownBody.takedown_reason).toBe('Removed by admin');
     expect(takenDownBody.resolved_screen_ids).toContain(screenId);

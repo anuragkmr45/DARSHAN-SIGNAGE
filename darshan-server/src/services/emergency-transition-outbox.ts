@@ -12,6 +12,7 @@ type TransitionRow = typeof schema.emergencyTransitionOutbox.$inferSelect;
 async function expireDueEmergencies() {
   const db = getDatabase();
   const now = new Date();
+  const nowUtc = sql`(${now.toISOString()}::timestamptz AT TIME ZONE 'UTC')`;
   return await db.transaction(async (tx) => {
     const expired = await tx
       .update(schema.emergencies)
@@ -24,7 +25,7 @@ async function expireDueEmergencies() {
         ${schema.emergencies.is_active} = true
         AND ${schema.emergencies.cleared_at} IS NULL
         AND ${schema.emergencies.expires_at} IS NOT NULL
-        AND ${schema.emergencies.expires_at} <= ${now}
+        AND ${schema.emergencies.expires_at} <= ${nowUtc}
       `)
       .returning();
 

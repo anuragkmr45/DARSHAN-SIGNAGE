@@ -1,9 +1,13 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import { and, eq, sql } from 'drizzle-orm';
-import { initializeDatabase, closeDatabase, getDatabase, schema } from '@/db';
+import { initializeDatabase, closeDatabase, getDatabase, getDatabasePool, schema } from '@/db';
 import { seedTestData, testUser } from '@/test/helpers';
 import { createScheduleReservationService } from '@/services/scheduling/reservation-service';
+import { reconcilePlaybackTransition, findPlaybackTransition, MAX_WITHDRAWAL_REPAIR_GENERATIONS } from './playback-transition-operations';
+import { createPlaybackRefreshCommands } from './playback-refresh-commands';
+import { acknowledgeAppliedPublish } from './publish-delivery-service';
+import { lockScreenTargetReferences } from './screen-deletion-guard';
 
 const flags = vi.hoisted(() => ({ enabled: true }));
 vi.mock('@/config', async importOriginal => {
@@ -67,6 +71,7 @@ describe('atomic playback withdrawal', () => {
 
   it('rolls authority and every intent write back when outbox materialization fails (TD-03)', async () => {
     const a = await fixture();
+    const beforeAuthority = await getDatabase().select().from(schema.playbackAuthority).where(eq(schema.playbackAuthority.screen_id, a.screenId));
     await expect(getDatabase().transaction(async tx => {
       // Transaction-local trigger affects only this owned fixture and rolls
       // back with the test; it cannot poison unrelated workers or later cases.
@@ -81,7 +86,7 @@ describe('atomic playback withdrawal', () => {
     expect(await getDatabase().select().from(schema.deviceCommands).where(eq(schema.deviceCommands.screen_id, a.screenId))).toHaveLength(0);
     expect(await getDatabase().select().from(schema.scheduleReservations).where(and(eq(schema.scheduleReservations.publish_id, a.publishId), eq(schema.scheduleReservations.state, 'PUBLISHED')))).toHaveLength(1);
     expect(await getDatabase().select().from(schema.playbackTransitions).where(eq(schema.playbackTransitions.schedule_request_id, a.requestId!))).toHaveLength(0);
-    expect(await getDatabase().select().from(schema.playbackAuthority).where(eq(schema.playbackAuthority.screen_id, a.screenId))).toHaveLength(0);
+    expect(await getDatabase().select().from(schema.playbackAuthority).where(eq(schema.playbackAuthority.screen_id, a.screenId))).toEqual(beforeAuthority);
   });
 
   it('rejects disabled durable intent before any authority change (TD-19)', async () => {
@@ -104,7 +109,9 @@ describe('atomic playback withdrawal', () => {
     const targets = await getDatabase().select().from(schema.playbackTransitionTargets).where(eq(schema.playbackTransitionTargets.operation_id, results[0].operationId));
     expect(targets).toHaveLength(1);
     expect(targets[0].generation).toBe(0);
-    expect(targets[0].required_revision).toBe(1n);
+    const [authority] = await getDatabase().select().from(schema.playbackAuthority).where(eq(schema.playbackAuthority.screen_id, a.screenId));
+    expect(targets[0].required_revision).toBe(authority.revision);
+    expect(targets[0].required_revision).toBeGreaterThan(0n);
     expect(await getDatabase().select().from(schema.deviceCommands).where(eq(schema.deviceCommands.screen_id, a.screenId))).toHaveLength(1);
   });
 
@@ -203,8 +210,95 @@ describe('atomic playback withdrawal', () => {
     expect(result.screenIds).toEqual(ids);
     const targets = await db.select().from(schema.playbackTransitionTargets).where(eq(schema.playbackTransitionTargets.operation_id, result.operationId));
     expect(targets).toHaveLength(4682);
-    expect(targets.every(target => target.command_id && target.required_revision === 1n)).toBe(true);
+    expect(targets.every(target => target.command_id && target.required_revision > 0n)).toBe(true);
+    const mismatches = await db.execute(sql`SELECT count(*)::int AS count FROM playback_transition_targets t
+      JOIN playback_authority a ON a.screen_id=t.screen_id WHERE t.operation_id=${result.operationId}::uuid AND t.required_revision <> a.revision`);
+    expect(mismatches.rows[0]).toMatchObject({ count: 0 });
     const count = await db.execute(sql`SELECT count(*)::int AS count FROM command_outbox o JOIN playback_transition_targets t ON t.command_id=o.command_id WHERE t.operation_id=${result.operationId}::uuid`);
     expect(count.rows[0]).toMatchObject({ count: 4682 });
   }, 30_000);
+
+  it('repairs using current B without replaying withdrawn A and reuses a lost-response key', async () => {
+    const a = await fixture(undefined, false), db = getDatabase();
+    const original = await createScheduleReservationService().takeDownPublish({ publishId: a.publishId, takenDownBy: testUser.id, takedownReason: 'original audit' });
+    const b = await fixture(a.screenId, false);
+    const [publicationB] = await db.select().from(schema.publishes).where(eq(schema.publishes.id, b.publishId));
+    const repair = () => db.transaction(tx => reconcilePlaybackTransition(tx, { publishId: a.publishId }, original.operationId, 'lost-response', testUser.id));
+    expect(await repair()).toMatchObject({ delivery_generation: 1, repeated: false });
+    expect(await repair()).toMatchObject({ delivery_generation: 1, repeated: true });
+    const commands = await db.select().from(schema.deviceCommands).where(eq(schema.deviceCommands.screen_id, a.screenId));
+    const command = commands.find(row => (row.payload as any)?.generation === 1)!;
+    expect(command.desired_snapshot_id).toBe(publicationB.snapshot_id);
+    const [operation] = await db.select().from(schema.playbackTransitions).where(eq(schema.playbackTransitions.id, original.operationId));
+    expect(operation.reason).toBe('original audit');
+    expect(operation.publish_ids).toEqual([a.publishId]);
+    expect(commands.filter(row => (row.payload as any)?.generation === 1)).toHaveLength(1);
+    await expect(db.transaction(tx => findPlaybackTransition(tx, { publishId: b.publishId }, original.operationId))).rejects.toMatchObject({ statusCode: 404 });
+  });
+
+  it('caps distinct repair generations while preserving repeated keys and missing-screen history', async () => {
+    const a = await fixture(undefined, false), db = getDatabase();
+    const original = await createScheduleReservationService().takeDownPublish({ publishId: a.publishId, takenDownBy: testUser.id });
+    await db.delete(schema.screens).where(eq(schema.screens.id, a.screenId));
+    const repair = (key: string) => db.transaction(tx => reconcilePlaybackTransition(tx, { publishId: a.publishId }, original.operationId, key, testUser.id));
+    for (let i = 1; i <= MAX_WITHDRAWAL_REPAIR_GENERATIONS; i++) expect(await repair(`repair-${i}`)).toMatchObject({ delivery_generation: i });
+    expect(await repair('repair-1')).toMatchObject({ delivery_generation: 1, repeated: true });
+    await expect(repair('exceeds-cap')).rejects.toMatchObject({ statusCode: 409 });
+    const targets = await db.select().from(schema.playbackTransitionTargets).where(eq(schema.playbackTransitionTargets.operation_id, original.operationId));
+    expect(targets).toHaveLength(1 + MAX_WITHDRAWAL_REPAIR_GENERATIONS);
+    expect(targets.every(row => row.status === 'MISSING')).toBe(true);
+    expect(await db.select().from(schema.screens).where(eq(schema.screens.id, a.screenId))).toHaveLength(0);
+  });
+
+  it('fences a delayed PUBLISH job after Take Down and a superseding publication', async () => {
+    const a = await fixture(undefined, false), db = getDatabase();
+    const [old] = await db.select().from(schema.publishes).where(eq(schema.publishes.id, a.publishId));
+    await createScheduleReservationService().takeDownPublish({ publishId: a.publishId, takenDownBy: testUser.id });
+    const b = await fixture(a.screenId, false);
+    const [current] = await db.select().from(schema.publishes).where(eq(schema.publishes.id, b.publishId));
+    await createPlaybackRefreshCommands({ reason: 'PUBLISH', screenIds: [a.screenId], createdBy: testUser.id, publishId: a.publishId, snapshotId: old.snapshot_id });
+    const [desired] = await db.select().from(schema.deviceDesiredState).where(eq(schema.deviceDesiredState.screen_id, a.screenId));
+    expect(desired.snapshot_id).toBe(current.snapshot_id);
+    expect(desired.snapshot_id).not.toBe(old.snapshot_id);
+  });
+
+  it('takes publication ACK advisory lock before its row lock against concurrent withdrawal (TD-16)', async () => {
+    const a = await fixture(undefined, false), db = getDatabase();
+    const [publication] = await db.select().from(schema.publishes).where(eq(schema.publishes.id, a.publishId));
+    let ack: ReturnType<typeof acknowledgeAppliedPublish> | undefined;
+    try {
+      await db.transaction(async tx => {
+        await tx.execute(sql`SET LOCAL lock_timeout='1500ms'`);
+        await lockScreenTargetReferences(tx);
+        const pid = Number((await tx.execute(sql`SELECT pg_backend_pid() AS pid`)).rows[0].pid);
+        ack = acknowledgeAppliedPublish({ screenId: a.screenId, publishId: a.publishId, snapshotId: publication.snapshot_id, receivedAt: new Date() });
+        void ack.catch(() => undefined);
+        // Observe the real second connection waiting on our advisory lock,
+        // then attempt the publication row lock in the real withdrawal path.
+        const until = Date.now() + 2000;
+        let waiting = false;
+        while (Date.now() < until) {
+          const result = await getDatabasePool()!.query(`SELECT 1 FROM pg_stat_activity WHERE $1::int = ANY(pg_blocking_pids(pid)) AND wait_event='advisory'`, [pid]);
+          if (result.rowCount) { waiting = true; break; }
+          await new Promise(resolve => setTimeout(resolve, 10));
+        }
+        expect(waiting).toBe(true);
+        await createScheduleReservationService().takeDownPublish({ publishId: a.publishId, takenDownBy: testUser.id }, tx);
+      });
+      expect(await ack).toMatchObject({ status: 'REJECTED', reason: 'PUBLISH_NOT_ACTIVE' });
+    } finally { if (ack) await ack.catch(() => undefined); }
+  });
+
+  it('releases a historical missing-screen reservation without recreating the device (TD-08)', async () => {
+    const a = await fixture(), db = getDatabase();
+    // Simulates imported/legacy corruption; API deletion still blocks active
+    // ownership. Releasing that historical owner must remain possible.
+    await db.delete(schema.screens).where(eq(schema.screens.id, a.screenId));
+    const result = await createScheduleReservationService().takeDownPublishedRequest({ scheduleRequestId: a.requestId!, takenDownBy: testUser.id });
+    const [target] = await db.select().from(schema.playbackTransitionTargets).where(eq(schema.playbackTransitionTargets.operation_id, result.operationId));
+    expect(target).toMatchObject({ screen_id: a.screenId, status: 'MISSING', command_id: null });
+    const reservations = await db.select().from(schema.scheduleReservations).where(eq(schema.scheduleReservations.schedule_request_id, a.requestId!));
+    expect(reservations.every(row => row.state === 'RELEASED')).toBe(true);
+    expect(await db.select().from(schema.screens).where(eq(schema.screens.id, a.screenId))).toHaveLength(0);
+  });
 });
