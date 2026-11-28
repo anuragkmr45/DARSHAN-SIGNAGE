@@ -4,6 +4,8 @@ Last code-truth refresh: 2026-06-28.
 
 This folder is the QA planning and regression layer for DARSHAN. Code is authoritative. Existing docs, screenshots, and historical tracker entries are useful context, but a QA claim is current only when it cites implementation, tests, deployment files, or current code-truth docs.
 
+**Planned workstream, 2026-11-28:** [Take Down reliability and CMS freshness](../implementation/take-down-reliability-plan-2026-11-28.md) is planned on `codex/take-down-reliability`, based on `release-01` at `a706834e`. Its [75-case regression plan](take-down-reliability-test-plan-2026-11-28.md) is entirely Not Tested. This planning addition changes no historical execution result and does not indicate that the fixes have been implemented.
+
 ## Evidence Policy
 
 - Backend behavior must trace to `darshan-server/src/server/index.ts`, `darshan-server/src/config/apiEndpoints.ts`, `darshan-server/src/routes/*`, `darshan-server/src/services/*`, `darshan-server/src/db/schema.ts`, or backend tests.

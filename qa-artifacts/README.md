@@ -1,5 +1,7 @@
 # DARSHAN Human QA Planning Package
 
+> **Take Down/CMS freshness planning, 2026-11-28:** the [implementation plan](../docs/implementation/take-down-reliability-plan-2026-11-28.md) and [75 planned regression cases](../docs/qa/take-down-reliability-test-plan-2026-11-28.md) belong to the single `codex/take-down-reliability` branch, based on `a706834e`. Implementation has not started. The new cases are not yet appended to the master CSV; current catalog counts and all human execution fields remain unchanged. Reconcile those catalogs during the implementation loops described in the plan.
+
 > **Current QA planning baseline — 2026-11-13:** local `release-01` at
 > `c89bd28`. The catalogue was incrementally reconciled with Screen/Group
 > deletion, webpage retirement, hidden integration navigation, Data-VM backup,
