@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Goal-owned LAN HTTPS native-player fixture. No real player identity is read."""
+"""Goal-owned LAN HTTPS fixture; NATIVE_QA_PG_CONTAINER/BIND_HOST select owned infrastructure."""
 import argparse,datetime,hashlib,json,os,pathlib,shutil,signal,ssl,struct,subprocess,sys,tempfile,time,urllib.request,uuid,zlib
 REPO=pathlib.Path(__file__).resolve().parents[2]; SERVER=REPO/'darshan-server'
-NODE='/home/hexmon/.nvm/versions/node/v20.20.2/bin/node'; PG='darshan-takedown-outbox-test-20261128'
+NODE='/home/hexmon/.nvm/versions/node/v20.20.2/bin/node'; PG=os.environ.get('NATIVE_QA_PG_CONTAINER','darshan-takedown-outbox-test-20261128')
 def run(args,**kw):return subprocess.run(args,check=True,capture_output=True,**kw)
 def save(root,m):(root/'manifest.json').write_text(json.dumps(m,indent=2))
 def envfile(root):return json.loads((root/'environment.json').read_text())
@@ -28,7 +28,7 @@ def docker_cli(root,env,action,*extra):
     return run(args+['node:20-bookworm','node','--import','tsx','scripts/ordinary-authority-witness.ts','--action',action,'--file','/fixture/authority/witness.json',*extra])
 def setup(host):
     root=pathlib.Path(tempfile.mkdtemp(prefix='darshan-native-windows-qa-'));root.chmod(0o700);suffix=uuid.uuid4().hex[:12]
-    m={'fixture_dir':str(root),'fixture_id':suffix,'host':host,'api_port':34443,'media_port':34444,'api_base':f'https://{host}:34443','media_base':f'https://{host}:34444','database':'darshan_native_'+suffix+'_test','object_prefix':'native-qa/'+suffix+'/','owned_pg_container':PG,'owned_minio_port':32770,'source_commit':run(['git','rev-parse','HEAD'],cwd=REPO).stdout.decode().strip(),'source_diff_sha256':hashlib.sha256(run(['git','diff'],cwd=REPO).stdout).hexdigest(),'created_at':datetime.datetime.now(datetime.timezone.utc).isoformat()}
+    m={'fixture_dir':str(root),'fixture_id':suffix,'host':os.environ.get('NATIVE_QA_BIND_HOST',host),'advertised_host':host,'api_port':34443,'media_port':34444,'api_base':f'https://{host}:34443','media_base':f'https://{host}:34444','database':'darshan_native_'+suffix+'_test','object_prefix':'native-qa/'+suffix+'/','owned_pg_container':PG,'owned_minio_port':32770,'source_commit':run(['git','rev-parse','HEAD'],cwd=REPO).stdout.decode().strip(),'source_diff_sha256':hashlib.sha256(run(['git','diff'],cwd=REPO).stdout).hexdigest(),'created_at':datetime.datetime.now(datetime.timezone.utc).isoformat()}
     save(root,m)
     run(['openssl','req','-x509','-newkey','rsa:2048','-nodes','-days','3','-addext','basicConstraints=critical,CA:TRUE','-addext','keyUsage=critical,keyCertSign,cRLSign','-subj','/CN=DARSHAN Native QA '+suffix,'-keyout',str(root/'ca.key'),'-out',str(root/'ca.crt')])
     run(['openssl','req','-newkey','rsa:2048','-nodes','-subj','/CN='+host,'-keyout',str(root/'server.key'),'-out',str(root/'server.csr')])
@@ -93,10 +93,19 @@ def seed_readable_pdf(root,m):
     result=run([NODE,'--import','tsx','test/fixtures/native-windows-qa.fixture.ts','seed-readable-pdf'],cwd=SERVER,env={**os.environ,**envfile(root)})
     print(result.stdout.decode().strip())
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('action',choices=['setup','status','confirm','publish','withdraw','default','seed-extra','seed-audio','seed-readable-pdf','offline','online','stop','restart','cleanup']);parser.add_argument('--host',default='192.168.1.9');parser.add_argument('--fixture',type=pathlib.Path);parser.add_argument('--code');parser.add_argument('--content',choices=['A','B','default','none','pdf','pdf_readable','video','video_audio'],default='A');args=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('action',choices=['setup','status','confirm','publish','withdraw','default','seed-extra','seed-audio','seed-readable-pdf','offline','online','media-offline','media-online','stop','restart','cleanup']);parser.add_argument('--host',default='192.168.1.9');parser.add_argument('--fixture',type=pathlib.Path);parser.add_argument('--code');parser.add_argument('--content',choices=['A','B','default','none','pdf','pdf_readable','video','video_audio'],default='A');parser.add_argument('--window-seconds',type=int,help='Publish end offset from command start,5..120seconds; default8hours');args=parser.parse_args()
+    if args.window_seconds is not None:
+        if args.action!='publish':parser.error('--window-seconds is only valid for publish')
+        if not 5<=args.window_seconds<=120:parser.error('--window-seconds must be between5 and120')
     if args.action=='setup':return setup(args.host)
     if not args.fixture:parser.error('--fixture required')
     root,m=load(args.fixture)
+    if args.action in ['media-offline','media-online']:
+        marker=root/'gateway-media-unavailable'
+        if args.action=='media-offline':
+            marker.write_text('Owned fixture media-only fault\n');marker.chmod(0o600)
+        else:marker.unlink(missing_ok=True)
+        print(json.dumps({'action':args.action,'media_unavailable':marker.exists(),'object_prefix':m['object_prefix']}));return
     if args.action=='seed-extra':return seed_extra(root,m)
     if args.action=='seed-audio':return seed_audio(root,m)
     if args.action=='seed-readable-pdf':return seed_readable_pdf(root,m)
@@ -120,7 +129,7 @@ def main():
         if args.action=='restart':return start_existing(root,m)
         if args.action!='cleanup':print(json.dumps({'action':args.action,'owned_process_found':owned}));return
         run([NODE,'--import','tsx','test/fixtures/native-windows-qa.fixture.ts','cleanup-objects'],cwd=SERVER,env={**os.environ,**envfile(root)})
-        run(['docker','exec',PG,'dropdb','-U','fixture','--force',m['database']])
+        run(['docker','exec',m['owned_pg_container'],'dropdb','-U','fixture','--force',m['database']])
         run(['docker','run','--rm','-v',str(root)+':/fixture:rw','node:20-bookworm','node','-e',"require('fs').rmSync('/fixture/authority',{recursive:true,force:true})"])
         shutil.rmtree(root);print(json.dumps({'cleaned':str(root),'database':m['database'],'windows_cleanup_required':True}));return
     if args.action=='status':
@@ -149,10 +158,13 @@ def main():
     if not m.get('device_id'):raise RuntimeError('Confirm the actual player pairing code first')
     if args.action=='publish':
         if args.content not in ['A','B','pdf','pdf_readable','video','video_audio']:parser.error('publish --content must be A/B/pdf/pdf_readable/video/video_audio')
-        now=datetime.datetime.now(datetime.timezone.utc);start=(now-datetime.timedelta(seconds=10)).isoformat().replace('+00:00','Z');end=(now+datetime.timedelta(hours=8)).isoformat().replace('+00:00','Z')
+        now=datetime.datetime.now(datetime.timezone.utc);start=(now-datetime.timedelta(seconds=10)).isoformat().replace('+00:00','Z');end=(now+(datetime.timedelta(seconds=args.window_seconds) if args.window_seconds is not None else datetime.timedelta(hours=8))).isoformat().replace('+00:00','Z')
         schedule=request(root,m,'POST','/api/v1/schedules',{'name':'NATIVE QA '+args.content+' '+str(uuid.uuid4())[:8],'start_at':start,'end_at':end,'owner_scope':'ORGANIZATION'})
+        start,end=schedule['start_at'],schedule['end_at']
         request(root,m,'POST','/api/v1/schedules/'+schedule['id']+'/items',{'presentation_id':m['assets'][args.content]['presentation_id'],'start_at':start,'end_at':end,'screen_ids':[m['device_id']]})
-        result=request(root,m,'POST','/api/v1/schedules/'+schedule['id']+'/publish',{'screen_ids':[m['device_id']]});m['last_publish']=result;m['last_content']=args.content;save(root,m);print(json.dumps(result,indent=2));return
+        result=request(root,m,'POST','/api/v1/schedules/'+schedule['id']+'/publish',{'screen_ids':[m['device_id']]});m['last_publish']=result;m['last_content']=args.content
+        window={'requested_seconds':args.window_seconds,'requested_at':now.isoformat().replace('+00:00','Z'),'schedule_id':schedule['id'],'start_at':start,'end_at':end,'publish_completed_at':datetime.datetime.now(datetime.timezone.utc).isoformat().replace('+00:00','Z')}
+        m['last_publish_window']=window;save(root,m);print(json.dumps({**result,'fixture_window':window},indent=2));return
     if args.action=='withdraw':
         publication=(m.get('last_publish') or {}).get('publish_id')
         if not publication:raise RuntimeError('Publish fixture content first')

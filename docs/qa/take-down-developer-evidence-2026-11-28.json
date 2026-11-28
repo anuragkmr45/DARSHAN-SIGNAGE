@@ -1315,6 +1315,841 @@
     "scope": "No new implementation or passing execution evidence this turn. No extra local workloads, production access or identity mutation.",
     "legacy_control_socket_check": "previous known QA socket also absent",
     "blocked_threshold_satisfied": true,
-    "whole_goal_complete": false
+    "whole_goal_complete": false,
+    "resolved_by_user_reconnect_20261129": true
+  },
+  "windows_current_recheck_20261129": {
+    "status": "IN_PROGRESS",
+    "user_resumed_authenticated_access": true,
+    "source_commit": "fe08829aaa39d710482117f5e949a3187cbacdf3",
+    "archive_sha256": "400516f10e1f31e42f08ca81574e2157aca619cd5ba051226ca73e6371a9d218",
+    "windows_archive_hash_verified": true,
+    "node": "20.20.2",
+    "portable_node_zip_sha256": "dc3700fdd57a63eedb8fd7e3c7baaa32e6a740a1b904167ff4204bc68ed8bf77",
+    "preflight": {
+      "os": "Windows11 Home Single Language10.0.26300",
+      "free_memory_kb": 2709752,
+      "free_disk_bytes": 324709081088,
+      "interactive_session": 1,
+      "existing_player_processes": 0,
+      "existing_player_profiles": 0,
+      "existing_player_startup": 0
+    },
+    "isolation": {
+      "windows_root": "C:\\Users\\Aayush Kumar\\AppData\\Local\\DARSHAN-TDQA-20261129-recheck",
+      "linux_staging": "/tmp/darshan-windows-recheck-rn0vvt1v",
+      "gate_task": "DARSHAN-TDQA-20261129-recheck-gates",
+      "task_manual_only": true,
+      "worker_pid": 14128,
+      "initial_npm_pid": 14652,
+      "node_heap_cap_mib": 1536,
+      "test_APPDATA_LOCALAPPDATA_TEMP": "process-only paths inside owned QA root",
+      "global_tools_unchanged": true
+    },
+    "backend": {
+      "fixture": "/tmp/darshan-native-windows-qa-y18775nd",
+      "owned_infrastructure": "/tmp/darshan-native-followon-li0uocrs",
+      "api": "https://192.168.1.9:34443",
+      "media": "https://192.168.1.9:34444",
+      "migration_count": 76,
+      "deployment": "native-qa-d362fd35751d",
+      "server_id": "native-qa-api-d362fd35751d",
+      "public_ca_sha256": "e14feb81ab51614306bd6600133f19a39aea1978b1389fa08a20cc6f4fa682ff",
+      "strict_tls_health_identity_media": "PASS loopback and LAN; realmedia checksum verified",
+      "strict_tls_windows_health": {
+        "status": 200,
+        "body_status": "ok"
+      },
+      "full_readiness": {
+        "status": 503,
+        "scope": "Genuine absent bootstrap/worker roles in API-only native fixture; not representative topology readiness"
+      }
+    },
+    "harness_events": [
+      "Initial relative SFTP Windows destination rejected without creating candidate; corrected absolute /C:/ path succeeded",
+      "Oversized encoded-command launch rejected before worker creation; script transferred through SFTP",
+      "Detached SSH child did not start gates; verified missing state/logs before creating manual interactive task",
+      "Process/status probes timed out; did not restart worker. SFTP logs show continuing actual registry downloads and tasklist confirms original npm/worker alive"
+    ],
+    "cleanup": "PENDING current gate/package/native testing; preserve exact ownership manifests",
+    "gate_harness_v1": {
+      "result": "HARNESS_FAILURE",
+      "npm_internal_debug_exit": 0,
+      "packages": 770,
+      "minutes": 7,
+      "captured_process_exit": null,
+      "cause": "PowerShell Process.Refresh discarded ExitCode metadata; no software test ran"
+    },
+    "gate_harness_v2": {
+      "worker_pid": 3224,
+      "native_exit_code_capture": "Retain process handle before wait; query kernel32 GetExitCodeProcess",
+      "observed_state": {
+        "WorkerPid": 3224,
+        "EndedUtc": "2026-11-28T19:47:09.8816819Z",
+        "ActivePid": 16656,
+        "Source": "fe08829aaa39d710482117f5e949a3187cbacdf3",
+        "Purpose": "darshan-current-windows-recheck",
+        "Status": "FAIL",
+        "Steps": [
+          {
+            "StartedUtc": "2026-11-28T19:39:22.6404093Z",
+            "Gate": "ci",
+            "Stdout": "C:\\Users\\Aayush Kumar\\AppData\\Local\\DARSHAN-TDQA-20261129-recheck\\ci.stdout.log",
+            "Stderr": "C:\\Users\\Aayush Kumar\\AppData\\Local\\DARSHAN-TDQA-20261129-recheck\\ci.stderr.log",
+            "ExitCode": 0,
+            "EndedUtc": "2026-11-28T19:46:14.9026089Z"
+          },
+          {
+            "StartedUtc": "2026-11-28T19:46:14.9925637Z",
+            "Gate": "build",
+            "Stdout": "C:\\Users\\Aayush Kumar\\AppData\\Local\\DARSHAN-TDQA-20261129-recheck\\build.stdout.log",
+            "Stderr": "C:\\Users\\Aayush Kumar\\AppData\\Local\\DARSHAN-TDQA-20261129-recheck\\build.stderr.log",
+            "ExitCode": 0,
+            "EndedUtc": "2026-11-28T19:47:05.8796612Z"
+          },
+          {
+            "StartedUtc": "2026-11-28T19:47:06.1495542Z",
+            "Gate": "test:unit",
+            "Stdout": "C:\\Users\\Aayush Kumar\\AppData\\Local\\DARSHAN-TDQA-20261129-recheck\\test-unit.stdout.log",
+            "Stderr": "C:\\Users\\Aayush Kumar\\AppData\\Local\\DARSHAN-TDQA-20261129-recheck\\test-unit.stderr.log",
+            "ExitCode": 1,
+            "EndedUtc": "2026-11-28T19:47:09.6734974Z"
+          }
+        ],
+        "Error": "Gate failed: test:unit exit 1",
+        "HarnessVersion": 2,
+        "ActiveGate": "test:unit",
+        "StartedUtc": "2026-11-28T19:39:22.4859438Z"
+      }
+    },
+    "canonical_test_command_defect": {
+      "result": "RED",
+      "command": "npm run test:unit",
+      "exit_code": 1,
+      "actual_error": "No test files found: single-quoted test/unit/**/*.test.ts passed literally by Windows cmd.exe",
+      "build_exit_code": 0,
+      "cause": "npm package test scripts use shell-specific single quote delimiters",
+      "correction": "Appliedf8f3680: eight script quote delimiters portable; Mocha now finds the suite"
+    },
+    "corrected_candidate": {
+      "commit": "f8f368068f8c5969af854e6bbe656dacc0bd3d02",
+      "archive_sha256": "0d0cfce4cf4df29a4021372473dc647c81763aaa3895fc925dfcfe09054cf1d8",
+      "immutable_files_verified": 201,
+      "mismatches": 0,
+      "runtime_build_inputs_changed": false,
+      "dependency_lock_changed": false
+    },
+    "subsequent_native_unit_startup_failure": {
+      "exit_code": 3221225725,
+      "hex": "0xC00000FD",
+      "visible_case_output": false,
+      "cause": "UNDETERMINED; not relabeled as a product assertion failure or a pass",
+      "subsequent_observation": "Did not recur in diagnostic615-case execution or finalcanonical626passing run; originalcause remainsundetermined"
+    },
+    "diagnostics": {
+      "canonical_help": {
+        "exit_code": 0,
+        "tests_executed": false
+      },
+      "three_changed_file_collection": {
+        "exit_codes": [
+          0,
+          0,
+          0
+        ],
+        "tests_executed": false
+      },
+      "full_suite_collection": {
+        "exit_code": 0,
+        "tests_executed": false
+      },
+      "first_progress_reporter": {
+        "result": "INTENTIONALLY_STOPPED_NOT_PASSED",
+        "child_pid": 14064,
+        "exit_code": 3758096385,
+        "reason": "appendFileSync delegates to writeFileSync, deliberately stubbed by existing disk-failure tests; observer could interfere",
+        "native_stack_crash_reproduced_during_partial_run": false
+      },
+      "corrected_progress_reporter": {
+        "status": "TERMINAL_FAIL",
+        "version": 2,
+        "implementation": "pre-opened owned descriptor and captured native writeSync/Date.now/memory functions; avoids later test stubs",
+        "full_unit_result": {
+          "passing": 615,
+          "pending": 9,
+          "failed": 1,
+          "cause": "Realtime service synchronous graph setup exceeded original20s hook budget under1536MiB cap"
+        },
+        "exact_failed_case_fresh_process": {
+          "passing": 1,
+          "seconds": 3,
+          "exit_code": 0,
+          "same1536MiB_cap": true,
+          "original20s_budget": true
+        }
+      }
+    },
+    "archive_diff_against_passed_build": {
+      "members": 224,
+      "changed": [
+        "darshan-player/AGENTS.md",
+        "darshan-player/package.json"
+      ],
+      "all_other_archive_members_identical": true,
+      "non_script_package_fields_unchanged": true,
+      "script_change_exactly_quote_delimiters": true,
+      "full_tracked_immutable_player_manifest_files": 221,
+      "full_tracked_manifest_windows_verification": "PENDING gates completion"
+    },
+    "software_gates": {
+      "status": "PASS",
+      "candidate": "f8f368068f8c5969af854e6bbe656dacc0bd3d02",
+      "unit": {
+        "passing": 626,
+        "pending": 9,
+        "exit_code": 0,
+        "duration": "4m",
+        "canonical_npm_command": true,
+        "default_reporter": true,
+        "node_heap_cap_mib": 2048,
+        "assertions_and_timeouts_unchanged": true
+      },
+      "integration": {
+        "passing": 29,
+        "seconds": 37,
+        "exit_code": 0
+      },
+      "fault": {
+        "passing": 22,
+        "seconds": 7,
+        "exit_code": 0
+      },
+      "authority_fault": {
+        "passing": 38,
+        "seconds": 33,
+        "exit_code": 0
+      },
+      "package_nsis": {
+        "exit_code": 0
+      },
+      "ci_build": {
+        "exit_codes": [
+          0,
+          0
+        ],
+        "provenance": "Earlierfe08829 gates; full224-member source archive comparison proves onlyguide/testscriptquote delta; all runtime build/dependency inputs identical"
+      },
+      "full_state": {
+        "WorkerPid": 14476,
+        "EndedUtc": "2026-11-28T20:24:29.7334756Z",
+        "ActivePid": 2624,
+        "InheritedPassedGates": [
+          {
+            "StartedUtc": "2026-11-28T19:39:22.6404093Z",
+            "Gate": "ci",
+            "Stdout": "C:\\Users\\Aayush Kumar\\AppData\\Local\\DARSHAN-TDQA-20261129-recheck\\ci.stdout.log",
+            "Stderr": "C:\\Users\\Aayush Kumar\\AppData\\Local\\DARSHAN-TDQA-20261129-recheck\\ci.stderr.log",
+            "ExitCode": 0,
+            "EndedUtc": "2026-11-28T19:46:14.9026089Z"
+          },
+          {
+            "StartedUtc": "2026-11-28T19:46:14.9925637Z",
+            "Gate": "build",
+            "Stdout": "C:\\Users\\Aayush Kumar\\AppData\\Local\\DARSHAN-TDQA-20261129-recheck\\build.stdout.log",
+            "Stderr": "C:\\Users\\Aayush Kumar\\AppData\\Local\\DARSHAN-TDQA-20261129-recheck\\build.stderr.log",
+            "ExitCode": 0,
+            "EndedUtc": "2026-11-28T19:47:05.8796612Z"
+          }
+        ],
+        "Source": "f8f368068f8c5969af854e6bbe656dacc0bd3d02",
+        "Purpose": "darshan-current-windows-recheck",
+        "Status": "PASS",
+        "Steps": [
+          {
+            "StartedUtc": "2026-11-28T20:16:18.1917775Z",
+            "Gate": "test:unit",
+            "Stdout": "C:\\Users\\Aayush Kumar\\AppData\\Local\\DARSHAN-TDQA-20261129-recheck\\test-unit.stdout.log",
+            "Stderr": "C:\\Users\\Aayush Kumar\\AppData\\Local\\DARSHAN-TDQA-20261129-recheck\\test-unit.stderr.log",
+            "ExitCode": 0,
+            "EndedUtc": "2026-11-28T20:20:27.9073791Z"
+          },
+          {
+            "StartedUtc": "2026-11-28T20:20:27.9285868Z",
+            "Gate": "test:integration",
+            "Stdout": "C:\\Users\\Aayush Kumar\\AppData\\Local\\DARSHAN-TDQA-20261129-recheck\\test-integration.stdout.log",
+            "Stderr": "C:\\Users\\Aayush Kumar\\AppData\\Local\\DARSHAN-TDQA-20261129-recheck\\test-integration.stderr.log",
+            "ExitCode": 0,
+            "EndedUtc": "2026-11-28T20:21:08.1405445Z"
+          },
+          {
+            "StartedUtc": "2026-11-28T20:21:08.1638983Z",
+            "Gate": "test:fault",
+            "Stdout": "C:\\Users\\Aayush Kumar\\AppData\\Local\\DARSHAN-TDQA-20261129-recheck\\test-fault.stdout.log",
+            "Stderr": "C:\\Users\\Aayush Kumar\\AppData\\Local\\DARSHAN-TDQA-20261129-recheck\\test-fault.stderr.log",
+            "ExitCode": 0,
+            "EndedUtc": "2026-11-28T20:21:54.6512949Z"
+          },
+          {
+            "StartedUtc": "2026-11-28T20:21:54.6573053Z",
+            "Gate": "package:win",
+            "Stdout": "C:\\Users\\Aayush Kumar\\AppData\\Local\\DARSHAN-TDQA-20261129-recheck\\package-win.stdout.log",
+            "Stderr": "C:\\Users\\Aayush Kumar\\AppData\\Local\\DARSHAN-TDQA-20261129-recheck\\package-win.stderr.log",
+            "ExitCode": 0,
+            "EndedUtc": "2026-11-28T20:24:29.7170787Z"
+          }
+        ],
+        "HarnessVersion": 6,
+        "ActiveGate": "package:win",
+        "StartedUtc": "2026-11-28T20:16:18.0303434Z"
+      },
+      "log_sha256": {
+        "launch-install.log": "51010cd93226a98e6ebe6326af9ba88a3c79d5b18e22db359d93e40031d57c64",
+        "test-fault.stderr.log": "4cbb1954b9a4cd4845c9307fe4b8266ef5be5b1f02ee7086e15ab865320cfb5f",
+        "test-fault.stdout.log": "561fc0478151e62b5b97d621bd96a81b198fd2dd06311b06ab70b80e6005c766",
+        "test-integration.stderr.log": "4cbb1954b9a4cd4845c9307fe4b8266ef5be5b1f02ee7086e15ab865320cfb5f",
+        "test-integration.stdout.log": "bccaf8b06562ac24d73ac29fd0cf159ee51bd04bf5d5d806760bc6a3bd533f26",
+        "package-win.stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "package-win.stdout.log": "46eb9689e9799ac0cb923224d57c121ef8564f64e7eefca259303513c0e17abd",
+        "restart-v6.log": "fb72f6c940415d2e72faca39c8088b7edfd7ea62f774c228c873de0e5b01c74c",
+        "harness-v5-test-unit.stderr.log": "4cbb1954b9a4cd4845c9307fe4b8266ef5be5b1f02ee7086e15ab865320cfb5f",
+        "harness-v5-test-unit.stdout.log": "3ee1ee77880fc5d7fbb4237971ee41de3dcc3a86050bf631729407d079038cdd",
+        "realtime-setup-focused.log": "279e0adb5307731283cc95db1ae4ff78f5edb715bd26209729bd4e1e6b7f84fa",
+        "cpu-power-probe-second.log": "615e1330c4239d39bfc3b380a15e12bd4f31a352588cf6433f4e7d2acf00b25b",
+        "cpu-power-probe-first.log": "25a177f82d31c212219f3783807319cff4ec28395ad89a2fabe71a48d169afe2",
+        "restart-v5.log": "a1865cd0ecd4cb821a9f6c17ed206578e692c1ec8ef32676c4bf7f4c776f205f",
+        "unit-collection-trace-launch.log": "e477282bde391f9ab06b83a9717803bdaee96cbc4ef6c089327daac0692b8ef0",
+        "collection-probes-launch.log": "d9fbb6f7c66a92c21f2cd2dd3fd9bb212ae13c3155314721351345acced72a29",
+        "unit-help-launch.log": "e477282bde391f9ab06b83a9717803bdaee96cbc4ef6c089327daac0692b8ef0",
+        "fault-events.log": "75a11da44c802486bc6f65640aa48a730f0f684c5c07a42ba3cd1735eb3fb070",
+        "restart-v3.log": "114e92fd69a63b0973ef18a2c4a39ba85af4ab2a0e1b43b247b1b1c501b2324a",
+        "test-unit.stderr.log": "4cbb1954b9a4cd4845c9307fe4b8266ef5be5b1f02ee7086e15ab865320cfb5f",
+        "test-unit.stdout.log": "c7a6ef72fda15f1af621ceb5b6306b617eba47d10ec040d0179e99b49c494f0f",
+        "build.stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "build.stdout.log": "a519f534ff16f6d761604bd6b121db1db43755aa3a83640999d2e53663df7587",
+        "npm-v2-debug.log": "a4cfd8edcb8d39d57b11a6ebaa0fa550973f7abbea830a1cdb1f6113cca9c047",
+        "restart-v2.log": "acfdcdf5ab2d835ba0da0dd77980ee25af442149d79327e22da3051836b622d8",
+        "windows-tls.log": "c3f6b8487721a110ec8621b203f2ce9131e689fdbb0c670cfbad345dec01f2e8",
+        "npm-debug.log": "5384cab963c50e555e99192c3321d2622751268fca71af062c35e5f7a8b1ad41",
+        "ci.stderr.log": "9d6c297f69b2e80cf8b944515cef1cfdf6829b0de118afe9976d85f7a9366263",
+        "ci.stdout.log": "fe98e284d3c1705c10a9fcc415f7ee232ed318923d2dea090889bd974c9b7896",
+        "launch-task.log": "5a4d26750dbfd18bbbdb0976e4abec499f0a411674a6a66617d8cfb8c8a6f6a8",
+        "launch-gates.log": "1d510a3f95859746c0ec62bc740eac134a0730ddd8c1ca58919d35c2f05521bd",
+        "extract-node.log": "110b34199c2a35164a328f71cfe735accd01fd5b7c5d84ada771c8755bd98068",
+        "prepare.log": "35b0313689616691e8e9241624df4b11a293c42ec68c9b101a7c6109f9ea7c18"
+      }
+    },
+    "native_application_revalidation": {
+      "status": "PASS_INSTALL_PAIR_WARM_HUNG_SCOPED_CLEANUP_PENDING",
+      "source_commit": "f8f368068f8c5969af854e6bbe656dacc0bd3d02",
+      "raw_evidence_root": "/tmp/darshan-windows-recheck-rn0vvt1v",
+      "cleanup": "PENDING; native follow-on resources remain live under root ownership",
+      "scope": "Current Windows11 installed application; software desktop observations and authenticated software receipt timestamps. No current reboot/suspend qualification or physical timing claim.",
+      "install": {
+        "installer_exit_code": 0,
+        "completed_at": "2026-11-28T20:27:07.3559163Z",
+        "authoritative_result": {
+          "file": "install-result.json",
+          "sha256": "87a100bef3220ae6ee796b55667febdf93ead061e5b48b3fb0769e53917f7a15"
+        },
+        "default_install_directory": "%LOCALAPPDATA%\\Programs\\darshan-player",
+        "path_contains_spaces": true,
+        "exe_sha256": "ca981487b5c2912a0134cdfda744334ec7b1af887e7e3740d419b950b41b40a4",
+        "app_asar_sha256": "8623d9d7a9bb0a035a9898f423fe5be87bc8b6dd4e21295b560fee2c496dede2",
+        "matches_unpacked_package": true,
+        "payload_verification": {
+          "file": "verify-default-install.log",
+          "sha256": "b6563ee6d59ac014d0e9dcb396e9915869ef592fb4d67ea577193bb4345ad57f"
+        },
+        "verification_note": "The installer result has null InstallLocation. Follow-up verification derived the actual default directory from the quoted uninstaller path and compared complete EXE/ASAR hashes; an empty discovery array was not treated as payload proof."
+      },
+      "pairing": {
+        "status": "PASS",
+        "device_id": "49c799ca-d1a4-4c95-a140-8311e684fef4",
+        "backend_deployment": "native-qa-d362fd35751d",
+        "authority_generation": "1",
+        "authority_epoch": "956f67af-fcd9-4c35-8997-7f3e02b66151",
+        "evidence": {
+          "file": "paired-backend-status.json",
+          "sha256": "f89dd5c95bca364ddc8c373346bd8f395d6e8e206ab2bcaad9d6e7606b5332ef"
+        },
+        "secrets_included": false
+      },
+      "warm_withdrawal": {
+        "status": "PASS_SCOPED_NATIVE_SOFTWARE",
+        "publish_id": "bf94a1cf-8dd2-4b9c-801d-e90601f5a51f",
+        "operation_id": "292d11ac-5aee-4ff3-ad00-d2f51ba03619",
+        "committed_at": "2026-11-28T20:41:39.185Z",
+        "authority_status": "WITHDRAWN",
+        "generation": 0,
+        "target_counts": {
+          "total": 1,
+          "confirmed": 1,
+          "missing": 0,
+          "pending": 0
+        },
+        "target": {
+          "screen_id": "49c799ca-d1a4-4c95-a140-8311e684fef4",
+          "status": "RENDERER_APPLIED",
+          "required_revision": "10",
+          "control_accepted_at": "2026-11-28T20:41:40.670Z",
+          "renderer_applied_at": "2026-11-28T20:41:40.670Z",
+          "replacement_ready_at": "2026-11-28T20:41:41.171Z"
+        },
+        "current_control_selection": {
+          "kind": "default",
+          "media_id": "2479e663-269e-4118-a59c-e8443fee48f8",
+          "version": "2fcdfa1d616b81f53c8fe5f1d2c3d311f3fa85c0ebc3dd9424a022aafbcf6f23"
+        },
+        "desktop_observation": {
+          "before": "scheduled red A",
+          "after": "blue default",
+          "scope": "Interactive-session desktop software pixels; physical panel/audio and subsecond disappearance timing not measured",
+          "before_png": {
+            "file": "desktop-20261128T204050820Z.png",
+            "sha256": "77aca336e47db44540be19d139e937a1bb493e0e289a8c2152d76f9c246db5c0"
+          },
+          "after_png": {
+            "file": "desktop-20261128T204313981Z.png",
+            "sha256": "78f3db1ecd34d20a1bea264d5fb593eef8a2cf277ae0e9d62da4bf588e7d915e"
+          }
+        },
+        "observer_json": [
+          {
+            "file": "observe-20261128T204050820Z.json",
+            "sha256": "cf59a895410238ac63456bf1b7a9304a9ec26850e51631b6f97d856c3ecf72b6"
+          },
+          {
+            "file": "observe-20261128T204313981Z.json",
+            "sha256": "da5ffa3356e22a8d62478956d6da53b21f32bb4e2daa86115d3bca8ee826f649"
+          }
+        ]
+      },
+      "hung_renderer_withdrawal": {
+        "status": "PASS_SCOPED_NATIVE_SOFTWARE",
+        "publish_id": "1681f266-b7ea-4563-87f1-29c85a55cf3d",
+        "operation_id": "61b7df17-bd8a-4e71-a206-33887b9abde1",
+        "committed_at": "2026-11-28T20:48:00.281Z",
+        "authority_status": "WITHDRAWN",
+        "generation": 0,
+        "target_counts": {
+          "total": 1,
+          "confirmed": 1,
+          "missing": 0,
+          "pending": 0
+        },
+        "target": {
+          "screen_id": "49c799ca-d1a4-4c95-a140-8311e684fef4",
+          "status": "RENDERER_APPLIED",
+          "required_revision": "17",
+          "control_accepted_at": "2026-11-28T20:48:04.903Z",
+          "renderer_applied_at": "2026-11-28T20:48:05.118Z",
+          "replacement_ready_at": "2026-11-28T20:48:05.350Z"
+        },
+        "current_control_selection": {
+          "kind": "default",
+          "media_id": "2479e663-269e-4118-a59c-e8443fee48f8",
+          "version": "2fcdfa1d616b81f53c8fe5f1d2c3d311f3fa85c0ebc3dd9424a022aafbcf6f23"
+        },
+        "desktop_observation": {
+          "before": "scheduled red A",
+          "after": "blue default",
+          "scope": "Interactive-session desktop software pixels; physical panel/audio and subsecond disappearance timing not measured",
+          "before_png": {
+            "file": "desktop-20261128T204740766Z.png",
+            "sha256": "82616b5be04df63fc1873283d64ad4b72a09fee270a6912181566a4456dda3b7"
+          },
+          "after_png": {
+            "file": "desktop-20261128T204814817Z.png",
+            "sha256": "78f3db1ecd34d20a1bea264d5fb593eef8a2cf277ae0e9d62da4bf588e7d915e"
+          }
+        },
+        "observer_json": [
+          {
+            "file": "observe-20261128T204740766Z.json",
+            "sha256": "6e86cfbef67755b627c3076057dc11f878e7050f18a6a0fec5bf2aa72807e5a7"
+          },
+          {
+            "file": "observe-20261128T204814817Z.json",
+            "sha256": "750612d89f18722541289b53a6fe3978301126f190fd584ddf386daf84b0adf2"
+          },
+          {
+            "file": "observe-20261128T204839566Z.json",
+            "sha256": "a5db86980dd7b9d065e2cc6f28493081f67acf7ff87e0f75225e5998f7e8685f"
+          }
+        ],
+        "controlled_fault": {
+          "kind": "Native renderer process suspension via NtSuspendProcess",
+          "renderer_pid": 18332,
+          "nt_status": 0,
+          "suspended_at": "2026-11-28T20:47:59.8579775Z"
+        },
+        "process_replacement": {
+          "main_pid_before": 15700,
+          "main_pid_after": 15700,
+          "window_handle_before": 196794,
+          "window_handle_after": 262330,
+          "renderer_pid_before": 18332,
+          "renderer_pid_after": 13472,
+          "old_renderer_resume_attempt": "already exited"
+        }
+      },
+      "not_qualified_in_this_current_run": [
+        "Physical panel disappearance/audio silence timing",
+        "Current-source reboot/sign-in autostart",
+        "Current-source machine suspend/resume",
+        "Windows10 or representative fleet/site topology"
+      ],
+      "raw_sha256": {
+        "native-warm-outcome.json": "f669a11c4897dff87c7b493581dcc80a6bbca99a59b952b9d5f8291b8d54b12b",
+        "native-warm-withdraw.json": "f65339a734f741b94a879ae62e23a21918337cea7f2d90e6df93a25273118e25",
+        "native-hang-outcome.json": "ba82913c600528eb96817d14e0316f159033229b61befda005c28364f30d0a52",
+        "native-hang-withdraw.json": "53098fba9c70dc26bd145de59ecae0a38d4d89e5263be9445c4331a8323c50fb",
+        "native-hang-publish-A.json": "add5b5b843526053aa56919fdf4354fd97dd69f94cc04ae45b1f3c8b07d53eb7",
+        "native-hang-suspend-output.txt": "10807eac995daff586517f37b14c93bc8083fab5abc51a9b614d59ea09fd5e22",
+        "native-hang-resume-output.txt": "041971e9b30252cc67a6d24966ab3c9d99c077d10fcb8291a00ebc5eeae95e26"
+      },
+      "cold_unavailable_replacement": {
+        "status": "PASS_SCOPED_NATIVE_SOFTWARE",
+        "operation_id": "45e62bba-c58a-4c62-8d38-53fcc828912c",
+        "publish_id": "2aae0930-df66-473f-9e6a-251065c51200",
+        "committed_at": "2026-11-28T20:48:52.508Z",
+        "fault": {
+          "kind": "Owned media gateway503 marker; API/control remains reachable",
+          "requested_default_media_id": "704b5d3d-b703-46b2-8d94-677931ea759e",
+          "control": {
+            "file": "native-cold-media-offline.json",
+            "sha256": "c61953e05ef0aececf94425e0163d645b4f120819b58427a9dac1aab8efa0890"
+          }
+        },
+        "while_unavailable": {
+          "target": {
+            "screen_id": "49c799ca-d1a4-4c95-a140-8311e684fef4",
+            "status": "RENDERER_APPLIED",
+            "required_revision": "25",
+            "control_accepted_at": "2026-11-28T20:48:53.357Z",
+            "renderer_applied_at": "2026-11-28T20:48:53.357Z",
+            "replacement_ready_at": null
+          },
+          "observation": "Previously visible scheduled red A is absent; desktop shows DARSHAN standby / No content assigned. Replacement readiness remains null.",
+          "before_png": {
+            "file": "desktop-20261128T204839566Z.png",
+            "sha256": "671002d6fff732d57bddb100a2312eea42915617024f590b9ed7a9911e614b16"
+          },
+          "after_png": {
+            "file": "desktop-20261128T204903018Z.png",
+            "sha256": "bc7568cc47aa8a1208bb4d711b09e185bd698d9de784a806076b634f012e899a"
+          },
+          "outcome": {
+            "file": "native-cold-unavailable-outcome.json",
+            "sha256": "3bbed30d9e6d3f17f5294667c1be96e087712aaec90243f8cdad52df60eda473"
+          }
+        },
+        "recovery": {
+          "action": "Restore media gateway, then explicitly update real default B through the authorized API",
+          "observation": "Desktop shows green B; later matching original-operation target records replacement ready.",
+          "target": {
+            "screen_id": "49c799ca-d1a4-4c95-a140-8311e684fef4",
+            "status": "RENDERER_APPLIED",
+            "required_revision": "25",
+            "control_accepted_at": "2026-11-28T20:48:53.357Z",
+            "renderer_applied_at": "2026-11-28T20:48:53.357Z",
+            "replacement_ready_at": "2026-11-28T20:50:08.860Z"
+          },
+          "green_png": {
+            "file": "desktop-20261128T205024077Z.png",
+            "sha256": "f2644ec99d6983572cbec8799d4003eb0bdf60523b54006399f84c3d1907d4a9"
+          },
+          "initial_recovery_poll": {
+            "file": "native-cold-recovery-outcome.json",
+            "sha256": "cf0621d7cdbdc5e4de26c2ba6b7d8a9fe6e7259f464d0cf3384d5e8a11275b28"
+          },
+          "later_matching_operation_status": {
+            "file": "native-corrupt-pre-status.json",
+            "sha256": "88cde8c8c841dcae8bd08dc4267312110c13dc97ca32727c072b43890f29e5b7"
+          }
+        },
+        "limits": [
+          "Recovery includes an explicit default update; no spontaneous retry timing claim",
+          "Desktop software pixels and server software receipts do not prove physical panel/audio timing",
+          "This current cold case independently proves visible A disposal while replacement B is unavailable"
+        ],
+        "raw": [
+          {
+            "file": "native-cold-publish-A.json",
+            "sha256": "2086000e5220b054c5e6a394a3ad11fa8954d6825f1c086778ac3c3a233f4124"
+          },
+          {
+            "file": "native-cold-default.json",
+            "sha256": "9e0f6847abe303936985be5317c70f6ff0c558807000ee1231f2d49425ab7c10"
+          },
+          {
+            "file": "native-cold-media-offline.json",
+            "sha256": "c61953e05ef0aececf94425e0163d645b4f120819b58427a9dac1aab8efa0890"
+          },
+          {
+            "file": "native-cold-withdraw.json",
+            "sha256": "99539bc6e851f85836006a014bcd131346c52ae5347f4e0978db3abfb33c617b"
+          },
+          {
+            "file": "native-cold-log-tail.txt",
+            "sha256": "0860fd3bb9667848c88da496f172610eef99726a3e9fb7b30a4c8ea45f752410"
+          }
+        ]
+      },
+      "corrupt_startup_reject_and_repair": {
+        "status": "PASS_SCOPED_NATIVE_SOFTWARE",
+        "operation_id": "3c0a176f-dfaf-433d-abf6-2bc4b42ade47",
+        "publish_id": "be1769fb-593f-4281-b6f5-cc71d8703c68",
+        "committed_at": "2026-11-28T20:51:10.302Z",
+        "controlled_fault": {
+          "kind": "Stop owned application, mutate one byte of cached default B at unchanged1484-byte size, make owned media gateway unavailable, then manually launch application",
+          "media_id": "704b5d3d-b703-46b2-8d94-677931ea759e",
+          "size_bytes": 1484,
+          "expected_sha256": "2c01e7029433ae5d212cbed3085ea61897b2537d1a6331836eb67e255c47685a",
+          "mutated_sha256": "9fb2e8f38bddb1e8ca19b913d67282e1e5d14f2fe99bfb9918e696f2b70c0c3d",
+          "mutation_time": "2026-11-28T20:50:51.4356842Z",
+          "evidence": {
+            "file": "native-corrupt-B-mutation.txt",
+            "sha256": "b80003527e33bb7c026fcc01b615ef643bb3198b9de488bab09fbd8208fcb356"
+          }
+        },
+        "startup_observation": {
+          "desktop": "Content unavailable",
+          "png": {
+            "file": "desktop-20261128T205100158Z.png",
+            "sha256": "6fb82cf3b611d9cc65a5d9ba559d519944346b3c9008fe25309fec2fb6a569ed"
+          },
+          "old_A_visible_after_restart_proved": false,
+          "scope": "This proves rejection/unavailability at startup; it does not prove visible removal of old A after this restart."
+        },
+        "while_unavailable": {
+          "target": {
+            "screen_id": "49c799ca-d1a4-4c95-a140-8311e684fef4",
+            "status": "RENDERER_APPLIED",
+            "required_revision": "33",
+            "control_accepted_at": "2026-11-28T20:51:11.767Z",
+            "renderer_applied_at": "2026-11-28T20:51:11.767Z",
+            "replacement_ready_at": null
+          },
+          "cached_B_exists": false,
+          "log_evidence": {
+            "file": "native-corrupt-log-check.json",
+            "sha256": "ad11571df1b8ae8a6c193d83a65a36a10c55f557d3f919acacda327087ef066d"
+          },
+          "relevant_log_errors": [
+            "Default immutable media is not verified locally",
+            "Immutable media transfer failed",
+            "Playlist is empty"
+          ],
+          "outcome": {
+            "file": "native-corrupt-unavailable-outcome.json",
+            "sha256": "1acbdbc3a868a365277dcfe129446c8df1368cd3cf850bad05a0a2f7208b79d4"
+          }
+        },
+        "recovery": {
+          "action": "Restore media gateway, then explicitly update real default B through the authorized API",
+          "target": {
+            "screen_id": "49c799ca-d1a4-4c95-a140-8311e684fef4",
+            "status": "RENDERER_APPLIED",
+            "required_revision": "33",
+            "control_accepted_at": "2026-11-28T20:51:11.767Z",
+            "renderer_applied_at": "2026-11-28T20:51:11.767Z",
+            "replacement_ready_at": "2026-11-28T20:51:31.412Z"
+          },
+          "hash_check_time": "2026-11-28T20:51:47.5706819Z",
+          "cached_B_exists": true,
+          "size_bytes": 1484,
+          "sha256": "2c01e7029433ae5d212cbed3085ea61897b2537d1a6331836eb67e255c47685a",
+          "matches_expected": true,
+          "hash_evidence": {
+            "file": "native-corrupt-repaired-hash.json",
+            "sha256": "fa4ae41f6a6dc5bbf2014f72d67d0072b3cb2fa7a7dfd29f94e85f98d49aff8b"
+          },
+          "desktop": "green B",
+          "png": {
+            "file": "desktop-20261128T205152050Z.png",
+            "sha256": "f2644ec99d6983572cbec8799d4003eb0bdf60523b54006399f84c3d1907d4a9"
+          },
+          "later_matching_operation_status": {
+            "file": "native-lock-pre-status.json",
+            "sha256": "50710600e963aba9b302cf55b4b7c8afa8412cf89ac0d48256deca3245ed0494"
+          }
+        },
+        "limits": [
+          "Scoped startup corruption rejection plus explicit repair; not full TD22/fleet timing qualification",
+          "The separate cold-unavailable case proves old visible A disposal",
+          "No spontaneous retry timing, physical panel/audio or current reboot/suspend pass inferred"
+        ],
+        "raw": [
+          {
+            "file": "native-corrupt-pre-publish.json",
+            "sha256": "2dd0f68068598edf079365c12869e03c9c86bcbd483273cfc11f3993c4475e4f"
+          },
+          {
+            "file": "native-corrupt-default.json",
+            "sha256": "9e0f6847abe303936985be5317c70f6ff0c558807000ee1231f2d49425ab7c10"
+          },
+          {
+            "file": "native-corrupt-media-online.json",
+            "sha256": "0a71a30815f97e16bec15f415ac03c6c6558c4f24c69c915445ef515bb269e9f"
+          },
+          {
+            "file": "native-corrupt-withdraw.json",
+            "sha256": "c3dc8951427b0c0a0b77a894e12eebf0f94d0218dac9a9af78d03ffa266445c3"
+          }
+        ]
+      },
+      "snapshot_filelock_and_offline_stale_rejection": {
+        "status": "PASS_SCOPED_SOFTWARE_SAFETY_RECOVERY_PENDING",
+        "operation_id": "a8e5aa26-9a8e-4758-b5d6-6629c932b34c",
+        "publish_id": "7b08c49d-f68b-44af-867e-219ed184d238",
+        "committed_at": "2026-11-28T20:52:49.954Z",
+        "controlled_fault": {
+          "kind": "Owned native file handle prevents replacement/rename of fixture cache last-snapshot.json",
+          "lock_pid": 8408,
+          "locked_at": "2026-11-28T20:52:48.5060419Z",
+          "lock_status": "LOCKED",
+          "scope": "Owned snapshot file only; no ACL, keys, global disk or production data changes",
+          "evidence": {
+            "file": "native-lock-start.txt",
+            "sha256": "e1dcd9e4bea1696a23b5c45ddd3007ab123bea330c8d979aec1b1181607d7c75"
+          }
+        },
+        "online_withdrawal": {
+          "desktop_before": "scheduled red A",
+          "desktop_after": "green default B",
+          "before_png": {
+            "file": "desktop-20261128T205222607Z.png",
+            "sha256": "0427ac33e04c4dc7167a7a03859b701890efdd317c7e674f45276052ced949dc"
+          },
+          "after_png": {
+            "file": "desktop-20261128T205306222Z.png",
+            "sha256": "f2644ec99d6983572cbec8799d4003eb0bdf60523b54006399f84c3d1907d4a9"
+          },
+          "target": {
+            "screen_id": "49c799ca-d1a4-4c95-a140-8311e684fef4",
+            "status": "RENDERER_APPLIED",
+            "required_revision": "41",
+            "control_accepted_at": "2026-11-28T20:52:51.149Z",
+            "renderer_applied_at": "2026-11-28T20:52:51.149Z",
+            "replacement_ready_at": "2026-11-28T20:52:51.700Z"
+          },
+          "outcome": {
+            "file": "native-lock-outcome.json",
+            "sha256": "ad3bb079d2269869f7812ec05d7055b0c1ade2053615251a6dd8632cfb98e666"
+          }
+        },
+        "persistence_failure_observed": {
+          "cached_snapshot_sha256": "8bb9360a80a645533fd8a85ccf97a1f6fbde69ea05196fc7c423d7b7084f2742",
+          "cached_revision": "38",
+          "accepted_device_authority_revision": "42",
+          "errors": [
+            {
+              "time": "2026-11-28T20:52:51.431Z",
+              "message": "Accepted snapshot persistence degraded",
+              "operation": "rename temporary snapshot to last-snapshot.json",
+              "error": "EPERM: operation not permitted"
+            },
+            {
+              "time": "2026-11-28T20:52:52.033Z",
+              "message": "Accepted snapshot persistence degraded",
+              "operation": "rename temporary snapshot to last-snapshot.json",
+              "error": "EPERM: operation not permitted"
+            }
+          ],
+          "evidence": {
+            "file": "native-lock-check.json",
+            "sha256": "917f9a183136eac2bc77df2624246debe8d6f269ac92c0c84fac639dd356d715"
+          },
+          "meaning": "Actual snapshot replacement failed; accepting new authority and visible disposal did not depend on overwriting the old snapshot file."
+        },
+        "offline_manual_restart": {
+          "sequence": [
+            "Stop only owned application",
+            "Release/dispose bounded owned file lock (RELEASED)",
+            "Suspend only owned fixture API/media gateway process through helper offline",
+            "Manually launch owned installed application"
+          ],
+          "release_evidence": {
+            "file": "native-lock-release.txt",
+            "sha256": "76f5a73025d414d6b1f4c1574da06bf529c924442070d14345faac22a65dcfeb"
+          },
+          "cached_snapshot_sha256": "8bb9360a80a645533fd8a85ccf97a1f6fbde69ea05196fc7c423d7b7084f2742",
+          "cached_revision": "38",
+          "accepted_device_authority_revision": "42",
+          "stale_snapshot_rejection": [
+            {
+              "time": "2026-11-28T20:53:30.155Z",
+              "msg": "Ignoring cached snapshot older than accepted playback authority",
+              "name": "snapshot-manager"
+            }
+          ],
+          "rejection_evidence": {
+            "file": "native-lock-offline-stale-check.json",
+            "sha256": "fb435a5e5771e1455804136f753c7e2217426a3b877449b9b5b471371ff0e552"
+          },
+          "desktop_observation": "All black; no stale red A visible in this captured software desktop",
+          "png": {
+            "file": "desktop-20261128T205352058Z.png",
+            "sha256": "4de26a4d718d5192dcedfa1f6fc60a3ba369977589a45a0e7b78e9d267b77545"
+          },
+          "local_health": "Unavailable while bootstrapping offline; no healthy/friendly-standby UI claim",
+          "limits": "A black screenshot plus explicit stale-cache rejection log is scoped stale-content exclusion evidence, not a complete offline-startup usability or physical-panel guarantee."
+        },
+        "post_online_recovery": {
+          "status": "RECOVERED_AFTER_EXPLICIT_FRESH_DEFAULT_UPDATE",
+          "observation": "API restored; standby online observed20:54:26.452Z, explicit real default-blue admin update then actual blue by20:55:13.806Z. No spontaneous default-retry latency claimed.",
+          "screenshot_sha256": "78f3db1ecd34d20a1bea264d5fb593eef8a2cf277ae0e9d62da4bf588e7d915e"
+        },
+        "limits": [
+          "Actual Windows EPERM rename fault, not full-disk, ACL or key-store fault qualification",
+          "No physical disappearance/audio timing claim",
+          "No current reboot/suspend or representative-fleet qualification",
+          "Earlier warm/hung/cold/corrupt observations remain separate and unchanged"
+        ],
+        "raw": [
+          {
+            "file": "native-lock-withdraw.json",
+            "sha256": "49866c8e6b1be473da5e3c005e9085b8b69822758cc0f1f857dad8cab2e9cd0d"
+          },
+          {
+            "file": "native-lock-start.txt",
+            "sha256": "e1dcd9e4bea1696a23b5c45ddd3007ab123bea330c8d979aec1b1181607d7c75"
+          },
+          {
+            "file": "native-lock-check.json",
+            "sha256": "917f9a183136eac2bc77df2624246debe8d6f269ac92c0c84fac639dd356d715"
+          },
+          {
+            "file": "native-lock-outcome.json",
+            "sha256": "ad3bb079d2269869f7812ec05d7055b0c1ade2053615251a6dd8632cfb98e666"
+          },
+          {
+            "file": "native-lock-release.txt",
+            "sha256": "76f5a73025d414d6b1f4c1574da06bf529c924442070d14345faac22a65dcfeb"
+          },
+          {
+            "file": "native-lock-offline-stale-check.json",
+            "sha256": "fb435a5e5771e1455804136f753c7e2217426a3b877449b9b5b471371ff0e552"
+          }
+        ]
+      },
+      "scheduled_boundary_center_pixel": {
+        "status": "SCOPED_OBSERVATION_ONLY",
+        "evidence_file": "docs/qa/take-down-native-boundary-observation-2026-11-29.json",
+        "sha256": "8b0ed8511de4ca4a27fbb03a35a59b4d779ee2db39e736aaef08e3c6b4969457",
+        "physical_panel_audio_whole_surface_BR106_acceptance": false
+      },
+      "reboot_preparation": {
+        "status": "READY_FOR_USER_RESTART",
+        "candidate_login_item": "com.darshan.player",
+        "candidate_executable_path_contains_spaces": true,
+        "manual_tasks_removed": 4,
+        "remaining_owned_manual_tasks": 0,
+        "preboot_record_sha256": "ec2c51f3f43d863867657582851fc4d62f88b9b2180d28fe4e5ddd1c37bfd4ea",
+        "task_removal_record_sha256": "a56aafc1a74a4184b32af5cace28cec1c795f6b6a20a5a84f3ca96c279f34bf8",
+        "cleanup": "PENDING after current reboot/suspend round; installed isolated QA profile/backend must remain available until then."
+      }
+    }
   }
 }

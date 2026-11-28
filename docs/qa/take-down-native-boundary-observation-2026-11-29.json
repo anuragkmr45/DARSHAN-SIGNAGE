@@ -1,0 +1,78 @@
+{
+  "candidate": "f8f368068f8c5969af854e6bbe656dacc0bd3d02",
+  "scope": "Single Windows11 compositor center-pixel observation; not whole surface, physical panel, audio, fleet or BR-106 acceptance",
+  "schedule_id": "5cb4c89f-d9c1-45be-a7d2-915e5e2e578e",
+  "publish_id": "9c1ff964-c6f4-4475-a632-70f086172e98",
+  "schedule_end_server_utc": "2026-11-28T20:56:22.312Z",
+  "samples": 1164,
+  "all_samples_owned_foreground": true,
+  "clock_before_best": {
+    "t0": 1795899330238,
+    "t1": 1795899330245,
+    "server": 1795899330377,
+    "rtt": 7,
+    "offsetMin": 132,
+    "offsetMax": 139
+  },
+  "clock_after_best": {
+    "t0": 1795899386451,
+    "t1": 1795899386459,
+    "server": 1795899386601,
+    "rtt": 8,
+    "offsetMin": 142,
+    "offsetMax": 150
+  },
+  "clock_offset_union_ms": [
+    132,
+    150
+  ],
+  "last_red_sample": {
+    "utc": "2026-11-28T20:56:21.9841857Z",
+    "monoMs": "50870.269",
+    "foregroundOwned": "True",
+    "r": "220",
+    "g": "35",
+    "b": "45"
+  },
+  "first_non_red_sample": {
+    "utc": "2026-11-28T20:56:22.0421698Z",
+    "monoMs": "50928.280",
+    "foregroundOwned": "True",
+    "r": "207",
+    "g": "211",
+    "b": "204"
+  },
+  "first_blue_sample": {
+    "utc": "2026-11-28T20:56:22.4764241Z",
+    "monoMs": "51362.270",
+    "foregroundOwned": "True",
+    "r": "30",
+    "g": "75",
+    "b": "220"
+  },
+  "first_non_red_relative_to_end_ms_using_observed_clock_union": [
+    -137.831,
+    -119.831
+  ],
+  "first_blue_relative_to_end_ms_using_observed_clock_union": [
+    296.424,
+    314.424
+  ],
+  "maximum_sample_gap_ms": 101.334,
+  "limitations": [
+    "One center pixel cannot prove all pixels/audio retired.",
+    "Before/after RTT clock brackets are observed calibration, not continuous bound; no global clocks were changed.",
+    "Requested20ms sample sleep incurred variable Windows scheduler/GDI overhead.",
+    "First dispatch check returned not-ready while task remained running; inspected task instead of restarting. One publication only.",
+    "GetPixel executes before the recorded UTC stamp; observed maximum sample gap is not a hard realtime error bound."
+  ],
+  "raw_sha256": {
+    "pixel-watch.ps1": "09e28554ead297478086839ae27a7a86da20c4e3f9fbad0b5e66c3d68be1dfdb",
+    "clock-calibrate.cjs": "ef4a5c33fca23268f5746bc7a548e838eddf4331f9d90c7cd7d699340d0c26e6",
+    "pixel-samples.csv": "10513f1f494334c04c3bd05f9bb06907c7324a007ff8836eacf7cb3f607b0f11",
+    "pixel-clock-before.json": "077b8483d00bbe1498ce759af4df15317fcbb86c587f2e549a4dc3e1a58dedd5",
+    "pixel-clock-after.json": "3817e3252bc8888d64ec3c7900b90bf8be016b79ded14fe597c5324fab930ef6",
+    "native-boundary-publish.json": "4a3fbe520b3a07255e4ae6468618672c7bb0853577dba910f4d50075c393ee09"
+  },
+  "independent_review": "Player specialist verified all raw hashes, CSV counts, timestamps, arithmetic and narrow scope; no retained-red-late signal, no BR-106 acceptance claim."
+}

@@ -121,6 +121,17 @@ const issued=await generateAccessToken(testUser.id,testUser.email,testRoles.SUPE
 await createSessionRepository().create({user_id:testUser.id,access_jti:issued.jti,expires_at:issued.expiresAt});
 fs.writeFileSync(path.join(root,'admin-token'),issued.token,{mode:0o600});
 const gateway=https.createServer({cert:fs.readFileSync(process.env.TLS_CERT_PATH!),key:fs.readFileSync(process.env.TLS_KEY_PATH!),minVersion:'TLSv1.2'},(request,reply)=>{
+  // Local-file-only fault control, limited to this fixture's object namespace.
+  // API/control TLS and all other object paths remain independent of the fault.
+  let ownedMediaRequest=false;
+  try {
+    const pathname=decodeURIComponent(new URL(request.url??'/', 'https://native-qa.invalid').pathname);
+    ownedMediaRequest=PRODUCTION_BUCKETS.some(bucket=>pathname.startsWith(`/${bucket}/${manifest.object_prefix}`));
+  } catch { /* The upstream retains normal handling for malformed paths. */ }
+  if(ownedMediaRequest&&fs.existsSync(path.join(root,'gateway-media-unavailable'))){
+    request.resume();reply.writeHead(503,{'content-type':'text/plain','cache-control':'no-store'});
+    reply.end('Owned native QA media temporarily unavailable');return;
+  }
   // S3 signatures bind Host and the exact original path/query. Preserve both.
   const upstream=http.request({hostname:'127.0.0.1',port:32770,method:request.method,path:request.url,headers:request.headers},response=>{reply.writeHead(response.statusCode??502,response.headers);response.pipe(reply);});
   upstream.on('error',()=>{if(!reply.headersSent)reply.writeHead(502);reply.end();});request.pipe(upstream);
