@@ -1,0 +1,84 @@
+{
+  "evidence_version": 1,
+  "date": "2026-11-28",
+  "branch": "codex/take-down-reliability",
+  "checkpoint": "fc146e7a52f991cdb5f2f8d85fd9e853c621379f",
+  "whole_goal_complete": false,
+  "release_approved": false,
+  "human_qa_results_modified": false,
+  "checks": [
+    {
+      "name": "UTC deadlines and transport",
+      "result": "PASS",
+      "tests": 34,
+      "files": 6,
+      "source": "docs/implementation/take-down-transport-progress.md",
+      "scope": "isolated PostgreSQL74/Valkey; UTC and Asia/Kolkata"
+    },
+    {
+      "name": "screens dryrun after UTC correction",
+      "result": "PASS",
+      "steps": 12,
+      "scope": "disposable PostgreSQL74/MinIO, ephemeral API39767"
+    },
+    {
+      "name": "Prometheus rules",
+      "result": "PASS",
+      "command": "docker run --rm --network none -v <repo>/deploy/shared/observability/prometheus:/rules:ro --entrypoint /bin/promtool prom/prometheus:v3.3.1 test rules /rules/tests/rules.test.yml"
+    },
+    {
+      "name": "player scrape configuration",
+      "result": "PASS",
+      "command": "bash deploy/shared/observability/prometheus/validate-player-scrape-config.test.sh"
+    },
+    {
+      "name": "Alertmanager local notification routing",
+      "result": "PASS",
+      "command": "python3 scripts/qa/take-down-notification-route.py",
+      "image": "prom/alertmanager:v0.28.1",
+      "notifications_received": 1,
+      "receiver": "synthetic loopback HTTP receiver",
+      "template_overrides": [
+        "test receiver webhook",
+        "group_wait1s",
+        "group_interval1s"
+      ],
+      "deployed_receiver_verified": false
+    },
+    {
+      "name": "latest frozen player cumulative checkpoint",
+      "result": "FAIL",
+      "passed": 586,
+      "failed": 2,
+      "log": "/tmp/player-final-cumulative.log",
+      "remaining_failures": [
+        "304 waits for unfinished LIVE preparation",
+        "retired webpage empty future-prefetch invocation"
+      ],
+      "follow_on_work_active": true
+    },
+    {
+      "name": "migration and backup compatibility",
+      "result": "PASS",
+      "tests": 39,
+      "files": 7,
+      "log": "/tmp/take-down-compatibility-backup-green.log",
+      "prior_result": {
+        "passed": 38,
+        "failed": 1,
+        "cause": "legacy adoption test expected pending migrations only through0047; actual retained all0048..0072 pending correctly"
+      },
+      "scope": "disposable schemas and random owned upgrade database; no actual off-host restore"
+    }
+  ],
+  "external_gates_not_tested": [
+    "Windows10/11 packaged install and upgrade",
+    "Windows user-login autostart after reboot",
+    "native suspend/resume and file-sharing errors",
+    "physical display output",
+    "representative six-VM site",
+    "native mixed-condition1/8/9/10/12/20-player stop latency and fleet soak",
+    "deployed operator notification receiver"
+  ],
+  "script_sha256": "1519a3fb5cde78b637369391ea4e4d10df7c3eb4f0031936d4cfefa976bc6678"
+}
