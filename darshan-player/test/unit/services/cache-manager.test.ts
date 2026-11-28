@@ -123,18 +123,19 @@ describe('Cache Manager', () => {
 
       const staleWrite = cacheManager.add('secured-video', 'https://example.com/stale.mp4')
       await Promise.resolve()
+      const staleOutcome = staleWrite.then(() => undefined, (error: any) => error)
       cacheManager.invalidatePendingWrites()
-      await cacheManager.clear(true)
-      const freshWrite = cacheManager.add('secured-video', 'https://example.com/fresh.mp4')
-      releaseStaleDownload(Buffer.from('stale-content'))
-
-      let staleError: any
+      let cleared = false
+      const purge = cacheManager.clear(true).then(() => { cleared = true })
       try {
-        await staleWrite
-      } catch (error) {
-        staleError = error
+        await Promise.resolve()
+        expect(cleared, 'purge must join the old download before reopening admission').to.equal(false)
+      } finally {
+        releaseStaleDownload(Buffer.from('stale-content'))
       }
-      await freshWrite
+      const staleError = await staleOutcome
+      await purge
+      await cacheManager.add('secured-video', 'https://example.com/fresh.mp4')
 
       expect(staleError?.details?.reason).to.equal('CACHE_WRITE_INVALIDATED')
       const cachedPath = await cacheManager.get('secured-video', 'video/mp4')
