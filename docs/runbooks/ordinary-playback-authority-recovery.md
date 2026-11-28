@@ -25,3 +25,6 @@ The API runs a retained-target repair sweep in both compatibility modes. When th
 ## Developer verification boundaries
 
 The branch tests injected readers only for deterministic guard tests. Production defaults always enforce the protected-file policy. Actual PostgreSQL tests verify missing/mismatched generation503, exact bigint preservation, target-only revision changes, transactional rollback and ignored delivery-ACK-only updates. Root-container CLI fixtures exercise protected file creation/reconciliation/check without touching real services. These checks do not close representative restore, mixed-epoch fleet, native Windows or release deployment acceptance.
+
+
+The repeatable local developer rehearsal `python3 scripts/qa/take-down-authority-restore.py` uses only the explicitly named disposable fixture containers. It applies the full migration manifest to a random test database and actually dumps/restores it below a later revision, while a protected witness remains outside the database backup. The stale database/external-witness pair must fail check until explicit maintenance reconciliation; repeat reconciliation must remain ready. This does not replace the site's object-store restore, all-node distribution, player high-water or legacy quarantine checks.

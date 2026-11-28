@@ -69,6 +69,24 @@
         "cause": "legacy adoption test expected pending migrations only through0047; actual retained all0048..0072 pending correctly"
       },
       "scope": "disposable schemas and random owned upgrade database; no actual off-host restore"
+    },
+    {
+      "result": "PASS",
+      "database": "darshan_root_restore_a5bff75974_test",
+      "migrations": "74",
+      "actual_dump_restore": true,
+      "restored_revision": "10",
+      "pre_restore_revision": "20",
+      "external_generation": "2",
+      "stale_database_generation_rejected": true,
+      "reconciliation_and_repeat_ready": true,
+      "database_backup_contains_external_witness": false,
+      "native_player_verified": false,
+      "production_touched": false,
+      "name": "actual database restore with external witness",
+      "command": "python3 scripts/qa/take-down-authority-restore.py",
+      "script_sha256": "c528086d05a55fc31671f732c0e7e3a7b3e4543e5b443e408fff06fa36bffae5",
+      "scope": "isolated database restore and actual protected-file CLI; no mixed API/player or object-store restoration"
     }
   ],
   "external_gates_not_tested": [
