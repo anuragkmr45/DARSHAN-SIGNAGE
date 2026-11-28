@@ -429,5 +429,14 @@
     "certificate_backup": "user does not know; no renewal attempted",
     "manual_native_checks": "user explicitly confirmed login, wake and physical monitor confirmation in annotation; SSH host/user/port/access still pending",
     "windows_handoff": "docs/environments/player-windows-ssh-validation.md"
+  },
+  "access_blocker_audit": {
+    "consecutive_goal_turns": 3,
+    "condition": "Windows SSH host/user/port and working authentication not supplied; no configured alias",
+    "manual_observer": "confirmed by user",
+    "local_execution": "heavy tests held by user resource constraint; no task test process live at prior direct check",
+    "source_checkpoint": "86226ea",
+    "whole_goal_complete": false,
+    "next_action": "resume with read-only Windows preflight after SSH access is provided"
   }
 }
