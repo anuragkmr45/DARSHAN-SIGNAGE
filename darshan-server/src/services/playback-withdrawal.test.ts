@@ -218,6 +218,30 @@ describe('atomic playback withdrawal', () => {
     expect(count.rows[0]).toMatchObject({ count: 4682 });
   }, 30_000);
 
+  it.each([0, 1, 8, 9, 10, 12, 20, 100, 101, 5000])('retains exact intent cardinality for %i targets without a ninth-screen threshold (TD-18)', async (size) => {
+    const a = await fixture(undefined, false), db = getDatabase();
+    const ids = size ? [a.screenId, ...Array.from({ length: size - 1 }, () => randomUUID())].sort() : [];
+    for (let offset = 0; offset < ids.length; offset += 100) {
+      await db.insert(schema.screens).values(ids.slice(offset, offset + 100).map(id => ({ id, name: 'Cardinality fixture' }))).onConflictDoNothing();
+    }
+    if (size) await db.update(schema.publishTargets).set({ resolved_screen_ids: ids }).where(eq(schema.publishTargets.publish_id, a.publishId));
+    else await db.delete(schema.publishTargets).where(eq(schema.publishTargets.publish_id, a.publishId));
+    const started = performance.now(), heapBefore = process.memoryUsage().heapUsed;
+    const result = await createScheduleReservationService().takeDownPublish({ publishId: a.publishId, takenDownBy: testUser.id });
+    const elapsedMs = performance.now() - started;
+    expect(result.screenIds).toEqual(ids);
+    const counts = (await db.execute(sql`SELECT count(*)::int AS targets,
+      count(DISTINCT t.screen_id)::int AS screens, count(DISTINCT t.command_id)::int AS commands,
+      count(o.id)::int AS outbox FROM playback_transition_targets t
+      LEFT JOIN command_outbox o ON o.command_id=t.command_id
+      WHERE t.operation_id=${result.operationId}::uuid AND t.generation=0`)).rows[0];
+    expect(counts).toEqual({ targets: size, screens: size, commands: size, outbox: size });
+    // Measurements characterize this disposable fixture, not site capacity or
+    // commit-to-renderer latency. No arbitrary production limit is inferred.
+    console.info(JSON.stringify({ evidence: 'TD-18-cardinality', targets: size, elapsed_ms: Math.round(elapsedMs),
+      heap_delta_bytes: process.memoryUsage().heapUsed - heapBefore }));
+  }, 30_000);
+
   it('repairs using current B without replaying withdrawn A and reuses a lost-response key', async () => {
     const a = await fixture(undefined, false), db = getDatabase();
     const original = await createScheduleReservationService().takeDownPublish({ publishId: a.publishId, takenDownBy: testUser.id, takedownReason: 'original audit' });

@@ -88,6 +88,77 @@
       "script_sha256": "66cc17dd70f637f51046bf0d242d557da3792ac00fadcf0969525e0b306ee4cb",
       "scope": "isolated database restore and actual protected-file CLI; no mixed API/player or object-store restoration",
       "migration_and_cli_runtime": "node:20-bookworm disposable container; no host Node path dependency"
+    },
+    {
+      "name": "withdrawal target cardinalities",
+      "result": "PASS",
+      "tests": 28,
+      "other_tests_not_selected": 0,
+      "log": "/tmp/take-down-cardinality-cumulative.log",
+      "measurements": [
+        {
+          "evidence": "TD-18-cardinality",
+          "targets": 0,
+          "elapsed_ms": 43,
+          "heap_delta_bytes": 1184496
+        },
+        {
+          "evidence": "TD-18-cardinality",
+          "targets": 1,
+          "elapsed_ms": 61,
+          "heap_delta_bytes": -7072000
+        },
+        {
+          "evidence": "TD-18-cardinality",
+          "targets": 8,
+          "elapsed_ms": 69,
+          "heap_delta_bytes": 2842800
+        },
+        {
+          "evidence": "TD-18-cardinality",
+          "targets": 9,
+          "elapsed_ms": 69,
+          "heap_delta_bytes": 2697848
+        },
+        {
+          "evidence": "TD-18-cardinality",
+          "targets": 10,
+          "elapsed_ms": 71,
+          "heap_delta_bytes": 2835040
+        },
+        {
+          "evidence": "TD-18-cardinality",
+          "targets": 12,
+          "elapsed_ms": 81,
+          "heap_delta_bytes": -8576440
+        },
+        {
+          "evidence": "TD-18-cardinality",
+          "targets": 20,
+          "elapsed_ms": 41,
+          "heap_delta_bytes": 4151648
+        },
+        {
+          "evidence": "TD-18-cardinality",
+          "targets": 100,
+          "elapsed_ms": 253,
+          "heap_delta_bytes": 1696696
+        },
+        {
+          "evidence": "TD-18-cardinality",
+          "targets": 101,
+          "elapsed_ms": 223,
+          "heap_delta_bytes": 2987632
+        },
+        {
+          "evidence": "TD-18-cardinality",
+          "targets": 5000,
+          "elapsed_ms": 7951,
+          "heap_delta_bytes": 23760192
+        }
+      ],
+      "scope": "real local PostgreSQL74 transaction only; heap deltas may include GC; no renderer or representative capacity/latency claim",
+      "full_affected_suite": "PASS28/28;28.91s"
     }
   ],
   "external_gates_not_tested": [
