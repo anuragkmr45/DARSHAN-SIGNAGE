@@ -1,3 +1,4 @@
+const { normalizeModulePath } = require('../../helpers/module-paths.cjs')
 const { expect } = require('chai')
 const fs = require('fs')
 const path = require('path')
@@ -60,7 +61,7 @@ describe('Command Processor', () => {
     )
 
     Object.keys(require.cache).forEach((key) => {
-      if (key.includes('src/main/services') || key.includes('src/common')) {
+      if (normalizeModulePath(key).includes('src/main/services') || normalizeModulePath(key).includes('src/common')) {
         delete require.cache[key]
       }
     })
@@ -73,7 +74,7 @@ describe('Command Processor', () => {
     delete process.env.HEXMON_CONFIG_PATH
 
     Object.keys(require.cache).forEach((key) => {
-      if (key.includes('src/main/services') || key.includes('src/common')) {
+      if (normalizeModulePath(key).includes('src/main/services') || normalizeModulePath(key).includes('src/common')) {
         delete require.cache[key]
       }
     })

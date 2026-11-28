@@ -1,3 +1,4 @@
+const { normalizeModulePath } = require('../helpers/module-paths.cjs')
 const { expect } = require('chai')
 const sinon = require('sinon')
 const fs = require('fs')
@@ -65,7 +66,7 @@ describe('Pairing Flow Integration', () => {
     delete process.env.HEXMON_CONFIG_PATH
 
     Object.keys(require.cache).forEach((key) => {
-      if (key.includes('src/main/services') || key.includes('src/common')) {
+      if (normalizeModulePath(key).includes('src/main/services') || normalizeModulePath(key).includes('src/common')) {
         delete require.cache[key]
       }
     })

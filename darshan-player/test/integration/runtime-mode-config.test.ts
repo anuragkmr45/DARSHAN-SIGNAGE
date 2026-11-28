@@ -1,3 +1,4 @@
+const { normalizeModulePath } = require('../helpers/module-paths.cjs')
 const { expect } = require('chai')
 const fs = require('fs')
 const path = require('path')
@@ -63,7 +64,7 @@ describe('Runtime mode configuration integration', () => {
     }
 
     Object.keys(require.cache).forEach((key) => {
-      if (key.includes('src/common') || key.includes('src/main/runtime-mode')) {
+      if (normalizeModulePath(key).includes('src/common') || normalizeModulePath(key).includes('src/main/runtime-mode')) {
         delete require.cache[key]
       }
     })

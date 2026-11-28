@@ -130,8 +130,10 @@ export class SecurePlaybackGuard extends EventEmitter {
   }
 
   getStatus(): SecurePlaybackGuardStatus {
-    this.currentStatus = this.evaluate()
-    this.scheduleTimer(this.currentStatus)
+    // Reads can be the first observer of a deadline (before the +1ms timer).
+    // Publish through the same transition path so a read cannot consume a lock
+    // silently and cancel the only callback that would stop the renderer.
+    this.refresh('status-read')
     return { ...this.currentStatus }
   }
 

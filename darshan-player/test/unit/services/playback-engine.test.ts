@@ -1,3 +1,4 @@
+const { normalizeModulePath } = require('../../helpers/module-paths.cjs')
 const { expect } = require('chai')
 const sinon = require('sinon')
 const { createTempDir, cleanupTempDir } = require('../../helpers/test-utils.ts')
@@ -14,7 +15,7 @@ describe('Playback Engine', () => {
     process.env.DARSHAN_RUNTIME_ROOT = tempDir
 
     Object.keys(require.cache).forEach((key) => {
-      if (key.includes('src/main/services/playback') || key.includes('src/main/services/snapshot-manager') || key.includes('src/common')) {
+      if (normalizeModulePath(key).includes('src/main/services/playback') || normalizeModulePath(key).includes('src/main/services/snapshot-manager') || normalizeModulePath(key).includes('src/common')) {
         delete require.cache[key]
       }
     })
@@ -30,7 +31,7 @@ describe('Playback Engine', () => {
     cleanupTempDir(tempDir)
 
     Object.keys(require.cache).forEach((key) => {
-      if (key.includes('src/main/services/playback') || key.includes('src/main/services/snapshot-manager') || key.includes('src/common')) {
+      if (normalizeModulePath(key).includes('src/main/services/playback') || normalizeModulePath(key).includes('src/main/services/snapshot-manager') || normalizeModulePath(key).includes('src/common')) {
         delete require.cache[key]
       }
     })

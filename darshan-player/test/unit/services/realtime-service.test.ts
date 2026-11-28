@@ -1,3 +1,4 @@
+const { normalizeModulePath } = require('../../helpers/module-paths.cjs')
 const { expect } = require('chai')
 const fs = require('fs')
 const path = require('path')
@@ -99,7 +100,7 @@ describe('Realtime Service', () => {
     )
 
     Object.keys(require.cache).forEach((key) => {
-      if (key.includes('src/main/services') || key.includes('src/common')) {
+      if (normalizeModulePath(key).includes('src/main/services') || normalizeModulePath(key).includes('src/common')) {
         delete require.cache[key]
       }
     })
@@ -114,7 +115,7 @@ describe('Realtime Service', () => {
     delete process.env.HEXMON_REALTIME_SIGNED_AUTH_ENABLED
 
     Object.keys(require.cache).forEach((key) => {
-      if (key.includes('src/main/services') || key.includes('src/common')) {
+      if (normalizeModulePath(key).includes('src/main/services') || normalizeModulePath(key).includes('src/common')) {
         delete require.cache[key]
       }
     })
@@ -178,7 +179,7 @@ describe('Realtime Service', () => {
   it('reads the realtime signed auth player flag from environment', () => {
     process.env.DARSHAN_REALTIME_SIGNED_AUTH_ENABLED = 'true'
     Object.keys(require.cache).forEach((key) => {
-      if (key.includes('src/common')) {
+      if (normalizeModulePath(key).includes('src/common')) {
         delete require.cache[key]
       }
     })

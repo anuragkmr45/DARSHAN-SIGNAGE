@@ -1,3 +1,4 @@
+const { isPlayerSourceModulePath } = require('../../helpers/module-paths.cjs')
 const { expect } = require('chai')
 const fs = require('fs')
 const os = require('os')
@@ -26,7 +27,7 @@ const ENV_KEYS = [
 
 function resetRuntimeModules() {
   for (const modulePath of Object.keys(require.cache)) {
-    if (modulePath.includes(`${path.sep}darshan-player${path.sep}src${path.sep}`)) {
+    if (isPlayerSourceModulePath(modulePath)) {
       delete require.cache[modulePath]
     }
   }

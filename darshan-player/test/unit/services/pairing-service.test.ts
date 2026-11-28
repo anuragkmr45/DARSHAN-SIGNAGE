@@ -1,3 +1,4 @@
+const { isPlayerSourceModulePath } = require('../../helpers/module-paths.cjs')
 const { expect } = require('chai')
 const sinon = require('sinon')
 const fs = require('fs')
@@ -6,7 +7,7 @@ const path = require('path')
 
 function resetRuntimeModules() {
   for (const modulePath of Object.keys(require.cache)) {
-    if (modulePath.includes(`${path.sep}darshan-player${path.sep}src${path.sep}`)) {
+    if (isPlayerSourceModulePath(modulePath)) {
       delete require.cache[modulePath]
     }
   }
@@ -142,8 +143,13 @@ describe('PairingService', () => {
       expect(error.message).to.equal('response lost')
     }
     const credentialPath = path.join(path.dirname(getConfigManager().getConfigPath()), 'pairing-credential')
-    expect(fs.statSync(credentialPath).mode & 0o777).to.equal(0o600)
+    const credentialStat = fs.lstatSync(credentialPath)
+    expect(credentialStat.isFile()).to.equal(true)
+    expect(credentialStat.isSymbolicLink()).to.equal(false)
+    if (process.platform !== 'win32') expect(credentialStat.mode & 0o777).to.equal(0o600)
+    expect(fs.readFileSync(credentialPath, 'utf8')).to.equal(captured[0].pairing_credential)
     await pairingService.requestPairingCode()
+    if (process.platform === 'win32') expect(fs.statSync(credentialPath).mode).to.equal(credentialStat.mode)
     expect(captured[0].pairing_credential).to.equal(captured[1].pairing_credential)
     expect(getDeviceStateStore().getState().deviceId).to.equal(deviceId)
     expect(pairingService.getPairingRemainingMs()).to.be.within(590000, 600000)
@@ -154,10 +160,13 @@ describe('PairingService', () => {
     const target = path.join(tempDir, 'unrelated-file')
     const link = path.join(tempDir, 'pairing-credential')
     fs.writeFileSync(target, 'a'.repeat(64), { mode: 0o644 })
-    fs.symlinkSync(target, link)
+    const originalMode = fs.statSync(target).mode
+    fs.symlinkSync(target, link, 'file')
 
     expect(() => new PairingCredentialStore(link).read()).to.throw(/not a regular file/)
-    expect(fs.statSync(target).mode & 0o777).to.equal(0o644)
+    expect(fs.readFileSync(target, 'utf8')).to.equal('a'.repeat(64))
+    expect(fs.statSync(target).mode).to.equal(originalMode)
+    if (process.platform !== 'win32') expect(originalMode & 0o777).to.equal(0o644)
   })
 
   it('retries a timed-out renewal with the same request ID and keeps the device ID', async () => {

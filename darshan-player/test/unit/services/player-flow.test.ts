@@ -1,3 +1,4 @@
+const { normalizeModulePath } = require('../../helpers/module-paths.cjs')
 const { expect } = require('chai')
 const fs = require('fs')
 const path = require('path')
@@ -39,7 +40,7 @@ describe('Player Flow', () => {
     fs.writeFileSync(process.env.HEXMON_CONFIG_PATH, JSON.stringify(testConfig, null, 2))
 
     Object.keys(require.cache).forEach((key) => {
-      if (key.includes('src/main/services') || key.includes('src/common')) {
+      if (normalizeModulePath(key).includes('src/main/services') || normalizeModulePath(key).includes('src/common')) {
         delete require.cache[key]
       }
     })
@@ -54,7 +55,7 @@ describe('Player Flow', () => {
     delete process.env.HEXMON_CONFIG_PATH
 
     Object.keys(require.cache).forEach((key) => {
-      if (key.includes('src/main/services') || key.includes('src/common')) {
+      if (normalizeModulePath(key).includes('src/main/services') || normalizeModulePath(key).includes('src/common')) {
         delete require.cache[key]
       }
     })
@@ -131,6 +132,36 @@ describe('Player Flow', () => {
     ;(flow as any).mainWindow = { isDestroyed: () => true, webContents: { isDestroyed: () => true, send } }
     expect(() => flow.refreshPresentation()).not.to.throw()
     expect(send.called).to.equal(false)
+  })
+
+  it('TD-24 an ordinary status read at the authority deadline stops PlayerFlow before the timer callback', () => {
+    const { getPlayerFlow } = require('../../../src/main/services/player-flow')
+    const { getSecurePlaybackGuard } = require('../../../src/main/services/secure-playback-guard')
+    const { getPlaybackEngine } = require('../../../src/main/services/playback/playback-engine')
+    const { getContentOwner } = require('../../../src/main/services/playback/content-owner')
+    const clock = sandbox.useFakeTimers({ now: Date.parse('2026-11-28T10:00:00Z') })
+    const flow = getPlayerFlow(), guard = getSecurePlaybackGuard()
+    const stop = sandbox.spy(getPlaybackEngine(), 'stop')
+    // Exercise the real observer binding and stop/disposal path, rather than
+    // proving only that a polling getter eventually returns locked=true.
+    sandbox.stub(flow, 'onSecurePlaybackPurgeRequested')
+    flow.state = 'PAIRED_RUNTIME'
+    flow.bindSecurePlaybackGuard()
+    try {
+      guard.markPlaybackAuthoritySuccess('accepted-control', 100)
+      stop.resetHistory()
+      clock.tick(100) // Its scheduled expiry callback is at deadline + 1ms.
+      expect(guard.getStatus().locked).to.equal(true)
+      expect(stop.calledOnce, 'status observation must publish the lock transition').to.equal(true)
+      expect(getContentOwner().getOwner()).to.equal('blocked')
+      expect(flow.getStatus().securityLock.locked).to.equal(true)
+      clock.tick(1)
+      expect(stop.calledOnce, 'late timer must not be needed to stop or cause recursive notifications').to.equal(true)
+    } finally {
+      flow.unbindSecurePlaybackGuard()
+      guard.reset()
+      clock.restore()
+    }
   })
 
   it('refreshes a pending OTP without resetting the protected device identity', async () => {

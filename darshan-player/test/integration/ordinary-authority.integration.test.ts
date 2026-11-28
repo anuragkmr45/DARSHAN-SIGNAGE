@@ -1,3 +1,4 @@
+const { normalizeModulePath } = require('../helpers/module-paths.cjs')
 const { expect } = require('chai')
 const sinon = require('sinon')
 const fs = require('fs')
@@ -27,7 +28,7 @@ describe('Ordinary complete authority integration', () => {
     fs.writeFileSync(process.env.HEXMON_CONFIG_PATH, JSON.stringify({ apiBase: 'http://127.0.0.1:1', wsUrl: 'ws://127.0.0.1:1', deviceId: device,
       mtls: { enabled: false, certPath: path.join(folder, 'certs', 'client.crt'), keyPath: path.join(folder, 'certs', 'client.key'), caPath: path.join(folder, 'certs', 'ca.crt') },
       environment: { deploymentId: 'authority-test' }, cache: { path: path.join(folder, 'cache'), maxBytes: 10485760, prefetchConcurrency: 2 } }))
-    Object.keys(require.cache).forEach(key => { if (key.includes('src/main/services') || key.includes('src/common')) delete require.cache[key] })
+    Object.keys(require.cache).forEach(key => { if (normalizeModulePath(key).includes('src/main/services') || normalizeModulePath(key).includes('src/common')) delete require.cache[key] })
     cache = require('../../src/main/services/cache/cache-manager').getCacheManager()
     snapshots = require('../../src/main/services/snapshot-manager').getSnapshotManager()
     sockets = new Set()
@@ -44,7 +45,7 @@ describe('Ordinary complete authority integration', () => {
     for (const [key, value] of Object.entries(saved)) { if (value === undefined) delete process.env[key]; else process.env[key] = value }
     cleanupTempDir(folder)
     // Following suites create their own configuration and certificate paths.
-    Object.keys(require.cache).forEach(key => { if (key.includes('src/main/services') || key.includes('src/common')) delete require.cache[key] })
+    Object.keys(require.cache).forEach(key => { if (normalizeModulePath(key).includes('src/main/services') || normalizeModulePath(key).includes('src/common')) delete require.cache[key] })
   })
 
   for (const pathKind of ['snapshot', 'deferred emergency', 'default service']) {
@@ -137,7 +138,7 @@ describe('Ordinary complete authority integration', () => {
     require('../../src/main/services/secure-playback-guard').getSecurePlaybackGuard().reset()
     require('../../src/main/services/network/request-queue').getRequestQueue().stopPeriodicFlush()
     sandbox.restore()
-    Object.keys(require.cache).forEach(key => { if (key.includes('src/main/services') || key.includes('src/common')) delete require.cache[key] })
+    Object.keys(require.cache).forEach(key => { if (normalizeModulePath(key).includes('src/main/services') || normalizeModulePath(key).includes('src/common')) delete require.cache[key] })
     const snapshotModule = require('../../src/main/services/snapshot-manager')
     const evaluate = sandbox.spy(snapshotModule.SnapshotManager.prototype, 'buildPlaylist')
     snapshots = snapshotModule.getSnapshotManager()
@@ -174,7 +175,7 @@ describe('Ordinary complete authority integration', () => {
     snapshots.stop()
     require('../../src/main/services/secure-playback-guard').getSecurePlaybackGuard().reset()
     require('../../src/main/services/network/request-queue').getRequestQueue().stopPeriodicFlush()
-    Object.keys(require.cache).forEach(key => { if (key.includes('src/main/services') || key.includes('src/common')) delete require.cache[key] })
+    Object.keys(require.cache).forEach(key => { if (normalizeModulePath(key).includes('src/main/services') || normalizeModulePath(key).includes('src/common')) delete require.cache[key] })
     sandbox.stub(require('../../src/main/services/telemetry/heartbeat').getHeartbeatService(), 'sendImmediate').resolves()
     snapshots = require('../../src/main/services/snapshot-manager').getSnapshotManager()
     cache = require('../../src/main/services/cache/cache-manager').getCacheManager()

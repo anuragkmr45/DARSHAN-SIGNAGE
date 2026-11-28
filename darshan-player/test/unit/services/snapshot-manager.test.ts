@@ -1,3 +1,4 @@
+const { normalizeModulePath } = require('../../helpers/module-paths.cjs')
 /**
  * Unit tests for snapshot manager offline fallback
  */
@@ -14,7 +15,7 @@ function freshLease() {
 
 function clearRuntimeModuleCache() {
   Object.keys(require.cache).forEach((key) => {
-    if (key.includes('src/main/services') || key.includes('src/common')) {
+    if (normalizeModulePath(key).includes('src/main/services') || normalizeModulePath(key).includes('src/common')) {
       delete require.cache[key]
     }
   })

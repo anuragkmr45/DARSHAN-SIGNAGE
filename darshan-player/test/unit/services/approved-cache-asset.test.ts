@@ -333,17 +333,19 @@ describe('Approved immutable cache assets', () => {
     const dead = abandonedStage()
     const alive = abandonedStage({ process_id: process.pid })
     const recent = abandonedStage({ created_at: Date.now() })
-    const wrongMode = abandonedStage()
-    fs.chmodSync(wrongMode.directory, 0o755)
+    // Windows has no POSIX permission-bit ownership contract. Keep all byte,
+    // process-liveness, age and linked-target checks on both platforms.
+    const wrongMode = process.platform === 'win32' ? undefined : abandonedStage()
+    if (wrongMode) fs.chmodSync(wrongMode.directory, 0o755)
     const unknown = path.join(dead.root, 'user-material')
     fs.mkdirSync(unknown, { mode: 0o700 })
     fs.writeFileSync(path.join(unknown, 'keep.txt'), 'keep')
     const linked = path.join(dead.root, randomUUID())
-    fs.symlinkSync(unknown, linked)
+    fs.symlinkSync(unknown, linked, process.platform === 'win32' ? 'junction' : 'dir')
     const { CacheManager } = require('../../../src/main/services/cache/cache-manager')
     new CacheManager()
     expect(fs.existsSync(dead.directory)).to.equal(false)
-    for (const directory of [alive.directory, recent.directory, wrongMode.directory, unknown, linked]) expect(fs.existsSync(directory)).to.equal(true)
+    for (const directory of [alive.directory, recent.directory, ...(wrongMode ? [wrongMode.directory] : []), unknown, linked]) expect(fs.existsSync(directory)).to.equal(true)
     expect(fs.readFileSync(path.join(unknown, 'keep.txt')).toString()).to.equal('keep')
   })
 
@@ -637,7 +639,7 @@ describe('Approved immutable cache assets', () => {
     }
     const outside = path.join(temp, 'outside.png')
     fs.writeFileSync(outside, body)
-    fs.symlinkSync(outside, path.join(temp, 'cache', 'media', asset.cache_key + '.png'))
+    fs.symlinkSync(outside, path.join(temp, 'cache', 'media', asset.cache_key + '.png'), 'file')
     expect(await reason(manager.ensureApprovedAsset(owner(), asset, base))).to.equal('APPROVED_CACHE_PATH_UNSAFE')
     expect(fs.readFileSync(outside)).to.deep.equal(body)
     expect(requests).to.equal(0)
