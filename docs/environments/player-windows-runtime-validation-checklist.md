@@ -1,5 +1,14 @@
 # Windows Runtime Validation Checklist
 
+## Take Down native validation addition —2026-11-28
+
+- [ ] Freeze the implementation commit, canonical npm lock, NSIS installer/executable hashes, normal runtime profile and actual installed path. Record Windows10/11/user/display/driver details (`TD-57`).
+- [ ] Launch the installed normal profile once. Verify the actual login startup entry points at that executable and registration reports enabled. Reboot, sign into that same Windows user and observe automatic player launch. This code registers an Electron login item; boot-before-login service/autologon is not configured by this path.
+- [ ] Verify initial Starting/identity-validation screen, then paired current schedule/default/standby in kiosk; separately test pending approval, missing/partial/revoked identity and offline restart. New accepted authority must require trusted restart bootstrap; do not infer playback permission from network reachability.
+- [ ] Execute `TD-20..46` and `TD-58..60` on actual installed Windows players, including paths with spaces, upgrade/pairing retention, ENOSPC/rename sharing, suspend/wall-clock changes, renderer reload/hang and resource cleanup. Record every target's control/disposal/readiness times and actual display/audio.
+
+Native steps above remain Not Tested. Linux builds, mock DOM/IPC, source tracing and developer unit results cannot check these boxes.
+
 Use this checklist on a real Windows 10/11 x64 machine or VM. Record each step as `pass`, `degraded but acceptable`, `fail`, or `blocked`.
 
 ## Test Host Prerequisites

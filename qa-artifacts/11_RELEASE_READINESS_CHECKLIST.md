@@ -1,5 +1,15 @@
 # Release Readiness Checklist
 
+## Take Down release gates —2026-11-28
+
+- [ ] Rehearse current additive migrations on populated disposable data, repeat/checksum/failure rollback, legacy linkage inventory and reviewed repair mappings (`TD-56`).
+- [ ] Drain/upgrade every API/worker writer; mixed old writers cannot claim atomic intent. Keep schema-compatible rollback or maintenance/roll-forward recovery.
+- [ ] Provision identical protected external ordinary-authority witness outside restored DB lineage; execute interrupted rotation, stale API, newer player high-water and legacy quarantine cases (`TD-41`).
+- [ ] Freeze commit, lockfiles, executable/config and signed package hashes; install/upgrade/reboot/suspend actual Windows10/11, preserve pairing, verify login autostart/kiosk/output (`TD-57`).
+- [ ] Execute every target in the representative fleet/physical/notification/fault/soak matrix; retain legacy/unconfirmed targets explicitly. No generic ACK closes renderer or physical acceptance.
+
+All gates remain open until independent evidence exists. This branch performs no production deployment, push or merge. Catalog `TD-01..60` and `CMS-FRESH-01..15` remain Not Tested.
+
 This is a release gate, not a current sign-off. Record owner, date,
 build/release ID, evidence and decision for each item. The authorization/session
 review is `evidence/authorization-session-requests-review.md`; the final

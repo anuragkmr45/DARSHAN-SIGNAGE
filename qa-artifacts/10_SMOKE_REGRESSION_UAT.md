@@ -1,5 +1,11 @@
 # Smoke, Regression And UAT Selection
 
+## Added Take Down selection —2026-11-28
+
+Smoke: `TD-01..03`, `TD-20`, `TD-24`, `TD-27`, `TD-46`, `CMS-FRESH-01`, `CMS-FRESH-13..14`. Exercise two distinct withdrawals on the same Screen, missed wake, unavailable replacement, emergency precedence and a lost repair response. Verify withdrawal saved separately from renderer confirmation.
+
+Regression: all `TD-01..60` and `CMS-FRESH-01..15`, retaining existing product selections below. UAT requires real operator navigation plus native Windows1/8/9/10/12/20-target journeys and physical display observations. Developer automated checks do not change human case statuses.
+
 These suites select case IDs from `05_TEST_CASES.csv`; they do not duplicate steps. Targeted PDF-page/video-loop paths were partially executed on a disposable Linux setup on 2026-10-15 and are linked from the CSV and `evidence/runtime-2026-10-15/runtime-validation.md`. Beta6 delivery/availability/observability developer evidence is in `evidence/dashboard-observability-report-developer-verification-2026-11-02.md`. Neither record means the complete smoke, regression or UAT suites passed. Run remaining cases on the approved setup and record screenshots/logs/results in the CSV or linked test-management record.
 
 ## Post-Deployment Smoke

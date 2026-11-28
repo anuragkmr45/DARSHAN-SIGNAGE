@@ -1,5 +1,16 @@
 # Full Product QA Matrix
 
+## Take Down/CMS acceptance extension —2026-11-28
+
+| Cases | Required coverage | State |
+| --- | --- | --- |
+| TD-01..19 | Transaction/rollback, linkage/audience, current-state repair, RBAC/locks and SQL scale | Planned; Not Tested |
+| TD-20..47 | Ordered independent authority, cache/replay/persistence/offline clock, exact renderer receipts and emergency lifecycle | Planned; Not Tested |
+| TD-48..60 | Two API/Valkey faults, truthful metrics/alerts, compatibility/restore, Windows/fleet/soak | Planned; Not Tested |
+| CMS-FRESH-01..15 | Every mutation dependency and read cancellation, null/order handling, clean/dirty forms and per-target repair UX in one SPA session | Planned; Not Tested |
+
+Master rows are in [the catalog](../../qa-artifacts/05_TEST_CASES.csv); [the test plan](take-down-reliability-test-plan-2026-11-28.md) defines injections. Developer evidence in the implementation ledger never promotes human execution or native/physical acceptance.
+
 Last code-truth refresh: 2026-06-28.
 
 This matrix is execution guidance for QA. It intentionally separates code-backed checks from runtime evidence that still needs a real target.

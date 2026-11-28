@@ -1,5 +1,14 @@
 # Master Human QA Checklist
 
+## Take Down and CMS freshness addition —2026-11-28
+
+- [ ] Execute `TD-01..19` for atomic intent, canonical audit/linkage, historical audience, current-state repair, permissions, lock ordering and large SQL batches.
+- [ ] Execute `TD-20..47` for independent authority/control, persistence faults, exact ETag pairing, replay, cache, security clock, renderer/PDF disposal and emergency precedence/expiry.
+- [ ] Execute `TD-48..60` for real transport/metrics/notification routing, compatibility, migrations/restore, Windows and fleet/soak acceptance.
+- [ ] Execute `CMS-FRESH-01..15` in a single SPA session, including canceled old GETs, null clears, socket denial, every write caller, clean/dirty/submitted drafts and truthful per-target repair state.
+
+All75 appended catalog cases remain Not Tested. Preserve prior human results. The implementation ledger records developer checks separately; a routed wake, command ACK or IPC software observation does not establish physical output.
+
 Baseline reconciled 2026-11-13 against local `release-01` at `c89bd28`.
 Playback/recovery evidence is in
 `evidence/playback-recovery-developer-verification-2026-10-21.md`; beta6

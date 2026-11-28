@@ -1,5 +1,9 @@
 # QA Regression Tracker
 
+## Take Down/CMS regression work —2026-11-28
+
+The current implementation tracks planned `TD-01..60` and `CMS-FRESH-01..15` in [the master catalog](../../qa-artifacts/05_TEST_CASES.csv). Reproduced developer defects include same-screen null deduplication, transaction/outbox gaps, Valkey FIFO/subscription races, old renderer/PDF callbacks, canceled old GET reuse, stale cached operation actions, dirty-form overwrite, historical emergency deactivation failure and timezone-shifted expiry. Individual red/green commands and still-open cases are in [the loop ledger](../implementation/take-down-loop-ledger.md); none of these statements sets a human case to Pass. Native Windows, physical display, approved fleet/soak and real notification routing gates remain open.
+
 This tracker is the system of record for defects found during phased feature discovery and regression execution.
 
 Last code-truth refresh: 2026-06-28.

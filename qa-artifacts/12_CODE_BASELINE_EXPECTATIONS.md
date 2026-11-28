@@ -1,5 +1,11 @@
 # Code-Derived Expectations For QA
 
+## Implementation branch addition —2026-11-28
+
+The Take Down branch adds a canonical retained withdrawal/target ledger, transaction-owned command/desired/outbox intent, scoped operation read/repair, ordered optional ordinary control and device receipt phases. PostgreSQL remains authority; Valkey/Socket.IO are wakes and REST performs reconciliation. A configured missing/mismatched external witness fails closed; disabled witness is explicit legacy mode. Current-state jobs/repair must never reinstall withdrawn A over B. Test fieldwise CMS canonical/dirty/submitted drafts and signal-owned query cancellation through all callers.
+
+These expectations refer to `codex/take-down-reliability`, baseline `a7ad077`, and its in-progress changes, not deployed release-01. Exact checks and remaining gaps are in `docs/implementation/take-down-loop-ledger.md`. Catalog75 new cases remain Not Tested. Prior baseline and human evidence below are unchanged.
+
 Baseline reconciled 2026-11-13 against local `release-01` at `c89bd28`. These are code expectations,
 **not independent QA proof**. The webpage/default delta is reviewed in
 `evidence/webpage-default-priority-review.md`; developer commands are in

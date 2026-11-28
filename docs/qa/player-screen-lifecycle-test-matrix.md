@@ -1,5 +1,9 @@
 # Screen Lifecycle Test Matrix
 
+## Added player convergence coverage —2026-11-28
+
+`TD-20..46` cover separate authority/reachability clocks, complete control/high-water generation, cache and ENOSPC faults, exact ETag304 pairing, heartbeat replay, lease/resource conflicts, suspend/restart and renderer/PDF disposal. `TD-55..60` require mixed-version/native Windows/fleet/soak regression. Keep control accepted, old surface disposed, replacement ready and physical observation distinct. A generic command ACK cannot close renderer state. New cases remain Not Tested; source/unit/IPC checks are developer evidence only. [Detailed injections](take-down-reliability-test-plan-2026-11-28.md).
+
 | Scenario | Current test files | Test level | Gap status |
 | --- | --- | --- | --- |
 | First-time pairing | `test/integration/pairing-flow.test.ts`, `test/unit/services/player-flow.test.ts` | integration, unit | Covered |

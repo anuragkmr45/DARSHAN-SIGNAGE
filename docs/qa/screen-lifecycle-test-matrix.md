@@ -1,5 +1,9 @@
 # Screen Lifecycle Test Matrix
 
+## Retained withdrawal identity —2026-11-28
+
+Add `TD-08`, `TD-10`, `TD-15..16`, `CMS-FRESH-02..05` and `CMS-FRESH-13`. Permitted Screen deletion preserves historical withdrawal IDs without recreating the Screen; active references still block deletion safely. List/detail/status/now-playing query variants reconcile via authorized REST after socket loss/denial and explicit nulls clear stale state. Historical outcomes remain scoped/redacted. These additions are planned Not Tested in the master catalog; earlier execution records below are unchanged.
+
 | Scenario | Current test files | Test level | Gap status |
 | --- | --- | --- | --- |
 | First-time pairing | `src/routes/device-pairing.test.ts`, `src/routes/device-pairing-recovery.test.ts` | integration | Covered |

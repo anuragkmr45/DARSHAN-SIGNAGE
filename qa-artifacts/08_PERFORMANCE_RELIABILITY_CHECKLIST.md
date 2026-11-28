@@ -1,5 +1,9 @@
 # Performance, Load And Resilience Plan
 
+## Take Down measurements —2026-11-28
+
+Execute `TD-18`, `TD-49..51` and `TD-58..60` against the approved site profile. Separate 0/1/8/9/10/12/20 composed/native-player behavior from100/101/4682/5000 SQL target materialization. Measure commit→wake→control acceptance→surface disposal→replacement readiness per target with p50/p95/p99/max. A delivered healthy-LAN wake has a proposed5s stop gate; missed-wake discovery uses the actual configured intervals and bounded request/retry budgets. Preserve BR-106's250ms boundary gate and120s secure authority deadline. Record DB lock/pool wait, heartbeat/snapshot/operator latency, memory/download bounds and scrape latency during overlapping load. Existing small-site waivers do not replace representative release measurements. These acceptance cases remain Not Tested.
+
 ## Groups 1–4 measured release target, 2026-11-01
 
 The BQ-017/018 site decision in `02_BUSINESS_QUESTIONS.md` supersedes older TBD threshold text below. Execute ordinary five-role load and, when live is enabled, the optional sixth Media-role load; include backup overlap, 1,000-player spike, latency/error, emergency display, backlog/PoP and production-sized restore gates in `evidence/groups-1-4-release-gates-2026-11-01.md`. No model or developer-only run counts as a measured release pass.

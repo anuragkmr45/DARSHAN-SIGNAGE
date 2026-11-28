@@ -120,10 +120,10 @@ The 2026-09-25 answer confirms administrator self-approval and direct publishing
 | `00_SYSTEM_UNDERSTANDING.md` | System understanding and 32 use cases | Provisional |
 | `01_BUSINESS_RULES.md` | Classified rules and business sources | BQ-014 availability/evidence semantics and BR-103..107 playback/recovery decisions are reconciled; all human QA gates remain explicit |
 | `02_BUSINESS_QUESTIONS.md` | Questions, answers, affected expectations | Source answers complete; site and business inputs still TBD |
-| `03_RISK_REGISTER.csv` | 53 scored risks and risk-to-test links | Includes R-52 Screen lifecycle and R-53 product appearance; human disposition remains open |
+| `03_RISK_REGISTER.csv` | 57 scored risks and risk-to-test links | Includes R-54 withdrawal intent, R-55 player authority/recovery, R-56 CMS freshness and R-57 delivery/release evidence; human disposition remains open |
 | `04_MASTER_TEST_CHECKLIST.md` | Product and cross-cutting testing checklist | Reconciled for the current release decisions; human execution remains open |
-| `05_TEST_CASES.csv` | 167 detailed, human-executable cases | 129 Not Tested, 30 Partially Tested and 8 historical Superseded; includes `AUTHN-05..06`, `SCREEN-01..02`, `UI-08` and cross-feature `UAT-01..09` |
-| `06_TRACEABILITY_MATRIX.csv` | 165 requirement/use-case-to-test/risk rows | BR-117..120, current retirement/deletion/appearance and each `UAT-01..09` journey are explicitly traced |
+| `05_TEST_CASES.csv` | 242 detailed, human-executable cases | 204 Not Tested, 30 Partially Tested and 8 historical Superseded; adds planned `TD-01..60` and `CMS-FRESH-01..15` |
+| `06_TRACEABILITY_MATRIX.csv` | 240 requirement/use-case-to-test/risk rows | Adds75 Take Down/CMS acceptance links; earlier rule and UAT mappings remain intact |
 | `07_SECURITY_CHECKLIST.md` | Authorized security verification plan, no execution | Provisional |
 | `08_PERFORMANCE_RELIABILITY_CHECKLIST.md` | Load, stress, spike, soak, resilience and recovery plans | Provisional |
 | `09_TEST_DATA_AND_ENVIRONMENT.md` | Data recipes, isolation, topology, tools, cleanup rules | Provisional |
@@ -132,7 +132,7 @@ The 2026-09-25 answer confirms administrator self-approval and direct publishing
 | `12_CODE_BASELINE_EXPECTATIONS.md` | Code-derived expectations for business topics | Static source baseline; not test results |
 | `13_PRE_QA_DEVELOPMENT_PLAN.md` | Original deep plan, fast-smoke decision and later end-to-end developer closure | Developer closure complete; listed cross-node/platform/security/recovery/soak gates remain with QA/release validation |
 
-This file grouping covers all requested deliverables without duplicating detailed cases. Suites reference stable master IDs rather than cloning cases. Every case retains its planning fields; QA-owned Actual Result, Execution Evidence and Defect ID remain blank for unexecuted work. Current distribution is 130 P0 and 37 P1; 129 Not Tested, 30 Partially Tested and 8 historical Superseded. No independent Pass was added by this reconciliation.
+This file grouping covers all requested deliverables without duplicating detailed cases. Suites reference stable master IDs rather than cloning cases. Every case retains its planning fields; QA-owned Actual Result, Execution Evidence and Defect ID remain blank for unexecuted work. Current distribution is205 P0 and37 P1;204 Not Tested,30 Partially Tested and8 historical Superseded. No independent Pass was added by this reconciliation. The2026-11-28 addition preserves every prior CSV row and human result. Developer evidence and unclosed native/fleet gates are recorded in [the implementation ledger](../docs/implementation/take-down-loop-ledger.md), separately from these acceptance statuses.
 
 ## Acceptance Controls
 

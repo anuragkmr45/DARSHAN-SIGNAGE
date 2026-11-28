@@ -1,5 +1,15 @@
 # Windows Feature Validation Matrix
 
+## Added acceptance cases —2026-11-28
+
+| Master cases | Windows behavior | State |
+| --- | --- | --- |
+| TD-23/40/45/57 | Disk/rename failure, suspend/clock/restart, current-window receipt, NSIS login autostart and correct first screen | Not Tested |
+| TD-20..39/46 | Immediate ordinary fencing independent of replacement I/O, exact current/default authority, replay/cache/command correctness and emergency/security precedence | Not Tested |
+| TD-58..60 | 1/8/9/10/12/20 real targets, measured fleet/fault/soak and preserved250ms schedule end clearance | Not Tested |
+
+Bind evidence to the actual installed binary/config/lock hashes. A new software renderer receipt is separate from physical display/audio observation. [Full injections and evidence requirements](../qa/take-down-reliability-test-plan-2026-11-28.md).
+
 ## Status Key
 
 - `Static pass` = code audit found no blocker

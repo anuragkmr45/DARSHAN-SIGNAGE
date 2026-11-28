@@ -1,5 +1,15 @@
 # Scheduling and Emergency Test Matrix
 
+## Added lifecycle regressions —2026-11-28
+
+| Cases | Scenario | Acceptance state |
+| --- | --- | --- |
+| TD-09..17 | Hold/approve/publish/expiry/withdrawal/group/delete races, direct target closure, publication ACK and delayed jobs | Not Tested |
+| TD-28..29 | Half-open A end, independent B discovery, gap/default, prefetched withdrawal and superseding receipts | Not Tested |
+| TD-46..47 | Ordinary withdrawal retains unrelated emergency; historical missing target cannot block deactivation/other transitions; future expiry remains active regardless host timezone | Not Tested |
+
+Retain250ms BR-106 clearance. Database authority and delivery intent share a transaction; latest desired selection comes from current state rather than old queued payload. See [the detailed plan](take-down-reliability-test-plan-2026-11-28.md) and [developer ledger](../implementation/take-down-loop-ledger.md); no native/physical result is inferred.
+
 ## Reservation and scheduling ownership
 - Submit request for screen/time window and verify `HELD`.
 - Submit overlapping request for same screen/time from another user and verify `409 CONFLICT`.

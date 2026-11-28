@@ -1,5 +1,9 @@
 # QA Traceability
 
+## Take Down/CMS traceability —2026-11-28
+
+Added75 stable cases `TD-01..60` and `CMS-FRESH-01..15` to the existing CSV schema and75 requirement mappings. Risks `R-54..57` cover atomic withdrawal/audience, player authority/recovery, CMS freshness and misleading delivery/release evidence; existing transport risk `R-16` is reused. Existing cases, rules, IDs and execution/actual-result/defect cells are preserved. Counts:242cases,240traceability rows,57risks;204Not Tested,30Partially Tested,8historical Superseded. New cases are Not Tested; developer commands/results remain separate in [the loop ledger](../implementation/take-down-loop-ledger.md).
+
 Last code-truth refresh: 2026-06-28.
 
 This document maps QA coverage areas to implementation evidence, tests, and runtime evidence needs. It is a QA index, not an API contract.
