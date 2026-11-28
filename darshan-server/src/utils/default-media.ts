@@ -20,7 +20,8 @@ type DefaultMediaRecord = {
 
 type DefaultMediaVariantsMap = Record<string, string>;
 
-const isReadyMedia = (media: MediaRecord | null | undefined): media is MediaRecord => media?.status === 'READY';
+export const isReadyMedia = (media: MediaRecord | null | undefined): media is MediaRecord =>
+  media?.status === 'READY' && !media.deleted_at;
 
 export type DefaultMediaTargetAssignment = {
   target_type: DefaultMediaTargetType;

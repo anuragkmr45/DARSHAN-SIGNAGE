@@ -23,6 +23,7 @@ import {
   buildResolvedMediaAssets,
   buildResolvedMediaMap,
   buildResolvedMediaRepresentation,
+  collectFrozenReadyOverrides,
 } from '@/utils/resolved-media';
 import {
   getActiveEmergencyForScreen as getActiveEmergencyForRuntime,
@@ -511,7 +512,12 @@ export async function deviceTelemetryRoutes(fastify: FastifyInstance) {
   const filterItemsForScreen = filterPublishedItemsForScreen;
 
   const serializeResolvedDefaultMedia = async (
-    resolvedDefaultMedia: Pick<Awaited<ReturnType<typeof resolveDefaultMediaForScreen>>, 'media' | 'source' | 'aspect_ratio'> | Awaited<ReturnType<typeof resolveDefaultMediaControl>>,
+    resolvedDefaultMedia:
+      | Pick<
+          Awaited<ReturnType<typeof resolveDefaultMediaForScreen>>,
+          'media' | 'source' | 'aspect_ratio'
+        >
+      | Awaited<ReturnType<typeof resolveDefaultMediaControl>>,
     includeUrls: boolean
   ) => {
     if (!resolvedDefaultMedia.media) {
@@ -524,27 +530,80 @@ export async function deviceTelemetryRoutes(fastify: FastifyInstance) {
       };
     }
 
+    const captured = 'ready_descriptor' in resolvedDefaultMedia;
+    const expected = captured ? resolvedDefaultMedia.ready_descriptor : null;
+    const completeDescriptor = Boolean(
+      expected?.object_id &&
+      typeof expected.sha256 === 'string' &&
+      /^[0-9a-f]{64}$/i.test(expected.sha256) &&
+      Number.isSafeInteger(expected.size) &&
+      Number(expected.size) > 0
+    );
     let mediaAccess: Awaited<ReturnType<typeof resolveMediaAccess>> | null = null;
     if (includeUrls) {
-      try { mediaAccess = await resolveMediaAccess(resolvedDefaultMedia.media, db, { audience: 'device' }); }
-      catch {
-        // Optional URL delivery must not hide a complete database authority
-        // decision. Do not serialize storage errors or credentials to players.
-        logger.warn({ mediaId: resolvedDefaultMedia.media.id }, 'Default media URL unavailable; playback authority retained');
+      try {
+        mediaAccess = await resolveMediaAccess(resolvedDefaultMedia.media, db, {
+          audience: 'device',
+        });
+      } catch {
+        // URL delivery must retain the captured database authority without
+        // serializing storage errors or credentials to players.
+        logger.warn(
+          { mediaId: resolvedDefaultMedia.media.id },
+          'Default media URL unavailable; playback authority retained'
+        );
       }
     }
-    const serialized = serializeMediaRecord(
-      resolvedDefaultMedia.media,
+    if (
+      captured &&
+      completeDescriptor &&
+      includeUrls &&
+      (!mediaAccess?.media_url ||
+        mediaAccess.is_object_missing ||
+        mediaAccess.ready_object_id !== expected!.object_id ||
+        mediaAccess.ready_object_sha256?.toLowerCase() !== expected!.sha256 ||
+        mediaAccess.size !== expected!.size ||
+        (expected!.content_type !== null && mediaAccess.content_type !== expected!.content_type))
+    ) {
+      // Storage UUIDs can be rewritten between control capture and hydration.
+      // A new representation must never inherit the captured version.
+      mediaAccess = null;
+    }
+    const descriptor = mediaAccess
+      ? {
+          content_type: mediaAccess.content_type,
+          source_content_type: mediaAccess.source_content_type,
+          size: mediaAccess.size,
+          ready_object_id: mediaAccess.ready_object_id,
+          ready_object_sha256: mediaAccess.ready_object_sha256,
+          ready_object_created_at: mediaAccess.ready_object_created_at,
+        }
+      : !includeUrls && completeDescriptor
+        ? {
+            content_type: expected!.content_type,
+            size: expected!.size,
+            ready_object_id: expected!.object_id,
+            ready_object_sha256: expected!.sha256,
+          }
+        : undefined;
+    const raw = serializeMediaRecord(
+      captured ? { ...resolvedDefaultMedia.media, source_size: null } : resolvedDefaultMedia.media,
       mediaAccess?.media_url ?? null,
-      mediaAccess ? {
-        content_type: mediaAccess.content_type,
-        source_content_type: mediaAccess.source_content_type,
-        size: mediaAccess.size,
-        ready_object_id: mediaAccess.ready_object_id,
-        ready_object_sha256: mediaAccess.ready_object_sha256,
-        ready_object_created_at: mediaAccess.ready_object_created_at,
-      } : undefined
+      descriptor
     );
+    // Descriptor-less legacy defaults may retain compatibility URLs, but they
+    // are not retroactively verified. Captured unavailable bytes stay unknown.
+    const serialized =
+      captured && (!completeDescriptor || (includeUrls && !mediaAccess))
+        ? {
+            ...raw,
+            sha256: undefined,
+            size: undefined,
+            ready_object_sha256: undefined,
+            ready_object_created_at: undefined,
+            ready_object_id: completeDescriptor ? raw.ready_object_id : undefined,
+          }
+        : raw;
     return {
       default_media: {
         media_id: resolvedDefaultMedia.media.id,
@@ -554,7 +613,9 @@ export async function deviceTelemetryRoutes(fastify: FastifyInstance) {
       default_media_resolution: {
         source: resolvedDefaultMedia.source,
         aspect_ratio: resolvedDefaultMedia.aspect_ratio,
-        ...(includeUrls ? { availability: mediaAccess?.media_url ? 'AVAILABLE' : 'UNAVAILABLE' } : {}),
+        ...(includeUrls
+          ? { availability: mediaAccess?.media_url ? 'AVAILABLE' : 'UNAVAILABLE' }
+          : {}),
       },
     };
   };
@@ -689,23 +750,8 @@ export async function deviceTelemetryRoutes(fastify: FastifyInstance) {
         }
 
         const resolvedDefaultMedia = await resolveDefaultMediaControl(screen, db);
-        const defaultMediaAccess = resolvedDefaultMedia.media
-          ? await resolveMediaAccess(resolvedDefaultMedia.media, db, { audience: 'device' })
-          : null;
-        const serializedDefaultMedia = resolvedDefaultMedia.media
-          ? serializeMediaRecord(
-              resolvedDefaultMedia.media,
-              defaultMediaAccess?.media_url ?? null,
-              {
-                content_type: defaultMediaAccess?.content_type,
-                source_content_type: defaultMediaAccess?.source_content_type,
-                size: defaultMediaAccess?.size,
-                ready_object_id: defaultMediaAccess?.ready_object_id,
-                ready_object_sha256: defaultMediaAccess?.ready_object_sha256,
-                ready_object_created_at: defaultMediaAccess?.ready_object_created_at,
-              }
-            )
-          : null;
+        const payload = await serializeResolvedDefaultMedia(resolvedDefaultMedia, true);
+        const serializedDefaultMedia = payload.default_media;
         return reply.send({
           source: resolvedDefaultMedia.source,
           aspect_ratio: resolvedDefaultMedia.aspect_ratio,
@@ -714,7 +760,6 @@ export async function deviceTelemetryRoutes(fastify: FastifyInstance) {
           media: serializedDefaultMedia
             ? {
                 ...serializedDefaultMedia,
-                ...buildResolvedMediaRepresentation(serializedDefaultMedia),
               }
             : null,
         });
@@ -855,7 +900,7 @@ export async function deviceTelemetryRoutes(fastify: FastifyInstance) {
 
           const ids = Array.from(mediaIds);
           if (ids.length > 0) {
-            const resolvedMediaMap = await buildResolvedMediaMap(ids, db, 'device');
+            const resolvedMediaMap = await buildResolvedMediaMap(ids, db, 'device', {frozenReadyOverrides:collectFrozenReadyOverrides(filteredSnapshot)});
             filteredSnapshot = attachResolvedMediaToScheduleSnapshot(filteredSnapshot, resolvedMediaMap);
             mediaAssets = buildResolvedMediaAssets(resolvedMediaMap);
             mediaUrls = {};

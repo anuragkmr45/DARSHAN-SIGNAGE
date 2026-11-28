@@ -184,7 +184,40 @@ type SnapshotPresentationSlotInput = {
   media?: Parameters<typeof serializeMediaRecord>[0] | null;
 };
 
-export function serializePresentationSlotForSnapshot(slot: SnapshotPresentationSlotInput) {
+export function serializeFrozenSnapshotMedia(
+  media: Parameters<typeof serializeMediaRecord>[0],
+  readyObjects?: ReadonlyMap<string, typeof schema.storageObjects.$inferSelect>,
+) {
+  const ready = media.ready_object_id ? readyObjects?.get(media.ready_object_id) : undefined;
+  const complete =
+    ready &&
+    typeof ready.sha256 === 'string' &&
+    /^[0-9a-f]{64}$/i.test(ready.sha256) &&
+    Number.isSafeInteger(ready.size) &&
+    Number(ready.size) > 0;
+  const serialized = serializeMediaRecord(
+    media,
+    null,
+    complete
+      ? {
+          content_type: ready.content_type,
+          size: ready.size,
+          ready_object_id: ready.id,
+          ready_object_sha256: ready.sha256,
+          ready_object_created_at: ready.created_at,
+          ready_reference_status: 'FROZEN',
+        }
+      : { ready_reference_status: 'LEGACY_UNKNOWN' },
+  );
+  return complete
+    ? serialized
+    : { ...serialized, sha256: undefined, size: undefined, ready_object_sha256: undefined };
+}
+
+export function serializePresentationSlotForSnapshot(
+  slot: SnapshotPresentationSlotInput,
+  readyObjects?: ReadonlyMap<string, typeof schema.storageObjects.$inferSelect>,
+) {
   return {
     id: slot.id,
     slot_id: slot.slot_id,
@@ -195,7 +228,7 @@ export function serializePresentationSlotForSnapshot(slot: SnapshotPresentationS
     audio_enabled: slot.audio_enabled,
     loop_enabled: normalizeVideoLoopEnabled(slot.media?.type, slot.loop_enabled),
     page_number: slot.page_number ?? (slot.media?.type === 'DOCUMENT' ? 1 : null),
-    media: slot.media ? serializeMediaRecord(slot.media) : null,
+    media: slot.media ? serializeFrozenSnapshotMedia(slot.media, readyObjects) : null,
   };
 }
 
@@ -740,6 +773,10 @@ export async function publishScheduleSnapshot(params: PublishScheduleParams) {
 
   const publishedAt = new Date().toISOString();
   const publishId = randomUUID();
+  const readyIds=[...new Set([...presMap.values()].flatMap(presentation=>[...(presentation.items??[]),...(presentation.slots??[])])
+    .map(entry=>entry.media?.ready_object_id).filter((id):id is string=>typeof id==='string'))];
+  const readyRows=readyIds.length?await db.select().from(schema.storageObjects).where(inArray(schema.storageObjects.id,readyIds)):[];
+  const frozenReadyObjects=new Map(readyRows.map(row=>[row.id,row]));
   const snapshotPayload = {
     publish_id: publishId,
     schedule: {
@@ -793,9 +830,9 @@ export async function publishScheduleSnapshot(params: PublishScheduleParams) {
                   order: pi.order,
                   duration_seconds: pi.duration_seconds,
                   page_number: pi.page_number ?? (pi.media?.type === 'DOCUMENT' ? 1 : null),
-                  media: pi.media ? serializeMediaRecord(pi.media) : null,
+                  media: pi.media ? serializeFrozenSnapshotMedia(pi.media,frozenReadyObjects) : null,
                 })),
-                slots: (pres.slots || []).map(serializePresentationSlotForSnapshot),
+                slots: (pres.slots || []).map((slot:SnapshotPresentationSlotInput)=>serializePresentationSlotForSnapshot(slot,frozenReadyObjects)),
               }
             : null,
         };

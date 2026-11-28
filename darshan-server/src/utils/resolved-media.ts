@@ -3,6 +3,74 @@ import { getDatabase, schema } from '@/db';
 import { resolveMediaAccess } from '@/utils/media-access';
 import { serializeMediaRecord } from '@/utils/media';
 import type { S3UrlAudience } from '@/s3';
+import { AppError } from '@/utils/app-error';
+
+export type FrozenReadyOverride = {
+  objectId: string | null;
+  mediaType?: typeof schema.media.$inferSelect.type;
+  expected?: { sha256: string; size: number };
+  legacyUnknown: boolean;
+};
+const frozenUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** Read only the ordinary frozen presentation graph selected for this device. */
+export function collectFrozenReadyOverrides(snapshot: any): Map<string, FrozenReadyOverride> {
+  const result = new Map<string, FrozenReadyOverride>();
+  for (const item of Array.isArray(snapshot?.schedule?.items) ? snapshot.schedule.items : []) {
+    if (item?.source_kind === 'LIVE' || item?.live_policy || item?.live_session_id) continue;
+    for (const entry of [
+      ...(Array.isArray(item?.presentation?.items) ? item.presentation.items : []),
+      ...(Array.isArray(item?.presentation?.slots) ? item.presentation.slots : []),
+    ]) {
+      if (typeof entry?.media_id !== 'string') continue;
+      const id = entry.media_id.toLowerCase(),
+        raw = entry.media?.ready_object_id;
+      if (raw !== undefined && raw !== null && (typeof raw !== 'string' || !frozenUuid.test(raw)))
+        throw new AppError({
+          statusCode: 503,
+          code: 'SNAPSHOT_READY_REFERENCE_INVALID',
+          message: 'Published snapshot contains an invalid frozen READY reference.',
+        });
+      const objectId = typeof raw === 'string' ? raw.toLowerCase() : null,
+        prior = result.get(id);
+      if (prior?.objectId && objectId && prior.objectId !== objectId)
+        throw new AppError({
+          statusCode: 503,
+          code: 'SNAPSHOT_READY_REFERENCE_CONFLICT',
+          message: 'Published snapshot contains conflicting frozen READY references.',
+        });
+      const rawHash = entry.media?.sha256 ?? entry.media?.ready_object_sha256,
+        rawSize = entry.media?.size;
+      const expected =
+        objectId &&
+        typeof rawHash === 'string' &&
+        /^[0-9a-f]{64}$/i.test(rawHash) &&
+        Number.isSafeInteger(rawSize) &&
+        rawSize > 0
+          ? { sha256: rawHash.toLowerCase(), size: rawSize }
+          : undefined;
+      if (
+        prior?.expected &&
+        expected &&
+        (prior.expected.sha256 !== expected.sha256 || prior.expected.size !== expected.size)
+      )
+        throw new AppError({
+          statusCode: 503,
+          code: 'SNAPSHOT_READY_DESCRIPTOR_CONFLICT',
+          message: 'Published snapshot contains conflicting frozen READY descriptors.',
+        });
+      const mediaType = ['IMAGE', 'VIDEO', 'DOCUMENT', 'WEBPAGE'].includes(entry.media?.type)
+        ? entry.media.type
+        : undefined;
+      result.set(id, {
+        objectId: prior?.objectId ?? objectId,
+        mediaType: prior?.mediaType ?? mediaType,
+        expected: prior?.expected ?? expected,
+        legacyUnknown: prior?.legacyUnknown === true || !expected,
+      });
+    }
+  }
+  return result;
+}
 
 export type ResolvedMediaAsset = {
   id: string;
@@ -19,6 +87,7 @@ export type ResolvedMediaAsset = {
   ready_object_id?: string | null;
   ready_object_sha256?: string | null;
   ready_object_created_at?: string | null;
+  ready_reference_status?: 'FROZEN' | 'FROZEN_UNAVAILABLE' | 'LEGACY_UNKNOWN';
   fallback_revision?: string | null;
   fallback_sha256?: string | null;
   fallback_captured_at?: string | null;
@@ -34,21 +103,24 @@ export function buildResolvedMediaRepresentation(
     id: media.id,
     name: media.name || media.filename || 'Untitled media',
     type: media.type ?? 'UNKNOWN',
-    playback_url: isWebpage ? null : media.media_url ?? null,
-    preview_url: isWebpage ? null : media.media_url ?? null,
+    playback_url: isWebpage ? null : (media.media_url ?? null),
+    preview_url: isWebpage ? null : (media.media_url ?? null),
     content_type: media.content_type ?? null,
     source_content_type: media.source_content_type ?? null,
     status: media.status ?? null,
     page_count: media.page_count ?? null,
-    sha256: isWebpage ? null : media.sha256 ?? null,
+    sha256: isWebpage ? null : (media.sha256 ?? null),
     size: media.size ?? null,
     ready_object_id: media.ready_object_id ?? null,
-    ready_object_sha256: isWebpage ? null : media.ready_object_sha256 ?? null,
+    ready_object_sha256: isWebpage ? null : (media.ready_object_sha256 ?? null),
     ready_object_created_at: media.ready_object_created_at ?? null,
+    ready_reference_status: media.ready_reference_status,
     fallback_revision: null,
     fallback_sha256: null,
     fallback_captured_at: null,
-    ...(options.includeSourceUrl ? { source_url: isWebpage ? null : media.source_url ?? null } : {}),
+    ...(options.includeSourceUrl
+      ? { source_url: isWebpage ? null : (media.source_url ?? null) }
+      : {}),
   };
 }
 
@@ -66,34 +138,109 @@ export function buildResolvedMediaAssets(
 export async function buildResolvedMediaMap(
   mediaIds: string[],
   db = getDatabase(),
-  audience: S3UrlAudience = 'cms'
+  audience: S3UrlAudience = 'cms',
+  options: { frozenReadyOverrides?: ReadonlyMap<string, FrozenReadyOverride> } = {}
 ): Promise<Map<string, ReturnType<typeof serializeMediaRecord>>> {
   const uniqueIds = Array.from(new Set(mediaIds.filter(Boolean)));
   if (uniqueIds.length === 0) {
     return new Map();
   }
 
-  const mediaRows = await db.select().from(schema.media).where(inArray(schema.media.id, uniqueIds as any));
+  const currentMediaRows = await db
+    .select()
+    .from(schema.media)
+    .where(inArray(schema.media.id, uniqueIds as any));
+  const frozen = audience === 'device' ? options.frozenReadyOverrides : undefined;
+  const mediaRows = currentMediaRows.map((media) => {
+    const reference = frozen?.get(media.id);
+    return reference?.objectId
+      ? {
+          ...media,
+          ready_object_id: reference.objectId,
+          type: reference.mediaType ?? media.type,
+          status: 'READY' as const,
+          source_bucket: null,
+          source_object_key: null,
+          source_size: null,
+          source_content_type: null,
+        }
+      : media;
+  });
   const readyObjectIds = Array.from(
-    new Set(mediaRows.map((media) => media.ready_object_id).filter((id): id is string => Boolean(id)))
+    new Set(
+      mediaRows.map((media) => media.ready_object_id).filter((id): id is string => Boolean(id))
+    )
   );
   const readyObjects = readyObjectIds.length
-    ? await db.select().from(schema.storageObjects).where(inArray(schema.storageObjects.id, readyObjectIds as any))
+    ? await db
+        .select()
+        .from(schema.storageObjects)
+        .where(inArray(schema.storageObjects.id, readyObjectIds as any))
     : [];
-  const readyObjectMap = new Map(readyObjects.map((storageObject) => [storageObject.id, storageObject]));
+  const readyObjectMap = new Map(
+    readyObjects.map((storageObject) => [storageObject.id, storageObject])
+  );
   const resolvedEntries = await Promise.all(
     mediaRows.map(async (media) => {
+      const reference = frozen?.get(media.id),
+        legacy = frozen !== undefined && (!reference?.expected || reference.legacyUnknown);
+      const stored = reference?.objectId ? readyObjectMap.get(reference.objectId) : undefined;
+      if (
+        frozen !== undefined &&
+        !legacy &&
+        reference?.expected &&
+        (!stored ||
+          stored.sha256?.toLowerCase() !== reference.expected.sha256 ||
+          stored.size !== reference.expected.size)
+      ) {
+        const unavailable = serializeMediaRecord(media, null, {
+          ready_reference_status: 'FROZEN_UNAVAILABLE',
+        });
+        return [
+          media.id,
+          {
+            ...unavailable,
+            size: undefined,
+            sha256: undefined,
+            ready_object_sha256: undefined,
+            ready_object_created_at: undefined,
+          },
+        ] as const;
+      }
       const access = await resolveMediaAccess(media, db, { audience, readyObjectMap });
+      const trustedDescriptor =
+        media.type !== 'WEBPAGE' &&
+        /^[0-9a-f]{64}$/i.test(access.ready_object_sha256 ?? '') &&
+        Number.isSafeInteger(access.size) &&
+        Number(access.size) > 0;
+      const serialized = serializeMediaRecord(media, access.media_url, {
+        content_type: access.content_type,
+        source_content_type: access.source_content_type,
+        size: access.size,
+        ready_object_id: access.ready_object_id,
+        ready_object_sha256: access.ready_object_sha256,
+        ready_object_created_at: access.ready_object_created_at,
+        ready_reference_status:
+          frozen === undefined
+            ? undefined
+            : legacy
+              ? 'LEGACY_UNKNOWN'
+              : trustedDescriptor && !access.is_object_missing
+                ? 'FROZEN'
+                : 'FROZEN_UNAVAILABLE',
+      });
       return [
         media.id,
-        serializeMediaRecord(media, access.media_url, {
-          content_type: access.content_type,
-          source_content_type: access.source_content_type,
-          size: access.size,
-          ready_object_id: access.ready_object_id,
-          ready_object_sha256: access.ready_object_sha256,
-          ready_object_created_at: access.ready_object_created_at,
-        }),
+        legacy || (frozen !== undefined && access.is_object_missing)
+          ? {
+              ...serialized,
+              sha256: undefined,
+              size: undefined,
+              ready_object_id: legacy ? undefined : serialized.ready_object_id,
+              ready_object_sha256: undefined,
+              ready_object_created_at: undefined,
+            }
+          : serialized,
       ] as const;
     })
   );
@@ -101,13 +248,16 @@ export async function buildResolvedMediaMap(
   return new Map(resolvedEntries);
 }
 
-function hydratePresentationEntry(entry: any, mediaMap: Map<string, ReturnType<typeof serializeMediaRecord>>) {
+function hydratePresentationEntry(
+  entry: any,
+  mediaMap: Map<string, ReturnType<typeof serializeMediaRecord>>
+) {
   if (!entry || typeof entry !== 'object') {
     return entry;
   }
 
   const mediaId = typeof entry.media_id === 'string' ? entry.media_id : undefined;
-  const resolvedMedia = mediaId ? mediaMap.get(mediaId) : undefined;
+  const resolvedMedia = mediaId ? mediaMap.get(mediaId.toLowerCase()) : undefined;
 
   if (!resolvedMedia) {
     return entry;
@@ -118,9 +268,9 @@ function hydratePresentationEntry(entry: any, mediaMap: Map<string, ReturnType<t
     media: {
       ...(entry.media && typeof entry.media === 'object' ? entry.media : {}),
       ...resolvedMedia,
-      url:
-        resolvedMedia.type === 'WEBPAGE' ? null : resolvedMedia.media_url ?? null,
-      fallback_url: resolvedMedia.type === 'WEBPAGE' ? null : resolvedMedia.fallback_media_url ?? null,
+      url: resolvedMedia.type === 'WEBPAGE' ? null : (resolvedMedia.media_url ?? null),
+      fallback_url:
+        resolvedMedia.type === 'WEBPAGE' ? null : (resolvedMedia.fallback_media_url ?? null),
       media_type: resolvedMedia.type,
     },
   };
@@ -144,7 +294,12 @@ export function attachResolvedMediaToScheduleSnapshot(
     schedule: {
       ...schedule,
       items: schedule.items.map((item: any) => {
-        if (!item || typeof item !== 'object' || !item.presentation || typeof item.presentation !== 'object') {
+        if (
+          !item ||
+          typeof item !== 'object' ||
+          !item.presentation ||
+          typeof item.presentation !== 'object'
+        ) {
           return item;
         }
 
@@ -153,10 +308,14 @@ export function attachResolvedMediaToScheduleSnapshot(
           presentation: {
             ...item.presentation,
             items: Array.isArray(item.presentation.items)
-              ? item.presentation.items.map((entry: any) => hydratePresentationEntry(entry, mediaMap))
+              ? item.presentation.items.map((entry: any) =>
+                  hydratePresentationEntry(entry, mediaMap)
+                )
               : item.presentation.items,
             slots: Array.isArray(item.presentation.slots)
-              ? item.presentation.slots.map((entry: any) => hydratePresentationEntry(entry, mediaMap))
+              ? item.presentation.slots.map((entry: any) =>
+                  hydratePresentationEntry(entry, mediaMap)
+                )
               : item.presentation.slots,
           },
         };
@@ -201,7 +360,9 @@ export async function buildResolvedMediaRecord(
     ready_object_sha256: access.ready_object_sha256,
     ready_object_created_at: access.ready_object_created_at,
   });
-  const representation = buildResolvedMediaRepresentation(serialized, { includeSourceUrl: audience === 'cms' });
+  const representation = buildResolvedMediaRepresentation(serialized, {
+    includeSourceUrl: audience === 'cms',
+  });
   return {
     ...serialized,
     ...representation,

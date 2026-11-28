@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { getDatabase, schema, type DbExecutor } from '@/db';
 import { AppError } from '@/utils/app-error';
-import { extractDefaultMediaTargets, selectDefaultMediaTargetAssignment } from '@/utils/default-media';
+import { extractDefaultMediaTargets, isReadyMedia, selectDefaultMediaTargetAssignment } from '@/utils/default-media';
 import { resolveAspectRatio } from '@/utils/aspect-ratio';
 import { getActiveEmergencyForScreen, getGroupIdsForScreen, getLatestPublishForScreen, filterItemsForScreen } from '@/screens/playback';
 import { createScheduleReservationRepository } from '@/db/repositories/schedule-reservation';
@@ -17,26 +17,88 @@ const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(valu
 const idFromSetting = (value: any): string | null => typeof value === 'string' ? value : typeof value?.media_id === 'string' ? value.media_id : null;
 
 /** Default authority is derived solely from PostgreSQL; URL signing is separate. */
-export async function resolveDefaultMediaControl(screen: typeof schema.screens.$inferSelect, tx: DbExecutor) {
-  const settings = await tx.select().from(schema.settings).where(inArray(schema.settings.key, ['default_media_id', 'default_media_variants', 'default_media_targets']));
-  const byKey = new Map(settings.map(row => [row.key, row.value]));
+export async function resolveDefaultMediaControl(
+  screen: typeof schema.screens.$inferSelect,
+  tx: DbExecutor
+) {
+  const settings = await tx
+    .select()
+    .from(schema.settings)
+    .where(
+      inArray(schema.settings.key, [
+        'default_media_id',
+        'default_media_variants',
+        'default_media_targets',
+      ])
+    );
+  const byKey = new Map(settings.map((row) => [row.key, row.value]));
   const targets = extractDefaultMediaTargets(byKey.get('default_media_targets'));
   const variants = byKey.get('default_media_variants') as any;
-  const aspect = resolveAspectRatio(screen), variant = idFromSetting(variants?.[aspect ?? '']);
+  const aspect = resolveAspectRatio(screen),
+    variant = idFromSetting(variants?.[aspect ?? '']);
   const global = idFromSetting(byKey.get('default_media_id'));
-  const ids = [...new Set([...targets.map(row => row.media_id), variant, global].filter((id): id is string => Boolean(id)))];
-  const media = ids.length ? await tx.select().from(schema.media).where(inArray(schema.media.id, ids)) : [];
-  const mediaById = new Map(media.map(row => [row.id, row]));
+  const ids = [
+    ...new Set(
+      [...targets.map((row) => row.media_id), variant, global].filter((id): id is string =>
+        Boolean(id)
+      )
+    ),
+  ];
+  const media = ids.length
+    ? await tx.select().from(schema.media).where(inArray(schema.media.id, ids))
+    : [];
+  const mediaById = new Map(media.map((row) => [row.id, row]));
   const groupIds = await getGroupIdsForScreen(screen.id, tx as any);
-  const assignment = selectDefaultMediaTargetAssignment(targets.map(row => ({ ...row, media: mediaById.get(row.media_id) ?? null, media_url: null })), {
-    screenId: screen.id, aspectRatio: aspect, groupIds,
+  const assignment = selectDefaultMediaTargetAssignment(
+    targets.map((row) => ({ ...row, media: mediaById.get(row.media_id) ?? null, media_url: null })),
+    {
+      screenId: screen.id,
+      aspectRatio: aspect,
+      groupIds,
+    }
+  );
+  const selected =
+    assignment?.media ??
+    (variant && isReadyMedia(mediaById.get(variant)) ? mediaById.get(variant)! : null) ??
+    (global && isReadyMedia(mediaById.get(global)) ? mediaById.get(global)! : null);
+  // Stable storage UUIDs can be upserted by processing. Bind the selection
+  // version to the delivered representation, independently of media.updated_at.
+  const [ready] = selected?.ready_object_id
+    ? await tx
+        .select()
+        .from(schema.storageObjects)
+        .where(eq(schema.storageObjects.id, selected.ready_object_id))
+    : [];
+  const ready_descriptor = selected
+    ? {
+        object_id: selected.ready_object_id ?? null,
+        sha256: ready?.sha256?.toLowerCase() ?? null,
+        size: ready?.size ?? null,
+        media_type: selected.type,
+        content_type: ready?.content_type ?? null,
+      }
+    : null;
+  const version = hash({
+    configuration: settings.map((row) => [row.key, row.value]).sort(),
+    media_id: selected?.id ?? null,
+    media_updated_at: selected?.updated_at?.toISOString() ?? null,
+    ready_representation: ready_descriptor,
   });
-  const selected = assignment?.media ?? (variant && mediaById.get(variant)?.status === 'READY' ? mediaById.get(variant)! : null) ??
-    (global && mediaById.get(global)?.status === 'READY' ? mediaById.get(global)! : null);
-  const version = hash({ configuration: settings.map(row => [row.key, row.value]).sort(), media_id: selected?.id ?? null,
-    media_updated_at: selected?.updated_at?.toISOString() ?? null });
-  return { source: assignment?.media ? assignment.target_type : selected && selected.id === variant ? 'ASPECT_RATIO' : selected ? 'GLOBAL' : 'NONE',
-    aspect_ratio: aspect, media_id: selected?.id ?? null, media: selected, media_url: null, version };
+  return {
+    source: assignment?.media
+      ? assignment.target_type
+      : selected && selected.id === variant
+        ? 'ASPECT_RATIO'
+        : selected
+          ? 'GLOBAL'
+          : 'NONE',
+    aspect_ratio: aspect,
+    media_id: selected?.id ?? null,
+    media: selected,
+    media_url: null,
+    version,
+    ready_descriptor,
+  };
 }
 
 /** Captures revision + selection together before any optional media hydration. */

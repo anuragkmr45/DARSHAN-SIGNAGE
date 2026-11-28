@@ -24,6 +24,7 @@ type MediaRecord = {
 };
 
 type SerializeMediaOptions = {
+  ready_reference_status?: 'FROZEN' | 'FROZEN_UNAVAILABLE' | 'LEGACY_UNKNOWN';
   status?: string | null;
   status_reason?: string | null;
   content_type?: string | null;
@@ -98,6 +99,7 @@ export const serializeMediaRecord = (
     ready_object_id: options?.ready_object_id ?? media.ready_object_id ?? undefined,
     ready_object_sha256: readySha256,
     ready_object_created_at: toIso(options?.ready_object_created_at),
+    ready_reference_status: options?.ready_reference_status,
     thumbnail_object_id: media.thumbnail_object_id ?? undefined,
     duration_seconds: media.duration_seconds ?? undefined,
     width: media.width ?? undefined,

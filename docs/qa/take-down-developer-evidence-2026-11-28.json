@@ -274,6 +274,46 @@
         "config_profile": "QA",
         "native_execution": false
       }
+    },
+    {
+      "name": "final server frozen media and default authority checkpoint",
+      "result": "PASS_LOCAL_GATES",
+      "focused": {
+        "passed": 46,
+        "files": 7
+      },
+      "unit": {
+        "passed": 204,
+        "files": 33
+      },
+      "build": "PASS",
+      "production_and_cli_build": "PASS",
+      "scripts_typecheck": "PASS",
+      "migrations": 75,
+      "scope": [
+        "new ordinary publications freeze expected READY checksum/size",
+        "DEVICE hydration rejects missing/mismatched frozen objects",
+        "default versions bind stored delivered bytes",
+        "capture-to-hydration rewrite barriers fail unavailable",
+        "deleted historical default precedence without guard weakening"
+      ],
+      "source": "docs/implementation/take-down-transport-progress.md",
+      "separate_latest75_dryruns": {
+        "schedule": 8,
+        "screens": 12
+      },
+      "limits": [
+        "S3 HEAD/signing mocked only in targeted route fault fixtures",
+        "native/fleet and all-site legacy inventory still unexecuted"
+      ]
+    },
+    {
+      "name": "published snapshot descriptor read-only preflight",
+      "result": "QUERY_EXECUTED",
+      "rows": 85,
+      "unknown_rows": 15,
+      "script": "scripts/qa/take-down-snapshot-descriptors.sql",
+      "scope": "one disposable READY-fixture page only; READ ONLY and rollback; completeness not object availability or fleet inventory"
     }
   ],
   "external_gates_not_tested": [

@@ -69,4 +69,13 @@ describe('default media target priority', () => {
 
     expect(selected?.media_id).toBe('earlier-media');
   });
+  it('skips historical soft-deleted READY targets before applying screen/group precedence',()=>{
+    const direct=assignment('SCREEN','screen-1','deleted',0),group=assignment('GROUP','group-1','eligible',1);
+    direct.media={...direct.media!,deleted_at:new Date()} as any;
+    const params={screenId:'screen-1',aspectRatio:'16:9',groupIds:['group-1']};
+    expect(selectDefaultMediaTargetAssignment([direct,group],params)?.media_id).toBe('eligible');
+    group.media={...group.media!,deleted_at:new Date()} as any;
+    expect(selectDefaultMediaTargetAssignment([direct,group],params)).toBeNull();
+  });
+
 });

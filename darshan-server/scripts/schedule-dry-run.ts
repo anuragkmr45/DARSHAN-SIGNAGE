@@ -116,6 +116,7 @@ async function run() {
       { action: 'read', subject: 'Schedule' },
       { action: 'update', subject: 'Schedule' },
       { action: 'read', subject: 'Screen' },
+      ...['Presentation', 'Media', 'Layout'].map(subject => ({ action: 'read', subject })),
     ]);
     const adminUser = await createUser(`schedule-dry-run-${Date.now()}@example.com`, adminRole.id);
     const adminToken = await issueToken(adminUser, adminRole);
@@ -189,7 +190,7 @@ async function run() {
       end_at: itemEnd,
       screen_ids: [screenId],
     });
-    if (createItem.status !== 201) throw new Error(`Schedule item create failed: ${createItem.status}`);
+    if (createItem.status !== 201) throw new Error(`Schedule item create failed: ${createItem.status} ${JSON.stringify(createItem.data)}`);
     recordStep('Schedule item created', true);
 
     const publish = await apiRequest(baseUrl, adminToken, 'POST', `/api/v1/schedules/${scheduleId}/publish`, {

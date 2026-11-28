@@ -71,7 +71,7 @@ describe.runIf(process.env.TAKE_DOWN_CONTROL_REVIEW_TEST === '1')('independent p
     await db.insert(schema.media).values({id:media,name:'converted.docx',type:'DOCUMENT',status:'READY',created_by:testUser.id,
       ready_object_id:object,source_size:9999,source_content_type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
     const frozen = {schedule:{id:a.schedule,items:[{id:randomUUID(),start_at:new Date(Date.now()-1000).toISOString(),end_at:new Date(Date.now()+3600_000).toISOString(),
-      screen_ids:[a.screen],presentation:{items:[{media_id:media}]}}]}};
+      screen_ids:[a.screen],presentation:{items:[{media_id:media,media:{id:media,type:'DOCUMENT',status:'READY',ready_object_id:object,sha256:hash,size:314}}]}}]}};
     await db.update(schema.scheduleSnapshots).set({payload:frozen}).where(eq(schema.scheduleSnapshots.id,a.snapshot));
     await db.insert(schema.settings).values({key:'default_media_id',value:media}).onConflictDoUpdate({target:schema.settings.key,set:{value:media}});
     const head = vi.spyOn(s3,'headObject').mockResolvedValue({ContentType:'application/pdf',ContentLength:314} as any);
