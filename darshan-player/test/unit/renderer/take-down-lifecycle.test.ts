@@ -8,6 +8,36 @@ function deferred() {
 }
 
 describe('Take Down renderer lifecycle', () => {
+  it('acknowledges disposal IPC only after scheduled cleanup, DOM removal, and fallback hiding', () => {
+    const { Player } = require('../../../src/renderer/player')
+    const player = Object.create(Player.prototype), previousWindow = global.window
+    let receive
+    const cleanup = sinon.spy(), hide = sinon.spy()
+    const media = { firstChild: undefined, classList: { toggle() {} } }
+    const node = { tagName: 'VIDEO', pause: sinon.spy(), load: sinon.spy(), removeAttribute() {},
+      remove: () => { media.firstChild = undefined }, querySelectorAll: () => [] }
+    media.firstChild = node
+    const request = { contentEpoch: 'new-epoch', requestId: 'request' }
+    const acknowledge = sinon.spy(value => {
+      expect(value).to.equal(request)
+      expect(cleanup.calledOnce).to.equal(true)
+      expect(node.pause.called).to.equal(true)
+      expect(media.firstChild).to.equal(undefined)
+      expect(hide.calledOnce).to.equal(true)
+      expect(player.activeContentEpoch).to.equal(undefined)
+    })
+    Object.assign(player, { mediaContainer: media, playbackSession: 1, activeContentEpoch: 'old-epoch',
+      activeSlotPlaybacks: new Map(), deferredPlayback: { clear() {} }, currentCleanup: cleanup,
+      defaultMediaPlayer: { hide }, reportActivePlayback() {}, log() {} })
+    global.window = { darshan: { onContentDisposal: listener => { receive = listener }, acknowledgeContentDisposal: acknowledge } }
+    try {
+      player.setupIPC()
+      receive(request)
+      expect(acknowledge.calledOnce).to.equal(true)
+      expect(player.playbackSession).to.equal(2)
+    } finally { global.window = previousWindow }
+  })
+
   it('TD-42 ignores a late image failure after a newer playback session replaced it', async () => {
     const { Player } = require('../../../src/renderer/player')
     const player = Object.create(Player.prototype)

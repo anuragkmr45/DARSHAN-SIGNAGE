@@ -38,6 +38,17 @@ describe('Exclusive renderer content ownership', () => {
     owner.attach({ ...window, webContents: { ...window.webContents, id: 9 } })
     expect(owner.accepts(7, owner.getEpoch())).to.equal(false)
   })
+
+  it('fences withdrawn ordinary content while retaining the next ordinary epoch for renderer disposal evidence', async () => {
+    const old = owner.advance('ordinary')
+    const pending = owner.disposeRenderer(window, 1500, 'ordinary')
+    const request = window.webContents.send.firstCall.args[1]
+    expect(owner.accepts(7, old)).to.equal(false)
+    expect(owner.accepts(7, request.contentEpoch)).to.equal(true)
+    expect(owner.acknowledge(7, { ...request, extra: true })).to.equal(false)
+    expect(owner.acknowledge(7, request)).to.equal(true)
+    expect(await pending).to.equal(true)
+  })
   it('fails closed when the renderer hangs instead of authorizing a new audio owner', async () => {
     expect(await owner.disposeRenderer(window, 10)).to.equal(false)
     expect(owner.getOwner()).to.equal('blocked')

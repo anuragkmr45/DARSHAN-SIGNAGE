@@ -17,9 +17,12 @@ import type {
   PlayerPresentationSnapshot,
 } from '../common/types'
 import type { PlaybackProgressEntry, PlaybackProgressIdentity } from '../common/playback-policy'
+import type { RendererAuthorityRequest, RendererAuthorityObservation } from '../common/playback-control'
 
 // Define the API that will be exposed to the renderer
 export interface DarshanAPI {
+  onAuthorityObservation: (listener: (request: RendererAuthorityRequest) => void) => () => void
+  reportAuthorityObservation: (observation: RendererAuthorityObservation) => void
   onContentDisposal: (listener: (request: { contentEpoch: string; requestId: string }) => void) => () => void
   acknowledgeContentDisposal: (request: { contentEpoch: string; requestId: string }) => void
   // Playback
@@ -88,6 +91,12 @@ export interface DarshanAPI {
 }
 
 const darshanApi: DarshanAPI = {
+  onAuthorityObservation: listener => {
+    const receive = (_event: Electron.IpcRendererEvent, request: RendererAuthorityRequest): void => listener(request)
+    ipcRenderer.on('playback-control:observe', receive)
+    return () => ipcRenderer.removeListener('playback-control:observe', receive)
+  },
+  reportAuthorityObservation: observation => ipcRenderer.send('playback-control:observed', observation),
   onContentDisposal: listener => {
     const receive = (_event: Electron.IpcRendererEvent, request: { contentEpoch: string; requestId: string }): void => listener(request)
     ipcRenderer.on('playback-owner:dispose', receive)

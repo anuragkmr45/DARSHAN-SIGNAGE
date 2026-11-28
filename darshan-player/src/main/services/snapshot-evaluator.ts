@@ -103,6 +103,8 @@ function buildTimelineItem(input: {
   fallbackUrl?: string | null
   fallbackRevision?: string | null
   fallbackSha256?: string | null
+  sha256?: string
+  size?: number
   meta?: Record<string, unknown>
 }): TimelineItem | null {
   const mediaId = input.mediaId || input.id
@@ -138,7 +140,8 @@ function buildTimelineItem(input: {
     muted: Boolean(input.muted),
     loop: Boolean(input.loopEnabled),
     pageNumber: normalizedPage,
-    sha256: type === 'url' ? (input.fallbackSha256 ?? undefined) : undefined,
+    sha256: type === 'url' ? (input.fallbackSha256 ?? undefined) : input.sha256,
+    size: input.size,
     transitionDurationMs: 0,
     meta: {
       ...input.meta,
@@ -187,6 +190,8 @@ export function buildWindowItems(
         fallbackUrl: entry.media?.fallback_url ?? null,
         fallbackRevision: entry.media?.fallback_revision ?? null,
         fallbackSha256: entry.media?.fallback_sha256 ?? null,
+        sha256: entry.media?.sha256,
+        size: entry.media?.size,
         durationSeconds: entry.duration_seconds,
         pageNumber: entry.page_number,
         fit: 'contain',
@@ -216,6 +221,8 @@ export function buildWindowItems(
         fallbackUrl: entry.media?.fallback_url ?? null,
         fallbackRevision: entry.media?.fallback_revision ?? null,
         fallbackSha256: entry.media?.fallback_sha256 ?? null,
+        sha256: entry.media?.sha256,
+        size: entry.media?.size,
         durationSeconds: entry.duration_seconds,
         pageNumber: entry.page_number,
         fit: entry.fit_mode,

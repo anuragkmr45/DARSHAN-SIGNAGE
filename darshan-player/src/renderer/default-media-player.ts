@@ -3,6 +3,7 @@
  */
 
 import type { DefaultMediaResponse, DefaultMediaItem } from '../common/types'
+import type { PlaybackSelection } from '../common/playback-control'
 import { createPdfPlaybackElement } from './pdf-playback'
 import {
   resolveDefaultMediaSource,
@@ -16,6 +17,7 @@ export interface DefaultMediaPlayerOptions {
   getContentEpoch?: () => string | undefined
   debugOverlay?: boolean
   onRefreshRequested?: (reason: string) => void
+  onReadinessChanged?: () => void
   onLog?: (level: 'debug' | 'info' | 'warn' | 'error', message: string, data?: Record<string, unknown>) => void
 }
 
@@ -31,10 +33,14 @@ export class DefaultMediaPlayer {
   private debugEnabled = false
   private onRefreshRequested?: (reason: string) => void
   private lastMediaKey?: string
+  private renderGeneration = 0
+  private ready = false
+  private onReadinessChanged?: () => void
 
   constructor(container: HTMLElement, options: DefaultMediaPlayerOptions = {}) {
     this.container = container
     this.onRefreshRequested = options.onRefreshRequested
+    this.onReadinessChanged = options.onReadinessChanged
     this.debugEnabled = options.debugOverlay === true
 
     this.content = document.createElement('div')
@@ -80,6 +86,14 @@ export class DefaultMediaPlayer {
   setDebugOverlayEnabled(enabled: boolean): void {
     this.debugEnabled = enabled
     this.debugOverlay.style.display = enabled ? 'block' : 'none'
+  }
+
+  getInstalledPlayback(): { selection: PlaybackSelection; ready: boolean } {
+    if (!this.visible) return { selection: { kind: 'empty' }, ready: true }
+    if (this.ready && this.current.media_id && this.current.media && this.current.version) {
+      return { selection: { kind: 'default', media_id: this.current.media_id, version: this.current.version }, ready: true }
+    }
+    return { selection: { kind: 'empty' }, ready: this.ready && !this.current.media_id }
   }
 
   setMedia(payload: DefaultMediaResponse | null | undefined): void {
@@ -148,6 +162,7 @@ export class DefaultMediaPlayer {
   }
 
   private renderImage(media: DefaultMediaItem): HTMLElement {
+    const generation = this.renderGeneration
     const source = resolveDefaultMediaSource(media)
     const img = document.createElement('img')
     img.src = source || ''
@@ -157,10 +172,12 @@ export class DefaultMediaPlayer {
     img.style.background = '#000'
 
     img.onload = () => {
+      if (!this.visible || generation !== this.renderGeneration || this.content.firstChild !== img) return
       this.markHealthy()
     }
 
     img.onerror = () => {
+      if (!this.visible || generation !== this.renderGeneration) return
       this.handlePlaybackError('image-error')
     }
 
@@ -168,6 +185,7 @@ export class DefaultMediaPlayer {
   }
 
   private renderVideo(media: DefaultMediaItem): HTMLElement {
+    const generation = this.renderGeneration
     const source = resolveDefaultMediaSource(media)
     const video = document.createElement('video')
     video.src = source || ''
@@ -181,13 +199,16 @@ export class DefaultMediaPlayer {
     video.style.objectFit = 'contain'
 
     video.onloadeddata = () => {
-      video.play().catch(() => {
-        // Autoplay might be blocked; allow loop to retry
+      if (!this.visible || generation !== this.renderGeneration || this.content.firstChild !== video) return
+      void video.play().then(() => {
+        if (this.visible && generation === this.renderGeneration && this.content.firstChild === video) this.markHealthy()
+      }).catch(() => {
+        if (this.visible && generation === this.renderGeneration) this.handlePlaybackError('video-play-error')
       })
-      this.markHealthy()
     }
 
     video.onerror = () => {
+      if (!this.visible || generation !== this.renderGeneration) return
       this.handlePlaybackError('video-error')
     }
 
@@ -198,8 +219,13 @@ export class DefaultMediaPlayer {
     if (this.isPdf(media)) {
       const source = resolveDefaultMediaSource(media)
       const pdf = createPdfPlaybackElement(source)
-      pdf.addEventListener('darshan-pdf-rendered', () => this.markHealthy(), { once: true })
-      pdf.addEventListener('darshan-pdf-error', () => this.handlePlaybackError('pdf-error'), { once: true })
+      const generation = this.renderGeneration
+      pdf.addEventListener('darshan-pdf-rendered', () => {
+        if (this.visible && generation === this.renderGeneration && this.content.firstChild === pdf) this.markHealthy()
+      }, { once: true })
+      pdf.addEventListener('darshan-pdf-error', () => {
+        if (this.visible && generation === this.renderGeneration) this.handlePlaybackError('pdf-error')
+      }, { once: true })
       return pdf
     }
 
@@ -232,7 +258,8 @@ export class DefaultMediaPlayer {
     container.appendChild(title)
     container.appendChild(subtitle)
 
-    this.markHealthy()
+    this.resetRetry()
+    this.hideStatus()
 
     return container
   }
@@ -307,9 +334,12 @@ export class DefaultMediaPlayer {
   }
 
   private clearContent(): void {
+    this.renderGeneration++
+    this.ready = false
     while (this.content.firstChild) {
       teardownDefaultMediaElementTree(this.content.firstChild as DisposableDefaultMediaNode)
     }
+    this.onReadinessChanged?.()
   }
 
   private handlePlaybackError(reason: string): void {
@@ -355,7 +385,9 @@ export class DefaultMediaPlayer {
   }
 
   private markHealthy(): void {
+    this.ready = true
     this.resetRetry()
     this.hideStatus()
+    this.onReadinessChanged?.()
   }
 }

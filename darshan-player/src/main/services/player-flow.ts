@@ -323,6 +323,7 @@ export class PlayerFlow extends EventEmitter {
     })
 
     const persisted = this.store.getState()
+    if (persisted.playbackAuthority) getSecurePlaybackGuard().requireFreshPlaybackAuthority('persisted-authority-restart')
     if (persisted.lastPairingValidatedAt) {
       getSecurePlaybackGuard().seedBackendSuccess(Date.parse(persisted.lastPairingValidatedAt))
     }
@@ -665,7 +666,14 @@ export class PlayerFlow extends EventEmitter {
       return 'offline'
     }
 
-    return getDefaultMediaService().getCurrent().media_id ? 'default' : 'empty'
+    return this.resolveAuthorizedFallbackMode()
+  }
+
+  private resolveAuthorizedFallbackMode(): 'default' | 'empty' {
+    const fallback = getDefaultMediaService().getCurrent()
+    const control = getSnapshotManager().getPlaybackControl()
+    return fallback.media_id && (!control || (control.selection.kind === 'default' &&
+      fallback.media_id === control.selection.media_id && fallback.version === control.selection.version)) ? 'default' : 'empty'
   }
 
   private refreshPlaybackStatusFromCurrentState(): void {
@@ -684,7 +692,7 @@ export class PlayerFlow extends EventEmitter {
     }
 
     this.updateStatus({
-      mode: getDefaultMediaService().getCurrent().media_id ? 'default' : 'empty',
+      mode: this.resolveAuthorizedFallbackMode(),
       currentMediaId: undefined,
       securityLock: this.toPlayerSecurityLockStatus(getSecurePlaybackGuard().getStatus()),
     })

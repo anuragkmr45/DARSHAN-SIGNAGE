@@ -52,6 +52,7 @@ export type RealtimeNotification = {
 }
 
 export type DesiredStateResponse = {
+  playback_control?: unknown
   device_id: string
   server_time?: string
   state: {
@@ -520,7 +521,11 @@ export class RealtimeService extends EventEmitter {
       if (!this.isHealthy()) {
         this.lastFallbackFetchAt = new Date().toISOString()
       }
-      const desired = await getHttpClient().get<DesiredStateResponse>(`/api/v1/device/${deviceId}/desired-state`, {
+      const reported = getSnapshotManager().getReportedPublication()
+      const query = reported ? `?reported_publish_id=${encodeURIComponent(reported.publish_id)}&reported_snapshot_id=${encodeURIComponent(reported.snapshot_id)}` : ''
+      const started = performance.now()
+      const requestFingerprint = getDeviceStateStore().getState().fingerprint
+      const desired = await getHttpClient().get<DesiredStateResponse>(`/api/v1/device/${deviceId}/desired-state${query}`, {
         retryPolicy: {
           maxAttempts: 3,
           baseDelayMs: 1000,
@@ -528,9 +533,14 @@ export class RealtimeService extends EventEmitter {
         },
       })
 
+      if (getPairingService().getDeviceId() !== deviceId || getDeviceStateStore().getState().fingerprint !== requestFingerprint) return null
+
       if (!isDesiredStateResponse(desired) || desired.device_id !== deviceId) {
         throw new Error('Invalid desired-state response')
       }
+
+      if (desired.playback_control !== undefined) getSnapshotManager().acceptPlaybackControl(desired.playback_control, { elapsedMs: performance.now() - started, reported })
+      else if (getSnapshotManager().hasAcceptedPlaybackControl()) throw new Error('Playback control downgrade rejected')
 
       await this.applyDesiredState(desired, reason)
       this.lastReconciliationAt = new Date().toISOString()
@@ -832,7 +842,7 @@ export class RealtimeService extends EventEmitter {
       await getCommandProcessor().pollNow('realtime')
     }
 
-    if (snapshotChanged || emergencyChanged) {
+    if (desired.playback_control !== undefined || snapshotChanged || emergencyChanged || reason.includes('safety-poll') || reason.includes('realtime-degraded-fallback') || reason.includes('heartbeat-missing-authority')) {
       await getSnapshotManager().refreshSnapshot({ force: true })
       if (!getSnapshotManager().didLastRefreshSucceed()) {
         throw new Error('Snapshot refresh did not reach the backend')
@@ -840,7 +850,7 @@ export class RealtimeService extends EventEmitter {
     }
 
     if (defaultMediaChanged) {
-      await getDefaultMediaService().refreshNow(`desired-state:${reason}`)
+      await getDefaultMediaService().refreshNow(`desired-state:${reason}`, state.default_media_version)
       if (!getDefaultMediaService().didLastRefreshSucceed()) {
         throw new Error('Default media refresh did not reach the backend')
       }
@@ -859,7 +869,7 @@ export class RealtimeService extends EventEmitter {
       lastDesiredStateVersion: state.state_version,
       lastDesiredCommandVersion: state.command_version,
       lastDesiredSnapshotId: state.snapshot_id,
-      lastDesiredDefaultMediaVersion: state.default_media_version,
+      lastDesiredDefaultMediaVersion: defaultMediaChanged ? getDefaultMediaService().getAcceptedVersion() ?? current.lastDesiredDefaultMediaVersion : current.lastDesiredDefaultMediaVersion,
       lastDesiredEmergencyVersion: state.emergency_version,
       lastDesiredDisplaySelectionVersion: displaySelectionVersion,
       lastDesiredStateAt: desired.server_time || new Date().toISOString(),

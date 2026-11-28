@@ -28,8 +28,8 @@ export class ContentOwner extends EventEmitter {
     return this.owner !== 'blocked' && this.senderId === senderId && typeof contentEpoch === 'string' && contentEpoch === this.epoch
   }
   /** Mute synchronously; show/enable a different audio owner only after ACK. */
-  disposeRenderer(window: BrowserWindow, timeoutMs = 1500): Promise<boolean> {
-    const contentEpoch = this.advance('blocked')
+  disposeRenderer(window: BrowserWindow, timeoutMs = 1500, owner: RendererContentOwner = 'blocked'): Promise<boolean> {
+    const contentEpoch = this.advance(owner)
     if (window.isDestroyed() || window.webContents.isDestroyed() || this.senderId !== window.webContents.id) return Promise.resolve(false)
     try { window.webContents.setAudioMuted(true) } catch { return Promise.resolve(false) }
     const request = { contentEpoch, requestId: randomUUID() }

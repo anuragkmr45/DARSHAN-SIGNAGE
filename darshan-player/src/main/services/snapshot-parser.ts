@@ -137,6 +137,7 @@ function normalizeItem(
     muted,
     loop,
     pageNumber,
+    size: typeof input.size === 'number' ? input.size : undefined,
     sha256:
       type === 'url'
         ? typeof input.fallback_sha256 === 'string'
@@ -308,6 +309,7 @@ export function parseSnapshotResponse(raw: unknown, context: { deviceId?: string
 
   const defaultInput = rootDefaultMedia
   const defaultItem = defaultInput ? normalizeItem(defaultInput, mediaUrlMap) || undefined : undefined
+  if (defaultItem && typeof (wrapper as any)?.default_media_version === 'string') defaultItem.meta = { ...defaultItem.meta, default_media_version: (wrapper as any).default_media_version }
 
   const normalized: NormalizedSnapshot = {
     publishId,

@@ -176,6 +176,53 @@ describe('Request Queue', () => {
     expect(requestQueue.getSize()).to.equal(0)
   })
 
+  it('TD-35 retires identity-bound heartbeat and acknowledgements before HTTP after identity changes', async () => {
+    const { getRequestQueue } = require('../../../src/main/services/network/request-queue')
+    const { getDeviceStateStore } = require('../../../src/main/services/device-state-store')
+    const { getHttpClient } = require('../../../src/main/services/network/http-client')
+    await getDeviceStateStore().update({ deviceId: 'old-device', fingerprint: 'old-credential' })
+    const post = sandbox.stub(getHttpClient(), 'post').resolves({})
+    const queue = getRequestQueue()
+    await queue.enqueue({ method: 'POST', url: '/api/v1/device/heartbeat', data: {}, maxRetries: 3 })
+    await queue.enqueue({ method: 'POST', url: '/api/v1/device/old-device/commands/cmd/ack', data: {}, maxRetries: 3 })
+    await getDeviceStateStore().update({ deviceId: 'new-device', fingerprint: 'new-credential' })
+    await queue.flush()
+    expect(post.called).to.equal(false)
+    expect(queue.getSize()).to.equal(0)
+  })
+
+  it('TD-35 consumes replay authority and commands before retiring the queued heartbeat', async () => {
+    const { getRequestQueue } = require('../../../src/main/services/network/request-queue')
+    const { getHeartbeatService } = require('../../../src/main/services/telemetry/heartbeat')
+    const { getHttpClient } = require('../../../src/main/services/network/http-client')
+    const queue = getRequestQueue()
+    const response = { playback_control: { marker: 'fresh-control' }, commands: [{ id: 'command' }] }
+    sandbox.stub(getHttpClient(), 'post').resolves(response)
+    const consume = sandbox.stub(getHeartbeatService(), 'consumeAuthorityAndCommands').callsFake(async (received, payload) => {
+      expect(received).to.equal(response)
+      expect(payload).to.deep.equal({ applied_publish_id: 'A' })
+      expect(queue.getSize()).to.equal(1)
+    })
+    await queue.enqueue({ method: 'POST', url: '/api/v1/device/heartbeat', data: { applied_publish_id: 'A' }, maxRetries: 3 })
+    await queue.flush()
+    expect(consume.calledOnce).to.equal(true)
+    expect(queue.getSize()).to.equal(0)
+  })
+
+  it('TD-35 retires an expired command delivery without revoking device identity', async () => {
+    const { getRequestQueue } = require('../../../src/main/services/network/request-queue')
+    const { getHttpClient } = require('../../../src/main/services/network/http-client')
+    const { getLifecycleEvents } = require('../../../src/main/services/lifecycle-events')
+    const { DeviceApiError } = require('../../../src/common/types')
+    const failure = sandbox.spy(getLifecycleEvents(), 'emitRuntimeAuthFailure')
+    sandbox.stub(getHttpClient(), 'post').rejects(new DeviceApiError({ code: 'NOT_FOUND', status: 404, message: 'Command not found' }))
+    const queue = getRequestQueue()
+    await queue.enqueue({ method: 'POST', url: '/api/v1/device/queue-device/commands/expired/ack', data: { delivery_token: 'old' }, maxRetries: 3 })
+    await queue.flush()
+    expect(queue.getSize()).to.equal(0)
+    expect(failure.called).to.equal(false)
+  })
+
   it('uses raw request URL data for byte accounting while logs can redact the URL', async () => {
     const { getRequestQueue } = require('../../../src/main/services/network/request-queue')
     const { redactUrlOrPathForDiagnostics } = require('../../../src/common/redaction')

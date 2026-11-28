@@ -474,6 +474,90 @@ describe('Approved immutable cache assets', () => {
     expect(fs.statSync(pointer).ino).to.equal(initial.marker.ino)
   })
 
+  it('TD-38 shares one configured transfer admission limit across ordinary and approved LIVE bytes', async () => {
+    manager.prefetchConcurrency = 1
+    const body = Buffer.from('approved')
+    const received = untilRequest()
+    const ordinary = manager.add('ordinary', base, calculateHash(body), { expectedSize: body.length })
+    const response = await received
+    handler = (_request, next) => reply(next, body)
+    const approved = manager.ensureApprovedAsset(owner(), descriptor(body), base + '?live')
+    await new Promise(resolve => setTimeout(resolve, 20))
+    expect(requests).to.equal(1)
+    expect(manager.ordinaryDownloads).to.equal(1)
+    response.end(body.subarray(1))
+    await ordinary
+    expect(fs.readFileSync((await approved).localPath)).to.deep.equal(body)
+    expect(requests).to.equal(2)
+    expect(manager.ordinaryDownloads).to.equal(0)
+    expect(manager.ordinaryWaiters).to.have.length(0)
+  })
+
+  it('TD-36 rehashes same-size corrupt ordinary bytes and never trusts a hashless startup filename', async () => {
+    const body = Buffer.from('approved')
+    handler = (_request, response) => reply(response, body)
+    await manager.add('ordinary', base, calculateHash(body), { expectedSize: body.length })
+    const file = await manager.getVerified('ordinary', calculateHash(body), body.length)
+    fs.writeFileSync(file, Buffer.from('corrupt!'))
+    expect(await manager.getVerified('ordinary', calculateHash(body), body.length)).to.equal(undefined)
+    const { CacheManager } = require('../../../src/main/services/cache/cache-manager')
+    const restarted = new CacheManager()
+    expect(restarted.entries.get('ordinary').sha256).to.equal('')
+    expect(await restarted.getVerified('ordinary', undefined, body.length)).to.equal(undefined)
+    expect(await restarted.getVerified('ordinary', calculateHash(body), body.length)).to.equal(undefined)
+    await restarted.add('ordinary', base, calculateHash(body), { expectedSize: body.length })
+    expect(fs.readFileSync(await restarted.getVerified('ordinary', calculateHash(body), body.length))).to.deep.equal(body)
+    expect(requests).to.equal(2)
+  })
+
+  it('TD-37 retains immutable missing-asset claims and rejects a changed hash before any HTTP', async () => {
+    const body = Buffer.from('approved'), first = owner()
+    const assets = [{ cacheKey: 'ordinary', sha256: calculateHash(body), size: body.length }]
+    expect((await manager.pinPublishedOccurrence(first, assets, { retainMissing: true })).ready).to.equal(false)
+    expect(await reason(manager.add('ordinary', base, calculateHash(Buffer.from('different')), { expectedSize: 9 }))).to.equal('PINNED_REVISION_CONFLICT')
+    let conflict
+    try { await manager.pinPublishedOccurrence(first, [{ ...assets[0], sha256: calculateHash(Buffer.from('different')) }], { retainMissing: true }) }
+    catch (error) { conflict = error }
+    expect(conflict?.details?.reason).to.equal('PIN_OWNER_ASSETS_CHANGED')
+    expect(requests).to.equal(0)
+  })
+
+  it('TD-39 bounds ordinary queued work and purge aborts open streams before removing private stages', async () => {
+    const body = Buffer.from('approved')
+    let entered
+    const two = new Promise(resolve => { entered = resolve })
+    handler = (_request, response) => {
+      response.writeHead(200, { 'Content-Type': 'image/png' }); response.write(body.subarray(0, 1))
+      if (requests === 2) entered()
+    }
+    const jobs = Array.from({ length: 70 }, (_, index) => outcome(manager.add(`ordinary-${index}`, base, calculateHash(body), { expectedSize: body.length })))
+    await two
+    await new Promise(resolve => setTimeout(resolve, 10))
+    expect(requests).to.equal(2)
+    expect(manager.ordinaryJobs).to.equal(66)
+    expect(manager.ordinaryWaiters).to.have.length(64)
+    await manager.clear(true)
+    const completed = await Promise.all(jobs)
+    expect(completed.filter(item => item.error?.details?.reason === 'MEDIA_QUEUE_FULL')).to.have.length(4)
+    expect(completed.every(item => item.error)).to.equal(true)
+    expect(manager.ordinaryJobs).to.equal(0)
+    expect(manager.ordinaryDownloads).to.equal(0)
+    expect(fs.readdirSync(manager.cacheDir)).to.deep.equal([])
+    handler = (_request, response) => reply(response, body)
+    await manager.add('new-authority', base, calculateHash(body), { expectedSize: body.length })
+    expect(await manager.getVerified('new-authority', calculateHash(body), body.length)).to.be.a('string')
+    expect(await manager.has('ordinary-0')).to.equal(false)
+  })
+
+  it('TD-36 preserves a typed URL_EXPIRED failure for bounded fresh-authority URL retry', async () => {
+    handler = (_request, response) => { response.writeHead(403); response.end('expired') }
+    const failure = await outcome(manager.add('ordinary', base + '?X-Amz-Signature=secret-signature&token=private-token', calculateHash(Buffer.from('approved')), { expectedSize: 8 }))
+    expect(failure.error.details.reason).to.equal('URL_EXPIRED')
+    expect(JSON.stringify(failure.error) + failure.error.stack).not.to.contain('secret-signature')
+    expect(JSON.stringify(failure.error) + failure.error.stack).not.to.contain('private-token')
+    expect(fs.readdirSync(manager.cacheDir)).to.deep.equal([])
+  })
+
   it('keeps the configured stream limit and wakes a remaining waiter after another waiter cancels', async () => {
     manager.prefetchConcurrency = 1
     const one = Buffer.from('approved'), two = Buffer.from('second!!'), three = Buffer.from('third!!!')

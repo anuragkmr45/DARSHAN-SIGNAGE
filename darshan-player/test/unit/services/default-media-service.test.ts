@@ -107,6 +107,65 @@ describe('Default Media Service', () => {
     expect(service.getCurrent().media_id).to.equal('media-16-9')
   })
 
+  it('TD-29 drains a newer version requested during hydration without installing the obsolete result', async () => {
+    const { DefaultMediaService } = require('../../../src/main/services/settings/default-media-service')
+    const { getPairingService } = require('../../../src/main/services/pairing-service')
+    const { getSettingsClient } = require('../../../src/main/services/settings/settings-client')
+    sandbox.stub(getPairingService(), 'isPairedDevice').returns(true)
+    sandbox.stub(getPairingService(), 'getDeviceId').returns('device-123')
+    const a = { source: 'SCREEN', aspect_ratio: null, media_id: 'A', version: 'vA', media: null }
+    const b = { source: 'SCREEN', aspect_ratio: null, media_id: 'B', version: 'vB', media: null }
+    const fetch = sandbox.stub(getSettingsClient(), 'getDefaultMedia')
+    fetch.onFirstCall().resolves(a)
+    fetch.onSecondCall().resolves(b)
+    const service = new DefaultMediaService()
+    let release
+    let entered
+    const barrier = new Promise(resolve => { entered = resolve })
+    sandbox.stub(service, 'hydrateWithCache').callsFake(async value => {
+      if (value.media_id === 'A') {
+        entered()
+        await new Promise(resolve => { release = resolve })
+      }
+      return value
+    })
+    const installed = []
+    service.on('changed', value => installed.push(value.media_id))
+    const first = service.refreshNow('desired-A', 'vA')
+    await barrier
+    const second = service.refreshNow('desired-B', 'vB')
+    release()
+    await Promise.all([first, second])
+    expect(fetch.callCount).to.equal(2)
+    expect(installed).to.deep.equal(['B'])
+    expect(service.getAcceptedVersion()).to.equal('vB')
+  })
+
+  it('TD-29 clears obsolete fallback before waiting for replacement hydration', async () => {
+    const { DefaultMediaService } = require('../../../src/main/services/settings/default-media-service')
+    const { getPairingService } = require('../../../src/main/services/pairing-service')
+    const { getSettingsClient } = require('../../../src/main/services/settings/settings-client')
+    sandbox.stub(getPairingService(), 'isPairedDevice').returns(true)
+    sandbox.stub(getPairingService(), 'getDeviceId').returns('device-123')
+    sandbox.stub(getSettingsClient(), 'getDefaultMedia').resolves({ source: 'SCREEN', aspect_ratio: null, media_id: 'B', version: 'vB', media: null })
+    const service = new DefaultMediaService()
+    service.current = { source: 'SCREEN', aspect_ratio: null, media_id: 'A', media: null }
+    let release
+    let entered
+    const barrier = new Promise(resolve => { entered = resolve })
+    sandbox.stub(service, 'hydrateWithCache').callsFake(async value => {
+      entered()
+      await new Promise(resolve => { release = resolve })
+      return value
+    })
+    const refresh = service.refreshNow('new-default', 'vB')
+    await barrier
+    expect(service.getCurrent().media_id).to.equal(null)
+    release()
+    await refresh
+    expect(service.getCurrent().media_id).to.equal('B')
+  })
+
   it('loads cached resolved default media and keeps it when refresh fails', async () => {
     const cacheDir = path.join(tempDir, 'cache')
     fs.mkdirSync(cacheDir, { recursive: true })
@@ -153,6 +212,24 @@ describe('Default Media Service', () => {
     expect(result.source).to.equal('GLOBAL')
     expect(result.media_id).to.equal('media-global')
     expect(service.getCurrent().media_id).to.equal('media-global')
+  })
+
+  it('never falls back to remote media after an explicit immutable descriptor fails verification on a legacy channel', async () => {
+    const { DefaultMediaService } = require('../../../src/main/services/settings/default-media-service')
+    const { getPairingService } = require('../../../src/main/services/pairing-service')
+    const { getSettingsClient } = require('../../../src/main/services/settings/settings-client')
+    const { getCacheManager } = require('../../../src/main/services/cache/cache-manager')
+    sandbox.stub(getPairingService(), 'isPairedDevice').returns(true)
+    sandbox.stub(getPairingService(), 'getDeviceId').returns('device-123')
+    sandbox.stub(getSettingsClient(), 'getDefaultMedia').resolves({ source: 'SCREEN', aspect_ratio: null,
+      media_id: '11111111-1111-4111-8111-111111111111', version: 'B', media: { id: '11111111-1111-4111-8111-111111111111',
+        name: 'B', type: 'IMAGE', media_url: 'https://cdn.example.test/wrong-B.png', sha256: 'a'.repeat(64), size: 8 } })
+    sandbox.stub(getCacheManager(), 'add').rejects(new Error('Delivered checksum mismatch'))
+    sandbox.stub(getCacheManager(), 'getVerified').resolves(undefined)
+    const service = new DefaultMediaService()
+    const result = await service.refreshNow('legacy-with-explicit-descriptor')
+    expect(result.media_id).to.equal(null)
+    expect(service.didLastRefreshSucceed()).to.equal(false)
   })
 
   it('discards an in-flight default-media response after identity is cleared', async () => {

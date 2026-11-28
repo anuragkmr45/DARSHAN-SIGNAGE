@@ -194,7 +194,7 @@ describe('Heartbeat Service', () => {
     const postStub = sandbox
       .stub(httpClient, 'post')
       .resolves({ success: true, timestamp: new Date().toISOString(), commands: [] })
-    sandbox.stub(commandProcessor, 'ingestCommands').resolves()
+    sandbox.stub(commandProcessor, 'acceptCommands').resolves()
     const updateStub = sandbox.stub(deviceStateStore, 'update').resolves()
     sandbox.stub(securePlaybackGuard, 'isPlaybackLocked').returns(true)
     const reachableStub = sandbox.stub(securePlaybackGuard, 'markBackendReachable')
@@ -406,7 +406,7 @@ describe('Heartbeat Service', () => {
     sandbox.stub(pairingService, 'isPairedDevice').returns(true)
     sandbox.stub(pairingService, 'getDeviceId').returns('device-123')
     sandbox.stub(statsCollector, 'collect').resolves(stats)
-    sandbox.stub(commandProcessor, 'ingestCommands').resolves()
+    sandbox.stub(commandProcessor, 'acceptCommands').resolves()
     sandbox.stub(deviceStateStore, 'update').resolves()
 
     let resolvePost

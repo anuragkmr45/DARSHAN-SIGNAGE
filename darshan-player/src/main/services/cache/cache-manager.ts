@@ -2,7 +2,7 @@ import axios from 'axios'
 import * as fs from 'fs'
 import * as path from 'path'
 import { createHash, randomUUID } from 'crypto'
-import { Transform } from 'stream'
+import { Transform, type Readable } from 'stream'
 import { pipeline } from 'stream/promises'
 import { performance } from 'perf_hooks'
 import { getConfigManager } from '../../../common/config'
@@ -15,9 +15,11 @@ import { createTransportHttpsAgent } from '../network/transport-tls'
 const logger = getLogger('cache-manager')
 
 interface PrefetchItem {
+  signal?: AbortSignal
   mediaId: string
   url: string
   sha256?: string
+  expectedSize?: number
   contentType?: string
   source?: MediaCacheReportSource
   snapshotId?: string
@@ -27,6 +29,8 @@ interface PrefetchItem {
 }
 
 export interface CacheAddContext {
+  signal?: AbortSignal
+  expectedSize?: number
   contentType?: string
   source?: MediaCacheReportSource
   snapshotId?: string
@@ -52,7 +56,7 @@ export type ResolvedCacheEntry = {
 }
 
 export type PublishedCachePinOwner = { publishId: string; scheduleItemId: string }
-export type CachePinAsset = { cacheKey: string; sha256: string }
+export type CachePinAsset = { cacheKey: string; sha256: string; size?: number }
 export type CachePinAssetReadiness = {
   cacheKey: string
   status: 'READY' | 'MISSING' | 'CORRUPT' | 'UNREADABLE' | 'CHANGED' | 'CANCELLED'
@@ -71,6 +75,8 @@ type CachePinOwnerState = {
   fingerprint: string
   protectedKeys: Set<string>
   pending?: Promise<CachePinReadiness>
+  retainMissing?: boolean
+  protection?: Set<string>
 }
 // Internal leak guard, not a presentation/asset limit. The live coordinator
 // needs only the current and next published occurrence and must release owners.
@@ -101,10 +107,17 @@ export class CacheManager {
   private approvedOwners = new Map<string, ApprovedCacheOwner>()
   private approvedReservedBytes = 0
   private approvedActive = 0
-  private approvedWaiters = new Map<symbol, () => void>()
+  private approvedWaiters = new Set<symbol>()
   private approvedPhysicalReservations = new Map<symbol, { size: number; written: () => number }>()
   private approvedRootCandidates = new Set<string>()
   private writeGeneration = 0
+  private ordinaryDownloads = 0
+  private ordinaryWaiters: Array<{ resolve: () => void; reject: (error: Error) => void }> = []
+  private ordinaryReservedBytes = 0
+  private ordinaryControllers = new Set<AbortController>()
+  private ordinaryTransfers = new Set<Promise<string>>()
+  private ordinaryJobs = 0
+  private ordinaryAdds = new Map<string, { fingerprint: string; promise: Promise<void>; signal?: AbortSignal }>()
   private httpsAgent: ReturnType<typeof createTransportHttpsAgent>
 
   constructor() {
@@ -198,7 +211,7 @@ export class CacheManager {
       return false
     }
 
-    const required = (): number => sizeNeeded + this.approvedReservedBytes
+    const required = (): number => sizeNeeded + this.approvedReservedBytes + this.ordinaryReservedBytes
     let available = this.maxBytes - this.getUsedBytes()
     if (available >= required()) {
       return true
@@ -238,11 +251,13 @@ export class CacheManager {
     this.prunePinKey(entry.mediaId)
   }
 
-  private async download(url: string): Promise<Buffer> {
+  private async download(url: string, expectedSize?: number): Promise<Buffer> {
     try {
       const response = await axios.get<ArrayBuffer>(url, {
         responseType: 'arraybuffer',
         timeout: 30000,
+        maxContentLength: expectedSize ?? (this.maxBytes > 0 ? this.maxBytes : 1024 * 1024 * 1024),
+        maxBodyLength: expectedSize ?? (this.maxBytes > 0 ? this.maxBytes : 1024 * 1024 * 1024),
         ...(this.httpsAgent ? { httpsAgent: this.httpsAgent } : {}),
       })
       return Buffer.from(response.data)
@@ -260,15 +275,41 @@ export class CacheManager {
 
   async add(mediaId: string, url: string, sha256?: string, context: CacheAddContext = {}): Promise<void> {
     if (this.approvedInternalName(mediaId)) throw this.approvedError('CACHE_INTERNAL_KEY')
+    if (context.expectedSize !== undefined && (!Number.isSafeInteger(context.expectedSize) || context.expectedSize <= 0 ||
+      !sha256 || !/^[a-f0-9]{64}$/.test(sha256))) throw new CacheError('Invalid immutable media descriptor', { reason: 'INVALID_MEDIA_DESCRIPTOR' })
     const generation = this.writeGeneration
-    await this.mutateKey(mediaId, async () => {
+    const fingerprint = context.expectedSize !== undefined ? `${generation}:${sha256}:${context.expectedSize}` : undefined
+    const pending = this.ordinaryAdds.get(mediaId)
+    if (fingerprint && pending?.fingerprint === fingerprint && (!pending.signal || pending.signal === context.signal)) return pending.promise
+    if (sha256) this.assertPinnedHash(mediaId, sha256)
+    if (this.ordinaryJobs >= Math.min(10, this.prefetchConcurrency) + 64) throw new CacheError('Media preparation queue is full', { reason: 'MEDIA_QUEUE_FULL' })
+    this.ordinaryJobs++
+    const operation = this.mutateKey(mediaId, async () => {
       this.assertWriteGeneration(generation, mediaId)
       if (await this.has(mediaId)) {
         const cached = this.entries.get(mediaId)
-        if (!sha256 || cached?.sha256 === sha256) return
+        if (sha256 && context.expectedSize !== undefined) {
+          if (await this.verifyExpectedInternal(mediaId, sha256, context.expectedSize)) return
+          // An immutable key with wrong bytes is unusable, including when it
+          // was indexed on startup. Remove only this cache file before staging
+          // its exact repair so corrupt protected bytes cannot consume all room.
+          const corrupt = this.entries.get(mediaId)
+          if (corrupt) {
+            const relative = path.relative(this.cacheDir, corrupt.localPath)
+            if (relative && relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative)) {
+              try { fs.unlinkSync(corrupt.localPath) } catch (error: any) { if (error?.code !== 'ENOENT') throw new CacheError('Could not retire corrupt immutable bytes', { reason: 'MEDIA_REPAIR_FILE_LOCKED' }) }
+              this.entries.delete(mediaId)
+            }
+          }
+        } else if (!sha256 || cached?.sha256 === sha256) return
       }
       await this.addInternal(mediaId, url, sha256, context, generation)
+    }).finally(() => {
+      this.ordinaryJobs--
+      if (this.ordinaryAdds.get(mediaId)?.promise === operation) this.ordinaryAdds.delete(mediaId)
     })
+    if (fingerprint) this.ordinaryAdds.set(mediaId, { fingerprint, promise: operation, signal: context.signal })
+    await operation
   }
 
   /** Serialize publication/renames for one key, including legacy writers. */
@@ -494,25 +535,15 @@ export class CacheManager {
   }
 
   private async approvedSlot(signal: AbortSignal): Promise<() => void> {
-    const limit = Math.min(this.prefetchConcurrency, 10)
-    while (this.approvedActive >= limit) {
-      await new Promise<void>((resolve, reject) => {
-        const key = Symbol()
-        const cleanup = (): void => { this.approvedWaiters.delete(key); signal.removeEventListener('abort', aborted) }
-        const aborted = (): void => { cleanup(); reject(this.approvedError('APPROVED_ASSET_CANCELLED')) }
-        this.approvedWaiters.set(key, () => { cleanup(); resolve() })
-        signal.addEventListener('abort', aborted, { once: true })
-        if (signal.aborted) aborted()
-      })
-    }
-    if (signal.aborted) {
-      this.approvedWaiters.values().next().value?.()
-      throw this.approvedError('APPROVED_ASSET_CANCELLED')
-    }
+    const waiter = Symbol()
+    this.approvedWaiters.add(waiter)
+    let releaseShared: () => void
+    try { releaseShared = await this.acquireOrdinaryDownload(this.writeGeneration, 'approved-transfer', signal) }
+    finally { this.approvedWaiters.delete(waiter) }
     this.approvedActive += 1
     return () => {
       this.approvedActive -= 1
-      this.approvedWaiters.values().next().value?.()
+      releaseShared()
     }
   }
 
@@ -755,31 +786,54 @@ export class CacheManager {
     context: CacheAddContext = {},
     writeGeneration: number = this.writeGeneration
   ): Promise<void> {
+    let stage: string | undefined
+    let stageDirectory: string | undefined
+    let reservation = 0
     try {
-      const data = await this.download(url)
+      if (context.signal?.aborted) throw new CacheError('Obsolete media preparation cancelled', { reason: 'MEDIA_PREPARATION_CANCELLED' })
+      const release = await this.acquireOrdinaryDownload(writeGeneration, mediaId, context.signal)
+      let data: Buffer | undefined
+      let hash: string
+      let size: number
+      try {
+        if (context.expectedSize !== undefined && sha256) {
+          reservation = context.expectedSize
+          this.ordinaryReservedBytes += reservation
+          if (!await this.evictIfNeeded(0)) throw new CacheError('Immutable transfer exceeds available cache budget', { reason: 'INSUFFICIENT_SPACE' })
+          this.assertWriteGeneration(writeGeneration, mediaId)
+          stage = await this.downloadVerifiedOrdinary(url, sha256, context.expectedSize, writeGeneration, mediaId, context.signal)
+          stageDirectory = path.dirname(stage)
+          hash = sha256; size = context.expectedSize
+        } else {
+          data = await this.download(url)
+          hash = calculateBufferHash(data); size = data.length
+        }
+      } finally { release() }
+      if (context.signal?.aborted) throw new CacheError('Obsolete media preparation cancelled', { reason: 'MEDIA_PREPARATION_CANCELLED' })
       this.assertWriteGeneration(writeGeneration, mediaId)
-      const hash = calculateBufferHash(data)
 
       if (sha256 && hash !== sha256) {
         throw new CacheError('Cache item failed integrity validation', { expected: sha256, actual: hash })
       }
       this.assertPinnedHash(mediaId, hash)
 
-      const canStore = await this.evictIfNeeded(data.length)
+      const canStore = await this.evictIfNeeded(stage ? 0 : size)
       if (!canStore) {
         throw new CacheError('Cache budget exceeded and protected items prevented eviction', {
           reason: 'INSUFFICIENT_SPACE',
           mediaId,
-          sizeNeeded: data.length,
+          sizeNeeded: size,
         })
       }
       this.assertWriteGeneration(writeGeneration, mediaId)
 
       const filePath = this.getFilePath(mediaId, url, context.contentType)
+      if (context.signal?.aborted) throw new CacheError('Obsolete media preparation cancelled', { reason: 'MEDIA_PREPARATION_CANCELLED' })
       this.assertPinnedHash(mediaId, hash)
       // atomicWrite currently writes/renames synchronously before its Promise
       // yields. The pin/hash check and publication therefore cannot interleave.
-      await atomicWrite(filePath, data)
+      if (stage) { fs.renameSync(stage, filePath); stage = undefined }
+      else await atomicWrite(filePath, data!)
       if (writeGeneration !== this.writeGeneration) {
         if (fs.existsSync(filePath)) {
           fs.rmSync(filePath, { force: true })
@@ -790,15 +844,16 @@ export class CacheManager {
       const entry: CacheEntry = {
         mediaId,
         sha256: sha256 || hash,
-        size: data.length,
+        size,
         lastUsedAt: Date.now(),
         localPath: filePath,
         status: 'ready',
       }
 
       this.entries.set(mediaId, entry)
-      logger.info({ mediaId, size: data.length }, 'Cached item added')
+      logger.info({ mediaId, size }, 'Cached item added')
     } catch (error) {
+      if (context.signal?.aborted && writeGeneration === this.writeGeneration) throw new CacheError('Obsolete media preparation cancelled', { reason: 'MEDIA_PREPARATION_CANCELLED' })
       if (error instanceof CacheError && error.details?.['reason'] === 'CACHE_WRITE_INVALIDATED') {
         logger.info({ mediaId }, 'Discarded cache write invalidated by playback security lock')
         throw error
@@ -814,7 +869,84 @@ export class CacheManager {
         playbackMode: context.playbackMode,
       })
       throw error
+    } finally {
+      this.ordinaryReservedBytes -= reservation
+      if (stage) { try { fs.unlinkSync(stage) } catch { /* Purge may already have removed this private stage. */ } }
+      if (stageDirectory) {
+        ACTIVE_APPROVED_STAGES.delete(stageDirectory)
+        try { fs.rmSync(stageDirectory, { recursive: true, force: true }) } catch { /* Existing owned-stage reconciliation retries safely. */ }
+      }
     }
+  }
+
+  private async downloadVerifiedOrdinary(url: string, sha256: string, size: number, generation: number, mediaId: string, signal?: AbortSignal): Promise<string> {
+    const controller = new AbortController()
+    const cancel = (): void => controller.abort()
+    signal?.addEventListener('abort', cancel, { once: true })
+    if (signal?.aborted) cancel()
+    const timer = setTimeout(() => controller.abort(), 30000)
+    timer.unref?.()
+    let stage: string | undefined
+    let stageDirectory: string | undefined
+    let writer: fs.WriteStream | undefined
+    const physical = Symbol()
+    this.approvedPhysicalReservations.set(physical, { size, written: () => writer?.bytesWritten ?? 0 })
+    this.ordinaryControllers.add(controller)
+    const transfer = (async () => {
+      const disk = await fs.promises.statfs(this.cacheDir)
+      const required = [...this.approvedPhysicalReservations.values()].reduce((total, item) => total + Math.max(0, item.size - item.written()), 0)
+      if (Number(disk.bavail) * Number(disk.bsize) < required) throw new CacheError('Insufficient free disk for immutable staging', { reason: 'INSUFFICIENT_DISK_SPACE' })
+      this.assertWriteGeneration(generation, mediaId)
+      const response = await axios.get<Readable>(url, { responseType: 'stream', signal: controller.signal, timeout: 30000,
+        decompress: false, headers: { 'Accept-Encoding': 'identity' }, ...(this.httpsAgent ? { httpsAgent: this.httpsAgent } : {}) })
+      try {
+        this.assertWriteGeneration(generation, mediaId)
+        const length = response.headers['content-length'], encoding = response.headers['content-encoding']
+        if ((encoding && encoding !== 'identity') || (length !== undefined && (!/^\d+$/.test(String(length)) || Number(length) !== size))) {
+          throw new CacheError('Immutable media response has unexpected length or encoding', { reason: 'MEDIA_SIZE_MISMATCH' })
+        }
+        const hash = createHash('sha256')
+        let received = 0
+        const root = this.approvedStagingRoot(true)!
+        const stageId = randomUUID()
+        stageDirectory = path.join(root.directory, stageId)
+        fs.mkdirSync(stageDirectory, { mode: 0o700 })
+        ACTIVE_APPROVED_STAGES.set(stageDirectory, APPROVED_PROCESS_TOKEN)
+        this.writeStageMarker(path.join(stageDirectory, 'owner.json'), { kind: 'DARSHAN_APPROVED_CACHE_STAGE', version: 1,
+          stage_id: stageId, process_id: process.pid, process_token: APPROVED_PROCESS_TOKEN, created_at: Date.now() } satisfies ApprovedStageMarker)
+        stage = path.join(stageDirectory, `${randomUUID()}.part`)
+        const measure = new Transform({ transform: (chunk: Buffer, _encoding, callback) => {
+          try {
+            this.assertWriteGeneration(generation, mediaId)
+            received += chunk.length
+            if (received > size) throw new CacheError('Immutable media exceeds expected bytes', { reason: 'MEDIA_SIZE_MISMATCH' })
+            hash.update(chunk); callback(null, chunk)
+          } catch (error) { callback(error as Error) }
+        } })
+        writer = fs.createWriteStream(stage, { flags: 'wx', mode: 0o600, highWaterMark: 64 * 1024 })
+        await pipeline(response.data, measure, writer)
+        this.assertWriteGeneration(generation, mediaId)
+        if (received !== size || hash.digest('hex') !== sha256) throw new CacheError('Immutable media bytes failed verification', { reason: 'MEDIA_INTEGRITY_MISMATCH' })
+        return stage
+      } finally { response.data.destroy() }
+    })()
+    this.ordinaryTransfers.add(transfer)
+    try { return await transfer }
+    catch (error: any) {
+      error?.response?.data?.destroy?.()
+      if (stageDirectory) {
+        ACTIVE_APPROVED_STAGES.delete(stageDirectory)
+        try { fs.rmSync(stageDirectory, { recursive: true, force: true }) } catch { /* Existing owned-stage reconciliation retries safely. */ }
+      }
+      if (error?.response?.status === 401 || error?.response?.status === 403) {
+        throw new CacheError('Presigned URL expired', { reason: 'URL_EXPIRED', status: error.response.status })
+      }
+      if (error instanceof CacheError) throw error
+      if (generation !== this.writeGeneration) throw new CacheError('Cache write invalidated', { reason: 'CACHE_WRITE_INVALIDATED' })
+      throw new CacheError('Immutable media transfer failed', { reason: controller.signal.aborted ? 'MEDIA_TRANSFER_DEADLINE' : 'MEDIA_TRANSFER_FAILED',
+        ...(Number.isInteger(error?.response?.status) ? { status: error.response.status } : {}) })
+    }
+    finally { clearTimeout(timer); signal?.removeEventListener('abort', cancel); this.approvedPhysicalReservations.delete(physical); this.ordinaryControllers.delete(controller); this.ordinaryTransfers.delete(transfer) }
   }
 
   private assertWriteGeneration(writeGeneration: number, mediaId: string): void {
@@ -828,6 +960,65 @@ export class CacheManager {
 
   invalidatePendingWrites(): void {
     this.writeGeneration += 1
+    for (const controller of this.ordinaryControllers) controller.abort()
+    const waiting = this.ordinaryWaiters.splice(0)
+    for (const waiter of waiting) waiter.reject(new CacheError('Cache write invalidated', { reason: 'CACHE_WRITE_INVALIDATED' }))
+  }
+
+  private async acquireOrdinaryDownload(generation: number, mediaId: string, signal?: AbortSignal): Promise<() => void> {
+    const release = (): void => {
+      const next = this.ordinaryWaiters.shift()
+      if (next) next.resolve()
+      else this.ordinaryDownloads--
+    }
+    if (this.ordinaryDownloads >= Math.min(10, this.prefetchConcurrency)) {
+      if (this.ordinaryWaiters.length >= 64) throw new CacheError('Media download queue is full', { reason: 'MEDIA_QUEUE_FULL' })
+      await new Promise<void>((resolve, reject) => {
+        const aborted = (): void => {
+          const index = this.ordinaryWaiters.indexOf(waiter)
+          if (index >= 0) this.ordinaryWaiters.splice(index, 1)
+          reject(this.approvedError('APPROVED_ASSET_CANCELLED'))
+        }
+        const cleanup = (): void => signal?.removeEventListener('abort', aborted)
+        const waiter = { resolve: () => { cleanup(); resolve() }, reject: (error: Error) => { cleanup(); reject(error) } }
+        this.ordinaryWaiters.push(waiter)
+        signal?.addEventListener('abort', aborted, { once: true })
+        if (signal?.aborted) aborted()
+      })
+    } else this.ordinaryDownloads++
+    if (signal?.aborted) { release(); throw this.approvedError('APPROVED_ASSET_CANCELLED') }
+    try { this.assertWriteGeneration(generation, mediaId) }
+    catch (error) { release(); throw error }
+    let released = false
+    return () => { if (!released) { released = true; release() } }
+  }
+
+  /** Re-read delivered bytes against the current immutable descriptor. Startup
+   * files with an empty in-memory hash never count as verified merely by name. */
+  async getVerified(mediaId: string, sha256: string, size: number, contentType?: string, options: { waitForWrites?: boolean } = {}): Promise<string | undefined> {
+    if (!/^[a-f0-9]{64}$/.test(sha256) || !Number.isSafeInteger(size) || size <= 0 || this.approvedInternalName(mediaId)) return undefined
+    if (options.waitForWrites === false && this.inFlight.has(mediaId)) return undefined
+    return await this.mutateKey(mediaId, async () => {
+      if (!await this.has(mediaId)) return undefined
+      const local = await this.getInternal(mediaId, contentType)
+      return local && await this.verifyExpectedInternal(mediaId, sha256, size) ? local : undefined
+    })
+  }
+
+  private async verifyExpectedInternal(mediaId: string, sha256: string, size: number): Promise<boolean> {
+    const entry = this.entries.get(mediaId), generation = this.writeGeneration
+    if (!entry) return false
+    try {
+      const before = await fs.promises.lstat(entry.localPath)
+      const relative = path.relative(await fs.promises.realpath(this.cacheDir), await fs.promises.realpath(entry.localPath))
+      if (!before.isFile() || before.isSymbolicLink() || before.size !== size || !relative || relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) return false
+      const hash = await calculateFileHash(entry.localPath)
+      const after = await fs.promises.lstat(entry.localPath)
+      if (generation !== this.writeGeneration || this.entries.get(mediaId) !== entry || before.dev !== after.dev || before.ino !== after.ino ||
+        before.size !== after.size || before.mtimeMs !== after.mtimeMs || after.isSymbolicLink() || hash !== sha256) return false
+      entry.sha256 = hash; entry.size = size; entry.lastUsedAt = Date.now()
+      return true
+    } catch { return false }
   }
 
   async has(mediaId: string): Promise<boolean> {
@@ -860,7 +1051,8 @@ export class CacheManager {
     return false
   }
 
-  async get(mediaId: string, contentType?: string): Promise<string | undefined> {
+  async get(mediaId: string, contentType?: string, options: { waitForWrites?: boolean } = {}): Promise<string | undefined> {
+    if (options.waitForWrites === false && this.inFlight.has(mediaId)) return undefined
     return await this.mutateKey(mediaId, () => this.getInternal(mediaId, contentType))
   }
 
@@ -942,10 +1134,13 @@ export class CacheManager {
         if (!current) {
           break
         }
+        if (current.signal?.aborted) break
 
         try {
           await this.add(current.mediaId, current.url, current.sha256, {
             contentType: current.contentType,
+            expectedSize: current.expectedSize,
+            signal: current.signal,
             source: current.source || 'PREFETCH',
             snapshotId: current.snapshotId,
             scheduleId: current.scheduleId,
@@ -953,6 +1148,8 @@ export class CacheManager {
             playbackMode: current.playbackMode,
           })
         } catch (error) {
+          if (current.signal?.aborted) break
+          if (error instanceof CacheError && error.details?.['reason'] === 'URL_EXPIRED') throw error
           logger.warn({ mediaId: current.mediaId, error }, 'Failed to prefetch item')
         }
       }
@@ -995,8 +1192,9 @@ export class CacheManager {
           typeof asset.sha256 !== 'string' || !/^[a-f0-9]{64}$/i.test(asset.sha256)) {
         throw new CacheError('Invalid exact cache pin asset', { reason: 'INVALID_PIN_ASSET' })
       }
-      const normalized = { cacheKey: asset.cacheKey, sha256: asset.sha256.toLowerCase() }
-      if (unique.has(asset.cacheKey) && unique.get(asset.cacheKey)!.sha256 !== normalized.sha256) {
+      if (asset.size !== undefined && (!Number.isSafeInteger(asset.size) || asset.size <= 0)) throw new CacheError('Invalid pinned media size', { reason: 'INVALID_PIN_ASSET' })
+      const normalized = { cacheKey: asset.cacheKey, sha256: asset.sha256.toLowerCase(), ...(asset.size !== undefined ? { size: asset.size } : {}) }
+      if (unique.has(asset.cacheKey) && (unique.get(asset.cacheKey)!.sha256 !== normalized.sha256 || unique.get(asset.cacheKey)!.size !== normalized.size)) {
         throw new CacheError('Conflicting checksums for one cache key', { reason: 'PIN_ASSET_HASH_CONFLICT' })
       }
       unique.set(asset.cacheKey, normalized)
@@ -1015,7 +1213,7 @@ export class CacheManager {
 
   private assertPinnedHash(cacheKey: string, sha256: string): void {
     for (const owner of this.publishedPins.values()) {
-      if (owner.protectedKeys.has(cacheKey) && owner.assets.find(asset => asset.cacheKey === cacheKey)?.sha256 !== sha256) {
+      if ((owner.protectedKeys.has(cacheKey) || (owner.retainMissing && owner.assets.some(asset => asset.cacheKey === cacheKey))) && owner.assets.find(asset => asset.cacheKey === cacheKey)?.sha256 !== sha256) {
         throw new CacheError('Pinned content requires its approved checksum', { reason: 'PINNED_REVISION_CONFLICT', cacheKey })
       }
     }
@@ -1029,7 +1227,7 @@ export class CacheManager {
   private prunePinKey(cacheKey: string): void {
     for (const [key, owner] of this.publishedPins) {
       owner.protectedKeys.delete(cacheKey)
-      if (!owner.pending && owner.protectedKeys.size === 0) this.publishedPins.delete(key)
+      if (!owner.retainMissing && !owner.pending && owner.protectedKeys.size === 0) this.publishedPins.delete(key)
     }
     for (const [key, owner] of this.approvedOwners) {
       owner.ready.delete(cacheKey)
@@ -1042,13 +1240,17 @@ export class CacheManager {
    * Claim protection synchronously, then verify every exact local asset with
    * streamed SHA-256. The result never substitutes a URL or older revision.
    */
-  pinPublishedOccurrence(owner: PublishedCachePinOwner, assets: CachePinAsset[]): Promise<CachePinReadiness> {
+  pinPublishedOccurrence(owner: PublishedCachePinOwner, assets: CachePinAsset[], options: { retainMissing?: boolean; protectKeys?: string[] } = {}): Promise<CachePinReadiness> {
     const key = this.pinOwnerKey(owner)
     const normalized = this.normalizePinAssets(assets)
     const fingerprint = JSON.stringify([...normalized].sort((a, b) => a.cacheKey.localeCompare(b.cacheKey)))
     const previous = this.publishedPins.get(key)
     if (previous && previous.fingerprint !== fingerprint) {
       throw new CacheError('Published occurrence pin assets are immutable until released', { reason: 'PIN_OWNER_ASSETS_CHANGED' })
+    }
+    if (previous && options.protectKeys) {
+      previous.protection = new Set(options.protectKeys)
+      previous.protectedKeys = new Set([...previous.protectedKeys].filter(key => previous.protection!.has(key)))
     }
     if (previous?.pending) return previous.pending
     this.assertOwnerCapacity(key)
@@ -1058,11 +1260,13 @@ export class CacheManager {
     }
     for (const asset of normalized) this.assertPinnedHash(asset.cacheKey, asset.sha256)
     const state: CachePinOwnerState = previous ?? { assets: normalized, fingerprint, protectedKeys: new Set<string>() }
-    state.protectedKeys = new Set(normalized.map(asset => asset.cacheKey))
+    state.retainMissing = state.retainMissing || options.retainMissing === true
+    if (options.protectKeys) state.protection = new Set(options.protectKeys)
+    state.protectedKeys = new Set(normalized.map(asset => asset.cacheKey).filter(key => !state.protection || state.protection.has(key)))
     this.publishedPins.set(key, state)
     const operation = this.verifyPinOwner(key, state).finally(() => {
       if (state.pending === operation) state.pending = undefined
-      if (this.publishedPins.get(key) === state && state.protectedKeys.size === 0) this.publishedPins.delete(key)
+      if (this.publishedPins.get(key) === state && !state.retainMissing && state.protectedKeys.size === 0) this.publishedPins.delete(key)
     })
     state.pending = operation
     return operation
@@ -1083,6 +1287,7 @@ export class CacheManager {
       while (index < state.assets.length) {
         const current = index++
         const asset = state.assets[current]!
+        if (state.protection && !state.protection.has(asset.cacheKey)) { assets[current] = { cacheKey: asset.cacheKey, status: 'MISSING' }; continue }
         assets[current] = this.publishedPins.get(key) === state
           ? await this.verifyPinAsset(key, state, asset)
           : { cacheKey: asset.cacheKey, status: 'CANCELLED' }
@@ -1094,7 +1299,9 @@ export class CacheManager {
     if (this.publishedPins.get(key) !== state) {
       return { ready: false, assets: state.assets.map(asset => ({ cacheKey: asset.cacheKey, status: 'CANCELLED' })) }
     }
-    state.protectedKeys = new Set(assets.filter(asset => asset.status === 'READY').map(asset => asset.cacheKey))
+    state.protectedKeys = state.retainMissing && state.protection
+      ? new Set(state.assets.filter(asset => state.protection!.has(asset.cacheKey)).map(asset => asset.cacheKey))
+      : new Set(assets.filter(asset => asset.status === 'READY' && (!state.protection || state.protection.has(asset.cacheKey))).map(asset => asset.cacheKey))
     return { ready: assets.every(asset => asset.status === 'READY'), assets }
   }
 
@@ -1106,6 +1313,7 @@ export class CacheManager {
       const before = await fs.promises.lstat(entry.localPath)
       const relative = path.relative(await fs.promises.realpath(this.cacheDir), await fs.promises.realpath(entry.localPath))
       if (!before.isFile() || before.isSymbolicLink() || !relative || relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) return result('UNREADABLE')
+      if (asset.size !== undefined && before.size !== asset.size) return result('CORRUPT')
       const checksum = await calculateFileHash(entry.localPath)
       const after = await fs.promises.lstat(entry.localPath)
       if (this.publishedPins.get(key) !== owner) return result('CANCELLED')
@@ -1131,6 +1339,7 @@ export class CacheManager {
       const owners = [...this.approvedOwners.values()]
       this.approvedOwners.clear()
       for (const owner of owners) for (const controller of owner.requests.keys()) controller.abort()
+      await Promise.allSettled([...this.ordinaryTransfers])
       if (fs.existsSync(this.cacheDir)) {
         fs.rmSync(this.cacheDir, { recursive: true, force: true })
       }

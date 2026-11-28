@@ -24,11 +24,22 @@ const FALLBACK_POLL_JITTER_FACTOR = 0.2
 // Never use Math.random() here: retry timing must be reproducible and an
 // ordinary refresh must not spend several seconds waiting before it starts.
 const REFRESH_COMMAND_STAGGER_MAX_MS = 750
+const MAX_ACTIVE_COMMAND_EXECUTIONS = 4
+const MAX_PENDING_COMMAND_EXECUTIONS = 64
+type CommandDelivery = Pick<Command, 'deliveryToken' | 'attemptCount' | 'leaseExpiresAt'>
+type CommandRun = {
+  command: Command; source: CommandSource; identity: string; latest: CommandDelivery; candidates: CommandDelivery[]
+  mode: 'execute' | 'reuse' | 'uncertain'; result?: CommandResult
+  accepted: Promise<void>; complete: Promise<void>; accept: () => void; reject: (error: unknown) => void; finish: () => void
+}
+type CommandAckStatus = 'acknowledged' | 'queued' | 'retired' | 'auth_failure' | 'unpaired'
 
 export class CommandProcessor {
   private pollTimer?: NodeJS.Timeout
   private isPolling = false
-  private processingCommands = new Set<string>()
+  private commandRuns = new Map<string, CommandRun>()
+  private pendingExecutions: CommandRun[] = []
+  private activeExecutions = 0
   private commandHistory: Map<string, CommandResult> = new Map()
   private maxHistorySize = 100
   private rateLimitMap: Map<CommandType, number> = new Map()
@@ -58,16 +69,19 @@ export class CommandProcessor {
 
   async ingestCommands(rawCommands: Command[], source: CommandSource): Promise<void> {
     for (const rawCommand of rawCommands) {
-      const command = this.normalizeCommand(rawCommand)
-      if (getDeviceStateStore().hasRecentCommand(command.id, command.deliveryToken)) {
-        logger.debug({ commandId: command.id, source }, 'Skipping previously seen command')
-        getPlayerMetrics().recordCommandOutcome(command.type, source, 'deduplicated')
-        continue
-      }
-
-      await getDeviceStateStore().recordCommandSeen(command.id, source, command.deliveryToken)
-      await this.processCommand(command, source)
+      const run = this.scheduleCommand(this.normalizeCommand(rawCommand), source)
+      await run.accepted
+      await run.complete
     }
+  }
+
+  /** Heartbeat/replay waits for durable acceptance, never a long media effect. */
+  async acceptCommands(rawCommands: Command[], source: CommandSource): Promise<void> {
+    for (const raw of rawCommands) await this.scheduleCommand(this.normalizeCommand(raw), source).accepted
+  }
+
+  async whenIdle(): Promise<void> {
+    while (this.commandRuns.size) await Promise.all([...this.commandRuns.values()].map(run => run.complete))
   }
 
   async pollNow(source: CommandSource = 'poll'): Promise<void> {
@@ -111,7 +125,7 @@ export class CommandProcessor {
           maxDelayMs: 30000,
         },
       })
-      await this.ingestCommands(response.commands || [], source)
+      await this.acceptCommands(response.commands || [], source)
       this.lastCommandCheckAt = Date.now()
     } catch (error) {
       if (
@@ -238,29 +252,161 @@ export class CommandProcessor {
         typeof (command as unknown as { delivery_token?: string }).delivery_token === 'string'
           ? (command as unknown as { delivery_token?: string }).delivery_token
           : command.deliveryToken,
+      attemptCount: Number.isSafeInteger((command as any).attempt_count ?? command.attemptCount) && ((command as any).attempt_count ?? command.attemptCount) > 0
+        ? (command as any).attempt_count ?? command.attemptCount : undefined,
+      leaseExpiresAt: this.validCommandTime((command as any).lease_expires_at ?? command.leaseExpiresAt),
+      expiresAt: this.validCommandTime((command as any).expires_at ?? command.expiresAt),
     }
   }
 
-  private async processCommand(command: Command, source: CommandSource): Promise<void> {
-    if (this.processingCommands.has(command.id)) {
-      return
-    }
+  private validCommandTime(value: unknown): string | undefined {
+    return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T.*Z$/.test(value) && Number.isFinite(Date.parse(value)) ? value : undefined
+  }
 
-    if (this.isRateLimited(command.type)) {
-      getPlayerMetrics().recordCommandOutcome(command.type, source, 'rate_limited')
-      await this.acknowledgeCommand(command.id, command.deliveryToken, {
-        success: false,
-        error: 'Rate limited',
-        timestamp: new Date().toISOString(),
+  private reentrant(type: CommandType): boolean { return ['REFRESH', 'REFRESH_SCHEDULE', 'RESYNC', 'PING'].includes(type) }
+
+  private commandIdentity(): string {
+    const state = getDeviceStateStore().getState()
+    return JSON.stringify([getPairingService().getDeviceId(), state.fingerprint])
+  }
+
+  private newerDelivery(next: CommandDelivery, current: CommandDelivery): boolean {
+    if (next.attemptCount !== undefined || current.attemptCount !== undefined) {
+      if (next.attemptCount === undefined) return false
+      if (current.attemptCount === undefined || next.attemptCount !== current.attemptCount) return current.attemptCount === undefined || next.attemptCount > current.attemptCount
+    }
+    if (next.leaseExpiresAt || current.leaseExpiresAt) {
+      if (!next.leaseExpiresAt) return false
+      if (!current.leaseExpiresAt || Date.parse(next.leaseExpiresAt) !== Date.parse(current.leaseExpiresAt)) return !current.leaseExpiresAt || Date.parse(next.leaseExpiresAt) > Date.parse(current.leaseExpiresAt)
+    }
+    return true
+  }
+
+  private observeDelivery(run: CommandRun, incoming: CommandDelivery): void {
+    const candidate = { deliveryToken: incoming.deliveryToken, attemptCount: incoming.attemptCount, leaseExpiresAt: incoming.leaseExpiresAt }
+    const previous = run.candidates.find(item => item.deliveryToken === candidate.deliveryToken)
+    if (!previous || this.newerDelivery(candidate, previous)) {
+      run.candidates = [...run.candidates.filter(item => item.deliveryToken !== candidate.deliveryToken), candidate].slice(-8)
+    }
+    if (this.newerDelivery(candidate, run.latest)) run.latest = candidate
+  }
+
+  private scheduleCommand(command: Command, source: CommandSource): Pick<CommandRun, 'accepted' | 'complete'> {
+    const store = getDeviceStateStore(), running = this.commandRuns.get(command.id)
+    if (running) {
+      if (running.command.type !== command.type || running.identity !== this.commandIdentity()) throw new Error('Conflicting running command identity')
+      this.observeDelivery(running, command)
+      getPlayerMetrics().recordCommandOutcome(command.type, source, 'deduplicated')
+      const accepted = Promise.all([running.accepted, store.recordCommandSeen(command.id, source, command.deliveryToken)]).then(() => undefined)
+      return { ...running, accepted }
+    }
+    const known = store.getCommandExecution(command.id)
+    const acknowledged = (store.getState().recentCommands || []).some(record => record.id === command.id && record.acknowledgedAt &&
+      (record.deliveryToken || '') === (command.deliveryToken || ''))
+    if (known?.phase === 'COMPLETED' && known.result && acknowledged) {
+      getPlayerMetrics().recordCommandOutcome(command.type, source, 'deduplicated')
+      return { accepted: Promise.resolve(), complete: Promise.resolve() }
+    }
+    if (this.commandRuns.size >= MAX_ACTIVE_COMMAND_EXECUTIONS + MAX_PENDING_COMMAND_EXECUTIONS) throw new Error('Command execution queue is full')
+    const legacySeen = (store.getState().recentCommands || []).some(record => record.id === command.id)
+    const reusable = known?.phase === 'COMPLETED' && known.result && typeof known.result.success === 'boolean' && known.type === command.type
+    const uncertain = known?.type && known.type !== command.type || (!this.reentrant(command.type) &&
+      (known?.phase === 'RUNNING' || known?.phase === 'UNCERTAIN' || (!known && legacySeen) || (known?.phase === 'COMPLETED' && !reusable)))
+    const mode: CommandRun['mode'] = uncertain ? 'uncertain' : reusable ? 'reuse' : 'execute'
+    let accept!: () => void, reject!: (error: unknown) => void, finish!: () => void
+    const accepted = new Promise<void>((yes, no) => { accept = yes; reject = no })
+    const complete = new Promise<void>(yes => { finish = yes })
+    const run: CommandRun = { command, source, identity: this.commandIdentity(), latest: command, candidates: [], mode,
+      result: mode === 'reuse' ? known!.result : mode === 'uncertain' ? { success: false,
+        error: 'Previous execution outcome is uncertain; the action was not repeated', data: { execution_uncertain: true, reexecuted: false }, timestamp: new Date().toISOString() } : undefined,
+      accepted, complete, accept, reject, finish }
+    if (known?.deliveryToken) this.observeDelivery(run, this.normalizeCommand({ ...command, ...known }))
+    this.observeDelivery(run, command)
+    this.commandRuns.set(command.id, run)
+    void (async () => {
+      try {
+        await store.recordCommandSeen(command.id, source, command.deliveryToken)
+        if (run.identity !== this.commandIdentity()) throw new Error('Command identity changed before acceptance')
+        await store.recordCommandExecution({ ...command, ...run.latest }, mode === 'execute' ? 'ACCEPTED' : mode === 'reuse' ? 'COMPLETED' : 'UNCERTAIN', run.result)
+        if (run.identity !== this.commandIdentity()) throw new Error('Command identity changed during acceptance')
+        this.pendingExecutions.push(run)
+        run.accept()
+        this.drainExecutions()
+      } catch (error) {
+        this.commandRuns.delete(command.id)
+        run.reject(error); run.finish()
+      }
+    })()
+    return run
+  }
+
+  private drainExecutions(): void {
+    while (this.activeExecutions < MAX_ACTIVE_COMMAND_EXECUTIONS && this.pendingExecutions.length) {
+      const run = this.pendingExecutions.shift()!
+      this.activeExecutions++
+      void this.executeRun(run).catch(error => logger.error({ error, commandId: run.command.id }, 'Accepted command execution failed')).finally(() => {
+        this.activeExecutions--
+        if (this.commandRuns.get(run.command.id) === run) this.commandRuns.delete(run.command.id)
+        run.finish(); this.drainExecutions()
       })
-      return
     }
+  }
 
-    this.processingCommands.add(command.id)
+  private async executeRun(run: CommandRun): Promise<void> {
+    const { command, source } = run
+    const store = getDeviceStateStore()
+    if (run.identity !== this.commandIdentity()) return
+    let result = run.result
+    if (run.mode === 'execute') {
+      let started = false
+      try {
+        if (command.expiresAt && Date.parse(command.expiresAt) <= Date.now()) {
+          result = { success: false, error: 'Command expired before execution', data: { executed: false }, timestamp: new Date().toISOString() }
+        } else if (!this.reentrant(command.type) && run.latest.leaseExpiresAt && Date.parse(run.latest.leaseExpiresAt) <= Date.now()) {
+          result = { success: false, error: 'Delivery lease expired before execution', data: { executed: false, retryable: true }, timestamp: new Date().toISOString() }
+          await this.acknowledgeRun(run, result)
+          return // ACCEPTED remains safe to execute only on a fresh redelivery.
+        } else {
+          await store.recordCommandExecution({ ...command, ...run.latest }, 'RUNNING')
+          started = true
+          if (run.identity !== this.commandIdentity()) return
+          if (this.isRateLimited(command.type)) {
+            getPlayerMetrics().recordCommandOutcome(command.type, source, 'rate_limited')
+            result = { success: false, error: 'Rate limited', timestamp: new Date().toISOString() }
+          } else result = await this.executeAction(command)
+        }
+        if (run.identity !== this.commandIdentity()) return
+        await store.recordCommandExecution({ ...command, ...run.latest }, 'COMPLETED', result)
+      } catch (error) {
+        result = { success: false, error: started ? 'Command did not produce a durable completion result' : 'RUNNING persistence failed; command was not executed',
+          data: { execution_uncertain: started, executed: started ? undefined : false }, timestamp: new Date().toISOString() }
+        if (run.identity !== this.commandIdentity()) return
+        try { await store.recordCommandExecution({ ...command, ...run.latest }, started ? 'UNCERTAIN' : 'ACCEPTED', result) }
+        catch { /* The earlier durable ACCEPTED/RUNNING record remains authoritative after restart. */ }
+        logger.error({ error, commandId: command.id }, 'Command outcome persistence failed')
+      }
+    }
+    if (!result || run.identity !== this.commandIdentity()) return
+    getPlayerMetrics().recordCommandOutcome(command.type, source, run.mode === 'reuse' ? 'deduplicated' : result.success ? 'success' : 'error')
+    this.commandHistory.set(command.id, result)
+    if (this.commandHistory.size > this.maxHistorySize) this.commandHistory.delete(this.commandHistory.keys().next().value!)
+    await this.acknowledgeRun(run, result)
+    this.updateRateLimit(command.type)
+  }
 
-    try {
+  private async acknowledgeRun(run: CommandRun, result: CommandResult): Promise<void> {
+    const attempted = new Set<string>()
+    while (attempted.size < 8 && run.identity === this.commandIdentity()) {
+      const candidate = [run.latest, ...[...run.candidates].reverse()].find(item => !attempted.has(item.deliveryToken || ''))
+      if (!candidate) return
+      attempted.add(candidate.deliveryToken || '')
+      const status = await this.acknowledgeCommand(run.command.id, candidate.deliveryToken, result)
+      if (status === 'auth_failure' || status === 'unpaired' || ((status === 'queued' || status === 'acknowledged') && run.latest.deliveryToken === candidate.deliveryToken)) return
+    }
+  }
+
+  private async executeAction(command: Command): Promise<CommandResult> {
       let result: CommandResult
-
       switch (command.type) {
         case 'REBOOT':
           result = this.handleReboot()
@@ -296,28 +442,7 @@ export class CommandProcessor {
           }
       }
 
-      getPlayerMetrics().recordCommandOutcome(command.type, source, result.success ? 'success' : 'error')
-      this.commandHistory.set(command.id, result)
-      if (this.commandHistory.size > this.maxHistorySize) {
-        const oldest = this.commandHistory.keys().next().value
-        if (oldest) {
-          this.commandHistory.delete(oldest)
-        }
-      }
-
-      await this.acknowledgeCommand(command.id, command.deliveryToken, result)
-      this.updateRateLimit(command.type)
-    } catch (error) {
-      logger.error({ error, commandId: command.id }, 'Command processing failed')
-      getPlayerMetrics().recordCommandOutcome(command.type, source, 'error')
-      await this.acknowledgeCommand(command.id, command.deliveryToken, {
-        success: false,
-        error: (error as Error).message,
-        timestamp: new Date().toISOString(),
-      })
-    } finally {
-      this.processingCommands.delete(command.id)
-    }
+      return result
   }
 
   private handleReboot(): CommandResult {
@@ -341,15 +466,17 @@ export class CommandProcessor {
         await new Promise((resolve) => setTimeout(resolve, staggerMs))
       }
     }
-    await getSnapshotManager().refreshSnapshot({ force: true })
+    const outcome = await getSnapshotManager().refreshSnapshotWithOutcome({ force: true })
     try {
       await getDefaultMediaService().refreshNow('refresh-command')
     } catch (error) {
       logger.warn({ error }, 'Default media refresh failed during schedule refresh command')
     }
     return {
-      success: true,
-      message: 'Schedule refreshed',
+      success: outcome.authorityAccepted && outcome.persisted && outcome.mediaReady && !outcome.superseded,
+      message: outcome.authorityAccepted && outcome.persisted && outcome.mediaReady && !outcome.superseded ? 'Schedule refreshed' : 'Snapshot refresh incomplete',
+      error: outcome.error || (!outcome.authorityAccepted ? 'Snapshot authority was not accepted' : undefined),
+      data: { authority_accepted: outcome.authorityAccepted, persisted: outcome.persisted, media_ready: outcome.mediaReady, superseded: outcome.superseded },
       timestamp: new Date().toISOString(),
     }
   }
@@ -475,11 +602,11 @@ export class CommandProcessor {
     commandId: string,
     deliveryToken: string | undefined,
     result: CommandResult
-  ): Promise<void> {
+  ): Promise<CommandAckStatus> {
     const deviceId = getPairingService().getDeviceId()
     if (!deviceId) {
       getPlayerMetrics().recordCommandAck('skipped_unpaired')
-      return
+      return 'unpaired'
     }
 
     const payload = {
@@ -503,17 +630,25 @@ export class CommandProcessor {
       await getDeviceStateStore().recordCommandAcknowledged(commandId, deliveryToken)
       logger.debug({ commandId, success: result.success }, 'Command acknowledged')
       getPlayerMetrics().recordCommandAck('success')
+      return 'acknowledged'
     } catch (error) {
+      if (error instanceof DeviceApiError && error.code === 'NOT_FOUND') {
+        // This endpoint addresses a command/delivery resource. An expired or
+        // removed delivery is not evidence that the device identity is bad.
+        logger.warn({ commandId }, 'Command acknowledgement resource no longer exists')
+        getPlayerMetrics().recordCommandAck('failed')
+        return 'retired'
+      }
       if (
         error instanceof DeviceApiError &&
-        (error.code === 'UNAUTHORIZED' || error.code === 'FORBIDDEN' || error.code === 'NOT_FOUND')
+        (error.code === 'UNAUTHORIZED' || error.code === 'FORBIDDEN')
       ) {
         getLifecycleEvents().emitRuntimeAuthFailure({
           source: 'command-ack',
           error,
         })
         getPlayerMetrics().recordCommandAck('auth_failure')
-        return
+        return 'auth_failure'
       }
 
       const requestQueue = getRequestQueue()
@@ -528,6 +663,7 @@ export class CommandProcessor {
         throw new Error('Command acknowledgement retry queue rejected the payload')
       }
       getPlayerMetrics().recordCommandAck('queued')
+      return 'queued'
     }
   }
 
@@ -557,7 +693,7 @@ export class CommandProcessor {
   }
 
   isProcessing(commandId: string): boolean {
-    return this.processingCommands.has(commandId)
+    return this.commandRuns.has(commandId)
   }
 }
 

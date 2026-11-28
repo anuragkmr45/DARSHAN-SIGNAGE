@@ -1,9 +1,8 @@
 # Dependencies
 node_modules/
 
-# Lockfiles intentionally not used by these components. The Backend
-# package-lock.json is deliberately tracked for reproducible npm ci builds.
-/darshan-player/package-lock.json
+# npm package-lock.json is canonical for Backend and Player npm ci builds.
+# Alternate lockfiles below are not used by these components.
 /darshan-player/yarn.lock
 /darshan-server/yarn.lock
 /darshan-server/pnpm-lock.yaml

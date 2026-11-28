@@ -3,7 +3,7 @@ import * as path from 'path'
 import { randomUUID } from 'crypto'
 import { EventEmitter } from 'events'
 import { getConfigManager } from '../../common/config'
-import { CommandSource, DeviceStateRecord, PlayerState, RecentCommandRecord } from '../../common/types'
+import { CommandSource, DeviceStateRecord, PlayerState, RecentCommandRecord, Command, CommandResult, CommandExecutionRecord } from '../../common/types'
 import { atomicWrite, ensureDir } from '../../common/utils'
 import { getLogger } from '../../common/logger'
 
@@ -26,6 +26,7 @@ export class DeviceStateStore {
   private readonly statePath: string
   private state: DeviceStateRecord
   private readonly emitter = new EventEmitter()
+  private persistenceTail: Promise<void> = Promise.resolve()
 
   constructor(statePath?: string) {
     this.statePath = statePath || this.getDefaultStatePath()
@@ -48,6 +49,7 @@ export class DeviceStateStore {
       return {
         ...parsed,
         recentCommands: Array.isArray(parsed.recentCommands) ? parsed.recentCommands : [],
+        commandExecutions: this.pruneCommandExecutions(Array.isArray(parsed.commandExecutions) ? parsed.commandExecutions : []),
       }
     } catch (error) {
       logger.error({ error, statePath: this.statePath }, 'Failed to load device state')
@@ -56,14 +58,20 @@ export class DeviceStateStore {
   }
 
   private async persist(): Promise<void> {
-    ensureDir(path.dirname(this.statePath), 0o755)
-    await atomicWrite(this.statePath, JSON.stringify(this.state, null, 2))
+    const payload = JSON.stringify(this.state, null, 2)
+    const write = this.persistenceTail.catch(() => undefined).then(async () => {
+      ensureDir(path.dirname(this.statePath), 0o755)
+      await atomicWrite(this.statePath, payload)
+    })
+    this.persistenceTail = write
+    await write
   }
 
   getState(): DeviceStateRecord {
     return {
       ...this.state,
       recentCommands: [...(this.state.recentCommands || [])],
+      commandExecutions: (this.state.commandExecutions || []).map(record => ({ ...record, ...(record.result ? { result: { ...record.result } } : {}) })),
     }
   }
 
@@ -118,6 +126,7 @@ export class DeviceStateStore {
       hardRecoveryDeadlineAt: undefined,
       pairingRequestInDoubtAt: undefined,
       recentCommands: [],
+      commandExecutions: [],
       lastObservedStateVersion: undefined,
       lastAppliedStateVersion: undefined,
       lastDesiredStateVersion: undefined,
@@ -128,6 +137,7 @@ export class DeviceStateStore {
       lastDesiredDisplaySelectionVersion: undefined,
       lastDesiredStateAt: undefined,
       lastRealtimeConnectedAt: undefined,
+      playbackAuthority: undefined,
       lastPairingValidationStatus: undefined,
       lastPairingValidatedAt: undefined,
       lastValidatedDeviceId: undefined,
@@ -209,6 +219,33 @@ export class DeviceStateStore {
       }
       return entry.deliveryToken === deliveryToken
     })
+  }
+
+  getCommandExecution(commandId: string): CommandExecutionRecord | undefined {
+    const record = [...(this.state.commandExecutions || [])].reverse().find(record => record.id === commandId)
+    return record ? { ...record, ...(record.result ? { result: { ...record.result } } : {}) } : undefined
+  }
+
+  async recordCommandExecution(command: Command, phase: CommandExecutionRecord['phase'], result?: CommandResult): Promise<void> {
+    if (result && Buffer.byteLength(JSON.stringify(result)) > 32768) throw new Error('Command result exceeds durable ledger budget')
+    const now = new Date().toISOString(), previous = this.getCommandExecution(command.id)
+    const record: CommandExecutionRecord = { ...previous, id: command.id, type: command.type, phase,
+      firstSeenAt: previous?.firstSeenAt ?? now, updatedAt: now,
+      deliveryToken: command.deliveryToken ?? previous?.deliveryToken,
+      attemptCount: command.attemptCount ?? previous?.attemptCount,
+      leaseExpiresAt: command.leaseExpiresAt ?? previous?.leaseExpiresAt,
+      ...(phase === 'RUNNING' ? { startedAt: now } : {}),
+      ...(phase === 'COMPLETED' ? { completedAt: now } : {}),
+      ...(phase === 'UNCERTAIN' ? { uncertainAt: now } : {}),
+      result: phase === 'ACCEPTED' || phase === 'RUNNING' ? undefined : result ?? previous?.result }
+    await this.update({ commandExecutions: this.pruneCommandExecutions([...(this.state.commandExecutions || []).filter(entry => entry.id !== command.id), record]) })
+  }
+
+  private pruneCommandExecutions(records: CommandExecutionRecord[]): CommandExecutionRecord[] {
+    const cutoff = Date.now() - RECENT_COMMAND_RETENTION_MS
+    return records.filter(record => record && typeof record.id === 'string' && record.id.length > 0 && record.id.length <= 255 &&
+      typeof record.type === 'string' && ['ACCEPTED', 'RUNNING', 'COMPLETED', 'UNCERTAIN'].includes(record.phase) &&
+      Number.isFinite(Date.parse(record.updatedAt)) && Date.parse(record.updatedAt) >= cutoff).slice(-MAX_RECENT_COMMANDS)
   }
 
   getIdentitySnapshot(paths: { key: string; cert: string; ca: string }): IdentitySnapshot {

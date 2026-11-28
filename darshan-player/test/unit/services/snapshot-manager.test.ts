@@ -7,6 +7,10 @@ const fs = require('fs')
 const path = require('path')
 const sinon = require('sinon')
 const { createTempDir, cleanupTempDir } = require('../../helpers/test-utils.ts')
+function freshLease() {
+  const now = Date.now()
+  return { issued_at: new Date(now).toISOString(), valid_until: new Date(now + 120000).toISOString() }
+}
 
 function clearRuntimeModuleCache() {
   Object.keys(require.cache).forEach((key) => {
@@ -22,7 +26,8 @@ describe('Snapshot Manager', () => {
   let sandbox: sinon.SinonSandbox
   let clock: sinon.SinonFakeTimers | undefined
 
-  beforeEach(() => {
+  beforeEach(function () {
+    this.timeout(20000)
     clearRuntimeModuleCache()
     sandbox = sinon.createSandbox()
     tempDir = createTempDir('snapshot-test-')
@@ -53,9 +58,14 @@ describe('Snapshot Manager', () => {
       },
     }
     fs.writeFileSync(process.env.HEXMON_CONFIG_PATH, JSON.stringify(testConfig, null, 2))
+    require('../../../src/main/services/snapshot-manager')
   })
 
-  afterEach(() => {
+  afterEach(async () => {
+    require('../../../src/main/services/snapshot-manager').getSnapshotManager().clearIdentityBoundState()
+    await require('../../../src/main/services/cache/cache-manager').getCacheManager().clear(true)
+    require('../../../src/main/services/secure-playback-guard').getSecurePlaybackGuard().reset()
+    require('../../../src/main/services/network/request-queue').getRequestQueue().stopPeriodicFlush()
     clock?.restore()
     clock = undefined
     sandbox.restore()
@@ -63,6 +73,216 @@ describe('Snapshot Manager', () => {
     delete process.env.HEXMON_CONFIG_PATH
 
     clearRuntimeModuleCache()
+  })
+
+  it('TD-23 accepts removal before persistence and cannot restore A after ENOSPC', async () => {
+    const { getHttpClient } = require('../../../src/main/services/network/http-client')
+    sandbox.stub(getHttpClient(), 'getResponse').resolves({ status: 200, data: { content_state: 'empty', publish: null, snapshot: null } })
+    const { getSnapshotManager } = require('../../../src/main/services/snapshot-manager')
+    const manager = getSnapshotManager()
+    manager.currentSnapshot = { contentState: 'scheduled', snapshotId: 'A', publishId: 'A', items: [{ id: 'A', type: 'message' }], scheduleWindows: [] }
+    manager.currentPlaylist = { mode: 'normal', publishId: 'A', items: [{ id: 'A', type: 'message' }] }
+    sandbox.stub(manager, 'persistSnapshot').callsFake(async () => {
+      expect(manager.getCurrentPlaylist().publishId).not.to.equal('A')
+      throw new Error('ENOSPC')
+    })
+    const outcome = await manager.refreshSnapshotWithOutcome()
+    const playlist = outcome.playlist
+    expect(outcome.authorityAccepted).to.equal(true)
+    expect(outcome.persisted).to.equal(false)
+    expect(playlist.publishId).not.to.equal('A')
+    expect(manager.currentSnapshot.publishId).not.to.equal('A')
+  })
+
+  it('discards a late snapshot response after credentials change for the same device', async () => {
+    const { getHttpClient } = require('../../../src/main/services/network/http-client')
+    const { getDeviceStateStore } = require('../../../src/main/services/device-state-store')
+    await getDeviceStateStore().update({ fingerprint: 'old-credential' })
+    let release
+    sandbox.stub(getHttpClient(), 'getResponse').returns(new Promise(resolve => { release = resolve }))
+    const { getSnapshotManager } = require('../../../src/main/services/snapshot-manager')
+    const manager = getSnapshotManager()
+    const persist = sandbox.spy(manager, 'persistSnapshot')
+    const pending = manager.refreshSnapshotWithOutcome()
+    await getDeviceStateStore().update({ fingerprint: 'new-credential' })
+    release({ status: 200, data: { content_state: 'empty', snapshot: null } })
+    const result = await pending
+    expect(result.authorityAccepted).to.equal(false)
+    expect(persist.called).to.equal(false)
+    expect(manager.currentSnapshot).to.equal(undefined)
+  })
+
+  it('renews a matching complete-control 304 and forces a full body for an invalid header', async () => {
+    const { getSnapshotManager } = require('../../../src/main/services/snapshot-manager')
+    const { getPairingService } = require('../../../src/main/services/pairing-service')
+    const { getHttpClient } = require('../../../src/main/services/network/http-client')
+    const control = { version: 1, complete: true, device_id: getPairingService().getDeviceId(),
+      deployment_id: require('../../../src/common/config').getConfigManager().getConfig().environment?.deploymentId || 'site', generation: '1',
+      epoch: '33333333-3333-4333-8333-333333333333', revision: '2', ...freshLease(),
+      selection: { kind: 'empty' }, next_selection: null, next_transition_at: null, reported_publication: null }
+    const body = { playback_control: control, content_state: 'empty', snapshot: null }
+    const get = sandbox.stub(getHttpClient(), 'getResponse')
+    get.onCall(0).resolves({ status: 200, headers: { etag: 'accepted-B' }, data: body })
+    get.onCall(1).resolves({ status: 304, headers: { 'x-darshan-playback-control': Buffer.from(JSON.stringify(control)).toString('base64url') } })
+    get.onCall(2).resolves({ status: 304, headers: { 'x-darshan-playback-control': Buffer.from(JSON.stringify({ ...control, device_id: 'foreign-device' })).toString('base64url') } })
+    get.onCall(3).resolves({ status: 200, headers: { etag: 'accepted-B-full' }, data: body })
+    const manager = getSnapshotManager()
+    await manager.refreshSnapshot()
+    const renewed = await manager.refreshSnapshotWithOutcome()
+    expect(renewed.authorityAccepted).to.equal(true)
+    expect(renewed.persisted).to.equal(true)
+    expect(renewed.mediaReady).to.equal(true)
+    expect(get.secondCall.args[1].headers['If-None-Match']).to.equal('accepted-B')
+    const full = await manager.refreshSnapshotWithOutcome()
+    expect(full.authorityAccepted).to.equal(true)
+    expect(get.callCount).to.equal(4)
+    expect(get.getCall(3).args[1].headers).to.equal(undefined)
+    expect(manager.representationEtag).to.equal('accepted-B-full')
+  })
+
+  it('reports selected current asset readiness truthfully on a paired 304 after bytes become unavailable', async () => {
+    const { getSnapshotManager } = require('../../../src/main/services/snapshot-manager')
+    const { getPairingService } = require('../../../src/main/services/pairing-service')
+    const { getHttpClient } = require('../../../src/main/services/network/http-client')
+    const { getCacheManager } = require('../../../src/main/services/cache/cache-manager')
+    const mediaId = '11111111-1111-4111-8111-111111111111'
+    const frame = { version: 1, complete: true, device_id: getPairingService().getDeviceId(),
+      deployment_id: require('../../../src/common/config').getConfigManager().getConfig().environment?.deploymentId || 'site', generation: '1',
+      epoch: '33333333-3333-4333-8333-333333333333', revision: '2', ...freshLease(),
+      selection: { kind: 'default', media_id: mediaId, version: 'default-B' }, next_selection: null, next_transition_at: null, reported_publication: null }
+    const cache = getCacheManager()
+    sandbox.stub(cache, 'prefetch').resolves()
+    const verified = sandbox.stub(cache, 'getVerified').resolves('/verified/current.png')
+    const get = sandbox.stub(getHttpClient(), 'getResponse')
+    get.onCall(0).resolves({ status: 200, headers: { etag: 'B' }, data: { playback_control: frame, content_state: 'default', snapshot: null,
+      default_media_version: 'default-B', default_media: { id: mediaId, type: 'image', media_url: 'https://cdn.example.com/B.png', sha256: 'a'.repeat(64), size: 8 } } })
+    get.onCall(1).resolves({ status: 304, headers: { 'x-darshan-playback-control': Buffer.from(JSON.stringify(frame)).toString('base64url') } })
+    get.onCall(2).resolves({ status: 304, headers: { 'x-darshan-playback-control': Buffer.from(JSON.stringify(frame)).toString('base64url') } })
+    const manager = getSnapshotManager()
+    expect((await manager.refreshSnapshotWithOutcome()).mediaReady).to.equal(true)
+    verified.resetHistory()
+    expect((await manager.refreshSnapshotWithOutcome()).mediaReady).to.equal(true)
+    expect(verified.called).to.equal(true)
+    verified.resolves(undefined); verified.resetHistory()
+    const absent = await manager.refreshSnapshotWithOutcome()
+    expect(absent.authorityAccepted).to.equal(true)
+    expect(absent.mediaReady).to.equal(false)
+    expect(verified.called).to.equal(true)
+    expect(absent.playlist.items).to.deep.equal([])
+  })
+
+  for (const installed of [
+    { kind: 'empty' },
+    { kind: 'default', media_id: '11111111-1111-4111-8111-111111111111', version: 'actual-B' },
+    { kind: 'scheduled', publish_id: '11111111-1111-4111-8111-111111111111', snapshot_id: '22222222-2222-4222-8222-222222222222' },
+  ]) it(`acknowledges already-installed ${installed.kind} before advancing a separate readiness receipt`, () => {
+    const { getSnapshotManager } = require('../../../src/main/services/snapshot-manager')
+    const { getPairingService } = require('../../../src/main/services/pairing-service')
+    const { getDeviceStateStore } = require('../../../src/main/services/device-state-store')
+    const { getContentOwner } = require('../../../src/main/services/playback/content-owner')
+    sandbox.stub(getDeviceStateStore(), 'update').resolves({})
+    const control = { version: 1, complete: true, device_id: getPairingService().getDeviceId(),
+      deployment_id: require('../../../src/common/config').getConfigManager().getConfig().environment?.deploymentId || 'site', generation: '1',
+      epoch: '33333333-3333-4333-8333-333333333333', revision: '2', ...freshLease(),
+      selection: installed, next_selection: null, next_transition_at: null, reported_publication: null, receipt_token: 'a'.repeat(64) }
+    const manager = getSnapshotManager()
+    manager.acceptPlaybackControl(control, { elapsedMs: 0 })
+    const epoch = getContentOwner().getEpoch()
+    expect(manager.acknowledgeRendererSelection(control, 'stale-epoch', installed, true)).to.equal(false)
+    expect(manager.acknowledgeRendererSelection(control, epoch, installed, true)).to.equal(true)
+    const renderer = manager.getPlaybackReceipt()
+    expect(renderer.phase).to.equal('RENDERER_APPLIED')
+    expect(manager.acknowledgeRendererReceipt({ ...renderer, phase: 'CONTROL_ACCEPTED' })).to.equal(false)
+    expect(manager.acknowledgeRendererReceipt(renderer)).to.equal(true)
+    expect(manager.getPlaybackReceipt().phase).to.equal('REPLACEMENT_READY')
+    manager.acceptPlaybackControl({ ...control, revision: '3' }, { elapsedMs: 0 })
+    expect(manager.acknowledgeRendererReceipt(renderer)).to.equal(false)
+    expect(manager.getPlaybackReceipt().phase).to.equal('CONTROL_ACCEPTED')
+  })
+
+  it('TD-26 pairs an accepted ETag with B while persistence is paused and a 304 overlaps', async () => {
+    const { getHttpClient } = require('../../../src/main/services/network/http-client')
+    const get = sandbox.stub(getHttpClient(), 'getResponse')
+    get.onFirstCall().resolves({ status: 200, headers: { etag: 'B' }, data: { content_state: 'empty', publish: null, snapshot: null } })
+    get.onSecondCall().resolves({ status: 304 })
+    const { getSnapshotManager } = require('../../../src/main/services/snapshot-manager')
+    const manager = getSnapshotManager()
+    manager.currentSnapshot = { contentState: 'scheduled', snapshotId: 'A', publishId: 'A', items: [{ id: 'A', type: 'message' }], scheduleWindows: [] }
+    manager.currentPlaylist = { mode: 'normal', publishId: 'A', items: [{ id: 'A', type: 'message' }] }
+    let release
+    const barrier = new Promise(resolve => { release = resolve })
+    const persist = sandbox.stub(manager, 'persistSnapshot').returns(barrier)
+    const first = manager.refreshSnapshot()
+    while (!persist.called) await Promise.resolve()
+    const acceptedGeneration = manager.refreshGeneration
+    const second = await manager.refreshSnapshot()
+    expect(second.publishId).not.to.equal('A')
+    expect(manager.refreshGeneration).to.equal(acceptedGeneration)
+    release()
+    await first
+    expect(manager.getCurrentPlaylist().publishId).not.to.equal('A')
+  })
+
+  it('TD-24 complete database control clears A even when the replacement snapshot endpoint fails', async () => {
+    const { getSnapshotManager } = require('../../../src/main/services/snapshot-manager')
+    const { getPairingService } = require('../../../src/main/services/pairing-service')
+    const { getDeviceStateStore } = require('../../../src/main/services/device-state-store')
+    sandbox.stub(getDeviceStateStore(), 'update').resolves({})
+    const { getHttpClient } = require('../../../src/main/services/network/http-client')
+    sandbox.stub(getHttpClient(), 'getResponse').rejects(new Error('MinIO unavailable'))
+    const manager = getSnapshotManager()
+    const reported = { publish_id: '11111111-1111-4111-8111-111111111111', snapshot_id: '22222222-2222-4222-8222-222222222222' }
+    manager.currentPlaylist = { mode: 'normal', publishId: reported.publish_id, snapshotId: reported.snapshot_id, items: [{ id: 'A', type: 'message' }] }
+    manager.currentSnapshot = { contentState: 'scheduled', publishId: reported.publish_id, snapshotId: reported.snapshot_id, items: [], scheduleWindows: [] }
+    const control = { version: 1, complete: true, device_id: getPairingService().getDeviceId(),
+      deployment_id: require('../../../src/common/config').getConfigManager().getConfig().environment?.deploymentId || 'site', generation: '1',
+      epoch: '33333333-3333-4333-8333-333333333333', revision: '2', ...freshLease(),
+      selection: { kind: 'empty' }, next_selection: null, next_transition_at: null, reported_publication: { ...reported, authorized: false }, receipt_token: 'a'.repeat(64) }
+    manager.acceptPlaybackControl(control, { elapsedMs: 0, reported })
+    expect(manager.getPlaybackReceipt().phase).to.equal('CONTROL_ACCEPTED')
+    expect(manager.acknowledgeOrdinaryDisposal(control, 'foreign-epoch')).to.equal(false)
+    const { getContentOwner } = require('../../../src/main/services/playback/content-owner')
+    expect(manager.acknowledgeOrdinaryDisposal(control, getContentOwner().getEpoch())).to.equal(true)
+    expect(manager.getPlaybackReceipt().phase).to.equal('RENDERER_APPLIED')
+    expect(manager.getPlaybackReceipt().selection).to.deep.equal({ kind: 'empty' })
+    expect(manager.getCurrentPlaylist().publishId).to.equal(undefined)
+    await manager.refreshSnapshot()
+    expect(manager.getCurrentPlaylist().publishId).to.equal(undefined)
+    expect(() => manager.acceptPlaybackControl({ ...control, revision: '1' }, { elapsedMs: 0, reported })).to.throw('Stale')
+    expect(manager.getCurrentPlaylist().publishId).to.equal(undefined)
+    manager.acceptPlaybackControl({ ...control, revision: '3', reported_publication: null }, { elapsedMs: 0 })
+    expect(manager.acknowledgeOrdinaryDisposal(control, getContentOwner().getEpoch())).to.equal(false)
+    expect(manager.getPlaybackReceipt().phase).to.equal('CONTROL_ACCEPTED')
+  })
+
+  it('TD-24 ordinary withdrawal does not dispose an independently active emergency', () => {
+    const { getSnapshotManager } = require('../../../src/main/services/snapshot-manager')
+    const { getPairingService } = require('../../../src/main/services/pairing-service')
+    const { getDeviceStateStore } = require('../../../src/main/services/device-state-store')
+    sandbox.stub(getDeviceStateStore(), 'update').resolves({})
+    const manager = getSnapshotManager()
+    const reported = { publish_id: '11111111-1111-4111-8111-111111111111', snapshot_id: '22222222-2222-4222-8222-222222222222' }
+    const emergencyId = '44444444-4444-4444-8444-444444444444'
+    const emergency = { mode: 'emergency', publishId: reported.publish_id, snapshotId: reported.snapshot_id, items: [{ id: emergencyId, type: 'message', meta: { emergency_version: 'E-v1' } }] }
+    manager.currentPlaylist = emergency
+    manager.acceptPlaybackControl({ version: 1, complete: true, device_id: getPairingService().getDeviceId(),
+      deployment_id: require('../../../src/common/config').getConfigManager().getConfig().environment?.deploymentId || 'site', generation: '1',
+      epoch: '33333333-3333-4333-8333-333333333333', revision: '2', ...freshLease(),
+      selection: { kind: 'emergency', emergency_id: emergencyId, version: 'E-v1' }, next_selection: null, next_transition_at: null, reported_publication: { ...reported, authorized: false } }, { elapsedMs: 0, reported })
+    expect(manager.getCurrentPlaylist()).to.equal(emergency)
+  })
+
+  it('TD-25 ignores cached A when the persisted authority watermark has already advanced', () => {
+    const { getDeviceStateStore } = require('../../../src/main/services/device-state-store')
+    sandbox.stub(getDeviceStateStore(), 'getState').returns({ playbackAuthority: {
+      generation: '1', epoch: '33333333-3333-4333-8333-333333333333', revision: '2',
+    } })
+    fs.writeFileSync(path.join(cacheDir, 'last-snapshot.json'), JSON.stringify({ content_state: 'empty', snapshot: null,
+      playback_control: { generation: '1', epoch: '33333333-3333-4333-8333-333333333333', revision: '1' } }))
+    const { getSnapshotManager } = require('../../../src/main/services/snapshot-manager')
+    const manager = getSnapshotManager()
+    expect(manager.currentSnapshot).to.equal(undefined)
+    expect(manager.getCurrentPlaylist()).to.equal(undefined)
   })
 
   it('reports an exact publish as applied after persistence when required media is ready', async () => {
@@ -162,6 +382,23 @@ describe('Snapshot Manager', () => {
     expect(playlist?.items[0]?.localUrl).to.equal(undefined)
   })
 
+  it('does not use generic cached or remote bytes when a legacy snapshot supplies an explicit immutable descriptor', async () => {
+    const { getHttpClient } = require('../../../src/main/services/network/http-client')
+    const { getCacheManager } = require('../../../src/main/services/cache/cache-manager')
+    const cache = getCacheManager()
+    sandbox.stub(getHttpClient(), 'getResponse').resolves({ status: 200, data: { snapshot: { items: [{ id: 'B', media_id: 'B', type: 'image',
+      media_url: 'https://cdn.example.test/B.png', sha256: 'a'.repeat(64), size: 8 }] } } })
+    sandbox.stub(cache, 'prefetch').resolves()
+    sandbox.stub(cache, 'has').resolves(true)
+    sandbox.stub(cache, 'get').resolves('/unverified/old-B.png')
+    const exact = sandbox.stub(cache, 'getVerified').resolves(undefined)
+    const { getSnapshotManager } = require('../../../src/main/services/snapshot-manager')
+    const result = await getSnapshotManager().refreshSnapshotWithOutcome()
+    expect(result.mediaReady).to.equal(false)
+    expect(result.playlist.items).to.deep.equal([])
+    expect(exact.called).to.equal(true)
+  })
+
   it('should treat a 404 snapshot response as intentional no-content instead of offline fallback', async () => {
     const mediaDir = path.join(cacheDir, 'media')
     fs.mkdirSync(mediaDir, { recursive: true })
@@ -241,6 +478,8 @@ describe('Snapshot Manager', () => {
       playbackLeaseMs: 120000,
     }
     fs.writeFileSync(process.env.HEXMON_CONFIG_PATH, JSON.stringify(configured, null, 2))
+    const configManager = require('../../../src/common/config').getConfigManager()
+    configManager.updateConfig({ security: { ...configManager.getConfig().security, ...configured.security } })
 
     const { getHttpClient } = require('../../../src/main/services/network/http-client')
     const httpClient = getHttpClient()

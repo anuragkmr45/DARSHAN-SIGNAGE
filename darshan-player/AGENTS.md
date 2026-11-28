@@ -20,6 +20,7 @@ This repo is the Electron signage player. Future agents must treat main-process 
 - Trace main-process state machine -> service -> persistence -> IPC -> renderer UI.
 - Lifecycle changes require state-machine test updates.
 - Runtime/recovery changes require integration or fault coverage, not only isolated unit coverage.
+- Integration fixtures must verify resolved certificate/key paths are inside their owned temporary directory before constructing CertificateManager. Clear the configuration/service singleton graph on setup and teardown; a leaked default path can overwrite a real local identity even when requests are mocked.
 - Keep device identity logic in main process; renderer must consume snapshots only.
 
 ## Testing policy

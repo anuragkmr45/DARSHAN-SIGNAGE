@@ -25,6 +25,21 @@ describe('secure playback guard', () => {
     }
   })
 
+  it('TD-24 accepted authority deadline cannot be renewed by bare connectivity or wall-clock rollback', () => {
+    clock = sinon.useFakeTimers({ now: Date.parse('2026-11-28T10:00:00Z'), shouldAdvanceTime: false })
+    const { SecurePlaybackGuard } = require('../../../src/main/services/secure-playback-guard')
+    const guard = new SecurePlaybackGuard({ now: () => Date.now(), configProvider: () => makeConfig({
+      offlinePlaybackPolicy: 'secure', playbackLeaseMs: 120000,
+    }) })
+    guard.markBackendSuccess('validated-bootstrap')
+    guard.markPlaybackAuthoritySuccess('control', 500)
+    clock.tick(250)
+    guard.markBackendSuccess('bare-connectivity')
+    clock.setSystemTime(Date.now() - 60000)
+    clock.tick(251)
+    expect(guard.getStatus().locked).to.equal(true)
+  })
+
   it('does not lock playback when secure mode is disabled', () => {
     const { SecurePlaybackGuard } = require('../../../src/main/services/secure-playback-guard')
     const guard = new SecurePlaybackGuard({
@@ -36,6 +51,34 @@ describe('secure playback guard', () => {
 
     expect(guard.getStatus().enabled).to.equal(false)
     expect(guard.getStatus().locked).to.equal(false)
+  })
+
+  it('enforces an accepted control deadline even for a legacy standard offline profile', () => {
+    clock = sinon.useFakeTimers({ now: Date.parse('2026-11-28T10:00:00Z') })
+    const { SecurePlaybackGuard } = require('../../../src/main/services/secure-playback-guard')
+    const guard = new SecurePlaybackGuard({ configProvider: () => makeConfig({ offlinePlaybackPolicy: 'standard' }) })
+    guard.markPlaybackAuthoritySuccess('control', 100)
+    expect(guard.isPlaybackLocked()).to.equal(false)
+    clock.tick(101)
+    expect(guard.isPlaybackLocked()).to.equal(true)
+  })
+
+  it('requires fresh authority after suspend even when the monotonic clock did not advance', () => {
+    clock = sinon.useFakeTimers({ now: Date.parse('2026-11-28T10:00:00Z') })
+    const { SecurePlaybackGuard } = require('../../../src/main/services/secure-playback-guard')
+    const guard = new SecurePlaybackGuard({ now: () => Date.now(), configProvider: () => makeConfig({
+      offlinePlaybackPolicy: 'secure', playbackLeaseMs: 120000,
+    }) })
+    guard.markBackendSuccess('bootstrap')
+    guard.markPlaybackAuthoritySuccess('control', 110000)
+    expect(guard.isPlaybackLocked()).to.equal(false)
+    guard.invalidatePlaybackAuthority()
+    expect(guard.isPlaybackLocked()).to.equal(true)
+    guard.markBackendSuccess('bare-heartbeat')
+    expect(guard.isPlaybackLocked()).to.equal(true)
+    guard.markPlaybackAuthoritySuccess('fresh-control', 110000)
+    guard.markBackendSuccess('ordered-recovery-complete')
+    expect(guard.isPlaybackLocked()).to.equal(false)
   })
 
   it('locks when the authenticated lease expires and unlocks on backend success', () => {

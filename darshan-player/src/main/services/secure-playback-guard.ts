@@ -20,6 +20,7 @@ export class SecurePlaybackGuard extends EventEmitter {
   private readonly now: () => number
   private readonly configProvider: () => AppConfig
   private lastBackendSuccessAtMs?: number
+  private authorityDeadline?: number
   private firstBackendFailureAtMs?: number
   private currentStatus: SecurePlaybackGuardStatus
   private timer?: NodeJS.Timeout
@@ -52,6 +53,29 @@ export class SecurePlaybackGuard extends EventEmitter {
     this.recoveryRequested = false
     this.recoveryPhase = 'READY'
     logger.debug({ source }, 'Secure playback backend success observed')
+    this.refresh(source)
+  }
+
+  markPlaybackAuthoritySuccess(source: string, remainingMs: number): void {
+    const locked = this.isPlaybackLocked()
+    this.authorityDeadline = performance.now() + remainingMs
+    if (locked) { this.markBackendReachable(source); return }
+    this.markBackendSuccess(source)
+    const leaseMs = this.configProvider().security.playbackLeaseMs ?? 120000
+    this.lastBackendSuccessAtMs = this.now() - Math.max(0, leaseMs - Math.min(remainingMs, leaseMs))
+    this.refresh(source)
+  }
+
+  invalidatePlaybackAuthority(source = 'suspend'): void {
+    // Monotonic clocks can pause during native suspend. No pre-suspend lease
+    // may authorize resumed playback until fresh authority is accepted.
+    if (this.authorityDeadline === undefined) return
+    this.authorityDeadline = performance.now()
+    this.refresh(source)
+  }
+
+  requireFreshPlaybackAuthority(source = 'restart'): void {
+    this.authorityDeadline = performance.now()
     this.refresh(source)
   }
 
@@ -95,6 +119,7 @@ export class SecurePlaybackGuard extends EventEmitter {
   }
 
   reset(): void {
+    this.authorityDeadline = undefined
     this.lastBackendSuccessAtMs = undefined
     this.firstBackendFailureAtMs = undefined
     this.purgeRequested = false
@@ -131,10 +156,15 @@ export class SecurePlaybackGuard extends EventEmitter {
   }
 
   private evaluateRaw(): SecurePlaybackEvaluation {
+    const leaseMs = this.configProvider().security.playbackLeaseMs ?? 120000
+    const anchor = this.authorityDeadline === undefined ? this.lastBackendSuccessAtMs : Math.min(
+      this.lastBackendSuccessAtMs ?? Number.NEGATIVE_INFINITY,
+      this.now() - Math.max(0, leaseMs - Math.max(0, this.authorityDeadline - performance.now())))
     return evaluateSecurePlaybackState({
-      security: this.configProvider().security,
+      security: this.authorityDeadline === undefined ? this.configProvider().security
+        : { ...this.configProvider().security, backendRequiredForPlayback: true },
       nowMs: this.now(),
-      lastBackendSuccessAtMs: this.lastBackendSuccessAtMs,
+      lastBackendSuccessAtMs: anchor,
       firstBackendFailureAtMs: this.firstBackendFailureAtMs,
     })
   }

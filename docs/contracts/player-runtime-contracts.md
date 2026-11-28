@@ -63,6 +63,23 @@ The Electron player contract is implemented across main process services, a prel
 
 ## Runtime Verification Required
 
+Windows auto-start uses Electron's per-user login item with openAtLogin enabled
+for a normal non-dev profile unless the autostart environment switch is false.
+Registration occurs during a normal player launch; operator CLI commands exit
+before this registration. Windows must reach that user's login session after a
+machine restart. The application does not configure Windows auto-logon or a
+pre-login player service.
+
+Startup shows the lifecycle bootstrap state, validates a complete saved identity,
+then enters paired playback. A pending pairing opens the approval-wait state;
+missing or partial identity enters pairing/recovery. Production/QA opens a
+fullscreen kiosk on the saved, uniquely identifiable pinned output when available,
+otherwise the primary output. Legacy cached/offline grace remains bounded by its
+security policy. Once a playback-authority watermark has been accepted, restart
+requires fresh authority; a saved pairing timestamp cannot renew it. Installed
+Windows startup registration and native screen behavior still require the checks
+below.
+
 - packaged player autostart on each target OS image
 - fullscreen/kiosk behavior on Ubuntu/RPi/AXON hardware
 - video/image/PDF/office rendering; retired webpage items remain unavailable

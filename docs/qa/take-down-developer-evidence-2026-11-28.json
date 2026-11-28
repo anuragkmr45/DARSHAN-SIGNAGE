@@ -46,7 +46,7 @@
       "deployed_receiver_verified": false
     },
     {
-      "name": "latest frozen player cumulative checkpoint",
+      "name": "historical player cumulative before304/future corrections",
       "result": "FAIL",
       "passed": 586,
       "failed": 2,
@@ -237,6 +237,43 @@
         "not all124 business mutation journeys",
         "not native/physical/fleet"
       ]
+    },
+    {
+      "name": "final player source checkpoint",
+      "result": "PASS_LOCAL_GATES",
+      "unit": {
+        "passed": 604,
+        "exit": 0,
+        "log": "/tmp/player-final-unit.log",
+        "durable_exit_marker": "/tmp/player-final-unit.exit"
+      },
+      "build_exit": 0,
+      "integration": {
+        "passed": 15,
+        "exit": 0
+      },
+      "fault": {
+        "original_passed": 22,
+        "authority_composed_passed": 23,
+        "exit": 0
+      },
+      "ipc_renderer_lifecycle_passed": 23,
+      "guarded_pairing_passed": 3,
+      "lock_sha256": "eda7fb4c6b8d6e0f5c5573835c63ea710375e3a242d96b96242df857f51db1ed",
+      "source_manifest": "docs/qa/take-down-player-source-2026-11-28.sha256",
+      "source_manifest_sha256": "42df50cd34da7524adeea65715c1d40c946185e6878d4eb50bb0ee790543b2b3",
+      "node": "20.20.2",
+      "electron": "33.4.11",
+      "electron_builder": "25.1.8",
+      "packaging": {
+        "result": "FAIL_PREREQUISITE",
+        "exit": 1,
+        "reason": "Wine required at executable resource/signApp stage",
+        "nsis_produced": false,
+        "partial_asar_diagnostic_only_sha256": "ba5fb39e308a530003f9f460e2ce452bf9f3e495f79bd8dcd7a0009e12085fa6",
+        "config_profile": "QA",
+        "native_execution": false
+      }
     }
   ],
   "external_gates_not_tested": [
@@ -248,5 +285,22 @@
     "native mixed-condition1/8/9/10/12/20-player stop latency and fleet soak",
     "deployed operator notification receiver"
   ],
-  "script_sha256": "1519a3fb5cde78b637369391ea4e4d10df7c3eb4f0031936d4cfefa976bc6678"
+  "script_sha256": "1519a3fb5cde78b637369391ea4e4d10df7c3eb4f0031936d4cfefa976bc6678",
+  "local_identity_incident": {
+    "status": "NEEDS_ORIGINAL_BACKUP_OR_AUTHORIZED_RENEWAL",
+    "cause": "integration configuration singleton escaped owned fixture before certificate path guard",
+    "directory": "/home/hexmon/.config/darshan-player/certs",
+    "affected_files": [
+      "client.csr",
+      "client.crt",
+      "ca.crt",
+      "cert-meta.json"
+    ],
+    "private_key_unchanged": true,
+    "prior_certificate_contents_recoverable": false,
+    "known_local_backup_search": "none found",
+    "cleanup_or_recovery_claimed": false,
+    "prevention": "teardown clears module singleton graph; pre-construction fixture path guard3tests passed",
+    "production_accessed": false
+  }
 }

@@ -16,6 +16,7 @@ import { getCommandProcessor } from '../command-processor'
 import { getPlayerMetrics } from './player-metrics'
 import { getSecurePlaybackGuard } from '../secure-playback-guard'
 import { getRealtimeService } from '../realtime-service'
+import { getSnapshotManager } from '../snapshot-manager'
 import { buildPlayerCapabilities } from '../player-capabilities'
 
 const logger = getLogger('heartbeat')
@@ -31,6 +32,33 @@ export class HeartbeatService {
   private appliedSnapshotId?: string
   private inFlightHeartbeat?: Promise<void>
   private followUpRequested = false
+
+  /** Shared by live delivery and offline replay, before any response persistence. */
+  async consumeAuthorityAndCommands(response: { playback_control?: unknown; commands?: Command[]; playback_receipt_ack?: { accepted?: boolean } },
+    payload: Pick<HeartbeatPayload, 'applied_publish_id' | 'applied_snapshot_id' | 'playback_receipt'>, elapsedMs: number): Promise<void> {
+    if (response.playback_control !== undefined) {
+      const reported = payload.applied_publish_id && payload.applied_snapshot_id
+        ? { publish_id: payload.applied_publish_id, snapshot_id: payload.applied_snapshot_id } : undefined
+      try {
+        const changed = getSnapshotManager().acceptPlaybackControl(response.playback_control, { elapsedMs, reported })
+        if (changed) void getRealtimeService().reconcileDesiredState('heartbeat-authority-changed')
+      }
+      catch (error) {
+        logger.warn({ error }, 'Heartbeat connectivity succeeded without usable playback authority')
+        void getRealtimeService().reconcileDesiredState('heartbeat-invalid-authority')
+      }
+    } else if (getSnapshotManager().hasAcceptedPlaybackControl()) {
+      void getRealtimeService().reconcileDesiredState('heartbeat-missing-authority')
+    }
+    if (Array.isArray(response.commands) && response.commands.length > 0) {
+      await getCommandProcessor().acceptCommands(response.commands, 'heartbeat')
+    }
+    getCommandProcessor().markHeartbeatCommandCheck()
+    if (response.playback_receipt_ack?.accepted === true && payload.playback_receipt &&
+      getSnapshotManager().acknowledgeRendererReceipt(payload.playback_receipt)) {
+      void this.sendImmediate()
+    }
+  }
 
   /**
    * Start heartbeat service
@@ -185,6 +213,7 @@ export class HeartbeatService {
 
     return {
       device_id: deviceId,
+      playback_receipt: getSnapshotManager().getPlaybackReceipt(),
       status,
       uptime: stats.uptime,
       memory_usage: memoryUsagePercent,
@@ -262,7 +291,11 @@ export class HeartbeatService {
 
       // Send heartbeat
       const httpClient = getHttpClient()
+      const authorityRequestStarted = performance.now()
+      const requestFingerprint = getDeviceStateStore().getState().fingerprint
       const response = await httpClient.post<{
+        playback_control?: unknown
+        playback_receipt_ack?: { accepted?: boolean }
         success: boolean
         timestamp?: string
         commands?: Command[]
@@ -281,6 +314,8 @@ export class HeartbeatService {
         },
       })
 
+      if (getPairingService().getDeviceId() !== deviceId || getDeviceStateStore().getState().fingerprint !== requestFingerprint) return
+      await this.consumeAuthorityAndCommands(response, payload, performance.now() - authorityRequestStarted)
       await getDeviceStateStore().update({
         lastHeartbeatAt: response.timestamp || new Date().toISOString(),
       })
@@ -289,7 +324,7 @@ export class HeartbeatService {
         // Reachability is not sufficient to resume after a security lock.
         // PlayerFlow must revalidate identity and fetch fresh authority first.
         securePlaybackGuard.markBackendReachable('heartbeat')
-      } else {
+      } else if (response.playback_control === undefined && !getSnapshotManager().hasAcceptedPlaybackControl()) {
         securePlaybackGuard.markBackendSuccess('heartbeat')
       }
       if (response.duplicate_identity?.active) {
@@ -311,11 +346,6 @@ export class HeartbeatService {
         })
       }
       metrics.setLastSuccessfulHeartbeat(response.timestamp || Date.now())
-
-      if (Array.isArray(response.commands) && response.commands.length > 0) {
-        await getCommandProcessor().ingestCommands(response.commands, 'heartbeat')
-      }
-      getCommandProcessor().markHeartbeatCommandCheck()
 
       logger.debug({ deviceId }, 'Heartbeat sent successfully')
       metrics.safeRecordHeartbeat('success', (Date.now() - startedAt) / 1000)

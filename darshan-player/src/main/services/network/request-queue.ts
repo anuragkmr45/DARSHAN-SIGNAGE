@@ -4,6 +4,7 @@
 
 import * as fs from 'fs'
 import * as path from 'path'
+import { createHash } from 'crypto'
 import { getLogger } from '../../../common/logger'
 import { getConfigManager } from '../../../common/config'
 import { redactUrlOrPathForDiagnostics } from '../../../common/redaction'
@@ -18,6 +19,7 @@ import {
 import { ExponentialBackoff, atomicWrite, ensureDir, sleep } from '../../../common/utils'
 import { getHttpClient } from './http-client'
 import { getLifecycleEvents } from '../lifecycle-events'
+import { getDeviceStateStore } from '../device-state-store'
 import { REQUEST_QUEUE_TOTAL_MAX_ITEMS, deriveRequestQueueMaxBytes } from '../offline-replay-budgets'
 
 const logger = getLogger('request-queue')
@@ -35,6 +37,7 @@ export interface QueuedRequest {
   category: RequestQueueCategory
   nextAttemptAt?: number
   lastError?: string
+  identityBinding?: string
 }
 
 const IDLE_FLUSH_MS = 60000
@@ -198,6 +201,7 @@ export class RequestQueue {
       category: entry.category || category,
       nextAttemptAt: typeof entry.nextAttemptAt === 'number' ? entry.nextAttemptAt : undefined,
       lastError: typeof entry.lastError === 'string' ? entry.lastError : undefined,
+      identityBinding: typeof entry.identityBinding === 'string' ? entry.identityBinding : undefined,
     }
   }
 
@@ -419,6 +423,7 @@ export class RequestQueue {
       retries: 0,
       sizeBytes: 0,
       category: this.classifyRequest(request.url),
+      identityBinding: this.currentIdentityBinding(),
     }
     queuedRequest.sizeBytes = this.estimateRequestSize(queuedRequest)
 
@@ -520,6 +525,11 @@ export class RequestQueue {
     try {
       for (const request of batch) {
         try {
+          if ((request.category === 'heartbeat' || request.category === 'command-ack') && request.identityBinding !== this.currentIdentityBinding()) {
+            this.recordQueueRemoval(request, 'dropped', 'identity-changed-or-unbound')
+            removeIds.add(request.id)
+            continue
+          }
           await this.executeRequest(httpClient, request)
           removeIds.add(request.id)
           logger.debug(
@@ -528,6 +538,12 @@ export class RequestQueue {
           )
         } catch (error) {
           logger.warn({ id: request.id, error }, 'Queued request replay failed')
+
+          if (request.category === 'command-ack' && error instanceof DeviceApiError && error.code === 'NOT_FOUND') {
+            this.recordQueueRemoval(request, 'dropped', 'command-resource-no-longer-exists')
+            removeIds.add(request.id)
+            continue
+          }
 
           if (
             error instanceof DeviceApiError &&
@@ -573,9 +589,19 @@ export class RequestQueue {
       case 'GET':
         await httpClient.get(url, { headers })
         break
-      case 'POST':
-        await httpClient.post(url, data, { headers })
+      case 'POST': {
+        const started = performance.now()
+        const response = await httpClient.post(url, data, { headers })
+        if (url.split('?')[0] === '/api/v1/device/heartbeat') {
+          if (request.identityBinding !== this.currentIdentityBinding()) return
+          // This project compiles its main process to CommonJS. Load the
+          // response consumer at replay time, avoiding the queue/heartbeat
+          // initialization cycle and loading the playback graph for all queue users.
+          const { getHeartbeatService } = require('../telemetry/heartbeat') as typeof import('../telemetry/heartbeat')
+          await getHeartbeatService().consumeAuthorityAndCommands(response, data ?? {}, performance.now() - started)
+        }
         break
+      }
       case 'PUT':
         await httpClient.put(url, data, { headers })
         break
@@ -583,6 +609,14 @@ export class RequestQueue {
         await httpClient.delete(url, { headers })
         break
     }
+  }
+
+  private currentIdentityBinding(): string {
+    const state = getDeviceStateStore().getState()
+    const config = getConfigManager().getConfig()
+    return createHash('sha256').update(JSON.stringify([
+      config.environment?.deploymentId, config.apiBase, state.deviceId ?? config.deviceId, state.fingerprint,
+    ])).digest('hex')
   }
 
   private startPeriodicFlush(): void {

@@ -8,7 +8,8 @@ describe('Player Flow', () => {
   let tempDir: string
   let sandbox: sinon.SinonSandbox
 
-  beforeEach(() => {
+  beforeEach(function () {
+    this.timeout(20_000)
     sandbox = sinon.createSandbox()
     tempDir = createTempDir('player-flow-test-')
 
@@ -42,6 +43,9 @@ describe('Player Flow', () => {
         delete require.cache[key]
       }
     })
+    // Cold graph compilation belongs to fixture setup. A test that changes
+    // persisted configuration below must also apply it to this loaded fixture.
+    require('../../../src/main/services/player-flow')
   })
 
   afterEach(() => {
@@ -266,6 +270,24 @@ describe('Player Flow', () => {
     flow.stop()
   })
 
+  it('requires fresh authority on restart instead of renewing a persisted control from pairing time', async () => {
+    const { getPlayerFlow } = require('../../../src/main/services/player-flow')
+    const { getDeviceStateStore } = require('../../../src/main/services/device-state-store')
+    const { getPairingService } = require('../../../src/main/services/pairing-service')
+    const { getSecurePlaybackGuard } = require('../../../src/main/services/secure-playback-guard')
+    await getDeviceStateStore().update({ lastPairingValidatedAt: new Date().toISOString(), playbackAuthority: {
+      generation: '1', epoch: '33333333-3333-4333-8333-333333333333', revision: '2',
+    } })
+    sandbox.stub(getPairingService(), 'getStoredIdentityHealth').returns({ health: 'complete', issues: [] })
+    sandbox.stub(getPairingService(), 'hasTrustworthyDeviceId').returns(true)
+    const flow = getPlayerFlow()
+    sandbox.stub(flow, 'bootstrapAuthenticatedRuntime').resolves()
+    sandbox.stub(flow, 'onSecurePlaybackPurgeRequested')
+    await flow.start()
+    expect(getSecurePlaybackGuard().isPlaybackLocked()).to.equal(true)
+    await flow.stop()
+  })
+
   it('should bootstrap to PAIRED_RUNTIME when stored credentials authenticate successfully', async () => {
     const { getPlayerFlow } = require('../../../src/main/services/player-flow')
     const { getDeviceStateStore } = require('../../../src/main/services/device-state-store')
@@ -308,6 +330,9 @@ describe('Player Flow', () => {
       purgeCacheAfterOfflineMs: 120000,
     }
     fs.writeFileSync(process.env.HEXMON_CONFIG_PATH, JSON.stringify(configured, null, 2))
+    // The graph is already compiled in fixture setup; update its configuration
+    // baseline as well as the persisted file before constructing the flow.
+    require('../../../src/common/config').getConfigManager().updateConfig({ security: configured.security })
 
     const { getPlayerFlow } = require('../../../src/main/services/player-flow')
     const { getDeviceStateStore } = require('../../../src/main/services/device-state-store')

@@ -50,6 +50,13 @@ describe('Pairing Flow Integration', () => {
         2
       )
     )
+    // Fail before constructing CertificateManager if a preceding suite leaked
+    // its configuration singleton; never touch a real user's identity files.
+    const { getConfigManager } = require('../../src/common/config')
+    const mtls = getConfigManager().getConfig().mtls
+    for (const key of ['certPath', 'keyPath', 'caPath']) {
+      expect(path.dirname(path.resolve(mtls[key])), `fixture-only ${key}`).to.equal(path.resolve(certDir))
+    }
   })
 
   afterEach(() => {

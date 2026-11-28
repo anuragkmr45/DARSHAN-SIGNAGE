@@ -201,6 +201,9 @@ export interface ActiveSlotPlayback {
 export type DefaultMediaType = 'IMAGE' | 'VIDEO' | 'DOCUMENT' | 'WEBPAGE'
 
 export interface DefaultMediaItem {
+  sha256?: string
+  size?: number
+  ready_object_id?: string
   id: string
   name: string
   type: DefaultMediaType
@@ -219,6 +222,7 @@ export interface DefaultMediaItem {
 }
 
 export interface DefaultMediaResponse {
+  version?: string
   source?: 'SCREEN' | 'GROUP' | 'ASPECT_RATIO' | 'GLOBAL' | 'NONE'
   aspect_ratio?: string | null
   media_id: string | null
@@ -322,6 +326,7 @@ export interface TimelineItem {
   loop: boolean
   pageNumber?: number
   sha256?: string
+  size?: number
   meta?: Record<string, unknown>
   transitionDurationMs: number
 }
@@ -398,6 +403,10 @@ export interface SnapshotLayout {
 }
 
 export interface SnapshotPresentationMedia {
+  sha256?: string
+  size?: number
+  ready_object_sha256?: string | null
+  ready_object_created_at?: string | null
   id?: string
   name?: string
   type?: string
@@ -620,6 +629,7 @@ export interface PlayerCapabilities {
 }
 
 export interface HeartbeatPayload {
+  playback_receipt?: import('./playback-control').PlaybackReceipt
   device_id: string
   status: 'ONLINE' | 'OFFLINE' | 'ERROR'
   uptime: number
@@ -839,6 +849,8 @@ export interface Command {
   createdAt?: string
   expiresAt?: string
   deliveryToken?: string
+  attemptCount?: number
+  leaseExpiresAt?: string
 }
 
 export interface CommandResult {
@@ -1023,7 +1035,23 @@ export interface RecentCommandRecord {
   acknowledgedAt?: string
 }
 
+export interface CommandExecutionRecord {
+  id: string
+  type: CommandType
+  phase: 'ACCEPTED' | 'RUNNING' | 'COMPLETED' | 'UNCERTAIN'
+  firstSeenAt: string
+  updatedAt: string
+  startedAt?: string
+  completedAt?: string
+  uncertainAt?: string
+  deliveryToken?: string
+  attemptCount?: number
+  leaseExpiresAt?: string
+  result?: CommandResult
+}
+
 export interface DeviceStateRecord {
+  playbackAuthority?: import('./playback-control').AuthorityWatermark
   lifecycleState?: PlayerState
   deviceId?: string
   pairingCode?: string
@@ -1040,6 +1068,7 @@ export interface DeviceStateRecord {
   hardRecoveryDeadlineAt?: string
   pairingRequestInDoubtAt?: string
   recentCommands?: RecentCommandRecord[]
+  commandExecutions?: CommandExecutionRecord[]
   /** Highest desired-state version fetched from the server, even if applying it failed. */
   lastObservedStateVersion?: number
   /** Highest desired-state version fully applied to local resources. */

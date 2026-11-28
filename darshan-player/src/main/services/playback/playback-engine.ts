@@ -277,8 +277,7 @@ export class PlaybackEngine extends EventEmitter {
     const item = scheduledItem.item
     this.currentItem = item
     this.currentPlaybackInstanceId = undefined
-    this.currentRenderToken =
-      item.type !== 'scene' && scheduledItem.resumeDecision?.completed !== true ? randomUUID() : undefined
+    this.currentRenderToken = scheduledItem.resumeDecision?.completed !== true ? randomUUID() : undefined
 
     logger.info(
       {
@@ -311,6 +310,7 @@ export class PlaybackEngine extends EventEmitter {
       this.mainWindow.webContents.send('media-change', {
         contentEpoch: getContentOwner().getEpoch(),
         item,
+        selection: getSnapshotManager().getPlaylistSelection(),
         scheduledItem,
         scheduleId: this.currentScheduleId,
         renderToken: this.currentRenderToken,
@@ -352,6 +352,11 @@ export class PlaybackEngine extends EventEmitter {
       startedAt: new Date().toISOString(),
     })
     return true
+  }
+
+  matchesRendererItem(input: { itemId?: string; mediaId?: string; renderToken?: string }): boolean {
+    return Boolean(this.currentItem && this.currentRenderToken && input.renderToken === this.currentRenderToken &&
+      input.itemId === this.currentItem.id && input.mediaId === (this.currentItem.mediaId || this.currentItem.objectKey || this.currentItem.id))
   }
 
   getCurrentPublishId(): string | null {
@@ -493,6 +498,8 @@ export class PlaybackEngine extends EventEmitter {
     this.mainWindow.webContents.send('media-change', {
       contentEpoch: getContentOwner().getEpoch(),
       item: this.currentItem,
+      selection: getSnapshotManager().getPlaylistSelection(),
+      renderToken: this.currentRenderToken,
       scheduleId: this.currentScheduleId,
       restored: true,
       singleItemFrame: this.currentPlaylistItemCount === 1,

@@ -44,7 +44,10 @@ describe('Realtime Service', () => {
   let tempDir: string
   let sandbox: sinon.SinonSandbox
 
-  beforeEach(() => {
+  beforeEach(function () {
+    // Compile the cold service graph under a bounded fixture-setup budget;
+    // individual reconciliation assertions retain the original 5s timeout.
+    this.timeout(20_000)
     sandbox = sinon.createSandbox()
     tempDir = createTempDir('realtime-service-test-')
 
@@ -100,6 +103,7 @@ describe('Realtime Service', () => {
         delete require.cache[key]
       }
     })
+    require('../../../src/main/services/realtime-service')
   })
 
   afterEach(() => {
@@ -139,6 +143,19 @@ describe('Realtime Service', () => {
       },
     }
   }
+
+  it('TD-27 safety reconciliation fetches snapshot authority when commands and desired IDs are unchanged', async () => {
+    const { RealtimeService } = require('../../../src/main/services/realtime-service')
+    const { getSnapshotManager } = require('../../../src/main/services/snapshot-manager')
+    const snapshot = getSnapshotManager()
+    const refresh = sandbox.stub(snapshot, 'refreshSnapshot').resolves({ mode: 'empty', items: [] })
+    sandbox.stub(snapshot, 'didLastRefreshSucceed').returns(true)
+    await new RealtimeService().applyDesiredState({ device_id: 'device-1', state: {
+      state_version: 0, command_version: 0, snapshot_id: null, default_media_version: null, emergency_version: null,
+      last_command_id: null, last_command_type: null, last_command_reason: null, last_changed_reason: null, updated_at: null,
+    } }, 'safety-poll')
+    expect(refresh.calledOnceWithExactly({ force: true })).to.equal(true)
+  })
 
   it('keeps realtime socket auth legacy-only by default', async () => {
     const { getConfigManager } = require('../../../src/common/config')
@@ -339,6 +356,7 @@ describe('Realtime Service', () => {
       media: null,
     })
     sandbox.stub(defaultMediaService, 'didLastRefreshSucceed').returns(true)
+    sandbox.stub(defaultMediaService, 'getAcceptedVersion').returns('default-1')
 
     const realtimeService = new RealtimeService()
     await realtimeService.handleNotification({

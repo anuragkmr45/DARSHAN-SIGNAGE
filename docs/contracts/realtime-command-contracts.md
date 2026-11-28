@@ -111,12 +111,35 @@ history/desired-state/outbox work in the same transaction; same-screen input
 semantics and caller return order are preserved. Optional browser hints occur after
 commit and their failure cannot turn the committed operation into an HTTP failure.
 
-The separate complete control envelope, every authority mutation's revision writer,
-external recovery witness, receipt validation, repair resources and reconnect
-reconciliation remain implementation/acceptance work. The initial counter table is
-not yet a claim that every publish/default/emergency/boundary writer is integrated.
-See [control protocol](../implementation/take-down-control-protocol.md) and
-[execution ledger](../implementation/take-down-loop-ledger.md) for staged evidence.
+Complete control, authority writers, the external recovery witness, receipt
+validation, scoped repair resources and retained-target reconciliation are now
+implemented on this branch. Witness configuration remains explicit. Developer
+evidence and remaining compatibility/native/fleet acceptance are recorded in the
+[control protocol](../implementation/take-down-control-protocol.md) and
+[execution ledger](../implementation/take-down-loop-ledger.md).
+
+## Durable player command execution
+
+The player persists ACCEPTED before queue admission and RUNNING before side
+effects, then persists the COMPLETED result before ACK. A duplicate command joins
+the running execution; validated attempt_count orders delivery tokens ahead of
+lease expiry, so a delayed older envelope cannot replace a newer claim. Completed
+results can be acknowledged under a fresh delivery token without repeating the
+side effect. Token-resource404 retires that delivery, while actual401/403 still
+enters identity recovery. These are separate outcomes.
+
+Heartbeat, queued heartbeat replay and command polling await durable acceptance,
+allowing authority heartbeats to continue during long media work. The player
+admits at most four active executions and64 queued executions. ACK fallback
+considers at most eight observed delivery tokens. Saturation is explicit and a
+later server delivery remains recoverable.
+
+A crash after RUNNING but before a durable result leaves nonreentrant actions
+UNCERTAIN; they are not automatically repeated. Idempotent REFRESH/RESYNC/PING
+can recover. A failure to persist RUNNING prevents the side effect. This does not
+provide exactly-once execution across process loss. The existing REBOOT command
+uses Electron app.relaunch/app.quit to restart the player application; it does
+not restart Windows.
 
 | Trigger | Code source of truth | Expected player action |
 |---|---|---|

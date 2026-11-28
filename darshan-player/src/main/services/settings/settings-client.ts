@@ -43,6 +43,9 @@ function normalizeMediaItem(input: any): DefaultMediaItem | null {
     source_content_type: sourceContentType,
     fallback_media_revision: fallbackRevision,
     fallback_media_sha256: fallbackSha256,
+    sha256: typeof input.sha256 === 'string' ? input.sha256 : undefined,
+    size: typeof input.size === 'number' ? input.size : undefined,
+    ready_object_id: typeof input.ready_object_id === 'string' ? input.ready_object_id : undefined,
     fallback_media_captured_at:
       typeof input.fallback_media_captured_at === 'string' ? input.fallback_media_captured_at : undefined,
   }
@@ -54,6 +57,8 @@ export function normalizeDefaultMediaResponse(raw: unknown): DefaultMediaRespons
   }
 
   const payload = raw as any
+  const version = typeof payload.default_media_version === 'string' ? payload.default_media_version :
+    typeof payload.version === 'string' ? payload.version : undefined
   const source =
     payload.source === 'SCREEN' ||
     payload.source === 'GROUP' ||
@@ -67,10 +72,10 @@ export function normalizeDefaultMediaResponse(raw: unknown): DefaultMediaRespons
   const media = normalizeMediaItem(payload.media)
 
   if (!mediaId || !media) {
-    return { source: source || 'NONE', aspect_ratio: aspectRatio, media_id: null, media: null }
+    return { source: source || 'NONE', aspect_ratio: aspectRatio, media_id: null, media: null, ...(version ? { version } : {}) }
   }
 
-  return { source: source || 'GLOBAL', aspect_ratio: aspectRatio, media_id: mediaId, media }
+  return { source: source || 'GLOBAL', aspect_ratio: aspectRatio, media_id: mediaId, media, ...(version ? { version } : {}) }
 }
 
 export class SettingsClient {

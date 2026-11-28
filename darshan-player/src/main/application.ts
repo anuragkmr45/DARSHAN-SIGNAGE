@@ -25,6 +25,10 @@ import type { PlaybackProgressIdentity } from '../common/playback-policy'
 import { parseOperatorCommand, runOperatorCommand } from './cli'
 import { getRuntimeMode, getRuntimeWindowPolicy } from './runtime-mode'
 import { ensureAutostartRegistration } from './services/autostart'
+import { getSecurePlaybackGuard } from './services/secure-playback-guard'
+import { randomUUID } from 'crypto'
+import { playbackSelectionKey, type PlaybackControl } from '../common/playback-control'
+import { createAuthorityObservationHandler, fenceLostRenderer } from './services/playback/renderer-authority-observation'
 import { registerNormalProfileAutostart } from './live-development-profile'
 import { getDisplayManager } from './services/display-manager'
 import { RendererReadinessGate } from './services/renderer-readiness-gate'
@@ -77,12 +81,15 @@ const RENDERER_LAYOUT_ACK_TIMEOUT_MS = 5_000
 let lastBlockedInputLogAt = 0
 let startupConfigError: string | null = null
 let lastReportedActiveSlots = new Map<string, ActiveSlotPlayback>()
+let requestRendererAuthorityObservation = (): void => {}
+let authorityObservation: { requestId: string; contentEpoch: string; senderId: number; control: PlaybackControl; key: string; lastObservation?: string } | undefined
 getContentOwner().on('invalidated', () => {
   const slots = lastReportedActiveSlots
   lastReportedActiveSlots = new Map()
   for (const id of slots.keys()) getProofOfPlayService().recordEnd(id, false)
   getCacheManager().replaceNowPlaying([])
   getTelemetryService().clearCurrentPlayback()
+  queueMicrotask(() => requestRendererAuthorityObservation())
 })
 let servicesInitialized = false
 let readyToShowWindow: BrowserWindow | null = null
@@ -466,8 +473,10 @@ function createWindow(): void {
     }, RENDERER_LAYOUT_ACK_TIMEOUT_MS)
   })
 
+  const createdWindow = mainWindow
   // Handle window closed
   mainWindow.on('closed', () => {
+    if (!fenceLostRenderer(createdWindow, mainWindow, getContentOwner(), () => { authorityObservation = undefined })) return
     getPlayerFlow().interruptLive('WINDOW_CLOSED')
     if (readyToShowWindow === mainWindow) {
       readyToShowWindow = null
@@ -482,6 +491,7 @@ function createWindow(): void {
 
   // Handle crashes - use render-process-gone instead of deprecated 'crashed'
   mainWindow.webContents.on('render-process-gone', (_event, details) => {
+    if (!fenceLostRenderer(createdWindow, mainWindow, getContentOwner(), () => { authorityObservation = undefined })) return
     getPlayerFlow().interruptLive('RENDERER_CRASHED')
     logger.error({ reason: details.reason, exitCode: details.exitCode }, 'Renderer process gone')
     handleCrash()
@@ -549,6 +559,35 @@ async function initializeServices(): Promise<void> {
     await logBackendConnectivity()
 
     const { getPlayerFlow } = await import('./services/player-flow.js')
+    const { getSnapshotManager } = await import('./services/snapshot-manager.js')
+    const snapshots = getSnapshotManager()
+    requestRendererAuthorityObservation = () => {
+      const window = mainWindow
+      const control = snapshots.getPlaybackControl()
+      if (!window || window.isDestroyed() || window.webContents.isDestroyed() || !control?.receipt_token) return
+      const contentEpoch = getContentOwner().getEpoch()
+      const key = JSON.stringify([control.generation, control.epoch, control.revision, playbackSelectionKey(control.selection), contentEpoch, window.webContents.id])
+      if (authorityObservation?.key === key) { authorityObservation.control = control; return }
+      authorityObservation = { requestId: randomUUID(), contentEpoch, senderId: window.webContents.id, control, key }
+      window.webContents.send('playback-control:observe', { requestId: authorityObservation.requestId, contentEpoch })
+    }
+    snapshots.on('authority-accepted', () => queueMicrotask(() => requestRendererAuthorityObservation()))
+    snapshots.on('playlist-updated', () => queueMicrotask(() => requestRendererAuthorityObservation()))
+    snapshots.on('authority-fenced', control => {
+      const window = mainWindow
+      if (!window || window.isDestroyed()) return
+      const owner = getContentOwner()
+      const disposed = owner.disposeRenderer(window, 1500, 'ordinary')
+      const contentEpoch = owner.getEpoch()
+      void disposed.then(accepted => {
+        if (!accepted || window !== mainWindow || window.isDestroyed() || owner.getEpoch() !== contentEpoch) return
+        window.webContents.setAudioMuted(false)
+        if (snapshots.acknowledgeOrdinaryDisposal(control, contentEpoch)) {
+          void import('./services/telemetry/heartbeat.js').then(({ getHeartbeatService }) => getHeartbeatService().sendImmediate())
+            .catch(error => logger.warn({ error }, 'Could not report renderer disposal'))
+        }
+      })
+    })
     const playerFlow = getPlayerFlow()
 
     if (mainWindow) {
@@ -647,6 +686,16 @@ function setupIPCHandlers(): void {
   ipcMain.handle('live-receiver:lease', (event: Electron.IpcMainInvokeEvent) => getPlayerFlow().getLiveReceiverLease(event.sender.id))
   ipcMain.on('live-receiver:observation', (event: Electron.IpcMainEvent, value: unknown) => getPlayerFlow().reportLiveReceiver(event.sender.id, value))
   ipcMain.on('playback-owner:disposed', (event: Electron.IpcMainEvent, value: unknown) => getContentOwner().acknowledge(event.sender.id, value))
+  ipcMain.on('playback-control:observed', createAuthorityObservationHandler({
+    getWindow: () => mainWindow,
+    getPending: () => authorityObservation,
+    owner: getContentOwner(),
+    loadSnapshot: async () => (await import('./services/snapshot-manager.js')).getSnapshotManager(),
+    loadDefault: async () => (await import('./services/settings/default-media-service.js')).getDefaultMediaService(),
+    matchesItem: observation => getPlaybackEngine().matchesRendererItem(observation),
+    sendHeartbeat: async () => (await import('./services/telemetry/heartbeat.js')).getHeartbeatService().sendImmediate(),
+    onError: error => logger.warn({ error }, 'Renderer authority observation failed'),
+  }))
 
   ipcMain.handle('config:get', async () => config.getConfig())
 
@@ -971,8 +1020,16 @@ app.on('ready', async () => {
       }
       getPlayerFlow().resumeLive()
     })
-    powerMonitor.on('suspend', () => getPlayerFlow().interruptLive('PLAYER_SUSPENDED'))
-    powerMonitor.on('resume', () => getPlayerFlow().resumeLive())
+    powerMonitor.on('suspend', () => {
+      getSecurePlaybackGuard().invalidatePlaybackAuthority('player-suspended')
+      getPlayerFlow().interruptLive('PLAYER_SUSPENDED')
+    })
+    powerMonitor.on('resume', () => {
+      getPlayerFlow().resumeLive()
+      void import('./services/realtime-service.js').then(({ getRealtimeService }) =>
+        getRealtimeService().reconcileDesiredState('resume-authority-refresh'))
+        .catch(error => logger.warn({ error }, 'Could not refresh resumed playback authority'))
+    })
     setupIPCHandlers()
     createWindow()
     await initializeServices()

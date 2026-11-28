@@ -37,6 +37,7 @@ import {
 import { attachScheduledVideoLifecycle, configureScheduledVideoElement } from './scheduled-video-lifecycle'
 import type { PlaybackProgressEntry, PlaybackProgressIdentity, PlaybackResumeDecision } from '../common/playback-policy'
 import { sanitizeLogPayloadForDiagnostics } from '../common/redaction'
+import type { PlaybackSelection, RendererAuthorityRequest } from '../common/playback-control'
 
 export { resolvePlayerContentSource } from '../common/player-content-source'
 export {
@@ -71,6 +72,7 @@ type PlaybackProgressContext = PlaybackProgressIdentity & {
 }
 
 type ScheduledMediaOptions = {
+  selection?: PlaybackSelection
   contentEpoch?: string
   scheduleId?: string
   renderToken?: string
@@ -101,6 +103,9 @@ export class Player {
   private deferredPlayback = new DeferredPlaybackGate<{ item: TimelineItem } & ScheduledMediaOptions>()
   private topLevelRecoveryTimer?: number
   private topLevelRenderAbortController?: AbortController
+  private activeSource: 'schedule' | 'default' | 'none' = 'none'
+  private authorityRequest?: RendererAuthorityRequest
+  private installedScheduled?: { selection: PlaybackSelection; itemId: string; mediaId: string; renderToken?: string; requiredSlots?: string[] }
 
   constructor() {
     this.initializeElements()
@@ -144,6 +149,7 @@ export class Player {
 
     this.defaultMediaPlayer = new DefaultMediaPlayer(this.defaultMediaContainer, {
       getContentEpoch: () => this.latestStatus?.contentEpoch,
+      onReadinessChanged: () => this.reportAuthorityObservation(),
       onRefreshRequested: (reason) => {
         this.refreshDefaultMedia(reason).catch((error) => {
           this.log('warn', 'Default media refresh failed', { reason, error: error.message })
@@ -184,6 +190,11 @@ export class Player {
    * Setup IPC listeners
    */
   private setupIPC(): void {
+    window.darshan?.onAuthorityObservation?.(request => {
+      if (typeof request?.requestId !== 'string' || typeof request.contentEpoch !== 'string') return
+      this.authorityRequest = request
+      this.reportAuthorityObservation()
+    })
     window.darshan?.onContentDisposal?.(request => {
       this.deferredPlayback.clear()
       this.clearScheduledPlayback('content-owner-disposal')
@@ -206,6 +217,7 @@ export class Player {
                 scheduleId: typeof data.scheduleId === 'string' ? data.scheduleId : undefined,
                 renderToken: typeof data.renderToken === 'string' ? data.renderToken : undefined,
                 singleItemFrame: data.singleItemFrame === true,
+                selection: data.selection,
               },
               this.latestPresentationRevision,
             )
@@ -223,6 +235,7 @@ export class Player {
           scheduleId: typeof data.scheduleId === 'string' ? data.scheduleId : undefined,
           renderToken: typeof data.renderToken === 'string' ? data.renderToken : undefined,
           singleItemFrame: data.singleItemFrame === true,
+          selection: data.selection,
         })
         const renderSession = this.playbackSession
         void playback.catch((error) => {
@@ -298,6 +311,7 @@ export class Player {
         scheduleId: deferred.scheduleId,
         renderToken: deferred.renderToken,
         singleItemFrame: deferred.singleItemFrame,
+        selection: deferred.selection,
       })
       const renderSession = this.playbackSession
       void playback.catch((error) => {
@@ -376,6 +390,7 @@ export class Player {
   }
 
   private setActiveSource(source: 'schedule' | 'default' | 'none'): void {
+    this.activeSource = source
     this.mediaContainer?.classList.toggle('hidden', source !== 'schedule')
     this.defaultMediaContainer?.classList.toggle('hidden', source !== 'default')
 
@@ -383,6 +398,29 @@ export class Player {
       this.defaultMediaPlayer?.show()
     } else {
       this.defaultMediaPlayer?.hide()
+    }
+    this.reportAuthorityObservation()
+  }
+
+  private reportAuthorityObservation(): void {
+    const request = this.authorityRequest
+    if (!request || request.contentEpoch !== this.latestStatus?.contentEpoch || !window.darshan?.reportAuthorityObservation) return
+    if (this.activeSource === 'default') {
+      const actual = this.defaultMediaPlayer?.getInstalledPlayback()
+      if (actual) window.darshan.reportAuthorityObservation({ ...request, ...actual })
+      return
+    }
+    if (this.activeSource === 'schedule' && this.currentElement) {
+      const installed = this.installedScheduled
+      if (!installed || this.activeContentEpoch !== request.contentEpoch) return
+      const slots = new Set(Array.from(this.activeSlotPlaybacks.values()).map(slot => slot.slot_id))
+      window.darshan.reportAuthorityObservation({ ...request, selection: installed.selection,
+        itemId: installed.itemId, mediaId: installed.mediaId, renderToken: installed.renderToken,
+        ready: !installed.requiredSlots || installed.requiredSlots.every(id => slots.has(id)) })
+      return
+    }
+    if (!this.mediaContainer?.firstChild || this.activeSource === 'none') {
+      window.darshan.reportAuthorityObservation({ ...request, selection: { kind: 'empty' }, ready: true })
     }
   }
 
@@ -423,6 +461,10 @@ export class Player {
         }
         this.showElement(element, renderedScene.cleanup, transitionDurationMs)
         this.currentElement = element
+        this.installedScheduled = options.selection ? { selection: options.selection, itemId: item.id,
+          mediaId: item.mediaId || item.objectKey || item.id, renderToken: options.renderToken,
+          requiredSlots: scene.slots.filter(slot => slot.items.length > 0).map(slot => slot.id) } : undefined
+        this.reportAuthorityObservation()
         return
       }
 
@@ -517,6 +559,9 @@ export class Player {
       this.showElement(element, undefined, transitionDurationMs)
 
       this.currentElement = element
+      this.installedScheduled = options.selection ? { selection: options.selection, itemId: item.id,
+        mediaId: item.mediaId || item.objectKey || item.id, renderToken: options.renderToken } : undefined
+      this.reportAuthorityObservation()
       const mediaId = item.mediaId || item.objectKey || item.id
       const result = await window.darshan?.reportMediaStarted?.({
         contentEpoch: options.contentEpoch,
@@ -1623,6 +1668,7 @@ export class Player {
   }
 
   private clearScheduledPlayback(reason: string): void {
+    this.installedScheduled = undefined
     this.clearTopLevelRecoveryTimer()
     this.abortTopLevelRender()
     this.playbackSession += 1
@@ -1639,6 +1685,7 @@ export class Player {
     }
 
     this.currentElement = undefined
+    this.reportAuthorityObservation()
     this.log('debug', 'Cleared scheduled playback', { reason })
   }
 
@@ -1648,6 +1695,7 @@ export class Player {
       sceneId: this.activeSceneId,
       activeSlots: Array.from(this.activeSlotPlaybacks.values()),
     })
+    this.reportAuthorityObservation()
   }
 
   private setActiveSlotPlayback(contentEpoch: string | undefined, slotId: string, playback: ActiveSlotPlayback): void {
