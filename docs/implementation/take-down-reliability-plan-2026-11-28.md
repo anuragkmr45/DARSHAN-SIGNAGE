@@ -1,6 +1,6 @@
 # Take Down reliability and CMS freshness implementation plan
 
-Date: 2026-11-28, Asia/Kolkata. Planning baseline retained; **implementation and developer validation are active; release acceptance is incomplete**. Current fixes, failed and passing checks, checkpoints and remaining work are recorded in [the loop ledger](take-down-loop-ledger.md) and [developer evidence](../qa/take-down-developer-evidence-2026-11-28.json). Native Windows and representative fleet gates remain unexecuted.
+Date: 2026-11-28, Asia/Kolkata. Planning baseline retained; **implementation and developer validation are active; release acceptance is incomplete**. Current fixes, failed and passing checks, checkpoints and remaining work are recorded in [the loop ledger](take-down-loop-ledger.md) and [developer evidence](../qa/take-down-developer-evidence-2026-11-28.json). One Windows11 installed-player run has passed the scoped native checks recorded in developer evidence. Windows10, remaining native fault/compatibility cases and representative fleet gates remain unverified.
 
 Implementation branch: `codex/take-down-reliability`.
 Isolated worktree: `/home/hexmon/Desktop/DARSHAN-SIGNAGE-take-down-reliability`.

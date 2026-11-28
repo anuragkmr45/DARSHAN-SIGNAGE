@@ -2,7 +2,7 @@
   "evidence_version": 1,
   "date": "2026-11-28",
   "branch": "codex/take-down-reliability",
-  "checkpoint": "fc146e7a52f991cdb5f2f8d85fd9e853c621379f",
+  "checkpoint": "0b9da82d369359a8f8b44ca9eda0f7fe114afdc5",
   "whole_goal_complete": false,
   "release_approved": false,
   "human_qa_results_modified": false,
@@ -388,13 +388,13 @@
     }
   ],
   "external_gates_not_tested": [
-    "Windows10/11 packaged install and upgrade",
-    "Windows user-login autostart after reboot",
-    "native suspend/resume and file-sharing errors",
-    "physical display output",
-    "representative six-VM site",
-    "native mixed-condition1/8/9/10/12/20-player stop latency and fleet soak",
-    "deployed operator notification receiver"
+    "Current0b9da82 player fullunit gate and new Windows package/native qualification; local capped run aborted134 without terminal result",
+    "Windows10 packaged install/upgrade/login autostart and supported display/runtime matrix",
+    "Remaining Windows11 native fault cases: successful install path with spaces, authority/persistence/ENOSPC/rename-sharing injections, renderer hang, wall-clock changes and identity/old-package combinations",
+    "Representative six-role site and mixed-condition1/8/9/10/12/20-player stop/convergence timing against an approved capacity profile",
+    "Retained-history contention, repair-storm and safe cleanup/archive rehearsal plus representative long soak; retention policy remains unapproved",
+    "Deployed OBS scrape inventory and actual chosen operator notification receiver",
+    "All-node recovery witness distribution/restore with mixed legacy players and object-store lineage qualification"
   ],
   "script_sha256": "1519a3fb5cde78b637369391ea4e4d10df7c3eb4f0031936d4cfefa976bc6678",
   "local_identity_incident": {
@@ -417,17 +417,20 @@
   "implementation_source_checkpoint": "520eb9a90e682021a92c6ab71482bde3e4a76102",
   "handoff": "docs/implementation/take-down-current-checkpoint.md",
   "final_source_review": {
-    "git_diff_baseline_check": "PASS after trimming one documentation EOF blank line",
-    "player_source_manifest_recheck": "PASS all201 entries",
+    "current_software_commit": "0b9da82d369359a8f8b44ca9eda0f7fe114afdc5",
+    "player_source_manifest_entries": 201,
+    "player_source_manifest_mismatches": 0,
+    "independent_review": "Lead + CMS specialist reviewed current frozen player slice; lead reviewed current CMS/backend changes",
+    "full_current_player_unit_gate": "NOT PASSED: heap abort134 under768MiB cap",
     "whole_goal_complete": false
   },
   "current_user_constraints": {
     "heavy_local_tests": "HOLD; current machine resource limited",
-    "target": "Windows viaSSH once host/user/access supplied",
+    "target": "Renewed Windows SSH authentication requested for new candidate0b9da82; previous native installation remains cleaned up",
     "verification": "targeted feature checks; logged-in desktop and physical confirmation for GUI/autostart",
     "cleanup": "task-created resources only; preserve pre-existing data/settings",
     "certificate_backup": "user does not know; no renewal attempted",
-    "manual_native_checks": "user explicitly confirmed login, wake and physical monitor confirmation in annotation; SSH host/user/port/access still pending",
+    "manual_native_checks": "User performed sign-in, physical PDF/video/audio observations and Modern Standby wake; scoped passes are recorded in native_windows_20261128",
     "windows_handoff": "docs/environments/player-windows-ssh-validation.md"
   },
   "access_blocker_audit": {
@@ -437,7 +440,9 @@
     "local_execution": "heavy tests held by user resource constraint; no task test process live at prior direct check",
     "source_checkpoint": "86226ea",
     "whole_goal_complete": false,
-    "next_action": "resume with read-only Windows preflight after SSH access is provided"
+    "next_action": "resume with read-only Windows preflight after SSH access is provided",
+    "historical": true,
+    "resolved": "SSH was supplied and scoped Windows11 QA completed; this old missing-SSH audit is not the current blocker."
   },
   "native_windows_20261128": {
     "host": "LAPTOP-U0GRIOQL",
@@ -779,5 +784,234 @@
   "native_qa_script_sha256": {
     "scripts/qa/windows-native-player.ps1": "633677b3d971ddfbb3f479326476eb38664078498622d7d155ab06006d3e55e1",
     "scripts/qa/native-windows-fixture.py": "4ce8f905c1cb4f83770296fa6c15b0455d90a257bebe70c06f789c8cabe42882"
+  },
+  "historical_checkpoint": "fc146e7a52f991cdb5f2f8d85fd9e853c621379f",
+  "external_gates_not_tested_historical": [
+    "Windows10/11 packaged install and upgrade",
+    "Windows user-login autostart after reboot",
+    "native suspend/resume and file-sharing errors",
+    "physical display output",
+    "representative six-VM site",
+    "native mixed-condition1/8/9/10/12/20-player stop latency and fleet soak",
+    "deployed operator notification receiver"
+  ],
+  "completion_audit_20261128": {
+    "source_checkpoint": "dbf4256",
+    "previous_turn_classification": "progress: native functional gates completed, task QA artifacts removed and dbf4256 committed",
+    "whole_goal_complete": false,
+    "current_scope": "Requirement-by-requirement audit, no broad tests or infrastructure recreation under resource/cleanup constraints",
+    "catalog_integrity": {
+      "cases": 242,
+      "traceability_rows": 240,
+      "risks": 57,
+      "case_columns": 23,
+      "traceability_columns": 9,
+      "risk_columns": 11,
+      "wrong_column_rows": 0,
+      "duplicate_case_ids": 0,
+      "td_rows": 60,
+      "cms_fresh_rows": 15,
+      "historical_execution_field_changes_vs_a7ad077": 0,
+      "historical_case_ids_lost": 0
+    },
+    "independent_gaps": [
+      "TD12/15/16 remaining two-connection concurrency combinations",
+      "TD18 bounded contention instrumentation/execution",
+      "TD59 retained-history/index-cost/cleanup rehearsal without inventing retention policy",
+      "TD55/56 prior-runtime compatibility qualification or explicit reviewed safe-maintenance disposition",
+      "Remaining full CMS changed-workflow/caller matrix beyond separately recorded affected checkpoints, with no aggregate all-caller inference",
+      "Current canonical player full unit gate incomplete at local768MiB heap; needs suitable runner before qualification"
+    ],
+    "resource_boundary": "Heavy local tests remain held. Existing CMS dependencies support a narrow one-worker controlled browser gate. Locked server/player dependencies and one new owned PostgreSQL fixture (256MiB,0.5CPU) are temporarily reinstated for small focused follow-on cases, then cleaned again. No fleet/load/soak test is authorized on this host.",
+    "closed_followon_items": [
+      "CMS Queue committed-write refresh failure and nullable audit regression/correction;39affected browser/318unit/build passed",
+      "Successful mounted Chat send/reaction/share-link coverage added",
+      "TD05 protected-witness actual cap/prune/fresh-API signed receipt chain passed1/1",
+      "TD12 actual uncommitted publish versus stale approve/reject lock races passed2/2",
+      "Current server build and204unit passed",
+      "Player future anchor, legacy monotonic expiry and ordinary hung renderer/security/supersession defects corrected;40focused/build/29integration/22fault+38authority passed; fullunit unpassed heap abort/native pending"
+    ],
+    "report": "docs/qa/take-down-completion-audit-2026-11-28.md"
+  },
+  "post_native_followon_20261128": {
+    "baseline": "dbf4256",
+    "scope": "New source after the fc7e144 Windows-native candidate; those older native passes do not qualify this delta",
+    "cms": {
+      "old_source_regressions": "3 failed: saved-write/refetch-failure; invented omitted timestamp; retained explicit-null audit",
+      "current_build": {
+        "exit_code": 0,
+        "vite_seconds": 12.72,
+        "entry_kib": 218.5,
+        "gzip_kib": 69.7
+      },
+      "current_unit": {
+        "tests": 318,
+        "files": 53,
+        "exit_code": 0,
+        "duration_seconds": 24.33,
+        "workers": 1
+      },
+      "current_affected_browser": {
+        "tests": 39,
+        "exit_code": 0,
+        "duration": "2.3m",
+        "workers": 1,
+        "files": [
+          "tests/schedule-queue-ui.e2e.spec.ts",
+          "tests/chat-business-freshness.e2e.spec.ts"
+        ],
+        "scope": "Entire two changed-workflow controlled UI files, no reload; no real-backend/native/fleet assertion"
+      },
+      "review": "Keyed drawer remount + activeRequestId cleanup fence local refresh UI; useSessionMutation owns session at invocation; arbitrary-origin share-link test corrected",
+      "commit": "8890e7d",
+      "log_sha256": {
+        "cms-build.log": "10733f1a7ad6c335c8e7f6ee90317beca329b57ea50f58e7a6c706e08a447bbf",
+        "cms-unit.log": "62d8e527e92347fceaa60e4cfd1c5ea7e4cf6c3ef8f5a471435ca3ed9a306fdc",
+        "cms-affected-browser.log": "bf5d6c4460c95889f2a0be8ec11ffc1a0fbd0b865e47c31e00834315d8549920"
+      }
+    },
+    "backend": {
+      "retained_chain": {
+        "tests": 1,
+        "exit_code": 0,
+        "test_seconds": 6.425,
+        "whole_seconds": 12.38,
+        "scope": "Actual two API processes, protected witness, RSA identity, five worker attempts, scoped six-terminal-command prune, fresh-process signed CONTROL_ACCEPTED/RENDERER_APPLIED, original generation/audit retained. Does not execute physical player or establish retention policy."
+      },
+      "concurrency": {
+        "tests": 2,
+        "exit_code": 0,
+        "test_seconds": 0.481,
+        "whole_seconds": 5.56,
+        "scope": "Two real PostgreSQL connections; pg_blocking_pids proves stale approve/reject waited on actual publishing transaction;409 preserves publication/audit/reservations"
+      },
+      "current_build": {
+        "exit_code": 0
+      },
+      "current_unit": {
+        "tests": 204,
+        "files": 33,
+        "exit_code": 0,
+        "duration_seconds": 28.58,
+        "workers": 1
+      },
+      "migrations": 75,
+      "fixture_resources": "256MiB/0.5CPU PostgreSQL; single worker; no load/fleet/soak",
+      "production_changes": false,
+      "commit": "52c3377",
+      "cleanup": {
+        "database_dropped": true,
+        "container_removed": true,
+        "protected_witness_removed": true,
+        "server_generated_output_and_dependencies_removed": true
+      },
+      "log_sha256": {
+        "retained-reconnect-first.log": "ccc67ead7a68d7bece695534f1c250f6e52dbb5e917d47468231f2a7fd1478ae",
+        "lifecycle-concurrency-first.log": "a5ae7ad5924e1faf1404dc2aa346bf236817caf0c4977c178455324accad92de",
+        "server-build.log": "168a19478ec53e54528368182600e578cd418ba15322768c9811246cf5cd7d4c",
+        "server-unit.log": "5cb4497b5a5052fa48c2852df1f9e3c2c2a3450ca4246e2f60a84fd9c9c99a55"
+      }
+    },
+    "player": {
+      "focused": {
+        "tests": 40,
+        "exit_code": 0,
+        "duration_seconds": 10
+      },
+      "current_build": {
+        "exit_code": 0
+      },
+      "review": "Independent lead and CMS specialist reviews found no remaining blocker in current-window/epoch retirement and independent monotonic deadlines. Accepted replacement-ready receipt requires exact applied evidence; media preparation alone does not.",
+      "meaningful_reds": [
+        "Initial future-anchor/ordinary hang packet1pass2fail",
+        "High-backoff old surface remained visible0pass1fail",
+        "Actual Guard\u2192PlayerFlow\u2192ContentOwner security cancellation0pass1fail",
+        "Legacy rollback/suspend0pass2fail",
+        "Same-window B pending ACK plus strict/legacy overdue timestamp drift0pass3fail on corrected fixtures"
+      ],
+      "cumulative_regression_found": "Focused39pass1fail showed synthesized diagnostics changing permissive legacy emergency event order; corrected freshness projection only when policy/strict enforcement applies, retained original assertion; final40pass",
+      "full_unit": {
+        "status": "INCOMPLETE / NOT PASSED",
+        "exit_code": 134,
+        "heap_cap_mib": 768,
+        "fatal_error": "Reached heap limit Allocation failed - JavaScript heap out of memory",
+        "individual_assertion_failures_reported_before_abort": 0,
+        "higher_memory_local_retry": false
+      },
+      "native": "PENDING new Windows package/retest; fc7e144 native proof remains a different frozen candidate",
+      "integration": {
+        "tests": 29,
+        "exit_code": 0,
+        "duration_seconds": 35
+      },
+      "fault": {
+        "tests": 22,
+        "authority_tests": 38,
+        "exit_code": 0,
+        "authority_duration_seconds": 27,
+        "duration_seconds": 7
+      },
+      "profile_preservation": {
+        "unit": {
+          "checked_files": 22,
+          "changed_files": []
+        },
+        "integration": {
+          "checked_files": 22,
+          "changed_files": []
+        },
+        "fault": {
+          "checked_files": 22,
+          "changed_files": []
+        },
+        "scope": "Existing root/certificate file bytes unchanged; original earlier identity incident not recovered"
+      },
+      "log_sha256": {
+        "player-completion-frozen-focused.log": "e012400208dc5c62ad7246292ef90277e15ffd3156eb91de87ac89e69ba63ff3",
+        "player-build.log": "e48fe37c8f0512fd84171d01c7f0b7e893c2d5a6cd0871def8dbd7326d1f4aab",
+        "player-unit.log": "ebd8c6bd4f9cf27f1cbfac38c3f108536512229bab47c38a8de522a099c89cf7",
+        "player-integration.log": "6a477bf181a4ec68bc8d93f91b7b964c72c274e8a5ca36562f2239c01c1b8559",
+        "player-fault.log": "814b892bbfbdc45608b3c402d3162e1ca0c9f0fcb2441d46d3ab2f428e635994"
+      },
+      "commit": "0b9da82d369359a8f8b44ca9eda0f7fe114afdc5",
+      "source_manifest": {
+        "path": "docs/qa/take-down-player-post-native-source-2026-11-28.sha256",
+        "entries": 201,
+        "sha256": "903de11f3babf697210c4c15a38be3aeba5fcc15f44db7d3cf21f9d76aea192e",
+        "verification": "All listed current files hashed; no Windows artifact/native execution claim"
+      }
+    },
+    "cleanup": {
+      "status": "PASS local execution cleanup",
+      "removed": [
+        "darshan-player/node_modules",
+        "darshan-player/dist",
+        "darshan-player/test/fixtures/temp",
+        "darshan-cms/test-results",
+        "scripts/qa/__pycache__",
+        "/tmp/darshan-runtime-1qUYTe"
+      ],
+      "owned_npm_debug_logs_removed": 11,
+      "owned_fixture_container_database_witness_removed": true,
+      "owned_cache_logs_and_private_preservation_snapshot_removed": true,
+      "profile_saved_bytes_unchanged": true,
+      "remaining_owned_resource": "Only0700 /tmp/darshan-windows-qa-recheck-20261128 control directory/ownership marker for the pending requested SSH reconnect; no application/test data installed there",
+      "windows": "Earlier installed QA/profile/settings cleanup remains in effect; no new Windows mutation on this continuation"
+    }
+  },
+  "current_windows_access": {
+    "status": "Needs user authentication",
+    "probe": "BatchMode/StrictHostKeyChecking SSH to user-supplied Windows host",
+    "exit_code": 255,
+    "result": "Permission denied (publickey,password,keyboard-interactive)",
+    "requested_control_path": "/tmp/darshan-windows-qa-recheck-20261128/control.sock",
+    "installed_test_player": "Absent after earlier cleanup",
+    "whole_goal_complete": false
+  },
+  "current_implementation_source_checkpoint": "0b9da82d369359a8f8b44ca9eda0f7fe114afdc5",
+  "historical_final_source_review": {
+    "git_diff_baseline_check": "PASS after trimming one documentation EOF blank line",
+    "player_source_manifest_recheck": "PASS all201 entries",
+    "whole_goal_complete": false
   }
 }

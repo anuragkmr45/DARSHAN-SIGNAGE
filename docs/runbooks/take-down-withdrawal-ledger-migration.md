@@ -54,11 +54,11 @@ the implementation plan.
 
 ## Validation and rollback boundaries
 
-The developer migration regression uses only a newly created random `_test`
-database. It applies the prior67 migration set, seeds retained publication audit,
-injects failed0066DDL and verifies rollback/no false ledger success, then applies
-the exact candidate and repeats it while verifying checksum/index/history. Fresh
-test-database reset also applies all68 managed migrations.
+The early developer migration regression used only a newly created random `_test`
+database. That historical rehearsal applied the prior67 migration set, seeded retained publication audit,
+injected failed0066DDL and verified rollback/no false ledger success, then applied
+the exact candidate and repeated it while verifying checksum/index/history. That early fresh
+test-database reset applied all68 migrations available at that checkpoint. The current managed manifest derives75 entries through0073 from SQL files (`loadMigrationManifest` in migration-ledger.ts); the later native fixture and11 actual process-kill durability cases used all75. Use the complete current managed manifest, never the historical68-entry subset. See [current developer evidence](../qa/take-down-developer-evidence-2026-11-28.json).
 
 Native Windows, representative fleet, restored-generation witness, complete
 authority-writer coverage and operator repair UX remain separate gates. Schema
