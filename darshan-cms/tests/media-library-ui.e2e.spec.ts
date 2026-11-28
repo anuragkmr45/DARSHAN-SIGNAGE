@@ -1,3 +1,6 @@
+import { createHash } from "node:crypto";
+import { installChatBusinessFixture } from "./helpers/chatBusinessFixture";
+import { installControlledMediaUpload } from "./helpers/controlledMediaUpload";
 import { installDarkSiteAppearance } from "./helpers/siteAppearance";
 import { expect, test, type Page } from "@playwright/test";
 import { ADMIN_TEST_ROLE_ID, ADMIN_TEST_USER_ID, testAuthorization } from "./helpers/selfAuthorization";
@@ -18,7 +21,7 @@ const assets = [
   })),
 ];
 
-async function setup(page: Page, items: typeof assets = assets, canCreate = true) {
+async function setup(page: Page, items: typeof assets = assets, canCreate = true, chatPicker = false) {
   const deleted: typeof assets = [];
   const writes: string[] = [];
   await page.context().addCookies([
@@ -36,9 +39,11 @@ async function setup(page: Page, items: typeof assets = assets, canCreate = true
   await page.route("**/api/v1/**", (route) => {
     const url = new URL(route.request().url());
     const json = (body: unknown) => route.fulfill({ contentType: "application/json", body: JSON.stringify(body) });
+    if (chatPicker && url.pathname.startsWith("/api/v1/chat/")) return route.fallback();
     if (url.pathname === "/api/v1/auth/me") return json(user);
     if (url.pathname === "/api/v1/auth/authorization") return json(testAuthorization(user, [
       { action: "read", subject: "Media" },
+      ...(chatPicker ? [{ action: "read", subject: "Conversation" }, { action: "create", subject: "Conversation" }] : []),
       ...(canCreate ? [{ action: "create", subject: "Media" }, { action: "manage", subject: "Media" }] : []),
     ], { roleId: ADMIN_TEST_ROLE_ID }));
     if (url.pathname === "/api/v1/roles") return json({ items: [{ id: ADMIN_TEST_ROLE_ID, name: "ADMIN", permissions: { inherits: [], grants: [] } }], page: 1, limit: 100, total: 1 });
@@ -194,4 +199,42 @@ test("processing media becomes ready and delete restore reconciles active and de
   await deleted.getByRole("button", { name: "Close", exact: true }).click();
   await expect(card.getByText("Ready", { exact: true })).toBeVisible();
   expect(state.writes).toEqual(["delete", "restore"]);
+});
+
+
+test("CMS-FRESH15 caller MediaLibrary upload refreshes warmed library and Chat media picker", async ({ page }) => {
+  await installChatBusinessFixture(page);
+  const items = [{ ...assets[0] }];
+  await setup(page, items, true, true);
+  const upload = await installControlledMediaUpload(page, media => items.push(media));
+  const bytes = Buffer.from('%PDF-1.4\nOwned upload fixture\n');
+  await page.goto('/media');
+  await page.evaluate(() => { (window as any).__callerUploadSpa = 'retained'; });
+  const documentMarker = await page.evaluate(() => { const token = crypto.randomUUID(); (window as any).__callerUploadDocument = token; return token; });
+  await expect(page.getByRole('group', { name: 'Atrium welcome', exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'Conversations', exact: true }).click();
+  await page.getByRole('button', { name: 'Attach files', exact: true }).click();
+  const picker = page.getByRole('dialog', { name: 'Add Attachments', exact: true });
+  await expect(picker.getByText('Atrium welcome', { exact: true })).toBeVisible();
+  await expect(picker.getByText('Fresh library upload', { exact: true })).toHaveCount(0);
+  await picker.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.getByRole('link', { name: 'Media Library', exact: true }).click();
+  await page.getByRole('button', { name: 'Upload Media', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Upload Media', exact: true });
+  await dialog.locator('input[type="file"]').setInputFiles({ name: 'Fresh library upload.pdf', mimeType: 'application/pdf', buffer: bytes });
+  await dialog.getByLabel('Display name', { exact: true }).fill('Fresh library upload');
+  await dialog.getByRole('button', { name: 'Upload', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole('group', { name: 'Fresh library upload', exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'Conversations', exact: true }).click();
+  await page.getByRole('button', { name: 'Attach files', exact: true }).click();
+  await expect(picker.locator('div.rounded-md.border.p-3').filter({ has: page.locator('span.truncate').filter({ hasText: /^Fresh library upload$/ }) }).getByRole('button', { name: 'Add', exact: true })).toBeVisible();
+  expect(await page.evaluate(() => (window as any).__callerUploadDocument)).toBe(documentMarker);
+  expect(upload.writes).toEqual(['create', 'storage', 'complete']);
+  expect(upload.requests).toEqual([
+    { method: 'POST', path: '/api/v1/media/uploads', body: expect.objectContaining({ filename: 'Fresh library upload.pdf', display_name: 'Fresh library upload', content_type: 'application/pdf', size: bytes.length, checksum_sha256: createHash('sha256').update(bytes).digest('hex') }) },
+    { method: 'PUT', path: '/controlled-upload-storage', bytes: bytes.toString('base64') },
+    { method: 'POST', path: `/api/v1/media/uploads/${upload.sessionId}/complete`, body: {} },
+  ]);
+  expect(await page.evaluate(() => (window as any).__callerUploadSpa)).toBe('retained');
 });

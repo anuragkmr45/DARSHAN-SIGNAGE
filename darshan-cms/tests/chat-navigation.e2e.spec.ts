@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { installControlledMediaUpload } from "./helpers/controlledMediaUpload";
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { OPERATOR_TEST_ROLE_ID, testAuthorization } from "./helpers/selfAuthorization";
 
@@ -469,4 +471,42 @@ test("desktop chat keeps the list and conversation visible together", async ({ p
   await expect(page.getByLabel("Message composer")).toBeVisible();
   await expect(page.getByRole("button", { name: "Chats" })).toBeHidden();
   await page.screenshot({ path: testInfo.outputPath("desktop-chat.png"), fullPage: true });
+});
+
+
+test("CMS-FRESH15 caller direct Composer drop upload refreshes warmed picker and stages verified attachment", async ({ page }) => {
+  await installChatFixture(page);
+  const items: any[] = [{ id: 'existing-upload-picker', name: 'Existing picker asset', filename: 'existing.pdf', type: 'DOCUMENT', content_type: 'application/pdf', status: 'READY', media_url: null }];
+  await page.route('**/api/v1/media?*', route => route.fulfill({ json: { items, page: 1, limit: 100, total: items.length } }));
+  const upload = await installControlledMediaUpload(page, media => items.push(media));
+  await page.goto('/chat/room-a');
+  await page.evaluate(() => { (window as any).__callerUploadSpa = 'retained'; });
+  const documentMarker = await page.evaluate(() => { const token = crypto.randomUUID(); (window as any).__callerUploadDocument = token; return token; });
+  await page.getByRole('button', { name: 'Attach files', exact: true }).click();
+  const picker = page.getByRole('dialog', { name: 'Add Attachments', exact: true });
+  await expect(picker.locator('div.rounded-md.border.p-3').filter({ has: page.locator('span.truncate').filter({ hasText: /^Existing picker asset$/ }) }).getByRole('button', { name: 'Add', exact: true })).toBeVisible();
+  await expect(picker.getByText('Composer direct drop.pdf', { exact: true })).toHaveCount(0);
+  await picker.getByRole('button', { name: 'Close', exact: true }).click();
+  const transfer = await page.evaluateHandle(() => {
+    const data = new DataTransfer();
+    data.items.add(new File(['%PDF-1.4\nOwned composer upload\n'], 'Composer direct drop.pdf', { type: 'application/pdf' }));
+    return data;
+  });
+  await page.getByLabel('Message composer', { exact: true }).dispatchEvent('drop', { dataTransfer: transfer });
+  await transfer.dispose();
+  await expect(page.getByText('Pending Attachments', { exact: true })).toBeVisible();
+  await expect(page.getByText(upload.id, { exact: true })).toBeVisible();
+  await expect(page.getByText(upload.id, { exact: true }).locator('..').getByText('Composer direct drop', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Send message', exact: true })).toBeEnabled();
+  await page.getByRole('button', { name: 'Attach files', exact: true }).click();
+  await expect(picker.locator('div.rounded-md.border.p-3').filter({ has: page.locator('span.truncate').filter({ hasText: /^Composer direct drop$/ }) }).getByRole('button', { name: 'Add', exact: true })).toBeVisible();
+  expect(await page.evaluate(() => (window as any).__callerUploadDocument)).toBe(documentMarker);
+  expect(upload.writes).toEqual(['create', 'storage', 'complete']);
+  const bytes = Buffer.from('%PDF-1.4\nOwned composer upload\n');
+  expect(upload.requests).toEqual([
+    { method: 'POST', path: '/api/v1/media/uploads', body: expect.objectContaining({ filename: 'Composer direct drop.pdf', display_name: 'Composer direct drop', content_type: 'application/pdf', size: bytes.length, checksum_sha256: createHash('sha256').update(bytes).digest('hex') }) },
+    { method: 'PUT', path: '/controlled-upload-storage', bytes: bytes.toString('base64') },
+    { method: 'POST', path: `/api/v1/media/uploads/${upload.sessionId}/complete`, body: {} },
+  ]);
+  expect(await page.evaluate(() => (window as any).__callerUploadSpa)).toBe('retained');
 });

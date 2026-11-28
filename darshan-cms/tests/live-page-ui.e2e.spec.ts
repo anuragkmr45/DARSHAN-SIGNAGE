@@ -283,3 +283,72 @@ test("saved live source revision refreshes its card and deletion removes it with
   await expect(page.getByText("No live sources found", { exact: true })).toBeVisible();
   expect(writes).toEqual([{ method: "PATCH", revision: 1 }, { method: "DELETE", revision: 2 }]);
 });
+
+test('CMS-FRESH15 caller LIVE administrative stop and enable retain current revision in one SPA', async ({ page }) => {
+  await setup(page, [...read, { action: 'manage', subject: 'LiveBroadcast' }]);
+  const occurrenceId = '00000000-0000-4000-8000-000000000703';
+  const runId = '00000000-0000-4000-8000-000000000720';
+  let current = {
+    id: occurrenceId, publish_id: '00000000-0000-4000-8000-000000000704',
+    schedule_item_id: '00000000-0000-4000-8000-000000000705', live_session_id: sourceId,
+    start_at: '2026-11-04T08:00:00.000Z', end_at: '2026-11-04T10:00:00.000Z',
+    control_revision: 1, enabled: true, item_fingerprint: 'a'.repeat(64), presenter_user_id: actor.id,
+    microphone: false, screen_share_audio: false, screen_ids: [screenId],
+    run: { id: runId, generation: 1, state: 'RUNNING', node_instance_id: '00000000-0000-4000-8000-000000000721',
+      presenter_participant_id: `presenter_${runId}`, created_at: '2026-11-04T08:00:00.000Z', stopped_at: null, owns_current_attempt: false },
+    can_start: false, can_stop: true, can_manage: true,
+  };
+  const writes: { action: string; body: Record<string, unknown> }[] = [];
+  let lists = 0;
+  await page.route('**/api/v1/live-occurrences**', route => {
+    const url = new URL(route.request().url()), method = route.request().method();
+    const json = (body: unknown) => route.fulfill({ contentType: 'application/json', body: JSON.stringify(body) });
+    if (url.pathname === '/api/v1/live-occurrences' && method === 'GET') {
+      lists++;
+      return json({ items: [current], total: 1, page: 1, page_size: 25, from: url.searchParams.get('from'), until: url.searchParams.get('until') });
+    }
+    const action = url.pathname.split('/').at(-1);
+    if (method === 'POST' && ['stop', 'enable'].includes(action ?? '')) {
+      const body = route.request().postDataJSON();
+      writes.push({ action: action!, body });
+      current = { ...current, control_revision: current.control_revision + 1, enabled: action === 'enable',
+        run: { ...current.run, state: 'STOPPING' } };
+      return json({ ...current, idempotent: false });
+    }
+    if (url.pathname === `/api/v1/live-occurrences/${occurrenceId}`) return json(current);
+    return route.fallback();
+  });
+  await page.goto('/live-broadcasts');
+  await page.evaluate(() => { (window as any).__callerLiveSpa = 'retained'; });
+  const card = page.getByRole('article', { name: `Live occurrence ${occurrenceId}`, exact: true });
+  await expect(card.getByText('RUNNING', { exact: true })).toBeVisible();
+  await expect(card.getByText(/Control revision 1\./)).toBeVisible();
+  const beforeStopReads = lists;
+  await card.getByRole('button', { name: 'Disable and stop', exact: true }).click();
+  let dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Administrative reason').fill('Stop the approved live window');
+  await dialog.getByRole('button', { name: 'Confirm administrative action', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(card.getByText('Disabled', { exact: true })).toBeVisible();
+  await expect(card.getByText('STOPPING', { exact: true })).toBeVisible();
+  await expect(card.getByText(/Control revision 2\./)).toBeVisible();
+  await expect.poll(() => lists).toBeGreaterThan(beforeStopReads);
+  expect(writes).toHaveLength(1);
+  expect(writes[0]).toMatchObject({ action: 'stop', body: { mode: 'ADMIN', expected_control_revision: 1,
+    expected_authority_epoch: '00000000-0000-4000-8000-000000000702', run_id: runId, generation: 1, reason: 'Stop the approved live window' } });
+  const beforeEnableReads = lists;
+  await card.getByRole('button', { name: 'Re-enable occurrence', exact: true }).click();
+  dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Administrative reason').fill('Allow a new explicit presenter start');
+  await dialog.getByRole('button', { name: 'Confirm administrative action', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(card.getByText('Enabled', { exact: true })).toBeVisible();
+  await expect(card.getByText('STOPPING', { exact: true })).toBeVisible();
+  await expect(card.getByText(/Control revision 3\./)).toBeVisible();
+  await expect(card.getByText(/Occurrence enabled\. A presenter must explicitly start/)).toBeVisible();
+  await expect.poll(() => lists).toBeGreaterThan(beforeEnableReads);
+  expect(writes).toHaveLength(2);
+  expect(writes[1]).toMatchObject({ action: 'enable', body: { expected_control_revision: 2, run_id: runId, generation: 1 } });
+  expect(writes[1].body.request_id).not.toBe(writes[0].body.request_id);
+  expect(await page.evaluate(() => (window as any).__callerLiveSpa)).toBe('retained');
+});

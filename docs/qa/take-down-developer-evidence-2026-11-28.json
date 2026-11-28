@@ -1231,5 +1231,65 @@
       "risks": 57,
       "historical_human_fields_changed": 0
     }
+  },
+  "cms_caller_followon_20261128": {
+    "baseline": "b8d6dec",
+    "product_source_changed": false,
+    "npm_ci": {
+      "exit_code": 0,
+      "node": "20.20.2",
+      "packages": 454,
+      "seconds": 29
+    },
+    "first_live_case": {
+      "passed": 1,
+      "exit_code": 0,
+      "seconds": 10.1
+    },
+    "first_upload_cases": {
+      "failed": 2,
+      "exit_code": 1,
+      "cause": "Strict duplicate picker labels; successful upload completed in MediaLibrary case. Corrected card/Add selectors and canonical display name; no product defect."
+    },
+    "final_cumulative": {
+      "passed": 3,
+      "exit_code": 0,
+      "seconds": 13.1,
+      "workers": 1,
+      "node_heap_cap_mib": 512,
+      "command": "node node_modules/playwright/cli.js test tests/media-library-ui.e2e.spec.ts tests/chat-navigation.e2e.spec.ts tests/live-page-ui.e2e.spec.ts --grep \"CMS-FRESH15 caller\" --workers=1 --timeout=30000"
+    },
+    "proven_scopes": [
+      "Actual mounted MediaLibrary upload session\u2192XHR PUT\u2192complete with exact bytes/size/SHA256; warmed library and Chat picker refresh in same SPA",
+      "Actual direct Composer DataTransfer drop (not AttachmentPicker upload), exact upload payload/bytes/hash, verified attachment staging and warmed picker refresh",
+      "Mounted LIVE admin STOP revision1\u21922 disabled STOPPING, ENABLE revision2\u21923 enabled remainsSTOPPING, exact one intent each/fresh listreads/sameSPA"
+    ],
+    "review": "Independent player specialist found no blocker in LIVE UI/intent proof; root reviewed upload HTTP captures, exact bytes/checksum and scoped duplicate-label selectors",
+    "source_sha256": {
+      "darshan-cms/tests/helpers/controlledMediaUpload.ts": "e15e749b1a7401519cff8186ace3a7cecc28ab98d01ec2597ac86ccc2b056c45",
+      "darshan-cms/tests/media-library-ui.e2e.spec.ts": "68b499d5ae6736e89bd614c7f3507444057aa533329e838adbd15b39bad69726",
+      "darshan-cms/tests/chat-navigation.e2e.spec.ts": "83800560dc782bde30845523b8c5711b7f00e18c0c8a9ad9d6c0a23679f2c819",
+      "darshan-cms/tests/live-page-ui.e2e.spec.ts": "86a4782c1bb13742b76579348227ade302bf9db2f1955b0221a9f913a38e3618"
+    },
+    "logs_sha256": {
+      "caller-cumulative-corrected.log": "56e73878e62d25dda75f4119f1a8edcf340c2c5429f3baa2fe931c233ba1047c",
+      "upload-callers-first.log": "68b399c187ef5c1fefd99d8208cf0c5bf0b67a4175d54d92a56a9c49dad505ac",
+      "live-caller-first.log": "757d7476f5bf9b92796316845d013994a4234bb44730a721c86a04776972fc27",
+      "npm-ci.log": "741c810a8adfa883802a95a395227256fded0e94387474d547be26ab4dffde3b"
+    },
+    "scope": "Controlled HTTP browser evidence only, no actual object-store verification, backend LIVE teardown, renderer/physical/fleet or external Chat-service proof; earlier318unit/build gates remain qualified to unchanged product source",
+    "cleanup": {
+      "result": "PASS",
+      "removed": [
+        "locked CMS node_modules",
+        "owned npm cache/log/temp directory and pointer",
+        "new Playwright test-results/videos"
+      ],
+      "preserved": [
+        "preexisting browser cache/global tools",
+        "source/lockfiles/evidence",
+        "personal profiles and pending SSH reservation"
+      ]
+    }
   }
 }

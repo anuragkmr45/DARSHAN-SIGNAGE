@@ -1,5 +1,24 @@
 # Windows Feature Validation Matrix
 
+## Dated native evidence and current qualification boundary
+
+The matrix below retains its original manual release requirements; its historical `Not Tested` entries are not a current execution report. Actual Windows11 developer execution is recorded in [dated evidence](../qa/take-down-developer-evidence-2026-11-28.json), under `native_windows_20261128`, from initial player `3c33048` through corrected frozen player `fc7e144`; per-stage source/artifact hashes remain in that record. This does not qualify Windows10 or later player source `0b9da82`.
+
+| Executed Windows11 scope | Actual result and limit |
+| --- | --- |
+| NSIS package/install/same-path upgrade | Passed; pairing identity retained. Successful install path had no spaces. Username/runtime/userData spaces passed; executable install path containing spaces remains open. |
+| Initial installed first screen (baseline3c33048) | Unpaired launch showed Connect this screen / pairing code / awaiting approval. Actual CSR approval against the isolated HTTPS backend passed. |
+| Reboot/login autostart | Launched automatically after sign-in, with Explorer as parent and no helper launch task. Observed delay about33 seconds after Explorer, not a startup timing guarantee. Current green scheduled fixture appeared. |
+| Scheduled Take Down/default/standby | Actual installed player returned to default or standby; separate authority, renderer and readiness timestamps retained. REST fallback passed with realtime disabled. |
+| PDF, video and audio | User confirmed PAGE1/PAGE2 alternation and moving video/audible tone; Take Down returned to blue with sound stopped. |
+| Renderer failure | Actual renderer process killed; main survived, replacement renderer started and user confirmed blue default. |
+| Suspend/resume | Actual S0 Modern Standby events, engine stop and user-confirmed blue recovery. S3 is unavailable on this host; wall-clock manipulation was not tested. |
+| Offline authority expiry | Original native failure reproduced and corrected. Frozen corrected package stopped/purged before recovery from fresh authority. Capture limitations are retained in evidence. |
+| Screenshot | Actual command/capture/upload/ACK and strict-TLS object fetch passed; subsequent rate limit was preserved. |
+| Cleanup | QA installation, launch entries, helper tasks, profiles, selectors, source/dependencies and task temp removed. System tools/personal data preserved. |
+
+Frozen native installer SHA-256: `37d72048326843b6d9f97c4c30b1ab804591807b5b4f410683ba08ee1ed0fc35`; executable: `58feae33cfe0a7b8f08ca3512ccda4e05fe16b226540fc6b746128864cde9bf4`. Source manifest and exact commands/results are retained in dated evidence. Current-player full unit remains unpassed after the constrained Linux heap abort; new packaged/full-unit/hang/clock/native execution awaits authenticated SSH. No historical human QA status is changed by this developer-evidence addendum.
+
 ## Added acceptance cases —2026-11-28
 
 | Master cases | Windows behavior | State |
