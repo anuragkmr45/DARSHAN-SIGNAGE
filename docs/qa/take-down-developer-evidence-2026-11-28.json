@@ -1293,8 +1293,8 @@
     }
   },
   "post_5fbf0d5_access_blocker_audit": {
-    "previous_goal_turn": "progress: committed3passing mounted caller cases5fbf0d5 and scoped cleanup",
-    "consecutive_no_progress_goal_turns": 1,
+    "previous_goal_turn": "no progress: Windows SSH authentication/control socket unavailable; no live execution handle",
+    "consecutive_no_progress_goal_turns": 2,
     "control_socket_check": {
       "exit_code": 255,
       "result": "control.sock absent"
@@ -1312,6 +1312,7 @@
       "Supported prior-runtime/sitelegacy/all-node restore/witness/deployedmonitoring qualification",
       "Original Linux public identity backup or approvedbackend/device renewal authority"
     ],
-    "scope": "No new implementation or passing execution evidence this turn. No extra local workloads, production access or identity mutation."
+    "scope": "No new implementation or passing execution evidence this turn. No extra local workloads, production access or identity mutation.",
+    "legacy_control_socket_check": "previous known QA socket also absent"
   }
 }
