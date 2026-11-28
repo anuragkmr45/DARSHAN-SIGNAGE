@@ -209,6 +209,34 @@
         "receipt FK references target composite key; proposed operation-FK cycle disproven"
       ],
       "independent_review": "CMS and transport specialists confirmed canonical delete/authority/target lock order; no speculative receipt lock added"
+    },
+    {
+      "name": "real backend CMS withdrawal SPA journey",
+      "result": "PASS",
+      "browser_tests": 1,
+      "skipped": 0,
+      "runner_exit": 0,
+      "duration_seconds": 7.6,
+      "migrations": 75,
+      "log": "/tmp/cms-real-backend-withdrawal.log",
+      "command": "node darshan-cms/scripts/run-real-backend-withdrawal.mjs",
+      "assertions": [
+        "actual JWT/session/CSRF and business HTTP routes",
+        "Take Down persisted with pending and zero renderer proof",
+        "repair generation1 and same-key repeated replay",
+        "Dashboard\u2192Queue retained same-window marker",
+        "legacy missing ledger evidence remains unknown"
+      ],
+      "cleanup": {
+        "owned_database_dropped": true,
+        "minted_jwt_removed": true
+      },
+      "limits": [
+        "authority witness disabled explicit legacy profile",
+        "socket denial not forced",
+        "not all124 business mutation journeys",
+        "not native/physical/fleet"
+      ]
     }
   ],
   "external_gates_not_tested": [
