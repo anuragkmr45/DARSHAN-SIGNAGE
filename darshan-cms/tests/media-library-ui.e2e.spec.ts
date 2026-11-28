@@ -19,6 +19,8 @@ const assets = [
 ];
 
 async function setup(page: Page, items: typeof assets = assets, canCreate = true) {
+  const deleted: typeof assets = [];
+  const writes: string[] = [];
   await page.context().addCookies([
     { name: "access_token", value: "media-qa-session", url: origin, httpOnly: true, sameSite: "Lax" },
     { name: "csrf_token", value: "media-qa-csrf", url: origin, sameSite: "Lax" },
@@ -41,6 +43,17 @@ async function setup(page: Page, items: typeof assets = assets, canCreate = true
     ], { roleId: ADMIN_TEST_ROLE_ID }));
     if (url.pathname === "/api/v1/roles") return json({ items: [{ id: ADMIN_TEST_ROLE_ID, name: "ADMIN", permissions: { inherits: [], grants: [] } }], page: 1, limit: 100, total: 1 });
     if (url.pathname === "/api/v1/notifications/unread-count") return json({ unread_total: 0 });
+    if (url.pathname === "/api/v1/media/deleted") return json({ items: deleted });
+    if (route.request().method() === "DELETE" && url.pathname.startsWith("/api/v1/media/")) {
+      const id = url.pathname.split("/").at(-1);
+      const index = items.findIndex(item => item.id === id);
+      deleted.push(...items.splice(index, 1)); writes.push("delete");
+      return json({ success: true });
+    }
+    if (route.request().method() === "POST" && url.pathname.endsWith("/restore")) {
+      items.push(...deleted.splice(0)); writes.push("restore");
+      return json({ id: items[0].id, already_restored: false });
+    }
     if (url.pathname === "/api/v1/media" && route.request().method() === "GET") {
       const type = url.searchParams.get("type");
       const selected = type ? items.filter((item) => item.type === type) : items;
@@ -53,6 +66,7 @@ async function setup(page: Page, items: typeof assets = assets, canCreate = true
     }
     return json({});
   });
+  return { writes };
 }
 
 test("empty and failed lists explain the state and offer recovery", async ({ page }) => {
@@ -153,4 +167,31 @@ test("populated library stays readable at three widths and in dark mode", async 
   await expect(page.locator("html")).toHaveClass(/dark/);
   await expect(page.getByRole("group", { name: "Atrium welcome" })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("media-dark-390.png") });
+});
+
+
+test("processing media becomes ready and delete restore reconciles active and deleted lists in one SPA", async ({ page }) => {
+  const items = [{ ...assets[0], status: "PROCESSING", media_url: null, permissions: { can_delete: true } }];
+  const state = await setup(page, items);
+  await page.clock.install();
+  await page.goto("/media");
+  const card = page.getByRole("group", { name: "Atrium welcome" });
+  await expect(card.getByText("Preparing", { exact: true })).toBeVisible();
+  items[0] = { ...assets[0], permissions: { can_delete: true } };
+  await page.clock.fastForward(45 * 60 * 1000 + 1);
+  await expect(card.getByText("Ready", { exact: true })).toBeVisible();
+  await card.getByRole("button", { name: "Preview", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Atrium welcome" })).toBeVisible();
+  await page.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).first().click();
+  await card.getByRole("button", { name: "Delete", exact: true }).click();
+  await page.getByRole("dialog", { name: "Delete Media" }).getByRole("button", { name: "Delete Media", exact: true }).click();
+  await expect(card).toHaveCount(0);
+  await page.getByRole("button", { name: "Deleted Media", exact: true }).click();
+  const deleted = page.getByRole("dialog", { name: "Deleted Media" });
+  await expect(deleted.getByText("Atrium welcome", { exact: true })).toBeVisible();
+  await deleted.getByRole("button", { name: "Restore", exact: true }).click();
+  await expect(deleted.getByText("No deleted media.")).toBeVisible();
+  await deleted.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(card.getByText("Ready", { exact: true })).toBeVisible();
+  expect(state.writes).toEqual(["delete", "restore"]);
 });

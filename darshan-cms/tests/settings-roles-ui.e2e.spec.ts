@@ -16,7 +16,7 @@ async function setup(page: Page, grants: TestCapability[], options: { metadataFa
   let deleteFails = Boolean(options.deleteFails);
   let failPage2 = Boolean(options.failPage2);
   const writes: { method: string; path: string; body?: unknown }[] = [];
-  const roles = [fixedRole, customRole];
+  const roles = [fixedRole, { ...customRole }];
   const rolePages: number[] = [];
   for (let index = 0; index < (options.extraRoles ?? 0); index += 1) {
     roles.push({ ...customRole, id: `00000000-0000-4000-8000-${String(index + 100).padStart(12, "0")}`, name: `ROLE_${index}` });
@@ -56,7 +56,9 @@ async function setup(page: Page, grants: TestCapability[], options: { metadataFa
     if (path === "/api/v1/roles" && method === "POST") {
       const body = route.request().postDataJSON();
       writes.push({ method, path, body });
-      return json({ ...customRole, ...body, id: "00000000-0000-4000-8000-000000000091" }, 201);
+      const created = { ...customRole, ...body, id: "00000000-0000-4000-8000-000000000091" };
+      roles.push(created);
+      return json(created, 201);
     }
     if (path.startsWith("/api/v1/roles/") && method === "DELETE") {
       writes.push({ method, path });
@@ -66,7 +68,9 @@ async function setup(page: Page, grants: TestCapability[], options: { metadataFa
     }
     if (path.startsWith("/api/v1/roles/") && method === "PUT") {
       writes.push({ method, path, body: route.request().postDataJSON() });
-      return json(customRole);
+      const role = roles.find(role => url.pathname.endsWith(`/${role.id}`))!;
+      Object.assign(role, route.request().postDataJSON());
+      return json(role);
     }
     return json({});
   });
@@ -111,6 +115,11 @@ test("custom role form requires complete unique grants and sends a valid descrip
   await expect.poll(() => state.writes.length).toBe(1);
   expect(state.writes[0].body).toMatchObject({ name: "EVENT_REVIEWER", permissions: { inherits: [], grants: [{ action: "read", subject: "Dashboard" }] } });
   expect((state.writes[0].body as { description?: unknown }).description).toBeUndefined();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByText("EVENT_REVIEWER", { exact: true })).toBeVisible();
+  await page.getByRole("tab", { name: "General", exact: true }).click();
+  await page.getByRole("tab", { name: "Roles", exact: true }).click();
+  await expect(page.getByText("EVENT_REVIEWER", { exact: true })).toBeVisible();
 });
 
 test("metadata failure prevents editing and Delete needs exact name; a conflict keeps the role", async ({ page }) => {
@@ -182,4 +191,22 @@ test("a later-page failure does not show a partial role directory", async ({ pag
   await page.getByRole("button", { name: "Retry" }).click();
   await expect(page.getByLabel("Find a role")).toBeVisible();
   await expect.poll(() => state.rolePages.filter((value) => value === 2).length).toBe(2);
+});
+
+
+test("saved Role description refreshes its card and editor without document reload", async ({ page }) => {
+  const state = await setup(page, roleGrants);
+  await page.goto("/settings");
+  await page.getByRole("tab", { name: "Roles", exact: true }).click();
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  const editor = page.getByRole("dialog", { name: "Edit Role" });
+  await editor.getByLabel("Description", { exact: true }).fill("Fresh saved role purpose");
+  await editor.getByRole("button", { name: "Update Role", exact: true }).click();
+  await expect(editor).toHaveCount(0);
+  await expect(page.getByText("Fresh saved role purpose", { exact: true })).toBeVisible();
+  await page.getByRole("tab", { name: "General", exact: true }).click();
+  await page.getByRole("tab", { name: "Roles", exact: true }).click();
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await expect(editor.getByLabel("Description", { exact: true })).toHaveValue("Fresh saved role purpose");
+  expect(state.writes.filter(write => write.method === "PUT")).toHaveLength(1);
 });

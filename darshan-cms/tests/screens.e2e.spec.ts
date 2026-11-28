@@ -3,6 +3,7 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 type ScreenRecord = {
   id: string;
   can_update?: boolean;
+  aspect_ratio?: string;
   name: string;
   location?: string | null;
   status: string;
@@ -1377,4 +1378,57 @@ test.describe("Screens operator flow", () => {
 
     await expect(page.getByText(/screen can now complete credential recovery/i)).toBeVisible();
   });
+});
+
+test("Screen and Group saves refresh cached Default Media target labels across SPA routes", async ({ page }) => {
+  const state: MockState = { screens: [{ id: "screen-1", name: "Lobby Screen", status: "ACTIVE", aspect_ratio: "16:9" }],
+    groups: [{ id: "group-1", name: "Lobby Group", screen_ids: ["screen-1"] }], pairings: [], recoveryByDeviceId: {}, confirmModeByCode: {}, groupUpdateBodies: [] };
+  await installApiMocks(page, state);
+  await page.route("**/api/v1/settings/**", route => {
+    const path = new URL(route.request().url()).pathname;
+    const json = (body: unknown) => route.fulfill({ contentType: "application/json", body: JSON.stringify(body) });
+    if (path.endsWith("/default-media/targets")) return json({ revision: "owned", assignments: [
+      { target_type: "SCREEN", target_id: "screen-1", media_id: "media-1", aspect_ratio: "16:9", priority: 0 },
+      { target_type: "GROUP", target_id: "group-1", media_id: "media-1", aspect_ratio: "16:9", priority: 40 }] });
+    if (path.endsWith("/default-media/variants")) return json({ variants: [] });
+    if (path.endsWith("/default-media")) return json({ media_id: null });
+    if (path.endsWith("/general")) return json({ company_name: "DARSHAN", language: "en", timezone: "Asia/Kolkata" });
+    if (path.endsWith("/branding")) return json({ app_name: "DARSHAN", logo_media_id: null, icon_media_id: null, favicon_media_id: null, logo_url: null, icon_url: null, favicon_url: null });
+    if (path.endsWith("/security")) return json({ idle_timeout_minutes: 30, password_policy: { min_length: 12, require_uppercase: true, require_lowercase: true, require_number: true, require_special: true } });
+    if (path.endsWith("/appearance")) return json({ theme_mode: "light", accent_preset: "crimson", sidebar_mode: "expanded" });
+    if (path.endsWith("/backups")) return json({ automatic_enabled: true, interval_hours: 24, log_level: "info", external_sidecar: false, manual_run_supported: true });
+    return json({ items: [] });
+  });
+  await login(page);
+  await page.getByRole("link", { name: "Site Settings", exact: true }).click();
+  await page.getByRole("tab", { name: "Default Media", exact: true }).click();
+  await expect(page.getByRole("checkbox", { name: /Lobby Screen/ })).toBeVisible();
+  await page.getByRole("tab", { name: "Screen Group", exact: true }).click();
+  await page.getByRole("combobox", { name: "Screen group", exact: true }).click();
+  await expect(page.getByRole("option", { name: "Lobby Group", exact: true })).toBeVisible();
+  await page.getByRole("option", { name: "Lobby Group", exact: true }).click();
+  await page.getByRole("link", { name: "Screens", exact: true }).click();
+  await page.getByRole("button", { name: "Details", exact: true }).click();
+  const inspector = page.getByRole("dialog");
+  await inspector.getByRole("button", { name: "Edit", exact: true }).click();
+  await inspector.getByRole("textbox", { name: "Screen name" }).fill("renamed lobby");
+  await inspector.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(inspector.getByText("RENAMED LOBBY", { exact: true })).toBeVisible();
+  await inspector.getByRole("button", { name: "Close", exact: true }).first().click();
+  await page.getByRole("button", { name: /Screen Groups/ }).click();
+  await page.getByRole("button", { name: "Edit Group Lobby Group" }).click();
+  await page.getByLabel("Group Name").fill("Renamed Group");
+  await page.getByRole("button", { name: "Save Changes", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Edit Group Renamed Group" })).toBeVisible();
+  await page.getByRole("link", { name: "Site Settings", exact: true }).click();
+  await page.getByRole("tab", { name: "Default Media", exact: true }).click();
+  await expect(page.getByRole("checkbox", { name: /RENAMED LOBBY/ })).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: /Lobby Screen/ })).toHaveCount(0);
+  await page.getByRole("tab", { name: "Screen Group", exact: true }).click();
+  await page.getByRole("combobox", { name: "Screen group", exact: true }).click();
+  await expect(page.getByRole("option", { name: "Renamed Group", exact: true })).toBeVisible();
+  await expect(page.getByRole("option", { name: "Lobby Group", exact: true })).toHaveCount(0);
+  await page.getByRole("option", { name: "Renamed Group", exact: true }).click();
+  await expect(page.getByText("1 screens in this group", { exact: true })).toBeVisible();
+  expect(state.groups[0].screen_ids).toEqual(["screen-1"]);
 });

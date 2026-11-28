@@ -21,132 +21,132 @@ Dependency sets (required target, not a claim all are implemented):
 
 For each row below the dependency set is the API domain file above; immediate patch remains canonical matching fields only and cancellation owner is the receiving query signal. Implementation and evidence checkpoints below qualify the original Not Tested baseline; no row alone constitutes browser or native proof. Exact property matching corrects the earlier prefix-search false positives (for example, screensApi.create is not a caller of screensApi.createGroup). Protocol-injected functions are listed separately.
 
-| API write | Method | Definition | Direct callers |
-| --- | --- | --- | --- |
-| apiKeysApi.revoke | POST | src/api/domains/apiKeys.ts:15 | src/pages/ApiKeys.tsx:48 |
-| authApi.login | POST | src/api/domains/auth.ts:11 | src/pages/Auth.tsx:64 |
-| authApi.logout | POST | src/api/domains/auth.ts:24 | src/components/layout/AppHeader.tsx:71 |
-| chatApi.restoreConversation | POST | src/api/domains/chat.ts:142 | src/components/chat/DeletedChatContentDialog.tsx:23 |
-| chatApi.restoreMessage | POST | src/api/domains/chat.ts:143 | src/components/chat/DeletedChatContentDialog.tsx:29 |
-| chatApi.createDm | POST | src/api/domains/chat.ts:144 | src/hooks/chat/useChatQueries.ts:513 |
-| chatApi.createConversation | POST | src/api/domains/chat.ts:151 | src/hooks/chat/useChatQueries.ts:530 |
-| chatApi.createShareLink | POST | src/api/domains/chat.ts:172 | src/hooks/chat/useChatQueries.ts:523 |
-| chatApi.sendMessage | POST | src/api/domains/chat.ts:194 | src/hooks/chat/useChatQueries.ts:309 |
-| chatApi.editMessage | PATCH | src/api/domains/chat.ts:217 | src/hooks/chat/useChatQueries.ts:353 |
-| chatApi.deleteMessage | DELETE | src/api/domains/chat.ts:224 | src/hooks/chat/useChatQueries.ts:368 |
-| chatApi.reactToMessage | POST | src/api/domains/chat.ts:230 | src/hooks/chat/useChatQueries.ts:393 |
-| chatApi.pinMessage | POST | src/api/domains/chat.ts:237 | src/hooks/chat/useChatQueries.ts:412 |
-| chatApi.unpinMessage | POST | src/api/domains/chat.ts:243 | src/hooks/chat/useChatQueries.ts:431 |
-| chatApi.createBookmark | POST | src/api/domains/chat.ts:256 | src/hooks/chat/useChatQueries.ts:461 |
-| chatApi.deleteBookmark | DELETE | src/api/domains/chat.ts:270 | src/hooks/chat/useChatQueries.ts:485 |
-| chatApi.markRead | POST | src/api/domains/chat.ts:276 | src/hooks/chat/useChatQueries.ts:502 |
-| chatApi.inviteMembers | POST | src/api/domains/chat.ts:283 | src/hooks/chat/useChatQueries.ts:542 |
-| chatApi.removeMember | POST | src/api/domains/chat.ts:290 | src/hooks/chat/useChatQueries.ts:554 |
-| chatApi.updateConversation | PATCH | src/api/domains/chat.ts:304 | src/hooks/chat/useChatQueries.ts:580 |
-| chatApi.patchConversationSettings | PATCH | src/api/domains/chat.ts:311 | src/hooks/chat/useChatQueries.ts:605 |
-| chatApi.archiveConversation | POST | src/api/domains/chat.ts:318 | src/hooks/chat/useChatQueries.ts:616 |
-| chatApi.unarchiveConversation | POST | src/api/domains/chat.ts:324 | src/hooks/chat/useChatQueries.ts:627 |
-| chatApi.deleteConversation | DELETE | src/api/domains/chat.ts:330 | src/hooks/chat/useChatQueries.ts:638 |
-| chatApi.moderateConversation | POST | src/api/domains/chat.ts:336 | src/hooks/chat/useChatQueries.ts:655 |
-| conversationsApi.start | POST | src/api/domains/conversations.ts:6 | No exact property-reference caller in current source; protocol injection reviewed separately below |
-| conversationsApi.sendMessage | POST | src/api/domains/conversations.ts:26 | No exact property-reference caller in current source; protocol injection reviewed separately below |
-| conversationsApi.markRead | POST | src/api/domains/conversations.ts:36 | No exact property-reference caller in current source; protocol injection reviewed separately below |
-| departmentsApi.create | POST | src/api/domains/departments.ts:48 | src/pages/Departments.tsx:69 |
-| departmentsApi.update | PATCH | src/api/domains/departments.ts:62 | src/pages/Departments.tsx:69 |
-| departmentsApi.remove | DELETE | src/api/domains/departments.ts:69 | src/pages/Departments.tsx:81 |
-| devicePairingApi.generate | POST | src/api/domains/devicePairing.ts:15 | No exact property-reference caller in current source; protocol injection reviewed separately below |
-| devicePairingApi.complete | POST | src/api/domains/devicePairing.ts:23 | No exact property-reference caller in current source; protocol injection reviewed separately below |
-| devicePairingApi.revoke | POST | src/api/domains/devicePairing.ts:72 | src/pages/Screens.tsx:241<br>src/components/screens/PairingHealthPanel.tsx:133 |
-| devicePairingApi.startRecovery | POST | src/api/domains/devicePairing.ts:79 | src/components/screens/PairDeviceModal.tsx:86 |
-| devicePairingApi.request | POST | src/api/domains/devicePairing.ts:98 | No exact property-reference caller in current source; protocol injection reviewed separately below |
-| devicePairingApi.confirm | POST | src/api/domains/devicePairing.ts:106 | src/components/screens/PairDeviceModal.tsx:70 |
-| deviceTelemetryApi.heartbeat | POST | src/api/domains/deviceTelemetry.ts:6 | No exact property-reference caller in current source; protocol injection reviewed separately below |
-| deviceTelemetryApi.proofOfPlay | POST | src/api/domains/deviceTelemetry.ts:13 | No exact property-reference caller in current source; protocol injection reviewed separately below |
-| deviceTelemetryApi.screenshot | POST | src/api/domains/deviceTelemetry.ts:20 | No exact property-reference caller in current source; protocol injection reviewed separately below |
-| deviceTelemetryApi.ackCommand | POST | src/api/domains/deviceTelemetry.ts:33 | No exact property-reference caller in current source; protocol injection reviewed separately below |
-| emergencyApi.trigger | POST | src/api/domains/emergency.ts:19 | src/components/requests/EmergencyTakeoverModal.tsx:187 |
-| emergencyApi.clear | POST | src/api/domains/emergency.ts:34 | src/components/requests/EmergencyTakeoverModal.tsx:206 |
-| layoutsApi.create | POST | src/api/domains/layouts.ts:13 | src/pages/LayoutEditor.tsx:281 |
-| layoutsApi.update | PATCH | src/api/domains/layouts.ts:19 | src/pages/LayoutEditor.tsx:281 |
-| layoutsApi.remove | DELETE | src/api/domains/layouts.ts:31 | src/pages/Layouts.tsx:140 |
-| liveFallbacksApi.prepare | POST | src/api/domains/liveFallbacks.ts:7 | src/components/live/LiveScheduleWizard.tsx:92 |
-| liveFallbacksApi.reviewDraft | POST | src/api/domains/liveFallbacks.ts:13 | src/components/live/LiveScheduleWizard.tsx:103 |
-| liveFallbacksApi.submitDraft | POST | src/api/domains/liveFallbacks.ts:16 | src/components/live/LiveScheduleWizard.tsx:144 |
-| liveRuntimeApi.epoch | POST | src/api/domains/liveRuntime.ts:55 | src/components/live/LiveRuntimeOccurrences.tsx:36<br>src/components/live/LiveRuntimeOccurrences.tsx:55<br>src/components/live/LiveRuntimeOccurrences.tsx:111 |
-| liveRuntimeApi.createPresenterAdmission | POST | src/api/domains/liveRuntime.ts:80 | No exact property-reference caller in current source; protocol injection reviewed separately below |
-| liveRuntimeApi.observe | POST | src/api/domains/liveRuntime.ts:86 | No exact property-reference caller in current source; protocol injection reviewed separately below |
-| liveSessionsApi.create | POST | src/api/domains/liveSessions.ts:9 | src/pages/LiveBroadcasts.tsx:93 |
-| liveSessionsApi.update | PATCH | src/api/domains/liveSessions.ts:11 | src/pages/LiveBroadcasts.tsx:93 |
-| liveSessionsApi.remove | DELETE | src/api/domains/liveSessions.ts:13 | src/pages/LiveBroadcasts.tsx:94 |
-| mediaApi.createMetadata | POST | src/api/domains/media.ts:100 | No exact property-reference caller in current source; protocol injection reviewed separately below |
-| mediaApi.presignUpload | POST | src/api/domains/media.ts:107 | No exact property-reference caller in current source; protocol injection reviewed separately below |
-| mediaApi.createUploadSession | POST | src/api/domains/media.ts:114 | src/lib/mediaUploadFlow.ts:289 |
-| mediaApi.presignUploadParts | POST | src/api/domains/media.ts:131 | src/lib/mediaUploadFlow.ts:332<br>src/lib/mediaUploadFlow.ts:353 |
-| mediaApi.completeUploadSession | POST | src/api/domains/media.ts:139 | src/lib/mediaUploadFlow.ts:474 |
-| mediaApi.abortUploadSession | DELETE | src/api/domains/media.ts:150 | No exact property-reference caller in current source; protocol injection reviewed separately below |
-| mediaApi.complete | POST | src/api/domains/media.ts:157 | No exact property-reference caller in current source; protocol injection reviewed separately below |
-| mediaApi.restore | POST | src/api/domains/media.ts:182 | src/pages/MediaLibrary.tsx:173 |
-| mediaApi.remove | DELETE | src/api/domains/media.ts:183 | src/pages/Dashboard.tsx:206<br>src/pages/MediaLibrary.tsx:260 |
-| notificationsApi.markRead | POST | src/api/domains/notifications.ts:26 | src/pages/Notifications.tsx:78<br>src/pages/Notifications.tsx:99 |
-| notificationsApi.markAllRead | POST | src/api/domains/notifications.ts:32 | src/pages/Notifications.tsx:84 |
-| notificationsApi.remove | DELETE | src/api/domains/notifications.ts:45 | No exact property-reference caller in current source; protocol injection reviewed separately below |
-| presentationsApi.create | POST | src/api/domains/presentations.ts:14 | src/pages/ScheduleCreator.tsx:324 |
-| presentationsApi.update | PATCH | src/api/domains/presentations.ts:43 | No exact property-reference caller in current source; protocol injection reviewed separately below |
-| presentationsApi.remove | DELETE | src/api/domains/presentations.ts:50 | No exact property-reference caller in current source; protocol injection reviewed separately below |
-| presentationsApi.createSlot | POST | src/api/domains/presentations.ts:56 | No exact property-reference caller in current source; protocol injection reviewed separately below |
-| presentationsApi.replaceSlots | PUT | src/api/domains/presentations.ts:63 | src/pages/ScheduleCreator.tsx:336 |
-| rolesApi.create | POST | src/api/domains/roles.ts:44 | src/hooks/useRolesApi.ts:40 |
-| rolesApi.update | PUT | src/api/domains/roles.ts:58 | src/hooks/useRolesApi.ts:57 |
-| rolesApi.remove | DELETE | src/api/domains/roles.ts:65 | src/hooks/useRolesApi.ts:73 |
-| scheduleRequestsApi.approve | POST | src/api/domains/scheduleRequests.ts:28 | src/components/schedule/RequestDetailDrawer.tsx:225<br>src/components/schedule/RequestDetailDrawer.tsx:316 |
-| scheduleRequestsApi.publish | POST | src/api/domains/scheduleRequests.ts:34 | src/components/schedule/RequestDetailDrawer.tsx:290<br>src/components/schedule/RequestDetailDrawer.tsx:316 |
-| scheduleRequestsApi.reject | POST | src/api/domains/scheduleRequests.ts:40 | src/components/schedule/RequestDetailDrawer.tsx:248 |
-| scheduleRequestsApi.cancel | POST | src/api/domains/scheduleRequests.ts:46 | src/components/schedule/RequestDetailDrawer.tsx:270 |
-| scheduleRequestsApi.takeDown | POST | src/api/domains/scheduleRequests.ts:51 | src/components/schedule/RequestDetailDrawer.tsx:352 |
-| scheduleRequestsApi.create | POST | src/api/domains/scheduleRequests.ts:57 | src/pages/ScheduleCreator.tsx:370 |
-| scheduleReservationsApi.preview | POST | src/api/domains/scheduleReservations.ts:9 | src/pages/ScheduleCreator.tsx:189 |
-| schedulesApi.create | POST | src/api/domains/schedules.ts:25 | src/pages/ScheduleCreator.tsx:352 |
-| schedulesApi.update | PATCH | src/api/domains/schedules.ts:38 | No exact property-reference caller in current source; protocol injection reviewed separately below |
-| schedulesApi.publish | POST | src/api/domains/schedules.ts:52 | No exact property-reference caller in current source; protocol injection reviewed separately below |
-| schedulesApi.displayPreflight | POST | src/api/domains/schedules.ts:63 | src/components/schedule/RequestDetailDrawer.tsx:434<br>src/components/schedule/RequestDetailDrawer.tsx:461 |
-| schedulesApi.livePreflight | POST | src/api/domains/schedules.ts:70 | src/lib/liveRequestReview.ts:36 |
-| schedulesApi.takeDownPublish | POST | src/api/domains/schedules.ts:79 | No exact property-reference caller in current source; protocol injection reviewed separately below |
-| schedulesApi.updateTarget | PATCH | src/api/domains/schedules.ts:92 | No exact property-reference caller in current source; protocol injection reviewed separately below |
-| schedulesApi.remove | DELETE | src/api/domains/schedules.ts:103 | No exact property-reference caller in current source; protocol injection reviewed separately below |
-| schedulesApi.createItem | POST | src/api/domains/schedules.ts:109 | src/pages/ScheduleCreator.tsx:361 |
-| screensApi.create | POST | src/api/domains/screens.ts:71 | No exact property-reference caller in current source; protocol injection reviewed separately below |
-| screensApi.update | PATCH | src/api/domains/screens.ts:78 | src/components/screens/ScreenDetailsModal.tsx:259 |
-| screensApi.remove | DELETE | src/api/domains/screens.ts:85 | src/pages/Screens.tsx:219 |
-| screensApi.triggerScreenshot | POST | src/api/domains/screens.ts:169 | src/components/screens/ScreenDetailsModal.tsx:272 |
-| screensApi.setDisplaySelection | PUT | src/api/domains/screens.ts:183 | src/components/screens/ScreenDetailsModal.tsx:286 |
-| screensApi.createGroup | POST | src/api/domains/screens.ts:202 | src/components/screens/CreateGroupModal.tsx:41 |
-| screensApi.updateGroup | PATCH | src/api/domains/screens.ts:248 | src/components/screens/UpdateGroupModal.tsx:54 |
-| screensApi.removeGroup | DELETE | src/api/domains/screens.ts:255 | src/pages/Screens.tsx:229<br>src/components/screens/UpdateGroupModal.tsx:66 |
-| securityApi.reportClientEvent | POST | src/api/domains/security.ts:10 | src/components/security/ProductionSecurityBoundary.tsx:91 |
-| settingsApi.upsert | POST | src/api/domains/settings.ts:25 | No exact property-reference caller in current source; protocol injection reviewed separately below |
-| settingsApi.updateGeneral | PUT | src/api/domains/settings.ts:39 | src/hooks/useSettingsApi.ts:62 |
-| settingsApi.updateBranding | PUT | src/api/domains/settings.ts:53 | src/hooks/useSettingsApi.ts:84 |
-| settingsApi.updateSecurity | PUT | src/api/domains/settings.ts:67 | src/hooks/useSettingsApi.ts:103 |
-| settingsApi.updateAppearance | PUT | src/api/domains/settings.ts:81 | src/hooks/useSettingsApi.ts:122 |
-| settingsApi.updateBackups | PUT | src/api/domains/settings.ts:95 | src/hooks/useSettingsApi.ts:141 |
-| settingsApi.runBackup | POST | src/api/domains/settings.ts:102 | src/hooks/useSettingsApi.ts:163 |
-| settingsApi.deleteBackupRun | DELETE | src/api/domains/settings.ts:109 | src/hooks/useSettingsApi.ts:187 |
-| settingsApi.updateDefaultMedia | PUT | src/api/domains/settings.ts:137 | src/hooks/useSettingsApi.ts:244 |
-| settingsApi.updateDefaultMediaVariants | PUT | src/api/domains/settings.ts:151 | src/hooks/useSettingsApi.ts:276 |
-| settingsApi.updateDefaultMediaTargets | PUT | src/api/domains/settings.ts:165 | src/hooks/useSettingsApi.ts:323 |
-| ssoApi.upsert | POST | src/api/domains/ssoConfig.ts:11 | src/pages/SsoConfig.tsx:86 |
-| ssoApi.deactivate | POST | src/api/domains/ssoConfig.ts:27 | src/pages/SsoConfig.tsx:120 |
-| usersApi.create | POST | src/api/domains/users.ts:54 | src/hooks/useUsersApi.ts:74<br>src/pages/Operators.tsx:133 |
-| usersApi.invite | POST | src/api/domains/users.ts:61 | src/hooks/useUsersApi.ts:100 |
-| usersApi.reissueInvite | POST | src/api/domains/users.ts:68 | src/pages/Users.tsx:81 |
-| usersApi.activate | POST | src/api/domains/users.ts:87 | src/pages/ActivateInvitation.tsx:35 |
-| usersApi.resetPassword | POST | src/api/domains/users.ts:94 | src/pages/Operators.tsx:154 |
-| usersApi.update | PATCH | src/api/domains/users.ts:126 | src/hooks/useUsersApi.ts:127<br>src/pages/Operators.tsx:120<br>src/pages/Operators.tsx:163 |
-| usersApi.remove | DELETE | src/api/domains/users.ts:133 | src/hooks/useUsersApi.ts:148<br>src/pages/Operators.tsx:144 |
-| webhooksApi.create | POST | src/api/domains/webhooks.ts:14 | src/pages/Webhooks.tsx:69 |
-| webhooksApi.update | PATCH | src/api/domains/webhooks.ts:30 | src/pages/Webhooks.tsx:88 |
-| webhooksApi.remove | DELETE | src/api/domains/webhooks.ts:37 | src/pages/Webhooks.tsx:94 |
-| webhooksApi.test | POST | src/api/domains/webhooks.ts:43 | src/pages/Webhooks.tsx:79 |
+| API write | Method | Definition | Direct callers | Browser assertion / exact disposition |
+| --- | --- | --- | --- | --- |
+| apiKeysApi.revoke | POST | src/api/domains/apiKeys.ts:15 | src/pages/ApiKeys.tsx:48 | `api-keys-ui`: revocation confirmation/failure/success |
+| authApi.login | POST | src/api/domains/auth.ts:11 | src/pages/Auth.tsx:64 | `auth-cookie`, `entry-auth`: login/session routes |
+| authApi.logout | POST | src/api/domains/auth.ts:24 | src/components/layout/AppHeader.tsx:71 | `layout-editor`: dirty layout logout ends session |
+| chatApi.restoreConversation | POST | src/api/domains/chat.ts:142 | src/components/chat/DeletedChatContentDialog.tsx:23 | **Missing mounted-write browser journey**; source/shared-effect or focused unit evidence only |
+| chatApi.restoreMessage | POST | src/api/domains/chat.ts:143 | src/components/chat/DeletedChatContentDialog.tsx:29 | **Missing mounted-write browser journey**; source/shared-effect or focused unit evidence only |
+| chatApi.createDm | POST | src/api/domains/chat.ts:144 | src/hooks/chat/useChatQueries.ts:513 | **Missing mounted-write browser journey**; source/shared-effect or focused unit evidence only |
+| chatApi.createConversation | POST | src/api/domains/chat.ts:151 | src/hooks/chat/useChatQueries.ts:530 | **Missing mounted-write browser journey**; source/shared-effect or focused unit evidence only |
+| chatApi.createShareLink | POST | src/api/domains/chat.ts:172 | src/hooks/chat/useChatQueries.ts:523 | `chat.e2e` opt-in external (not current local pass) |
+| chatApi.sendMessage | POST | src/api/domains/chat.ts:194 | src/hooks/chat/useChatQueries.ts:309 | `chat-navigation`: uncertain send no retry; successful text path `chat.e2e` opt-in external |
+| chatApi.editMessage | PATCH | src/api/domains/chat.ts:217 | src/hooks/chat/useChatQueries.ts:353 | Actual-hook stale ordering unit; success browser `chat.e2e` opt-in external |
+| chatApi.deleteMessage | DELETE | src/api/domains/chat.ts:224 | src/hooks/chat/useChatQueries.ts:368 | Actual-hook stale ordering unit; success browser `chat.e2e` opt-in external |
+| chatApi.reactToMessage | POST | src/api/domains/chat.ts:230 | src/hooks/chat/useChatQueries.ts:393 | `chat.e2e` opt-in external (not current local pass) |
+| chatApi.pinMessage | POST | src/api/domains/chat.ts:237 | src/hooks/chat/useChatQueries.ts:412 | **Missing mounted-write browser journey**; source/shared-effect or focused unit evidence only |
+| chatApi.unpinMessage | POST | src/api/domains/chat.ts:243 | src/hooks/chat/useChatQueries.ts:431 | **Missing mounted-write browser journey**; source/shared-effect or focused unit evidence only |
+| chatApi.createBookmark | POST | src/api/domains/chat.ts:256 | src/hooks/chat/useChatQueries.ts:461 | **Missing mounted-write browser journey**; source/shared-effect or focused unit evidence only |
+| chatApi.deleteBookmark | DELETE | src/api/domains/chat.ts:270 | src/hooks/chat/useChatQueries.ts:485 | **Missing mounted-write browser journey**; source/shared-effect or focused unit evidence only |
+| chatApi.markRead | POST | src/api/domains/chat.ts:276 | src/hooks/chat/useChatQueries.ts:502 | `chat-navigation`: conversation navigation/read; unread canonical hook coverage |
+| chatApi.inviteMembers | POST | src/api/domains/chat.ts:283 | src/hooks/chat/useChatQueries.ts:542 | **Missing mounted-write browser journey**; source/shared-effect or focused unit evidence only |
+| chatApi.removeMember | POST | src/api/domains/chat.ts:290 | src/hooks/chat/useChatQueries.ts:554 | `chat-navigation`: actual roster row removed; stale permission rejected |
+| chatApi.updateConversation | PATCH | src/api/domains/chat.ts:304 | src/hooks/chat/useChatQueries.ts:580 | **Missing mounted-write browser journey**; source/shared-effect or focused unit evidence only |
+| chatApi.patchConversationSettings | PATCH | src/api/domains/chat.ts:311 | src/hooks/chat/useChatQueries.ts:605 | **Missing mounted-write browser journey**; source/shared-effect or focused unit evidence only |
+| chatApi.archiveConversation | POST | src/api/domains/chat.ts:318 | src/hooks/chat/useChatQueries.ts:616 | **Missing mounted-write browser journey**; source/shared-effect or focused unit evidence only |
+| chatApi.unarchiveConversation | POST | src/api/domains/chat.ts:324 | src/hooks/chat/useChatQueries.ts:627 | **Missing mounted-write browser journey**; source/shared-effect or focused unit evidence only |
+| chatApi.deleteConversation | DELETE | src/api/domains/chat.ts:330 | src/hooks/chat/useChatQueries.ts:638 | **Missing mounted-write browser journey**; source/shared-effect or focused unit evidence only |
+| chatApi.moderateConversation | POST | src/api/domains/chat.ts:336 | src/hooks/chat/useChatQueries.ts:655 | **Missing mounted-write browser journey**; source/shared-effect or focused unit evidence only |
+| conversationsApi.start | POST | src/api/domains/conversations.ts:6 | No exact property-reference caller in current source; protocol injection reviewed separately below | Unconsumed in mounted CMS; supplemental protocol ownership below |
+| conversationsApi.sendMessage | POST | src/api/domains/conversations.ts:26 | No exact property-reference caller in current source; protocol injection reviewed separately below | Unconsumed in mounted CMS; supplemental protocol ownership below |
+| conversationsApi.markRead | POST | src/api/domains/conversations.ts:36 | No exact property-reference caller in current source; protocol injection reviewed separately below | Unconsumed in mounted CMS; supplemental protocol ownership below |
+| departmentsApi.create | POST | src/api/domains/departments.ts:48 | src/pages/Departments.tsx:69 | `departments-ui`: create/edit/blocked then permitted delete |
+| departmentsApi.update | PATCH | src/api/domains/departments.ts:62 | src/pages/Departments.tsx:69 | `departments-ui`: create/edit/blocked then permitted delete |
+| departmentsApi.remove | DELETE | src/api/domains/departments.ts:69 | src/pages/Departments.tsx:81 | `departments-ui`: create/edit/blocked then permitted delete |
+| devicePairingApi.generate | POST | src/api/domains/devicePairing.ts:15 | No exact property-reference caller in current source; protocol injection reviewed separately below | Unconsumed in mounted CMS; supplemental protocol ownership below |
+| devicePairingApi.complete | POST | src/api/domains/devicePairing.ts:23 | No exact property-reference caller in current source; protocol injection reviewed separately below | Unconsumed in mounted CMS; supplemental protocol ownership below |
+| devicePairingApi.revoke | POST | src/api/domains/devicePairing.ts:72 | src/pages/Screens.tsx:241<br>src/components/screens/PairingHealthPanel.tsx:133 | **Missing mounted-write browser journey**; source/shared-effect or focused unit evidence only |
+| devicePairingApi.startRecovery | POST | src/api/domains/devicePairing.ts:79 | src/components/screens/PairDeviceModal.tsx:86 | `screens`: same-device recovery flow |
+| devicePairingApi.request | POST | src/api/domains/devicePairing.ts:98 | No exact property-reference caller in current source; protocol injection reviewed separately below | Unconsumed in mounted CMS; supplemental protocol ownership below |
+| devicePairingApi.confirm | POST | src/api/domains/devicePairing.ts:106 | src/components/screens/PairDeviceModal.tsx:70 | `screens`: first-time pairing confirmation |
+| deviceTelemetryApi.heartbeat | POST | src/api/domains/deviceTelemetry.ts:6 | No exact property-reference caller in current source; protocol injection reviewed separately below | Unconsumed in mounted CMS; supplemental protocol ownership below |
+| deviceTelemetryApi.proofOfPlay | POST | src/api/domains/deviceTelemetry.ts:13 | No exact property-reference caller in current source; protocol injection reviewed separately below | Unconsumed in mounted CMS; supplemental protocol ownership below |
+| deviceTelemetryApi.screenshot | POST | src/api/domains/deviceTelemetry.ts:20 | No exact property-reference caller in current source; protocol injection reviewed separately below | Unconsumed in mounted CMS; supplemental protocol ownership below |
+| deviceTelemetryApi.ackCommand | POST | src/api/domains/deviceTelemetry.ts:33 | No exact property-reference caller in current source; protocol injection reviewed separately below | Unconsumed in mounted CMS; supplemental protocol ownership below |
+| emergencyApi.trigger | POST | src/api/domains/emergency.ts:19 | src/components/requests/EmergencyTakeoverModal.tsx:187 | `scheduling-emergency`: audited trigger/clear |
+| emergencyApi.clear | POST | src/api/domains/emergency.ts:34 | src/components/requests/EmergencyTakeoverModal.tsx:206 | `scheduling-emergency`: audited trigger/clear |
+| layoutsApi.create | POST | src/api/domains/layouts.ts:13 | src/pages/LayoutEditor.tsx:281 | `layout-editor`: post-submit typing and second save PATCH |
+| layoutsApi.update | PATCH | src/api/domains/layouts.ts:19 | src/pages/LayoutEditor.tsx:281 | `layout-editor`: post-submit typing and second save PATCH |
+| layoutsApi.remove | DELETE | src/api/domains/layouts.ts:31 | src/pages/Layouts.tsx:140 | `layouts-list-ui`: exact-name delete removes record |
+| liveFallbacksApi.prepare | POST | src/api/domains/liveFallbacks.ts:7 | src/components/live/LiveScheduleWizard.tsx:92 | `live-page-ui`: final review prepares immutable fallback |
+| liveFallbacksApi.reviewDraft | POST | src/api/domains/liveFallbacks.ts:13 | src/components/live/LiveScheduleWizard.tsx:103 | Read/preflight: `live-page-ui` final review |
+| liveFallbacksApi.submitDraft | POST | src/api/domains/liveFallbacks.ts:16 | src/components/live/LiveScheduleWizard.tsx:144 | `live-page-ui`: one approval submission |
+| liveRuntimeApi.epoch | POST | src/api/domains/liveRuntime.ts:55 | src/components/live/LiveRuntimeOccurrences.tsx:36<br>src/components/live/LiveRuntimeOccurrences.tsx:55<br>src/components/live/LiveRuntimeOccurrences.tsx:111 | Runtime nonce/clock protocol, not generic business mutation; `live-page-ui` runtime navigation and controller units |
+| liveRuntimeApi.createPresenterAdmission | POST | src/api/domains/liveRuntime.ts:80 | No exact property-reference caller in current source; protocol injection reviewed separately below | Unconsumed in mounted CMS; supplemental protocol ownership below |
+| liveRuntimeApi.observe | POST | src/api/domains/liveRuntime.ts:86 | No exact property-reference caller in current source; protocol injection reviewed separately below | Unconsumed in mounted CMS; supplemental protocol ownership below |
+| liveSessionsApi.create | POST | src/api/domains/liveSessions.ts:9 | src/pages/LiveBroadcasts.tsx:93 | `live-page-ui`: source creation returns to same draft |
+| liveSessionsApi.update | PATCH | src/api/domains/liveSessions.ts:11 | src/pages/LiveBroadcasts.tsx:93 | `live-page-ui`: saved revision refreshes card, deletion uses revision2 |
+| liveSessionsApi.remove | DELETE | src/api/domains/liveSessions.ts:13 | src/pages/LiveBroadcasts.tsx:94 | `live-page-ui`: saved revision refreshes card, deletion removes row |
+| mediaApi.createMetadata | POST | src/api/domains/media.ts:100 | No exact property-reference caller in current source; protocol injection reviewed separately below | Unconsumed in mounted CMS; supplemental protocol ownership below |
+| mediaApi.presignUpload | POST | src/api/domains/media.ts:107 | No exact property-reference caller in current source; protocol injection reviewed separately below | Unconsumed in mounted CMS; supplemental protocol ownership below |
+| mediaApi.createUploadSession | POST | src/api/domains/media.ts:114 | src/lib/mediaUploadFlow.ts:289 | `settings-ui`: successful Branding upload; upload controller unit covers multipart |
+| mediaApi.presignUploadParts | POST | src/api/domains/media.ts:131 | src/lib/mediaUploadFlow.ts:332<br>src/lib/mediaUploadFlow.ts:353 | Upload protocol: `mediaUploadFlow.test.ts`; no direct business cache effects |
+| mediaApi.completeUploadSession | POST | src/api/domains/media.ts:139 | src/lib/mediaUploadFlow.ts:474 | `settings-ui`: successful Branding upload refreshes cached picker |
+| mediaApi.abortUploadSession | DELETE | src/api/domains/media.ts:150 | No exact property-reference caller in current source; protocol injection reviewed separately below | Unconsumed in mounted CMS; supplemental protocol ownership below |
+| mediaApi.complete | POST | src/api/domains/media.ts:157 | No exact property-reference caller in current source; protocol injection reviewed separately below | Unconsumed in mounted CMS; supplemental protocol ownership below |
+| mediaApi.restore | POST | src/api/domains/media.ts:182 | src/pages/MediaLibrary.tsx:173 | `media-library-ui`: READY/delete/restore reconciles both lists |
+| mediaApi.remove | DELETE | src/api/domains/media.ts:183 | src/pages/Dashboard.tsx:206<br>src/pages/MediaLibrary.tsx:260 | `media-library-ui` READY/delete/restore; `dashboard-active-scheduled` permitted delete |
+| notificationsApi.markRead | POST | src/api/domains/notifications.ts:26 | src/pages/Notifications.tsx:78<br>src/pages/Notifications.tsx:99 | `notifications`: totals/pages/non-chat read action |
+| notificationsApi.markAllRead | POST | src/api/domains/notifications.ts:32 | src/pages/Notifications.tsx:84 | `notifications`: mark-all error/filter recovery; successful mounted mark-all path still partial |
+| notificationsApi.remove | DELETE | src/api/domains/notifications.ts:45 | No exact property-reference caller in current source; protocol injection reviewed separately below | Unconsumed in mounted CMS; supplemental protocol ownership below |
+| presentationsApi.create | POST | src/api/domains/presentations.ts:14 | src/pages/ScheduleCreator.tsx:324 | `scheduling-emergency`: creator submits and returns to cached Queue |
+| presentationsApi.update | PATCH | src/api/domains/presentations.ts:43 | No exact property-reference caller in current source; protocol injection reviewed separately below | Unconsumed in mounted CMS; supplemental protocol ownership below |
+| presentationsApi.remove | DELETE | src/api/domains/presentations.ts:50 | No exact property-reference caller in current source; protocol injection reviewed separately below | Unconsumed in mounted CMS; supplemental protocol ownership below |
+| presentationsApi.createSlot | POST | src/api/domains/presentations.ts:56 | No exact property-reference caller in current source; protocol injection reviewed separately below | Unconsumed in mounted CMS; supplemental protocol ownership below |
+| presentationsApi.replaceSlots | PUT | src/api/domains/presentations.ts:63 | src/pages/ScheduleCreator.tsx:336 | `scheduling-emergency`: creator asserts ordered slots then submits |
+| rolesApi.create | POST | src/api/domains/roles.ts:44 | src/hooks/useRolesApi.ts:40 | `settings-roles-ui`: created row survives tab navigation |
+| rolesApi.update | PUT | src/api/domains/roles.ts:58 | src/hooks/useRolesApi.ts:57 | `settings-roles-ui`: saved description/card/editor without reload |
+| rolesApi.remove | DELETE | src/api/domains/roles.ts:65 | src/hooks/useRolesApi.ts:73 | `settings-roles-ui`: exact-name delete with conflict then success |
+| scheduleRequestsApi.approve | POST | src/api/domains/scheduleRequests.ts:28 | src/components/schedule/RequestDetailDrawer.tsx:225<br>src/components/schedule/RequestDetailDrawer.tsx:316 | `schedule-queue-ui`: lost approval response/Approved history |
+| scheduleRequestsApi.publish | POST | src/api/domains/scheduleRequests.ts:34 | src/components/schedule/RequestDetailDrawer.tsx:290<br>src/components/schedule/RequestDetailDrawer.tsx:316 | `schedule-queue-ui`: approve→publish-failure then explicit publish |
+| scheduleRequestsApi.reject | POST | src/api/domains/scheduleRequests.ts:40 | src/components/schedule/RequestDetailDrawer.tsx:248 | **Missing mounted-write browser journey**; source/shared-effect or focused unit evidence only |
+| scheduleRequestsApi.cancel | POST | src/api/domains/scheduleRequests.ts:46 | src/components/schedule/RequestDetailDrawer.tsx:270 | `schedule-queue-ui`: cancelled history and uncertain response |
+| scheduleRequestsApi.takeDown | POST | src/api/domains/scheduleRequests.ts:51 | src/components/schedule/RequestDetailDrawer.tsx:352 | `schedule-queue-ui`; `real-backend-withdrawal` actual HTTP/JWT/PG |
+| scheduleRequestsApi.create | POST | src/api/domains/scheduleRequests.ts:57 | src/pages/ScheduleCreator.tsx:370 | `scheduling-emergency`: submit→previously cached Queue Pending1 |
+| scheduleReservationsApi.preview | POST | src/api/domains/scheduleReservations.ts:9 | src/pages/ScheduleCreator.tsx:189 | Read/preflight: `scheduling-emergency` conflict/malformed preview |
+| schedulesApi.create | POST | src/api/domains/schedules.ts:25 | src/pages/ScheduleCreator.tsx:352 | `scheduling-emergency`: creator asserts payload and Queue result |
+| schedulesApi.update | PATCH | src/api/domains/schedules.ts:38 | No exact property-reference caller in current source; protocol injection reviewed separately below | Unconsumed in mounted CMS; supplemental protocol ownership below |
+| schedulesApi.publish | POST | src/api/domains/schedules.ts:52 | No exact property-reference caller in current source; protocol injection reviewed separately below | Unconsumed in mounted CMS; supplemental protocol ownership below |
+| schedulesApi.displayPreflight | POST | src/api/domains/schedules.ts:63 | src/components/schedule/RequestDetailDrawer.tsx:434<br>src/components/schedule/RequestDetailDrawer.tsx:461 | Read/preflight: `schedule-queue-ui` late response after selected request changes |
+| schedulesApi.livePreflight | POST | src/api/domains/schedules.ts:70 | src/lib/liveRequestReview.ts:36 | Read/preflight: existing LIVE review unit/controller tests; no standalone write |
+| schedulesApi.takeDownPublish | POST | src/api/domains/schedules.ts:79 | No exact property-reference caller in current source; protocol injection reviewed separately below | Unconsumed in mounted CMS; supplemental protocol ownership below |
+| schedulesApi.updateTarget | PATCH | src/api/domains/schedules.ts:92 | No exact property-reference caller in current source; protocol injection reviewed separately below | Unconsumed in mounted CMS; supplemental protocol ownership below |
+| schedulesApi.remove | DELETE | src/api/domains/schedules.ts:103 | No exact property-reference caller in current source; protocol injection reviewed separately below | Unconsumed in mounted CMS; supplemental protocol ownership below |
+| schedulesApi.createItem | POST | src/api/domains/schedules.ts:109 | src/pages/ScheduleCreator.tsx:361 | `scheduling-emergency`: named targets and final submit |
+| screensApi.create | POST | src/api/domains/screens.ts:71 | No exact property-reference caller in current source; protocol injection reviewed separately below | Unconsumed in mounted CMS; supplemental protocol ownership below |
+| screensApi.update | PATCH | src/api/domains/screens.ts:78 | src/components/screens/ScreenDetailsModal.tsx:259 | `screens`: canonical/dirty saves and cached Default Media label |
+| screensApi.remove | DELETE | src/api/domains/screens.ts:85 | src/pages/Screens.tsx:219 | `screens`: delete refresh/blockers |
+| screensApi.triggerScreenshot | POST | src/api/domains/screens.ts:169 | src/components/screens/ScreenDetailsModal.tsx:272 | **Missing mounted-write browser journey**; source/shared-effect or focused unit evidence only |
+| screensApi.setDisplaySelection | PUT | src/api/domains/screens.ts:183 | src/components/screens/ScreenDetailsModal.tsx:286 | **Missing mounted-write browser journey**; source/shared-effect or focused unit evidence only |
+| screensApi.createGroup | POST | src/api/domains/screens.ts:202 | src/components/screens/CreateGroupModal.tsx:41 | `screens`: cross-page selection/create-only empty group |
+| screensApi.updateGroup | PATCH | src/api/domains/screens.ts:248 | src/components/screens/UpdateGroupModal.tsx:54 | `screens`: final-member removal, available-screen retry, cached Default Media label |
+| screensApi.removeGroup | DELETE | src/api/domains/screens.ts:255 | src/pages/Screens.tsx:229<br>src/components/screens/UpdateGroupModal.tsx:66 | `screens`: stale blockers then explicit permitted delete |
+| securityApi.reportClientEvent | POST | src/api/domains/security.ts:10 | src/components/security/ProductionSecurityBoundary.tsx:91 | Telemetry: `productionSecurity.test.ts`; no business cache write |
+| settingsApi.upsert | POST | src/api/domains/settings.ts:25 | No exact property-reference caller in current source; protocol injection reviewed separately below | Unconsumed in mounted CMS; supplemental protocol ownership below |
+| settingsApi.updateGeneral | PUT | src/api/domains/settings.ts:39 | src/hooks/useSettingsApi.ts:62 | `settings-ui`: old GET last/canonical/dirty save |
+| settingsApi.updateBranding | PUT | src/api/domains/settings.ts:53 | src/hooks/useSettingsApi.ts:84 | `settings-ui`: null clear and successful upload+save |
+| settingsApi.updateSecurity | PUT | src/api/domains/settings.ts:67 | src/hooks/useSettingsApi.ts:103 | `settings-ui`: Security/Appearance/backups canonical controls |
+| settingsApi.updateAppearance | PUT | src/api/domains/settings.ts:81 | src/hooks/useSettingsApi.ts:122 | `settings-ui`: Security/Appearance/backups canonical controls |
+| settingsApi.updateBackups | PUT | src/api/domains/settings.ts:95 | src/hooks/useSettingsApi.ts:141 | `settings-ui`: Security/Appearance/backups canonical controls |
+| settingsApi.runBackup | POST | src/api/domains/settings.ts:102 | src/hooks/useSettingsApi.ts:163 | `settings-ui`: queued PENDING history (no completion claim) |
+| settingsApi.deleteBackupRun | DELETE | src/api/domains/settings.ts:109 | src/hooks/useSettingsApi.ts:187 | `settings-ui`: removes completed history, pending retained |
+| settingsApi.updateDefaultMedia | PUT | src/api/domains/settings.ts:137 | src/hooks/useSettingsApi.ts:244 | Exported hook has no current mounted caller; current UI uses target assignments |
+| settingsApi.updateDefaultMediaVariants | PUT | src/api/domains/settings.ts:151 | src/hooks/useSettingsApi.ts:276 | Exported hook has no current mounted caller; current UI uses target assignments |
+| settingsApi.updateDefaultMediaTargets | PUT | src/api/domains/settings.ts:165 | src/hooks/useSettingsApi.ts:323 | `settings-default-media`: assign/clear/priority/conflict/two-page save |
+| ssoApi.upsert | POST | src/api/domains/ssoConfig.ts:11 | src/pages/SsoConfig.tsx:86 | Unmounted `SsoConfig` source; no current router journey |
+| ssoApi.deactivate | POST | src/api/domains/ssoConfig.ts:27 | src/pages/SsoConfig.tsx:120 | Unmounted `SsoConfig` source; no current router journey |
+| usersApi.create | POST | src/api/domains/users.ts:54 | src/hooks/useUsersApi.ts:74<br>src/pages/Operators.tsx:133 | `users-ui`: create/delete roster; Operators-specific creation still partial |
+| usersApi.invite | POST | src/api/domains/users.ts:61 | src/hooks/useUsersApi.ts:100 | `users-ui`: invitation creation and reissue |
+| usersApi.reissueInvite | POST | src/api/domains/users.ts:68 | src/pages/Users.tsx:81 | `users-ui`: latest code only |
+| usersApi.activate | POST | src/api/domains/users.ts:87 | src/pages/ActivateInvitation.tsx:35 | `user-activation`: code/password activation |
+| usersApi.resetPassword | POST | src/api/domains/users.ts:94 | src/pages/Operators.tsx:154 | `operators-ui`: explicit reset and temporary password dismissal |
+| usersApi.update | PATCH | src/api/domains/users.ts:126 | src/hooks/useUsersApi.ts:127<br>src/pages/Operators.tsx:120<br>src/pages/Operators.tsx:163 | `users-ui`: canonical save/reopen; Operators-specific save still partial |
+| usersApi.remove | DELETE | src/api/domains/users.ts:133 | src/hooks/useUsersApi.ts:148<br>src/pages/Operators.tsx:144 | `users-ui`: create/delete roster; Operators-specific deletion still partial |
+| webhooksApi.create | POST | src/api/domains/webhooks.ts:14 | src/pages/Webhooks.tsx:69 | `webhooks-ui`: validation/create/Test/delete |
+| webhooksApi.update | PATCH | src/api/domains/webhooks.ts:30 | src/pages/Webhooks.tsx:88 | **Missing mounted-write browser journey**; source/shared-effect or focused unit evidence only |
+| webhooksApi.remove | DELETE | src/api/domains/webhooks.ts:37 | src/pages/Webhooks.tsx:94 | `webhooks-ui`: explicit delete confirmation |
+| webhooksApi.test | POST | src/api/domains/webhooks.ts:43 | src/pages/Webhooks.tsx:79 | `webhooks-ui`: explicit Test/failure/no retry |
 
 Supplemental imperative/reference entry points to verify: `useSettingsMutation` (general/branding/security/appearance/backups); `useUsersApi` (create/invite/update/remove), Users reissue invitation; Departments remove; ApiKeys revoke; Webhooks create/test/remove; RequestDetailDrawer cancel; MediaLibrary restore; DeletedChatContentDialog restoreConversation/restoreMessage. `mediaUploadFlow` creates/presigns/completes upload sessions before the business media-ready change; preflight, URL signing and security-event POSTs do not justify global query invalidation. `livePresenterController` injected API writes start/stop/observe/admission/epoch; `LiveRuntimeOccurrences` invokes `executeLiveAdminIntent` for enable/stop. Login/logout and invitation activation are separate session transitions. No profile update endpoint or Profile page exists in this baseline; do not invent a profile mutation.
 
@@ -196,3 +196,11 @@ The entry-time effects fence alone was insufficient: an API result can already b
 Dependency roots are collapsed using TanStack's actual `partialMatchKey` semantics. A family and its canonical detail key therefore do not invalidate twice and cancel their own new GET; an actual observer regression reproduced that duplicate request before correction.
 
 Real-backend qualification added after product checkpoint `5150f5a`: `tests/real-backend-withdrawal.e2e.spec.ts`, run through `scripts/run-real-backend-withdrawal.mjs`, passed1/1 with75 current migrations on a disposable random goal-owned test database. This proves the one Take Down→durable pending evidence→repair/same-key replay→Dashboard/Queue SPA reopen path plus historical no-ledger unknown evidence against actual HTTP/JWT/session/CSRF and PostgreSQL, with no business network mocks. Ordinary authority is explicitly unconfigured and no native player is attached. Socket-denied Screen REST and lost-response retry are not newly qualified by this path. It does not replace the remaining full CMS-FRESH-15 journey evidence; exact transcript/boundaries are recorded in `take-down-cms-progress.md`.
+
+## Completion-audit disposition after focused follow-on
+
+The124 original rows now have a fifth column naming an actual browser assertion or an explicit missing/unconsumed/protocol disposition. A test filename names controlled browser HTTP evidence unless explicitly marked real-backend or opt-in external. This mapping is not a claim that every method in that file is covered. New focused cases and exact terminal executions are recorded in the progress file.
+
+Remaining mounted-write browser gaps are explicitly marked per row: Chat restore conversation/message, create DM/conversation, pin/unpin/bookmark/unbookmark, invite, metadata/settings/archive/unarchive/delete/moderation; Pairing revoke (both Screen and health-panel callers); request Reject; Screen screenshot/display selection; Webhook update. Local successful Chat send/edit/delete/reaction/share-link remains represented by the opt-in external suite rather than a new controlled successful journey. Users create/update/delete now have roster evidence, but Operators' distinct imperative create/save/delete/active-toggle callers remain partial; its password-reset journey exists. Notification mark-all success is partial (existing failure/read/count coverage is not a success assertion). These are software acceptance tasks, not unavailable native hardware.
+
+No standalone profile page or profile-write API is mounted in current `App.tsx`/domain modules. `SsoConfig` remains unmounted. The old global default/variant write hooks have no mounted consumer; current Default Media UI writes target assignments. Those are explicit not-applicable dispositions, not invented browser routes. Runtime nonce/admission/observation and upload signing remain protocol-owned, not generic business writes.

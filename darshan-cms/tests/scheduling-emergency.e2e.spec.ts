@@ -134,6 +134,8 @@ test.describe("Scheduling and emergency operator flow", () => {
     let reservationConflictOnReview = false;
     let malformedReservationPreview = false;
     let previewRequestCount = 0;
+    let requestCreated = false;
+    let queueReadBeforeCreate = false;
 
     await page.route("**/api/v1/**", async (route: Route) => {
       const url = new URL(route.request().url());
@@ -242,6 +244,16 @@ test.describe("Scheduling and emergency operator flow", () => {
         });
       }
 
+      if (pathname === "/api/v1/schedule-requests/status-summary") return route.fulfill({ contentType: "application/json", body: JSON.stringify({ pending: requestCreated ? 1 : 0, approved: 0, published: 0, taken_down: 0, rejected: 0, cancelled: 0 }) });
+      if (pathname === "/api/v1/schedule-requests" && method === "POST") {
+        requestCreated = true;
+        return route.fulfill({ status: 201, contentType: "application/json", body: JSON.stringify({ id: "request-1", schedule_id: "schedule-1", status: "PENDING" }) });
+      }
+      if (pathname === "/api/v1/schedule-requests" && method === "GET") {
+        if (!requestCreated) queueReadBeforeCreate = true;
+        return route.fulfill({ contentType: "application/json", body: JSON.stringify({ items: requestCreated ? [{ id: "request-1", status: "PENDING", created_at: new Date().toISOString(), schedule: { id: "schedule-1", ...capturedSchedulePayload }, screens: screensPayload.items }] : [], pagination: { page: 1, limit: 10, total: requestCreated ? 1 : 0 } }) });
+      }
+
       if (pathname === "/api/v1/schedules" && method === "POST") {
         capturedSchedulePayload = route.request().postDataJSON() as Record<string, unknown>;
         return route.fulfill({
@@ -274,7 +286,11 @@ test.describe("Scheduling and emergency operator flow", () => {
     });
 
     await login(page);
-    await page.goto("/schedule/new");
+    await page.getByRole("link", { name: "Schedule Queue", exact: true }).click();
+    await expect(page.getByRole("tab", { name: "Pending 0", exact: true })).toBeVisible();
+    await expect.poll(() => queueReadBeforeCreate).toBe(true);
+    await page.evaluate(() => { (window as any).__creatorSpa = "same-document"; });
+    await page.getByRole("button", { name: "Create Schedule", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Create Schedule", exact: true })).toBeVisible({ timeout: 15_000 });
 
     await page.getByText("Lobby Layout", { exact: true }).click();
@@ -361,6 +377,11 @@ test.describe("Scheduling and emergency operator flow", () => {
     await expect(page.getByText("Loop On", { exact: true }).first()).toBeVisible();
     expect(capturedSchedulePayload).not.toBeNull();
     expect(capturedSchedulePayload?.timezone).toBe("Asia/Kolkata");
+    await page.getByRole("button", { name: "Submit for Approval", exact: true }).click();
+    await expect(page.getByRole("tab", { name: "Pending 1", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Open Lobby Morning request details" })).toBeVisible();
+    expect(requestCreated).toBe(true);
+    expect(await page.evaluate(() => (window as any).__creatorSpa)).toBe("same-document");
   });
 
   test("emergency modal triggers and clears audited emergencies without native randomUUID", async ({ page }) => {

@@ -11,6 +11,7 @@ async function setup(page: Page, grants: TestCapability[], options: { failUsers?
   let failInvites = Boolean(options.failInvites);
   let currentInvitation = invitation;
   let currentAccount = account;
+  let accountRemoved = false;
   const requests: string[] = [];
   await page.context().addCookies([
     { name: "access_token", value: "users-qa-session", url: origin, httpOnly: true, sameSite: "Lax" },
@@ -30,7 +31,13 @@ async function setup(page: Page, grants: TestCapability[], options: { failUsers?
     if (url.pathname === "/api/v1/notifications/unread-count") return json({ unread_total: 0 });
     if (url.pathname === "/api/v1/roles") return json({ items: [{ id: "custom-role", name: "CUSTOM", is_system: false }], page: 1, limit: 100, total: 1 });
     if (url.pathname === "/api/v1/departments") return json({ items: [], page: 1, limit: 100, total: 0 });
-    if (url.pathname === "/api/v1/users") return failUsers ? json({ error: { message: "Service unavailable" } }, 503) : json({ items: [currentAccount], pagination: { page: 1, limit: 9, total: 21 } });
+    if (url.pathname === `/api/v1/users/${account.id}` && route.request().method() === "DELETE") { accountRemoved = true; return json({ id: account.id }); }
+    if (url.pathname === "/api/v1/users" && route.request().method() === "POST") { currentAccount = { ...account, ...route.request().postDataJSON(), first_name: route.request().postDataJSON().first_name.trim().toUpperCase() }; accountRemoved = false; return json(currentAccount, 201); }
+    if (url.pathname === `/api/v1/users/${account.id}` && route.request().method() === "PATCH") {
+      currentAccount = { ...currentAccount, ...route.request().postDataJSON(), first_name: route.request().postDataJSON().first_name.trim().toUpperCase() };
+      return json(currentAccount);
+    }
+    if (url.pathname === "/api/v1/users") return failUsers ? json({ error: { message: "Service unavailable" } }, 503) : json({ items: accountRemoved ? [] : [currentAccount], pagination: { page: 1, limit: 9, total: accountRemoved ? 0 : 21 } });
     if (url.pathname === "/api/v1/users/invite" && route.request().method() === "POST") {
       currentInvitation = { ...invitation, email: (route.request().postDataJSON() as { email: string }).email };
       return json({ ...currentInvitation, invite_token: "initial-code", invite_expires_at: currentInvitation.invite_expires_at }, 201);
@@ -140,4 +147,45 @@ test("Users roster remains readable at phone, tablet and desktop widths", async 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.evaluate(() => document.documentElement.classList.add("dark"));
   await page.screenshot({ path: "../qa-artifacts/evidence/product-ui-users/phone-dark.png", fullPage: true });
+});
+
+
+test("saved User canonical name survives same-SPA tab navigation and reopening the editor", async ({ page }) => {
+  const state = await setup(page, [{ action: "read", subject: "User" }, { action: "update", subject: "User" }]);
+  await page.goto("/users");
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  const editor = page.getByRole("dialog", { name: "Edit User" });
+  await editor.getByLabel("First Name", { exact: true }).fill("  saved alex  ");
+  await editor.getByRole("button", { name: "Update User" }).click();
+  await expect(editor).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "SAVED ALEX Person" })).toBeVisible();
+  await page.getByRole("tab", { name: /Invitations/ }).click();
+  await page.getByRole("tab", { name: "Users (21)" }).click();
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await expect(editor.getByLabel("First Name", { exact: true })).toHaveValue("SAVED ALEX");
+  expect(state.requests.filter(value => value.startsWith("PATCH "))).toHaveLength(1);
+});
+
+
+test("User create and delete reconcile the roster after confirmed writes in one SPA", async ({ page }) => {
+  const state = await setup(page, ["read", "create", "delete", "manage"].map(action => ({ action, subject: "User" })));
+  await page.goto("/users");
+  await page.getByRole("button", { name: "New User", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Create User Directly", exact: true }).click();
+  const editor = page.getByRole("dialog", { name: "Create New User" });
+  await editor.getByLabel("Email", { exact: true }).fill("created@example.invalid");
+  await editor.getByLabel("Password", { exact: true }).fill("OwnedTestPassword123!");
+  await editor.getByLabel("First Name", { exact: true }).fill("Created");
+  await editor.getByLabel("Last Name", { exact: true }).fill("Person");
+  await editor.getByRole("combobox", { name: "Role", exact: true }).click();
+  await page.getByRole("option", { name: "CUSTOM", exact: true }).click();
+  await editor.getByRole("button", { name: "Create User", exact: true }).click();
+  await expect(editor).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "CREATED Person" })).toBeVisible();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await page.getByRole("alertdialog", { name: "Delete User" }).getByRole("button", { name: "Delete User", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "CREATED Person" })).toHaveCount(0);
+  await expect(page.getByRole("tab", { name: "Users (0)", exact: true })).toBeVisible();
+  expect(state.requests.filter(value => value === "POST /api/v1/users")).toHaveLength(1);
+  expect(state.requests.filter(value => value.startsWith("DELETE "))).toHaveLength(1);
 });

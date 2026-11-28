@@ -136,7 +136,7 @@ export function RequestDetailDrawer({ request, onClose }: RequestDetailDrawerPro
   }, [request.id]);
 
   const canApprove = can("approve", "ScheduleRequest") || can("manage", "ScheduleRequest");
-  const canPublish = can("publish", "ScheduleRequest") || can("manage", "Schedule");
+  const canPublish = can("publish", "ScheduleRequest");
   const canCancel = can("update", "ScheduleRequest");
   const allowApprove = !isAuthzLoading && canApprove;
   const allowPublish = !isAuthzLoading && canPublish;

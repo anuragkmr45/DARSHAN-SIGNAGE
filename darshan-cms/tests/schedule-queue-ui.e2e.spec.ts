@@ -25,7 +25,7 @@ const previewMedia = {
   source_content_type: "image/png",
 };
 
-async function setup(page: Page, grants: TestCapability[], options: { listFails?: boolean; summaryFailsAfterSearch?: boolean; snapshotFails?: boolean; published?: boolean; initialStatus?: "APPROVED"; secondRequest?: boolean; holdPreflight?: boolean; targetMode?: "group" | "mixed"; groupFails?: boolean; approveFails?: boolean; approveCommitsBeforeFailure?: boolean; publishFails?: boolean; takeDownFails?: boolean; withdrawalOperation?: boolean; withdrawalEvidence?: boolean; repairLostResponse?: boolean; repairAllowed?: boolean; cancelFails?: boolean; cancelCommitsBeforeFailure?: boolean; mediaPreview?: boolean; mediaPreviewFails?: boolean } = {}) {
+async function setup(page: Page, grants: TestCapability[], options: { listFails?: boolean; summaryFailsAfterSearch?: boolean; snapshotFails?: boolean; published?: boolean; initialStatus?: "APPROVED"; secondRequest?: boolean; holdPreflight?: boolean; targetMode?: "group" | "mixed"; groupFails?: boolean; approveFails?: boolean; approveCommitsBeforeFailure?: boolean; publishFails?: boolean; takeDownFails?: boolean; withdrawalOperation?: boolean; withdrawalEvidence?: boolean; mixedOutcomes?: boolean; repairLostResponse?: boolean; repairAllowed?: boolean; cancelFails?: boolean; cancelCommitsBeforeFailure?: boolean; mediaPreview?: boolean; mediaPreviewFails?: boolean } = {}) {
   let listFails = Boolean(options.listFails);
   let snapshotFails = Boolean(options.snapshotFails);
   let groupFails = Boolean(options.groupFails);
@@ -63,9 +63,9 @@ async function setup(page: Page, grants: TestCapability[], options: { listFails?
       allowed_actions: { reconcile: options.repairAllowed === false ? null : `${operationBase}/${operationId}/reconcile` } };
     if (path === operationBase && method === "GET") return json({ items: options.withdrawalEvidence ? [operation] : [], next_cursor: null });
     if (path === `${operationBase}/${operationId}` && method === "GET") return json({ ...operation,
-      target_counts: { total: 2, confirmed: 0, missing: 0, pending: 2 }, restricted_in_page: 1, next_cursor: null,
-      targets: [{ screen_id: requestItem.screens[0].id, name: "Lobby screen", status: "PENDING", required_revision: "9007199254740993" },
-        { screen_id: null, status: "RESTRICTED_OR_UNKNOWN", confirmed: false }] });
+      target_counts: { total: 2, confirmed: options.mixedOutcomes ? 1 : 0, missing: 0, pending: options.mixedOutcomes ? 1 : 2 }, restricted_in_page: options.mixedOutcomes ? 0 : 1, next_cursor: null,
+      targets: [{ screen_id: requestItem.screens[0].id, name: "Lobby screen", status: options.mixedOutcomes ? "RENDERER_APPLIED" : "PENDING", required_revision: "9007199254740993" },
+        options.mixedOutcomes ? { screen_id: "screen-offline", name: "Offline screen", status: "PENDING", required_revision: "9007199254740993" } : { screen_id: null, status: "RESTRICTED_OR_UNKNOWN", confirmed: false }] });
     if (path === `${operationBase}/${operationId}/reconcile` && method === "POST") {
       const key = route.request().headers()["idempotency-key"];
       const repeated = repairKeys.includes(key);
@@ -517,4 +517,69 @@ test("date filters use the displayed local day and reject reversed ranges", asyn
   await page.getByLabel("To", { exact: true }).fill("2026-11-06");
   const expectedStart = await page.evaluate(() => new Date("2026-11-05T00:00:00.000").toISOString());
   await expect.poll(() => state.requests.find((request) => request.startsWith("GET /api/v1/schedule-requests?") && new URL(request, origin).searchParams.get("date_from") === expectedStart)).toBeTruthy();
+});
+
+
+test("mixed renderer and pending evidence survives SPA navigation without claiming physical output", async ({ page }) => {
+  await setup(page, [...reader, { action: "publish", subject: "ScheduleRequest" }], { published: true, withdrawalEvidence: true, mixedOutcomes: true });
+  await page.goto("/schedule");
+  await page.getByRole("tab", { name: "Published 1" }).click();
+  await page.getByRole("button", { name: "Open Morning briefing request details" }).click();
+  await page.getByRole("button", { name: "Take Down Schedule" }).click();
+  await page.getByRole("button", { name: "Confirm", exact: true }).click();
+  await page.getByRole("tab", { name: "Taken Down 1" }).click();
+  await page.getByRole("button", { name: "Open Morning briefing request details" }).click();
+  const progress = page.getByRole("region", { name: "Withdrawal delivery progress" });
+  await expect(progress.getByText("Lobby screen: Renderer application reported")).toBeVisible();
+  await expect(progress.getByText("Offline screen: Player confirmation pending")).toBeVisible();
+  await expect(progress.getByText(/renderer reports: 1 · pending: 1/)).toBeVisible();
+  await expect(progress.getByText(/do not confirm physical display output/)).toBeVisible();
+  await page.getByRole("button", { name: "Close request details" }).click();
+  await page.getByRole("tab", { name: "Pending 0" }).click();
+  await page.getByRole("tab", { name: "Taken Down 1" }).click();
+  await page.getByRole("button", { name: "Open Morning briefing request details" }).click();
+  await expect(progress.getByText("Lobby screen: Renderer application reported")).toBeVisible();
+  await expect(progress.getByText("Offline screen: Player confirmation pending")).toBeVisible();
+  await expect(progress.getByText("Replacement readiness: not verified")).toHaveCount(2);
+});
+
+test("manage Schedule alone cannot enable request Publish or Take Down actions", async ({ page }) => {
+  await setup(page, [...reader, { action: "manage", subject: "Schedule" }], { published: true });
+  await page.goto("/schedule");
+  await page.getByRole("tab", { name: "Published 1" }).click();
+  await page.getByRole("button", { name: "Open Morning briefing request details" }).click();
+  await expect(page.getByRole("button", { name: "Take Down Schedule" })).toBeDisabled();
+});
+
+test("a forbidden nested media preview preserves authorized request data and approval controls", async ({ page }) => {
+  await setup(page, [...reader, { action: "approve", subject: "ScheduleRequest" }, { action: "read", subject: "Media" }], { mediaPreview: true });
+  await page.route(`**/api/v1/media/${previewMedia.id}`, route => route.fulfill({ status: 403, contentType: "application/json", body: JSON.stringify({ error: { message: "Protected preview" } }) }));
+  await page.goto("/schedule");
+  await page.getByRole("button", { name: "Open Morning briefing request details" }).click();
+  await expect(page.getByRole("button", { name: "Approve", exact: true })).toBeVisible();
+  await page.getByRole("tab", { name: "Media", exact: true }).click();
+  await page.getByRole("button", { name: "Preview", exact: true }).click();
+  await expect(page.getByText("Preview unavailable", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Approve", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Morning briefing", level: 2 })).toBeVisible();
+  await expect(page.locator('img[src*="protected"]')).toHaveCount(0);
+});
+
+test("revocation after opening Take Down is denied once without fake success or automatic retry", async ({ page }) => {
+  const state = await setup(page, [...reader, { action: "publish", subject: "ScheduleRequest" }], { published: true });
+  let attempts = 0;
+  await page.route(`**/api/v1/schedule-requests/${requestItem.id}/take-down`, route => {
+    attempts++;
+    return route.fulfill({ status: 403, contentType: "application/json", body: JSON.stringify({ error: { message: "Permission revoked while dialog open" } }) });
+  });
+  await page.goto("/schedule");
+  await page.getByRole("tab", { name: "Published 1" }).click();
+  await page.getByRole("button", { name: "Open Morning briefing request details" }).click();
+  await page.getByRole("button", { name: "Take Down Schedule" }).click();
+  await page.getByRole("button", { name: "Confirm", exact: true }).click();
+  await expect(page.getByText("Permission revoked while dialog open", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Withdrawal saved", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Reload request", exact: true })).toBeVisible();
+  expect(attempts).toBe(1);
+  expect(state.requests.filter(value => value.endsWith("/take-down"))).toHaveLength(0); // intercepted denial never reaches the success fixture
 });

@@ -348,3 +348,27 @@ test.describe("Settings default media targets", () => {
     await expect(page.getByText("No default media assignments configured.")).toBeVisible();
   });
 });
+
+for (const dirty of [false, true]) test(`another page commits default priority while this page ${dirty ? "retains its draft" : "adopts the saved priority"}`, async ({ page, context }) => {
+  const state: MockState = { assignments: [{ target_type: "GROUP", target_id: "group-1", media_id: "media-16-9", aspect_ratio: "16:9", priority: 40 }] };
+  await installApiMocks(page, state);
+  await page.clock.install();
+  await login(page);
+  await openDefaultMedia(page);
+  const priority = currentAssignmentsSection(page).getByLabel("Priority (0–100)");
+  await expect(priority).toHaveValue("40");
+  if (dirty) await priority.fill("75");
+  const other = await context.newPage();
+  await installApiMocks(other, state);
+  await login(other);
+  await openDefaultMedia(other);
+  await currentAssignmentsSection(other).getByLabel("Priority (0–100)").fill("60");
+  await currentAssignmentsSection(other).getByRole("button", { name: "Save priority", exact: true }).click();
+  await expect.poll(() => state.assignments[0].priority).toBe(60);
+  await page.clock.fastForward(60_001);
+  const refreshed = page.waitForResponse(response => new URL(response.url()).pathname === "/api/v1/settings/default-media/targets" && response.request().method() === "GET");
+  await page.evaluate(() => { window.dispatchEvent(new Event("offline")); window.dispatchEvent(new Event("online")); });
+  await refreshed;
+  await expect(priority).toHaveValue(dirty ? "75" : "60");
+  await other.close();
+});

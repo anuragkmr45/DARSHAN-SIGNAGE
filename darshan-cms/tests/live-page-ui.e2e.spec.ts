@@ -257,3 +257,29 @@ test("live wizard keeps Back and Next visible while step content scrolls on comp
     await page.screenshot({ path: `../qa-artifacts/evidence/product-ui-live-page/live-wizard-${viewport.width}x${viewport.height}.png`, fullPage: true });
   }
 });
+
+test("saved live source revision refreshes its card and deletion removes it without reload", async ({ page }) => {
+  await setup(page, [...author, { action: "update", subject: "LiveBroadcast" }, { action: "delete", subject: "LiveBroadcast" }]);
+  let current = { ...source };
+  let deleted = false;
+  const writes: Array<{ method: string; revision: number }> = [];
+  await page.route("**/api/v1/live-sessions**", route => {
+    const path = new URL(route.request().url()).pathname, method = route.request().method();
+    const json = (body: unknown) => route.fulfill({ contentType: "application/json", body: JSON.stringify(body) });
+    if (method === "PATCH") { const body = route.request().postDataJSON(); writes.push({ method, revision: body.expected_revision }); current = { ...current, ...body, revision: 2 }; return json(current); }
+    if (method === "DELETE") { writes.push({ method, revision: route.request().postDataJSON().expected_revision }); deleted = true; return json({ id: sourceId, revision: 3, deleted: true }); }
+    if (path === "/api/v1/live-sessions") return json({ items: deleted ? [] : [current], pagination: { page: 1, limit: 20, total: deleted ? 0 : 1 } });
+    return json(current);
+  });
+  await page.goto("/live-broadcasts");
+  await page.getByRole("button", { name: "Edit Morning assembly", exact: true }).click();
+  const editor = page.getByRole("dialog", { name: "Edit live source", exact: true });
+  await editor.getByLabel("Source name", { exact: true }).fill("Updated assembly");
+  await editor.getByRole("button", { name: "Save changes", exact: true }).click();
+  await expect(editor).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Edit Updated assembly", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Delete Updated assembly", exact: true }).click();
+  await page.getByRole("dialog", { name: "Delete live source", exact: true }).getByRole("button", { name: "Delete live source", exact: true }).click();
+  await expect(page.getByText("No live sources found", { exact: true })).toBeVisible();
+  expect(writes).toEqual([{ method: "PATCH", revision: 1 }, { method: "DELETE", revision: 2 }]);
+});

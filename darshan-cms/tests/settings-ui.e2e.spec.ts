@@ -12,6 +12,9 @@ async function setup(page: Page, grants: TestCapability[], options: { failGenera
   const requests: string[] = [];
   let general = { company_name: "DARSHAN", timezone: "Asia/Kolkata", language: "en" };
   let releaseGeneralSave: (() => void) | undefined;
+  let holdNextRead = false;
+  let releaseOldRead: (() => void) | undefined;
+  let oldReadFinished = false;
   let branding = {
     app_name: "DARSHAN CMS", logo_media_id: imageId, icon_media_id: null, favicon_media_id: null,
     logo_url: logoUrl, icon_url: null, favicon_url: null,
@@ -35,6 +38,14 @@ async function setup(page: Page, grants: TestCapability[], options: { failGenera
     if (path === "/api/v1/auth/authorization") return json(testAuthorization(actor, grants));
     if (path === "/api/v1/notifications/unread-count") return json({ unread_total: 0 });
     if (path === "/api/v1/settings/general") {
+      if (method === "GET" && holdNextRead) {
+        holdNextRead = false;
+        const old = { ...general };
+        await new Promise<void>(resolve => { releaseOldRead = resolve; });
+        await json(old).catch(() => undefined);
+        oldReadFinished = true;
+        return;
+      }
       if (failGeneral) return json({ error: { message: "Temporarily unavailable" } }, 503);
       if (method === "PUT") {
         const submitted = route.request().postDataJSON() as typeof general;
@@ -59,8 +70,62 @@ async function setup(page: Page, grants: TestCapability[], options: { failGenera
     return json({});
   });
   return { requests, restoreGeneral: () => { failGeneral = false; }, branding: () => branding, releaseGeneralSave: () => releaseGeneralSave?.(),
-    changeGeneral: (next: Partial<typeof general>) => { general = { ...general, ...next }; } };
+    changeGeneral: (next: Partial<typeof general>) => { general = { ...general, ...next }; },
+    holdNextRead: () => { holdNextRead = true; }, oldReadPending: () => Boolean(releaseOldRead), releaseOldRead: () => releaseOldRead?.(), oldReadFinished: () => oldReadFinished };
 }
+
+test("a canceled old Settings GET arriving after a committed save cannot restore old text", async ({ page }) => {
+  const state = await setup(page, [{ action: "read", subject: "OrgSettings" }, { action: "update", subject: "OrgSettings" }]);
+  await page.clock.install();
+  await page.goto("/settings");
+  await expect(page.getByLabel("Company name")).toHaveValue("DARSHAN");
+  await page.clock.fastForward(60_001);
+  state.holdNextRead();
+  await page.evaluate(() => { window.dispatchEvent(new Event("offline")); window.dispatchEvent(new Event("online")); });
+  await expect.poll(state.oldReadPending).toBe(true);
+  await page.getByLabel("Company name").fill("  fresh company  ");
+  await page.getByRole("button", { name: "Save General" }).click();
+  await expect(page.getByLabel("Company name")).toHaveValue("FRESH COMPANY");
+  await expect(page.getByLabel("Language")).toHaveValue("hi");
+  state.releaseOldRead();
+  await expect.poll(state.oldReadFinished).toBe(true);
+  await expect(page.getByLabel("Company name")).toHaveValue("FRESH COMPANY");
+  await expect(page.getByLabel("Language")).toHaveValue("hi");
+  expect(state.requests.filter(value => value === "PUT /api/v1/settings/general")).toHaveLength(1);
+});
+
+test("successful Branding upload refreshes an already cached picker and preserves the unsaved app name", async ({ page }) => {
+  const state = await setup(page, [{ action: "read", subject: "OrgSettings" }, { action: "read", subject: "BrandingSettings" },
+    { action: "update", subject: "BrandingSettings" }, { action: "read", subject: "Media" }, { action: "create", subject: "Media" }]);
+  const uploaded = { id: "00000000-0000-4000-8000-000000000042", name: "Fresh uploaded logo", type: "IMAGE", status: "READY", media_url: logoUrl };
+  let completed = false;
+  await page.route("**/api/v1/media**", route => {
+    const path = new URL(route.request().url()).pathname;
+    const json = (body: unknown) => route.fulfill({ contentType: "application/json", body: JSON.stringify(body) });
+    if (path === "/api/v1/media/upload-policy") return json({ max_bytes: 1048576, max_mb: 1, allowed_mime_types: ["image/png"], multipart_threshold_bytes: 1048576, part_size_bytes: 1048576, multipart_concurrency: 1 });
+    const session = { session_id: "branding-session", media_id: uploaded.id, state: "ACTIVE", strategy: "single", expires_at: "2099-01-01T00:00:00Z", part_count: 1, uploaded_parts: [], upload_url: `${origin}/qa-branding-upload`, media: uploaded };
+    if (path === "/api/v1/media/uploads") return json(session);
+    if (path === "/api/v1/media/uploads/branding-session/complete") { completed = true; return json({ ...session, state: "COMPLETED" }); }
+    if (path === "/api/v1/media") return json({ items: completed ? [uploaded] : [], page: 1, limit: 50, total: completed ? 1 : 0 });
+    return route.fallback();
+  });
+  await page.route("**/qa-branding-upload", route => route.fulfill({ status: 200, headers: { etag: '"branding-etag"' } }));
+  await page.goto("/settings");
+  await page.getByRole("tab", { name: "Branding" }).click();
+  await page.getByRole("button", { name: "Choose existing" }).first().click();
+  const picker = page.getByRole("dialog", { name: "Select Logo" });
+  await expect(picker.getByText("No ready images in the media library.")).toBeVisible();
+  await picker.getByRole("button", { name: "Close", exact: true }).click();
+  await page.getByLabel("Application name", { exact: true }).fill("Unsaved brand name");
+  await page.locator('input[type="file"]').first().setInputFiles({ name: "fresh.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aU1cAAAAASUVORK5CYII=", "base64") });
+  await expect(page.getByText("Logo selected", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Application name", { exact: true })).toHaveValue("Unsaved brand name");
+  await page.getByRole("button", { name: "Choose existing" }).first().click();
+  await expect(picker.getByRole("button", { name: /Fresh uploaded logo/ })).toBeVisible();
+  await picker.getByRole("button", { name: /Fresh uploaded logo/ }).click();
+  await page.getByRole("button", { name: "Save Branding" }).click();
+  await expect.poll(() => state.branding().logo_media_id).toBe(uploaded.id);
+});
 
 test("settings background refresh preserves dirty fields and updates clean fields", async ({ page }) => {
   const state = await setup(page, [{ action: "read", subject: "OrgSettings" }, { action: "update", subject: "OrgSettings" }]);
@@ -250,4 +315,50 @@ test("phone settings opens one category, retains a draft, and returns focus to t
   await page.setViewportSize({ width: 640, height: 360 });
   await expect(page.getByRole("tab", { name: "General" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test("Security Appearance and backup writes preserve canonical controls and truthful queued history without reload", async ({ page }) => {
+  await setup(page, [{ action: "read", subject: "OrgSettings" }, { action: "update", subject: "OrgSettings" }]);
+  const security = { idle_timeout_minutes: 30, password_policy: { min_length: 12, require_uppercase: true, require_lowercase: true, require_number: true, require_special: true } };
+  const appearance = { theme_mode: "light", accent_preset: "crimson", sidebar_mode: "expanded" };
+  const backups = { automatic_enabled: true, interval_hours: 24, log_level: "info", external_sidecar: false, manual_run_supported: true };
+  let history = [{ id: "backup-old", status: "COMPLETED", trigger_type: "MANUAL", created_at: new Date().toISOString(), downloads: [] }];
+  const writes: string[] = [];
+  await page.route("**/api/v1/settings/**", route => {
+    const path = new URL(route.request().url()).pathname, method = route.request().method();
+    const json = (body: unknown) => route.fulfill({ contentType: "application/json", body: JSON.stringify(body) });
+    const value = path.endsWith("/security") ? security : path.endsWith("/appearance") ? appearance : path.endsWith("/backups") ? backups : undefined;
+    if (value) { if (method === "PUT") { writes.push(path); Object.assign(value, route.request().postDataJSON()); } return json(value); }
+    if (path.endsWith("/backups/run")) { writes.push("run"); const queued = { id: "backup-new", status: "PENDING", trigger_type: "MANUAL", created_at: new Date().toISOString(), downloads: [] }; history.push(queued); return json(queued); }
+    if (path.endsWith("/backups/history")) return json({ items: history });
+    if (method === "DELETE" && path.includes("/backups/")) { writes.push("delete"); history = history.filter(run => !path.endsWith(`/${run.id}`)); return json({ id: "backup-old", deleted: true }); }
+    return route.fallback();
+  });
+  await page.goto("/settings");
+  await page.getByRole("tab", { name: "Security", exact: true }).click();
+  await page.getByLabel("Idle session timeout (minutes)").fill("45");
+  await page.getByRole("button", { name: "Save Security", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Save Security", exact: true })).toBeEnabled();
+  await page.getByRole("tab", { name: "Appearance", exact: true }).click();
+  await page.getByRole("combobox").first().click();
+  await page.getByRole("option", { name: "Dark", exact: true }).click();
+  await page.getByRole("button", { name: "Save Appearance", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Save Appearance", exact: true })).toBeEnabled();
+  await page.getByRole("tab", { name: "Advanced", exact: true }).click();
+  await page.getByLabel("Backup interval (hours)").fill("48");
+  await page.getByRole("button", { name: "Save Advanced", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Save Advanced", exact: true })).toBeEnabled();
+  await page.getByRole("button", { name: "Run Backup Now", exact: true }).click();
+  await expect(page.getByText("PENDING", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Delete", exact: true }).first().click();
+  await page.getByRole("dialog", { name: "Delete backup", exact: true }).getByRole("button", { name: "Delete backup", exact: true }).click();
+  await expect(page.getByText("COMPLETED", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("PENDING", { exact: true })).toBeVisible();
+  await page.getByRole("tab", { name: "Security", exact: true }).click();
+  await expect(page.getByLabel("Idle session timeout (minutes)")).toHaveValue("45");
+  await page.getByRole("tab", { name: "Appearance", exact: true }).click();
+  await expect(page.getByRole("combobox").first()).toHaveText("Dark");
+  await page.getByRole("tab", { name: "Advanced", exact: true }).click();
+  await expect(page.getByLabel("Backup interval (hours)")).toHaveValue("48");
+  expect(writes).toEqual(["/api/v1/settings/security", "/api/v1/settings/appearance", "/api/v1/settings/backups", "run", "delete"]);
 });
