@@ -1291,5 +1291,27 @@
         "personal profiles and pending SSH reservation"
       ]
     }
+  },
+  "post_5fbf0d5_access_blocker_audit": {
+    "previous_goal_turn": "progress: committed3passing mounted caller cases5fbf0d5 and scoped cleanup",
+    "consecutive_no_progress_goal_turns": 1,
+    "control_socket_check": {
+      "exit_code": 255,
+      "result": "control.sock absent"
+    },
+    "direct_batchmode_check": {
+      "exit_code": 255,
+      "result": "Permission denied (publickey,password,keyboard-interactive)"
+    },
+    "live_execution_handle": false,
+    "pending_user_action": "Reconnect requested SSH master and keep desktop unlocked",
+    "remaining_external_gates": [
+      "Current player fullunit/package/native qualification",
+      "Windows10 and successful installed executable path with spaces",
+      "Representative six-role/mixed-player/fault/soak and approvedcapacity profile",
+      "Supported prior-runtime/sitelegacy/all-node restore/witness/deployedmonitoring qualification",
+      "Original Linux public identity backup or approvedbackend/device renewal authority"
+    ],
+    "scope": "No new implementation or passing execution evidence this turn. No extra local workloads, production access or identity mutation."
   }
 }
