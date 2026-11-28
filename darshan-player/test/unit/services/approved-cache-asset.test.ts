@@ -657,6 +657,191 @@ describe('Approved immutable cache assets', () => {
     expect(await manager.getVerified('fresh-after-purge', calculateHash(body), body.length)).to.be.a('string')
   })
 
+  it('TD-39 reads during a pending purge are cache misses without hash descriptors extension mutations or metadata adoption', async () => {
+    const body = Buffer.from('approved'), sha = calculateHash(body)
+    handler = (_request, response) => reply(response, body)
+    await manager.add('read-candidate', base, sha, { expectedSize: body.length })
+    const originalPath = await manager.getVerified('read-candidate', sha, body.length)
+    const evict = manager.evictIfNeeded.bind(manager)
+    let release, entered, calls = 0
+    const paused = new Promise(resolve => { entered = resolve })
+    const gate = new Promise(resolve => { release = resolve })
+    sandbox.stub(manager, 'evictIfNeeded').callsFake(async needed => {
+      if (++calls === 2) { entered(); await gate }
+      return evict(needed)
+    })
+    const stale = outcome(manager.add('held-stage', base, sha, { expectedSize: body.length }))
+    await paused
+    const reads = sandbox.spy(fs, 'createReadStream'), rename = sandbox.spy(fs.promises, 'rename')
+    const purge = outcome(manager.clear(true))
+    try {
+      expect(await manager.get('read-candidate', 'image/jpeg')).to.equal(undefined)
+      expect(await manager.getVerified('read-candidate', sha, body.length)).to.equal(undefined)
+      expect(await manager.resolveRevisioned('read-candidate', undefined, 'image/jpeg')).to.equal(undefined)
+      expect(await manager.has('read-candidate')).to.equal(false)
+      expect(reads.called).to.equal(false)
+      expect(rename.called).to.equal(false)
+      expect(fs.existsSync(originalPath)).to.equal(true)
+      expect(manager.inFlight.size).to.equal(1)
+    } finally { release() }
+    expect((await purge).error).to.equal(undefined)
+    expect((await stale).error?.details?.reason).to.equal('CACHE_WRITE_INVALIDATED')
+    expect(fs.readdirSync(manager.cacheDir)).to.deep.equal([])
+  })
+
+  for (const kind of ['getter', 'released pin']) it(`TD-39 purge destroys an active ${kind} hash reader and waits for its actual descriptor close`, async () => {
+    const body = Buffer.from('approved'), sha = calculateHash(body)
+    handler = (_request, response) => reply(response, body)
+    await manager.add('reader-target', base, sha, { expectedSize: body.length })
+    const create = fs.createReadStream, read = fs.read, close = fs.close, remove = fs.rmSync
+    let reader, releaseRead, enteredRead, releaseClose, enteredClose, descriptorOpen = false, cleared = false, removeWhileOpen = false
+    const reading = new Promise(resolve => { enteredRead = resolve })
+    const readGate = new Promise(resolve => { releaseRead = resolve })
+    const closing = new Promise(resolve => { enteredClose = resolve })
+    const closeGate = new Promise(resolve => { releaseClose = resolve })
+    sandbox.stub(fs, 'createReadStream').callsFake((file, options) => {
+      reader = create(file, { ...options, fs: {
+        open: fs.open.bind(fs),
+        read: (...args) => {
+          const callback = args.pop()
+          read(...args, (error, bytesRead, buffer) => {
+            enteredRead()
+            readGate.then(() => callback(error, bytesRead, buffer))
+          })
+        },
+        close: (fd, callback) => {
+          enteredClose()
+          closeGate.then(() => close(fd, error => { descriptorOpen = false; callback(error) }))
+        },
+      } })
+      reader.once('open', () => { descriptorOpen = true })
+      return reader
+    })
+    sandbox.stub(fs, 'rmSync').callsFake((file, options) => {
+      if (descriptorOpen && String(file).startsWith(manager.cacheDir)) {
+        removeWhileOpen = true
+        throw Object.assign(new Error('Windows hash-reader descriptor remains open'), { code: 'EPERM' })
+      }
+      return remove(file, options)
+    })
+    const pinOwner = owner()
+    const work = outcome(kind === 'getter' ? manager.getVerified('reader-target', sha, body.length) :
+      manager.pinPublishedOccurrence(pinOwner, [{ cacheKey: 'reader-target', sha256: sha, size: body.length }]))
+    await reading
+    if (kind === 'released pin') manager.releasePublishedOccurrence(pinOwner)
+    const purge = outcome(manager.clear(true)).then(result => { cleared = true; return result })
+    let purgeResult, workResult
+    try {
+      expect(reader.readableEnded).to.equal(false)
+      expect(reader.destroyed, 'purge must cancel hashing before all bytes are consumed').to.equal(true)
+      expect(reader.closed).to.equal(false)
+      await new Promise(resolve => setImmediate(resolve))
+      expect(cleared).to.equal(false)
+      expect(removeWhileOpen).to.equal(false)
+      releaseRead()
+      await closing
+      expect(reader.closed).to.equal(false)
+      expect(cleared).to.equal(false)
+    } finally {
+      releaseRead(); releaseClose()
+      purgeResult = await purge
+      workResult = await work
+      if (!reader.closed) await new Promise(resolve => reader.once('close', resolve))
+    }
+    expect(purgeResult.error).to.equal(undefined)
+    const result = workResult
+    if (kind === 'getter') expect(result.value).to.equal(undefined)
+    else expect(result.value.assets[0].status).to.equal('CANCELLED')
+    expect(reader.closed).to.equal(true)
+    expect(manager.hashReaders.size).to.equal(0)
+    expect(manager.pinVerifications.size).to.equal(0)
+    expect(fs.readdirSync(manager.cacheDir)).to.deep.equal([])
+  })
+
+  it('TD-39 an invalidated signal-less prefetch batch cannot admit its next item after purge completes', async () => {
+    manager.prefetchConcurrency = 1
+    const body = Buffer.from('approved'), sha = calculateHash(body)
+    const received = untilRequest(), add = manager.add.bind(manager)
+    let release, rejected
+    const paused = new Promise(resolve => { rejected = resolve })
+    const gate = new Promise(resolve => { release = resolve })
+    sandbox.stub(manager, 'add').callsFake(async (...args) => {
+      try { return await add(...args) }
+      catch (error) {
+        if (args[0] === 'old-batch-first') { rejected(); await gate }
+        throw error
+      }
+    })
+    const batch = outcome(manager.prefetch([
+      { mediaId: 'old-batch-first', url: base, sha256: sha, expectedSize: body.length },
+      { mediaId: 'old-batch-second', url: base, sha256: sha, expectedSize: body.length },
+    ]))
+    await received
+    const purge = outcome(manager.clear(true))
+    let purgeResult, batchResult
+    try {
+      await paused
+      purgeResult = await purge
+      handler = (_request, response) => reply(response, body)
+    } finally {
+      release()
+      batchResult = await batch
+      await purge
+    }
+    expect(purgeResult.error).to.equal(undefined)
+    expect(batchResult.error).to.equal(undefined)
+    expect(requests).to.equal(1)
+    expect(await manager.has('old-batch-second')).to.equal(false)
+    expect(fs.readdirSync(manager.cacheDir)).to.deep.equal([])
+  })
+
+  it('TD-39 shutdown cleanup joins an active force purge without unlinking before the reader descriptor closes', async () => {
+    const body = Buffer.from('approved'), sha = calculateHash(body)
+    handler = (_request, response) => reply(response, body)
+    await manager.add('shutdown-reader', base, sha, { expectedSize: body.length })
+    const create = fs.createReadStream, close = fs.close, remove = fs.rmSync, unlink = fs.unlinkSync
+    let reader, release, entered, descriptorOpen = false, cleanupDone = false, prematureDelete = false
+    const closing = new Promise(resolve => { entered = resolve })
+    const gate = new Promise(resolve => { release = resolve })
+    sandbox.stub(fs, 'createReadStream').callsFake((file, options) => {
+      reader = create(file, { ...options, fs: { open: fs.open.bind(fs), read: fs.read.bind(fs), close: (fd, callback) => {
+        entered(); gate.then(() => close(fd, error => { descriptorOpen = false; callback(error) }))
+      } } })
+      reader.once('open', () => { descriptorOpen = true })
+      return reader
+    })
+    const protect = (file) => {
+      if (descriptorOpen && String(file).startsWith(manager.cacheDir)) {
+        prematureDelete = true
+        throw Object.assign(new Error('Windows reader descriptor remains open'), { code: 'EPERM' })
+      }
+    }
+    sandbox.stub(fs, 'rmSync').callsFake((file, options) => { protect(file); return remove(file, options) })
+    sandbox.stub(fs, 'unlinkSync').callsFake(file => { protect(file); return unlink(file) })
+    const work = outcome(manager.getVerified('shutdown-reader', sha, body.length))
+    await closing // Both old/new readers naturally reach close after this small file.
+    const purge = outcome(manager.clear(true))
+    const cleanup = outcome(manager.cleanup()).then(result => { cleanupDone = true; return result })
+    let purgeResult, cleanupResult
+    try {
+      await new Promise(resolve => setImmediate(resolve))
+      await new Promise(resolve => setImmediate(resolve))
+      expect(reader.closed).to.equal(false)
+      expect(cleanupDone).to.equal(false)
+      expect(prematureDelete).to.equal(false)
+    } finally {
+      release()
+      await work
+      if (!reader.closed) await new Promise(resolve => reader.once('close', resolve))
+      purgeResult = await purge
+      cleanupResult = await cleanup
+    }
+    expect(purgeResult.error).to.equal(undefined)
+    expect(cleanupResult.error).to.equal(undefined)
+    expect(reader.closed).to.equal(true)
+    expect(fs.readdirSync(manager.cacheDir)).to.deep.equal([])
+  })
+
   it('TD-36 preserves a typed URL_EXPIRED failure for bounded fresh-authority URL retry', async () => {
     handler = (_request, response) => { response.writeHead(403); response.end('expired') }
     const failure = await outcome(manager.add('ordinary', base + '?X-Amz-Signature=secret-signature&token=private-token', calculateHash(Buffer.from('approved')), { expectedSize: 8 }))

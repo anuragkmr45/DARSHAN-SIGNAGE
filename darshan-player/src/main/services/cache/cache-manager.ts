@@ -8,7 +8,7 @@ import { performance } from 'perf_hooks'
 import { getConfigManager } from '../../../common/config'
 import { getLogger } from '../../../common/logger'
 import { CacheEntry, CacheStats, CacheError } from '../../../common/types'
-import { atomicWrite, calculateBufferHash, calculateFileHash, ensureDir, sanitizeFilename } from '../../../common/utils'
+import { atomicWrite, calculateBufferHash, ensureDir, sanitizeFilename } from '../../../common/utils'
 import { reportMediaCacheFailure, type MediaCacheReportSource } from '../media-cache-reporter'
 import { createTransportHttpsAgent } from '../network/transport-tls'
 
@@ -118,6 +118,9 @@ export class CacheManager {
   private ordinaryTransfers = new Set<Promise<string>>()
   private ordinaryJobs = 0
   private activePurges = 0
+  private purgeCompletions = new Set<Promise<void>>()
+  private pinVerifications = new Set<Promise<CachePinReadiness>>()
+  private hashReaders = new Set<fs.ReadStream>()
   private ordinaryAdds = new Map<string, { fingerprint: string; promise: Promise<void>; signal?: AbortSignal }>()
   private httpsAgent: ReturnType<typeof createTransportHttpsAgent>
 
@@ -340,6 +343,23 @@ export class CacheManager {
       writer.once('close', resolve)
       writer.destroy()
     })
+  }
+
+  private async hashClosedCacheFile(filePath: string): Promise<string> {
+    this.assertAdmissionOpen()
+    const reader = fs.createReadStream(filePath)
+    this.hashReaders.add(reader)
+    const closed = new Promise<void>(resolve => reader.once('close', resolve))
+    const hash = createHash('sha256')
+    try {
+      for await (const chunk of reader) hash.update(chunk)
+      return hash.digest('hex')
+    } finally {
+      // 'end' means bytes were consumed; only 'close' releases the native FD.
+      reader.destroy()
+      if (!reader.closed) await closed
+      this.hashReaders.delete(reader)
+    }
   }
 
   private privateOwned(stat: fs.Stats, directory: boolean): boolean {
@@ -1018,6 +1038,7 @@ export class CacheManager {
   /** Re-read delivered bytes against the current immutable descriptor. Startup
    * files with an empty in-memory hash never count as verified merely by name. */
   async getVerified(mediaId: string, sha256: string, size: number, contentType?: string, options: { waitForWrites?: boolean } = {}): Promise<string | undefined> {
+    if (this.activePurges > 0) return undefined
     if (!/^[a-f0-9]{64}$/.test(sha256) || !Number.isSafeInteger(size) || size <= 0 || this.approvedInternalName(mediaId)) return undefined
     if (options.waitForWrites === false && this.inFlight.has(mediaId)) return undefined
     return await this.mutateKey(mediaId, async () => {
@@ -1034,7 +1055,7 @@ export class CacheManager {
       const before = await fs.promises.lstat(entry.localPath)
       const relative = path.relative(await fs.promises.realpath(this.cacheDir), await fs.promises.realpath(entry.localPath))
       if (!before.isFile() || before.isSymbolicLink() || before.size !== size || !relative || relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) return false
-      const hash = await calculateFileHash(entry.localPath)
+      const hash = await this.hashClosedCacheFile(entry.localPath)
       const after = await fs.promises.lstat(entry.localPath)
       if (generation !== this.writeGeneration || this.entries.get(mediaId) !== entry || before.dev !== after.dev || before.ino !== after.ino ||
         before.size !== after.size || before.mtimeMs !== after.mtimeMs || after.isSymbolicLink() || hash !== sha256) return false
@@ -1044,6 +1065,7 @@ export class CacheManager {
   }
 
   async has(mediaId: string): Promise<boolean> {
+    if (this.activePurges > 0) return false
     if (this.approvedInternalName(mediaId)) return false
     const entry = this.entries.get(mediaId)
     if (entry && fs.existsSync(entry.localPath)) {
@@ -1074,6 +1096,7 @@ export class CacheManager {
   }
 
   async get(mediaId: string, contentType?: string, options: { waitForWrites?: boolean } = {}): Promise<string | undefined> {
+    if (this.activePurges > 0) return undefined
     if (options.waitForWrites === false && this.inFlight.has(mediaId)) return undefined
     return await this.mutateKey(mediaId, () => this.getInternal(mediaId, contentType))
   }
@@ -1142,10 +1165,12 @@ export class CacheManager {
     }
 
     const concurrency = Math.max(1, this.prefetchConcurrency)
+    const generation = this.writeGeneration
     let index = 0
 
     const worker = async (): Promise<void> => {
       while (true) {
+        if (generation !== this.writeGeneration || this.activePurges > 0) break
         const currentIndex = index
         if (currentIndex >= items.length) {
           break
@@ -1169,8 +1194,9 @@ export class CacheManager {
             defaultMediaVersion: current.defaultMediaVersion,
             playbackMode: current.playbackMode,
           })
+          if (generation !== this.writeGeneration) break
         } catch (error) {
-          if (current.signal?.aborted) break
+          if (current.signal?.aborted || generation !== this.writeGeneration || this.activePurges > 0) break
           if (error instanceof CacheError && error.details?.['reason'] === 'URL_EXPIRED') throw error
           logger.warn({ mediaId: current.mediaId, error }, 'Failed to prefetch item')
         }
@@ -1288,9 +1314,11 @@ export class CacheManager {
     state.protectedKeys = new Set(normalized.map(asset => asset.cacheKey).filter(key => !state.protection || state.protection.has(key)))
     this.publishedPins.set(key, state)
     const operation = this.verifyPinOwner(key, state).finally(() => {
+      this.pinVerifications.delete(operation)
       if (state.pending === operation) state.pending = undefined
       if (this.publishedPins.get(key) === state && !state.retainMissing && state.protectedKeys.size === 0) this.publishedPins.delete(key)
     })
+    this.pinVerifications.add(operation)
     state.pending = operation
     return operation
   }
@@ -1337,7 +1365,7 @@ export class CacheManager {
       const relative = path.relative(await fs.promises.realpath(this.cacheDir), await fs.promises.realpath(entry.localPath))
       if (!before.isFile() || before.isSymbolicLink() || !relative || relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) return result('UNREADABLE')
       if (asset.size !== undefined && before.size !== asset.size) return result('CORRUPT')
-      const checksum = await calculateFileHash(entry.localPath)
+      const checksum = await this.hashClosedCacheFile(entry.localPath)
       const after = await fs.promises.lstat(entry.localPath)
       if (this.publishedPins.get(key) !== owner) return result('CANCELLED')
       if (this.entries.get(asset.cacheKey) !== entry || before.dev !== after.dev || before.ino !== after.ino ||
@@ -1357,27 +1385,51 @@ export class CacheManager {
 
   async clear(force: boolean = false): Promise<void> {
     if (force) {
+      let complete!: () => void
+      let fail!: (error: unknown) => void
+      const completion = new Promise<void>((resolve, reject) => { complete = resolve; fail = reject })
+      // A forced caller owns its rejection even if nobody joins cleanup.
+      void completion.catch(() => undefined)
+      this.purgeCompletions.add(completion)
       this.activePurges++
       try {
         this.invalidatePendingWrites()
+        // Released owners can still own an open verification reader. Keep
+        // their operation barrier independently of the current pin registry.
+        const verifications = [...this.pinVerifications]
         this.publishedPins.clear()
+        for (const reader of this.hashReaders) reader.destroy()
         const owners = [...this.approvedOwners.values()]
         this.approvedOwners.clear()
         for (const owner of owners) for (const controller of owner.requests.keys()) controller.abort()
         // Inner downloads can settle before addInternal's publication/finally,
         // and approved streams have their own cleanup. Join complete mutations
         // that existed at the fence, not merely HTTP/pipeline promises.
-        await Promise.allSettled([...this.inFlight.values()])
+        await Promise.allSettled([...this.inFlight.values(), ...verifications])
         if (fs.existsSync(this.cacheDir)) {
           fs.rmSync(this.cacheDir, { recursive: true, force: true })
         }
         ensureDir(this.cacheDir)
         this.entries.clear()
         this.nowPlaying.clear()
+        complete()
+      } catch (error) {
+        fail(error)
+        throw error
       } finally {
         // Concurrent clears cannot reopen admission while another still waits.
         this.activePurges--
+        this.purgeCompletions.delete(completion)
       }
+      return
+    }
+
+    if (this.activePurges > 0) {
+      // Shutdown cleanup joins only forces already active at entry. Do not
+      // unlink under their still-open readers or create an admission queue.
+      const results = await Promise.allSettled([...this.purgeCompletions])
+      const failed = results.find((result): result is PromiseRejectedResult => result.status === 'rejected')
+      if (failed) throw failed.reason
       return
     }
 
