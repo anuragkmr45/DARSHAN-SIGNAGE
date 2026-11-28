@@ -164,8 +164,8 @@ export class ValkeyCommandClient {
   }
 
   private async connect() {
-    if (this.socket && !this.socket.destroyed) return;
     if (this.connecting) return await this.connecting;
+    if (this.socket && !this.socket.destroyed) return;
 
     const generation = this.generation;
     const connection = new Promise<void>((resolve, reject) => {
@@ -186,13 +186,22 @@ export class ValkeyCommandClient {
           })
         : net.createConnection({ host: endpoint.host, port: endpoint.port });
 
+      this.socket = socket;
       const fail = (error: Error) => {
+        clearTimeout(connectTimer);
+        if (this.socket === socket) this.socket = null;
         socket.destroy();
         reject(error);
       };
+      const connectTimer = setTimeout(() => fail(new Error('Valkey connection timed out')), this.options.commandTimeoutMs);
+      socket.once('close', () => {
+        clearTimeout(connectTimer);
+        reject(new Error('Valkey command socket closed while connecting'));
+      });
 
       socket.once('error', fail);
       socket.once(endpoint.tlsEnabled ? 'secureConnect' : 'connect', async () => {
+        clearTimeout(connectTimer);
         if (generation !== this.generation) {
           socket.destroy();
           reject(new Error('Valkey command client closed while connecting'));
@@ -242,22 +251,21 @@ export class ValkeyCommandClient {
   }
 
   private async writeCommand(parts: Array<string | number>) {
-    if (!this.socket || this.socket.destroyed) {
+    const socket = this.socket;
+    if (!socket || socket.destroyed) {
       throw new Error('Valkey command socket is not connected');
     }
 
     return await new Promise<RespValue>((resolve, reject) => {
       let pending: PendingCommand | null = null;
-      const removePending = () => {
-        if (!pending) return;
-        const index = this.pending.indexOf(pending);
-        if (index >= 0) this.pending.splice(index, 1);
-        pending = null;
-      };
-
       const timer = setTimeout(() => {
-        removePending();
-        reject(new Error(`Valkey command timed out: ${parts[0]}`));
+        // RESP has no request IDs. Removing one slot would shift every later
+        // reply onto the wrong caller, so retire the entire stream.
+        if (this.socket !== socket) return;
+        this.socket = null;
+        this.generation += 1;
+        socket.destroy();
+        this.rejectPending(new Error(`Valkey command timed out: ${parts[0]}`));
       }, this.options.commandTimeoutMs);
 
       pending = {
@@ -274,11 +282,12 @@ export class ValkeyCommandClient {
       };
       this.pending.push(pending);
 
-      this.socket!.write(encodeCommand(parts), (error) => {
-        if (error) {
-          removePending();
-          clearTimeout(timer);
-          reject(error);
+      socket.write(encodeCommand(parts), (error) => {
+        if (error && this.socket === socket) {
+          this.socket = null;
+          this.generation += 1;
+          socket.destroy();
+          this.rejectPending(error);
         }
       });
     });
@@ -365,6 +374,8 @@ export class ValkeySubscriberClient {
         })
       : net.createConnection({ host: this.endpoint.host, port: this.endpoint.port });
 
+    this.socket = socket;
+    this.parser = new RespParser();
     socket.on('data', (chunk) => {
       if (generation !== this.generation || this.socket !== socket) return;
       try {
@@ -404,17 +415,28 @@ export class ValkeySubscriberClient {
       if (this.closed || generation !== this.generation) return;
       const nextDelay = Math.min(reconnectDelayMs * 2, this.options.reconnectMaxMs);
       setTimeout(() => {
-        void this.connectAndSubscribe(channels, handler, onError, nextDelay, generation);
+        void this.connectAndSubscribe(channels, handler, onError, nextDelay, generation)
+          .catch((error) => onError?.(error instanceof Error ? error : new Error('Valkey reconnect failed')));
       }, reconnectDelayMs).unref?.();
     });
 
     await new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        socket.destroy();
+        reject(new Error('Valkey subscriber connection timed out'));
+      }, this.options.commandTimeoutMs);
+      const fail = (error: Error) => {
+        clearTimeout(timer);
+        reject(error);
+      };
       const onReady = () => {
-        socket.off('error', reject);
+        clearTimeout(timer);
+        socket.off('error', fail);
         resolve();
       };
+      socket.once('close', () => fail(new Error('Valkey subscriber closed while connecting')));
       socket.once(endpoint.tlsEnabled ? 'secureConnect' : 'connect', onReady);
-      socket.once('error', reject);
+      socket.once('error', fail);
     });
 
     socket.off('error', initialError);

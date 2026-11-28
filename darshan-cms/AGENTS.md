@@ -36,7 +36,12 @@ Browser-level coverage is required for `/screens` operator workflow changes.
 - `npx playwright test tests/screens.e2e.spec.ts` when screen operator flow changes
 
 ## File change guidance
+- Maintain the platform `docs/implementation/cms-mutation-freshness-inventory.md` for hook and imperative business writes: caller, response patch, query/form/auth dependencies, cancellation ownership, permissions and browser case. Committed writes and failed refreshes are separate outcomes; never blindly replay the write.
+- Validate freshness in one SPA session without reload, with old GETs/events released after writes, explicit nulls, denied sockets and dirty/post-submit drafts. Player operation progress must use backend evidence and preserve pending/offline/legacy/unknown outcomes.
 - Keep API types aligned with backend payloads.
 - Do not invent frontend-only lifecycle truth when backend already exposes it.
 - Prefer cache patching through existing query-key utilities and hooks.
 - Remove outdated UI assumptions when backend contracts change.
+- Query functions must forward React Query's AbortSignal into domain GETs. Signal-owned reads must not share cancellation ownership in the HTTP client; test canceled/buffered responses arriving after a committed write.
+- Keep the business-write caller inventory in `docs/implementation/cms-mutation-freshness-inventory.md` aligned with hook and imperative mutations. For each write record canonical response patches, affected list/detail/picker/auth dependencies, draft preservation, permissions and the single-SPA browser case.
+- A successful write followed by refresh failure is saved/refresh failed, not a failed write to replay. Take Down status must distinguish persisted authority from player/renderer confirmation; unknown and legacy outcomes cannot count as confirmed.

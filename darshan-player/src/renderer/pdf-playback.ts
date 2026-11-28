@@ -117,24 +117,27 @@ async function buildPdfDocumentOptions(source: string): Promise<{ url?: string; 
 type ManagedPdfElement = HTMLDivElement & { __darshanCleanup?: () => void }
 
 /** Keeps one PDF document alive while its slot changes size. */
-class PdfPlaybackController {
+export class PdfPlaybackController {
   private disposed = false
   private renderTask?: PdfRenderTask
   private loadingTask?: ReturnType<PdfJsModule['getDocument']>
   private documentProxy?: PdfDocument
+  private documentPromise?: Promise<PdfDocument>
   private resizeObserver?: ResizeObserver
   private renderFrame?: number
   private lastSize = ''
   private backBuffer?: HTMLCanvasElement
   private reservedPixels = 0
   private renderGeneration = 0
+  private acquisitionGeneration = 0
 
   constructor(
     private readonly container: ManagedPdfElement,
     private readonly source: string,
     private readonly canvas: HTMLCanvasElement,
     private readonly pageNumber: number,
-    private readonly context: PdfPlaybackContext
+    private readonly context: PdfPlaybackContext,
+    private readonly pdfLoader: () => Promise<PdfJsModule> = loadPdfJs
   ) {}
 
   start(): void {
@@ -148,6 +151,7 @@ class PdfPlaybackController {
   dispose(): void {
     if (this.disposed) return
     this.disposed = true
+    this.renderGeneration++
     this.resizeObserver?.disconnect()
     if (this.renderFrame !== undefined) window.cancelAnimationFrame(this.renderFrame)
     this.releaseRasterBudget()
@@ -171,19 +175,37 @@ class PdfPlaybackController {
 
   private async loadDocument(): Promise<PdfDocument> {
     if (this.documentProxy) return this.documentProxy
-    const pdfjs = await loadPdfJs()
+    if (this.documentPromise) return this.documentPromise
+    this.documentPromise = this.acquireDocument()
+    return this.documentPromise
+  }
+
+  private async acquireDocument(): Promise<PdfDocument> {
+    const pdfjs = await this.pdfLoader()
     if (this.disposed) throw new Error('PDF controller disposed')
-    this.loadingTask = pdfjs.getDocument(await buildPdfDocumentOptions(this.source))
-    this.documentProxy = await this.loadingTask.promise
-    return this.documentProxy
+    const options = await buildPdfDocumentOptions(this.source)
+    if (this.disposed) throw new Error('PDF controller disposed')
+    this.loadingTask = pdfjs.getDocument(options)
+    const documentProxy = await this.loadingTask.promise
+    if (this.disposed) {
+      await documentProxy.destroy?.().catch(() => undefined)
+      throw new Error('PDF controller disposed')
+    }
+    this.documentProxy = documentProxy
+    return documentProxy
   }
 
   private async render(): Promise<void> {
+    const acquisitionGeneration = ++this.acquisitionGeneration
+    let renderGeneration = this.renderGeneration
+    let startedRender = false
+    let page: PdfPage | undefined
     try {
       const documentProxy = await this.loadDocument()
-      if (this.disposed) return
+      if (this.disposed || acquisitionGeneration !== this.acquisitionGeneration) return
       validatePdfPageSelection(this.pageNumber, documentProxy.numPages)
-      const page = await documentProxy.getPage(this.pageNumber)
+      page = await documentProxy.getPage(this.pageNumber)
+      if (this.disposed || acquisitionGeneration !== this.acquisitionGeneration) return
       const viewport = page.getViewport({ scale: 1 })
       const rect = this.container.getBoundingClientRect()
       const width = Math.max(1, rect.width || this.container.clientWidth || viewport.width)
@@ -192,6 +214,8 @@ class PdfPlaybackController {
       const signature = `${Math.round(width)}x${Math.round(height)}@${dpr}`
       if (signature === this.lastSize) return
       this.lastSize = signature
+      renderGeneration = ++this.renderGeneration
+      startedRender = true
       const scale = Math.max(0.1, Math.min(width / viewport.width, height / viewport.height))
       const scaledViewport = page.getViewport({ scale })
       const renderScale = this.reserveRasterScale(scaledViewport.width, scaledViewport.height, dpr)
@@ -204,7 +228,6 @@ class PdfPlaybackController {
       } catch {
         // already completed/cancelled
       }
-      const renderGeneration = ++this.renderGeneration
       backBuffer.width = Math.max(1, Math.floor(scaledViewport.width * renderScale))
       backBuffer.height = Math.max(1, Math.floor(scaledViewport.height * renderScale))
       context.setTransform(renderScale, 0, 0, renderScale, 0, 0)
@@ -226,9 +249,9 @@ class PdfPlaybackController {
         this.container.setAttribute('data-pdf-rendered', 'true')
         this.container.dispatchEvent(new Event('darshan-pdf-rendered'))
       }
-      page.cleanup?.()
     } catch (error) {
-      if (this.disposed) return
+      if (this.disposed || renderGeneration !== this.renderGeneration ||
+          (!startedRender && acquisitionGeneration !== this.acquisitionGeneration)) return
       if (error instanceof Error && error.name === 'RenderingCancelledException') return
       const detail: PdfPlaybackErrorDetail = error instanceof PdfPlaybackError
         ? { ...error.detail, ...this.context }
@@ -248,6 +271,8 @@ class PdfPlaybackController {
       this.container.setAttribute('data-pdf-rendered', 'false')
       this.container.dispatchEvent(new CustomEvent<PdfPlaybackErrorDetail>('darshan-pdf-error', { detail }))
       this.dispose()
+    } finally {
+      try { page?.cleanup?.() } catch { /* Cleanup failure must not reject the detached render task. */ }
     }
   }
 

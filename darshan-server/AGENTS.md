@@ -38,6 +38,8 @@ Utility-only tests are not enough when public behavior changes.
 - `npm run jobs:repair-pgboss-queues` only when job bootstrap/pg-boss state is part of the task
 
 ## File change guidance
+- Take Down reliability work follows `docs/implementation/take-down-reliability-plan-2026-11-28.md` at the platform root. Authority mutation, operation targets, desired state and outbox intent must share the authorized transaction. Preserve original audit and canonical operation identity on retries.
+- Sort the whole screen audience before bounded SQL chunks, preserve same-screen input semantics, and test rollback after a later chunk fails. A command ACK or routed wake is not renderer evidence. Lock-order, missing-command repair and real PostgreSQL/Valkey tests are required for those invariants.
 - Prefer route-local tests beside the route area already used in this repo.
 - Prefer additive docs in `docs/` over hidden knowledge in comments.
 - Keep machine-readable error codes stable when possible.

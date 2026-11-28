@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiClient, ApiError } from "./apiClient";
 import { resetCmsRuntimeConfigForTests, setCmsRuntimeConfigForTests } from "@/config/runtimeConfig";
+import { QueryClient } from "@tanstack/react-query";
 
 const runtimeConfig = {
   source: "runtime-config" as const,
@@ -174,6 +175,64 @@ describe("ApiClient runtime config", () => {
       status: 409, code: "LIVE_SESSION_IN_USE", message: "Remove the current schedule reference.", details, traceId: "test-trace",
     });
     expect(await client.request({ path: "/status", responseType: "text" })).toBe("expected plain-text result");
+  });
+
+  it("does not share signal-owned reads across cancellation and a committed save", async () => {
+    const pending: Array<(response: Response) => void> = [];
+    const fetchMock = vi.fn((_url, init: RequestInit) => init.method === "PATCH"
+      ? Promise.resolve(Response.json({ name: "New" }))
+      : new Promise<Response>((resolve) => pending.push(resolve)));
+    vi.stubGlobal("fetch", fetchMock);
+    const client = new ApiClient();
+    const caller = new AbortController();
+    const old = client.request({ path: "/screens/a", signal: caller.signal }).catch((error) => error);
+    caller.abort();
+    await client.request({ path: "/screens/a", method: "PATCH", body: { name: "New" } });
+    const fresh = client.request({ path: "/screens/a", signal: new AbortController().signal });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    pending[1](Response.json({ name: "New" }));
+    expect(await fresh).toEqual({ name: "New" });
+    pending[0](Response.json({ name: "Old" }));
+    expect(await old).toMatchObject({ status: 408 });
+  });
+
+  it("lets two signal owners cancel independently", async () => {
+    const pending: Array<(response: Response) => void> = [];
+    vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>((resolve) => pending.push(resolve))));
+    const client = new ApiClient();
+    const a = new AbortController(), b = new AbortController();
+    const first = client.request({ path: "/screens", signal: a.signal }).catch((error) => error);
+    const second = client.request({ path: "/screens", signal: b.signal });
+    expect(pending).toHaveLength(2);
+    a.abort();
+    pending[0](Response.json({ stale: true }));
+    pending[1](Response.json({ current: true }));
+    expect(await first).toMatchObject({ status: 408 });
+    expect(await second).toEqual({ current: true });
+  });
+
+  it("keeps the committed name in React Query when the canceled old body arrives last", async () => {
+    const pending: Array<(response: Response) => void> = [];
+    vi.stubGlobal("fetch", vi.fn((_url, init: RequestInit) => init.method === "PATCH"
+      ? Promise.resolve(Response.json({ name: "New name" }))
+      : new Promise<Response>((resolve) => pending.push(resolve))));
+    const client = new ApiClient();
+    const queries = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
+    const key = ["screen", "a"];
+    const options = { queryKey: key, queryFn: ({ signal }: { signal: AbortSignal }) =>
+      client.request<{ name: string }>({ path: "/screens/a", signal }) };
+    const old = queries.fetchQuery(options).catch((error) => error);
+    await queries.cancelQueries({ queryKey: key });
+    const saved = await client.request({ path: "/screens/a", method: "PATCH", body: { name: "New name" } });
+    queries.setQueryData(key, saved);
+    const fresh = queries.fetchQuery(options);
+    expect(pending).toHaveLength(2);
+    pending[1](Response.json({ name: "New name" }));
+    expect(await fresh).toEqual({ name: "New name" });
+    pending[0](Response.json({ name: "Old name" }));
+    await old;
+    expect(queries.getQueryData(key)).toEqual({ name: "New name" });
+    queries.clear();
   });
 
   it("deduplicates same-session GETs without creating extra timeout timers", async () => {

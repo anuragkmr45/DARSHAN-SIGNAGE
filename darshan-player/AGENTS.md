@@ -38,6 +38,8 @@ Renderer-only UI checks are not enough when lifecycle behavior changes.
 - `npm run test:fault` when networking/recovery behavior changes
 
 ## File change guidance
+- Take Down reliability requires authority fencing before disk/media work, paired accepted snapshot/ETag identity, separate authority/readiness/persistence/renderer outcomes, identity-bound replay and monotonic offline deadlines. Use the platform's `docs/implementation/take-down-control-protocol.md` contract during implementation.
+- Renderer tests must challenge stale successes, errors, aborts and every awaited PDF acquisition. Native Windows install/upgrade/reboot/suspend/file-lock and physical-output gates cannot be passed by Linux mocks or generic command ACKs. Record dependency/artifact provenance and unexecuted gates explicitly.
 - Keep public lifecycle states explicit and deterministic.
 - Preserve cached playback and offline replay behavior unless the task explicitly changes it.
 - Prefer one centralized outbound auth/header path and one error-classification path.

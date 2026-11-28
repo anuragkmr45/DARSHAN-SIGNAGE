@@ -57,10 +57,11 @@ export const screensApi = {
       method: "GET",
     }),
 
-  getById: (screenId: string) =>
+  getById: (screenId: string, signal?: AbortSignal) =>
     apiClient.request<Screen>({
       path: endpoints.screens.byId(screenId),
       method: "GET",
+      signal,
     }),
 
   create: (payload: { name: string; location?: string }) =>
@@ -109,46 +110,53 @@ export const screensApi = {
       timeoutMs: options?.timeoutMs,
     }),
 
-  getStatus: (screenId: string) =>
+  getStatus: (screenId: string, signal?: AbortSignal) =>
     apiClient.request<ScreenStatus>({
       path: endpoints.screens.status(screenId),
       method: "GET",
+      signal,
     }),
 
   getNowPlaying: (
     screenId: string,
     query?: { include_media?: boolean; include_urls?: boolean; include_preview?: boolean },
+    signal?: AbortSignal,
   ) =>
     apiClient.request<ScreenNowPlayingResponse>({
       path: endpoints.screens.nowPlaying(screenId),
       method: "GET",
+      signal,
       query,
     }),
 
-  getAvailability: (screenId: string) =>
+  getAvailability: (screenId: string, signal?: AbortSignal) =>
     apiClient.request<ScreenAvailability>({
       path: endpoints.screens.availability(screenId),
       method: "GET",
+      signal,
     }),
 
-  getSnapshot: (screenId: string, includeUrls = true) =>
+  getSnapshot: (screenId: string, includeUrls = true, signal?: AbortSignal) =>
     apiClient.request<ScreenSnapshot>({
       path: endpoints.screens.snapshot(screenId),
       method: "GET",
+      signal,
       query: { include_urls: includeUrls },
     }),
 
-  getDeliveryStatus: (screenId: string, limit = 10) =>
+  getDeliveryStatus: (screenId: string, limit = 10, signal?: AbortSignal) =>
     apiClient.request<ScreenDeliveryStatus>({
       path: endpoints.screens.deliveryStatus(screenId),
       method: "GET",
+      signal,
       query: { limit },
     }),
 
-  getMediaCacheReports: (screenId: string, limit = 10) =>
+  getMediaCacheReports: (screenId: string, limit = 10, signal?: AbortSignal) =>
     apiClient.request<ScreenMediaCacheReportsResponse>({
       path: endpoints.screens.mediaCacheReports(screenId),
       method: "GET",
+      signal,
       query: { limit },
     }),
 
@@ -159,10 +167,11 @@ export const screensApi = {
       body: payload ?? {},
     }),
 
-  getDisplayState: (screenId: string) =>
+  getDisplayState: (screenId: string, signal?: AbortSignal) =>
     apiClient.request<ScreenDisplayState>({
       path: endpoints.screens.displayState(screenId),
       method: "GET",
+      signal,
     }),
 
   setDisplaySelection: (

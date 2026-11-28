@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { randomUUID } from 'crypto';
-import { inArray } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 
 const {
@@ -23,6 +23,7 @@ vi.mock('@/jobs', () => ({
 }));
 
 import { closeDatabase, getDatabase, initializeDatabase, schema } from '@/db';
+import { createDeviceCommandsInTransaction } from '@/services/command-lifecycle-service';
 import {
   PLAYBACK_REFRESH_JOB_CHUNK_SIZE,
   dispatchPlaybackRefresh,
@@ -49,6 +50,44 @@ describe('playback refresh dispatch', () => {
 
   afterAll(async () => {
     await closeDatabase();
+  });
+
+  it('rolls back earlier command chunks and all delivery evidence when a later chunk fails', async () => {
+    const db = getDatabase();
+    const screenIds = Array.from({ length: 101 }, () => randomUUID()).sort();
+    await expect(db.transaction(async tx => {
+      await createDeviceCommandsInTransaction(tx, screenIds.map((screenId, index) => ({
+        screenId, type: index === 100 ? 'INVALID_COMMAND' : 'REFRESH', createdBy: randomUUID(),
+        desiredSnapshotId: null, payload: { reason: 'TAKE_DOWN' },
+      })));
+    })).rejects.toThrow();
+    for (const table of [schema.deviceCommands, schema.deviceCommandStatusHistory,
+      schema.deviceDesiredState, schema.deviceDesiredStateHistory, schema.commandOutbox]) {
+      expect(await db.select().from(table)).toHaveLength(0);
+    }
+  });
+
+  it('preserves caller result order across sorted chunks and retained idempotency conflicts', async () => {
+    const db = getDatabase();
+    const screenIds = Array.from({ length: 101 }, () => randomUUID()).sort().reverse();
+    const inputs = screenIds.map(screenId => ({ screenId, type: 'REFRESH', createdBy: randomUUID(),
+      idempotencyKey: 'chunk-order', payload: { reason: 'TAKE_DOWN' } }));
+    await db.transaction(tx => createDeviceCommandsInTransaction(tx, [inputs[50]]));
+    const inserted = await db.transaction(tx => createDeviceCommandsInTransaction(tx, inputs, { ignoreIdempotencyConflicts: true }));
+    expect(inserted.map(command => command.screen_id)).toEqual(screenIds.filter((_, index) => index !== 50));
+  });
+
+  it('preserves same-screen desired-state input order across chunk boundaries', async () => {
+    const db = getDatabase();
+    const screenId = randomUUID();
+    const snapshots = Array.from({ length: 101 }, () => randomUUID());
+    const inserted = await db.transaction(tx => createDeviceCommandsInTransaction(tx,
+      snapshots.map((snapshot, index) => ({ screenId, type: 'REFRESH', createdBy: randomUUID(),
+        idempotencyKey: String(101 - index).padStart(3, '0'), desiredSnapshotId: snapshot }))));
+    expect(inserted.map(command => command.desired_snapshot_id)).toEqual(snapshots);
+    const [state] = await db.select().from(schema.deviceDesiredState).where(eq(schema.deviceDesiredState.screen_id, screenId));
+    expect(state.snapshot_id).toBe(snapshots[100]);
+    expect(state.command_version).toBe(101);
   });
 
   it('queues chunked refresh-dispatch jobs when the job runtime is available', async () => {
@@ -144,7 +183,9 @@ describe('playback refresh dispatch', () => {
     isJobsInitializedMock.mockReturnValue(true);
     queuePlaybackRefreshDispatchMock.mockResolvedValue('job-id');
 
-    const screenIds = Array.from({ length: 40 }, () => randomUUID());
+    // TD-18: 4,682 recipients exceeds PostgreSQL's parameter budget when
+    // command/desired-state/history inserts are materialized as one statement.
+    const screenIds = Array.from({ length: 4682 }, () => randomUUID());
     const result = await dispatchPlaybackRefresh(fastify, {
       reason: 'DEFAULT_MEDIA',
       screenIds,
@@ -192,7 +233,7 @@ describe('playback refresh dispatch', () => {
       )
     ).toBe(true);
     expect(outboxRows.every((row) => row.event_type === 'COMMAND_AVAILABLE' && row.status === 'PENDING')).toBe(true);
-  });
+  }, 30_000);
 
   it('preserves existing desired snapshot state when default media refreshes are batched', async () => {
     isJobsInitializedMock.mockReturnValue(false);

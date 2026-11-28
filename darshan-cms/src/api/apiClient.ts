@@ -145,7 +145,9 @@ export class ApiClient {
 
     headers["Cache-Control"] = "no-store";
 
-    const requestKey = method === "GET" ? `${generation}:${method}:${url}` : undefined;
+    // React Query owns requests with a signal. Sharing them here transfers
+    // cancellation ownership and lets a canceled pre-save read satisfy a refetch.
+    const requestKey = method === "GET" && !options.signal ? `${generation}:${method}:${url}` : undefined;
     if (requestKey && this.inflightGetRequests.has(requestKey)) {
       return this.inflightGetRequests.get(requestKey) as Promise<TResponse>;
     }
@@ -160,6 +162,12 @@ export class ApiClient {
       if (generation !== this.sessionGeneration) {
         throw new ApiError({ status: 499, code: "AUTH_SESSION_CHANGED", message: "Your session changed. Please retry." });
       }
+    };
+    const assertCurrentRequest = () => {
+      assertCurrentSession();
+      // Abort can race buffered response/body decoding or an uncooperative
+      // transport. Never publish a response after its owner canceled it.
+      if (controller.signal.aborted) throw new DOMException("Aborted", "AbortError");
     };
 
     const executeRequest = async () => {
@@ -180,7 +188,7 @@ export class ApiClient {
           signal: controller.signal,
           credentials: "include",
         });
-        assertCurrentSession();
+        assertCurrentRequest();
 
         const contentType = response.headers.get("content-type");
         const isJson = contentType?.includes("application/json");
@@ -200,7 +208,7 @@ export class ApiClient {
           // Reverse proxies often return HTML (or plain text) on failure.
           // Only structured API errors are suitable for displaying verbatim.
           const payload = isJson ? await response.json() : undefined;
-          assertCurrentSession();
+          assertCurrentRequest();
           const envelope = isJson ? parseErrorEnvelope(payload) : undefined;
           const envelopeMessage = envelope?.error?.message;
           throw new ApiError({
@@ -214,13 +222,13 @@ export class ApiClient {
 
         if (options.responseType === "blob") {
           const payload = await response.blob();
-          assertCurrentSession();
+          assertCurrentRequest();
           return payload as TResponse;
         }
 
         const payload =
           options.responseType === "text" || !isJson ? await response.text() : await response.json();
-        assertCurrentSession();
+        assertCurrentRequest();
         return payload as TResponse;
       } catch (error) {
         // Abort is best effort: already-buffered responses and transports that

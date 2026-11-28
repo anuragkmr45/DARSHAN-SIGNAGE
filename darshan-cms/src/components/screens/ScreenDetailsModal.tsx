@@ -185,31 +185,31 @@ export function ScreenDetailsModal({
 
   const screenQuery = useQuery({
     queryKey: ["screen", screenId],
-    queryFn: () => screensApi.getById(screenId),
+    queryFn: ({ signal }) => screensApi.getById(screenId, signal),
     enabled: open,
   });
 
   const statusQuery = useQuery({
     queryKey: ["screen-status", screenId],
-    queryFn: () => screensApi.getStatus(screenId),
+    queryFn: ({ signal }) => screensApi.getStatus(screenId, signal),
     enabled: open,
   });
 
   const nowPlayingQuery = useQuery({
     queryKey: queryKeys.screenNowPlaying(screenId, { includeMedia: true, includeUrls: false, includePreview: true }),
-    queryFn: () => screensApi.getNowPlaying(screenId, { include_media: true, include_preview: true }),
+    queryFn: ({ signal }) => screensApi.getNowPlaying(screenId, { include_media: true, include_preview: true }, signal),
     enabled: open && !realtimeRejected,
   });
 
   const availabilityQuery = useQuery({
     queryKey: ["screen-availability", screenId],
-    queryFn: () => screensApi.getAvailability(screenId),
+    queryFn: ({ signal }) => screensApi.getAvailability(screenId, signal),
     enabled: open,
   });
 
   const snapshotQuery = useQuery({
     queryKey: queryKeys.screenSnapshot(screenId),
-    queryFn: () => screensApi.getSnapshot(screenId, true),
+    queryFn: ({ signal }) => screensApi.getSnapshot(screenId, true, signal),
     enabled: open,
   });
 
@@ -217,19 +217,19 @@ export function ScreenDetailsModal({
   const mediaCacheStatusUiEnabled = import.meta.env.VITE_MEDIA_CACHE_STATUS_UI !== "false";
   const deliveryStatusQuery = useQuery({
     queryKey: queryKeys.screenDeliveryStatus(screenId),
-    queryFn: () => screensApi.getDeliveryStatus(screenId, 10),
+    queryFn: ({ signal }) => screensApi.getDeliveryStatus(screenId, 10, signal),
     enabled: open && deliveryStatusUiEnabled,
     refetchInterval: open && deliveryStatusUiEnabled ? 15_000 : false,
   });
   const mediaCacheReportsQuery = useQuery({
     queryKey: queryKeys.screenMediaCacheReports(screenId),
-    queryFn: () => screensApi.getMediaCacheReports(screenId, 10),
+    queryFn: ({ signal }) => screensApi.getMediaCacheReports(screenId, 10, signal),
     enabled: open && deliveryStatusUiEnabled && mediaCacheStatusUiEnabled,
     refetchInterval: open && deliveryStatusUiEnabled && mediaCacheStatusUiEnabled ? 30_000 : false,
   });
   const displayStateQuery = useQuery({
     queryKey: ["screen-display-state", screenId],
-    queryFn: () => screensApi.getDisplayState(screenId),
+    queryFn: ({ signal }) => screensApi.getDisplayState(screenId, signal),
     enabled: open,
     refetchInterval: open ? 15_000 : false,
   });

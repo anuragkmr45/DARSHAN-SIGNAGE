@@ -491,6 +491,32 @@ export async function createDeviceCommandsInTransaction(
   inputs: CreateDeviceCommandInput[],
   options: { ignoreIdempotencyConflicts?: boolean } = {}
 ) {
+  // Sort the entire audience before chunking: per-chunk sorting alone permits
+  // overlapping fleet transactions to acquire screen locks in opposite order.
+  // Every chunk and all side effects still belong to the caller's transaction.
+  const ordered = inputs.map((input, index) => ({ input, index })).sort((a, b) =>
+    compareOpaque(a.input.screenId.toLowerCase(), b.input.screenId.toLowerCase()) || a.index - b.index);
+  const results: Array<{ command: DeviceCommandRecord; index: number }> = [];
+  for (let offset = 0; offset < ordered.length; offset += 100) {
+    const chunk = ordered.slice(offset, offset + 100);
+    const commands = await createDeviceCommandChunkInTransaction(tx, chunk.map(row => row.input), options);
+    const unmatched = [...chunk];
+    for (const command of commands) {
+      const match = unmatched.findIndex(row => row.input.screenId.toLowerCase() === command.screen_id &&
+        (row.input.idempotencyKey ?? null) === command.idempotency_key);
+      if (match < 0) throw new Error('Unable to correlate command chunk');
+      const [row] = unmatched.splice(match, 1);
+      results.push({ command, index: row.index });
+    }
+  }
+  return results.sort((a, b) => a.index - b.index).map(row => row.command);
+}
+
+async function createDeviceCommandChunkInTransaction(
+  tx: CommandLifecycleTx,
+  inputs: CreateDeviceCommandInput[],
+  options: { ignoreIdempotencyConflicts?: boolean } = {}
+) {
     if (!inputs.length) return [];
     // Refuse an accidentally supplied autocommit database before any write.
     await tx.execute(sql`SAVEPOINT live_command_transaction_guard`);

@@ -78,8 +78,7 @@ type ScheduledMediaOptions = {
   retryingFailedItem?: boolean
 }
 
-class Player {
-  private static readonly FALLBACK_STATUS_GUARD_MS = 2000
+export class Player {
   private canvas: HTMLCanvasElement | null = null
   private currentElement?: HTMLElement
   private mediaContainer: HTMLElement | null = null
@@ -96,7 +95,6 @@ class Player {
   private playbackSession = 0
   private activeContentEpoch?: string
   private contentUnavailableOverlay?: HTMLElement
-  private ignoreFallbackStatusUntil = 0
   private pendingTransition?: PendingTransition
   private activeSceneId?: string
   private activeSlotPlaybacks = new Map<string, ActiveSlotPlayback>()
@@ -219,14 +217,16 @@ class Player {
           return
         }
         this.deferredPlayback.clear()
-        this.ignoreFallbackStatusUntil = Date.now() + Player.FALLBACK_STATUS_GUARD_MS
         this.setActiveSource('schedule')
-        this.playMedia(data.item, {
+        const playback = this.playMedia(data.item, {
           contentEpoch: data.contentEpoch,
           scheduleId: typeof data.scheduleId === 'string' ? data.scheduleId : undefined,
           renderToken: typeof data.renderToken === 'string' ? data.renderToken : undefined,
           singleItemFrame: data.singleItemFrame === true,
-        }).catch((error) => {
+        })
+        const renderSession = this.playbackSession
+        void playback.catch((error) => {
+          if (renderSession !== this.playbackSession || data.contentEpoch !== this.latestStatus?.contentEpoch) return
           this.log('error', 'Failed to play media', { error: error.message })
           this.showFallback(error.message)
         })
@@ -246,8 +246,8 @@ class Player {
         } else if (data.type === 'clear-active') {
           this.log('debug', 'Received clear-active event', data)
           this.deferredPlayback.clear()
-          this.ignoreFallbackStatusUntil = 0
           this.clearScheduledPlayback(data.reason || 'clear-active')
+          if (this.latestStatus) this.updateContentSource(this.latestStatus)
         } else if (data.type === 'show-fallback') {
           if (!this.canRenderScheduledContent()) {
             return
@@ -292,14 +292,16 @@ class Player {
     const source = resolvePlayerContentSource(presentation.status)
     const deferred = this.deferredPlayback.resolve(presentation.revision, source)
     if (deferred) {
-      this.ignoreFallbackStatusUntil = Date.now() + Player.FALLBACK_STATUS_GUARD_MS
       this.setActiveSource('schedule')
-      void this.playMedia(deferred.item, {
+      const playback = this.playMedia(deferred.item, {
         contentEpoch: deferred.contentEpoch,
         scheduleId: deferred.scheduleId,
         renderToken: deferred.renderToken,
         singleItemFrame: deferred.singleItemFrame,
-      }).catch((error) => {
+      })
+      const renderSession = this.playbackSession
+      void playback.catch((error) => {
+        if (renderSession !== this.playbackSession || deferred.contentEpoch !== this.latestStatus?.contentEpoch) return
         this.log('error', 'Failed to play deferred media', { error: error.message })
         this.showFallback(error.message)
       })
@@ -350,14 +352,6 @@ class Player {
 
     if (nextSource === 'schedule') {
       this.setActiveSource('schedule')
-      return
-    }
-
-    if (Date.now() < this.ignoreFallbackStatusUntil) {
-      this.log('debug', 'Ignoring stale fallback status during schedule activation', {
-        mode: status.mode,
-        state: status.state,
-      })
       return
     }
 
@@ -455,6 +449,7 @@ class Player {
       let element: HTMLElement
       let shouldWrapEmergencyMedia = item.type !== 'message' && typeof item.meta?.['emergency_message'] === 'string'
       const normalResumeDecision = await this.resolveSingleItemResumeDecision(item, options.scheduleId)
+      if (sessionId !== this.playbackSession || options.contentEpoch !== this.latestStatus?.contentEpoch) return
       const resumeDecision = options.retryingFailedItem === true
         ? resolveFailedSingleItemRetryPosition({
             items: [item],
@@ -534,6 +529,9 @@ class Player {
         this.log('warn', 'Main process rejected stale rendered playback confirmation', { itemId: item.id })
       }
     } catch (error) {
+      // Async acquisition and disposal can reject after a newer scene owns the
+      // surface. Obsolete failures must never reach the caller's fallback UI.
+      if (sessionId !== this.playbackSession || options.contentEpoch !== this.latestStatus?.contentEpoch) return
       this.log('error', 'Failed to play media', { error: (error as Error).message })
       if (item.type !== 'message' && typeof item.meta?.['emergency_message'] === 'string' && sessionId === this.playbackSession) {
         const fallback = this.renderEmergencyMessage(item)

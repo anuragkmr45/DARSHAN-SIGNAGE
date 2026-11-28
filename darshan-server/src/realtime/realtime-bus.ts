@@ -100,7 +100,7 @@ export class InMemoryRealtimeBus implements RealtimeBus {
 export class ValkeyRealtimeBus implements RealtimeBus {
   readonly provider = 'valkey' as const;
   private readonly publisher: ValkeyCommandClient;
-  private readonly subscriber: ValkeySubscriberClient;
+  private readonly subscribers = new Map<string, ValkeySubscriberClient>();
 
   constructor(
     private readonly options: {
@@ -119,14 +119,6 @@ export class ValkeyRealtimeBus implements RealtimeBus {
       tlsEnabled: options.tlsEnabled,
       caCertPath: options.caCertPath,
       commandTimeoutMs: options.publishTimeoutMs,
-    });
-    this.subscriber = new ValkeySubscriberClient({
-      url: options.url,
-      tlsEnabled: options.tlsEnabled,
-      caCertPath: options.caCertPath,
-      commandTimeoutMs: options.publishTimeoutMs,
-      reconnectMinMs: options.reconnectMinMs,
-      reconnectMaxMs: options.reconnectMaxMs,
     });
   }
 
@@ -147,7 +139,8 @@ export class ValkeyRealtimeBus implements RealtimeBus {
   }
 
   async close() {
-    await Promise.all([this.publisher.close(), this.subscriber.close()]);
+    await Promise.all([this.publisher.close(), ...Array.from(this.subscribers.values(), subscriber => subscriber.close())]);
+    this.subscribers.clear();
   }
 
   private async publish(channel: string, message: RealtimeWakeMessage): Promise<RealtimeBusPublishResult> {
@@ -189,13 +182,28 @@ export class ValkeyRealtimeBus implements RealtimeBus {
     }
 
     try {
-      await this.subscriber.subscribe(
+      // Each independently registered subscription owns its connection and
+      // reconnect lifecycle. Registering broadcast must not replace node wake.
+      const key = channels.join('\n');
+      let subscriber = this.subscribers.get(key);
+      if (!subscriber) {
+        subscriber = new ValkeySubscriberClient({
+          url: this.options.url, tlsEnabled: this.options.tlsEnabled,
+          caCertPath: this.options.caCertPath, commandTimeoutMs: this.options.publishTimeoutMs,
+          reconnectMinMs: this.options.reconnectMinMs, reconnectMaxMs: this.options.reconnectMaxMs,
+        });
+        this.subscribers.set(key, subscriber);
+      }
+      await subscriber.subscribe(
         channels,
         (channel, payload) => {
           try {
             const parsed = JSON.parse(payload) as RealtimeWakeMessage;
             recordRealtimeBusNodeMessage('received', parsed.type ?? 'unknown');
-            void handler(parsed);
+            void Promise.resolve(handler(parsed)).catch((error) => {
+              recordRealtimeBusSubscribeFailure('valkey', 'handler_failed');
+              logger.warn({ err: error }, 'Valkey realtime handler failed');
+            });
             void channel;
           } catch (error) {
             recordRealtimeBusSubscribeFailure('valkey', 'invalid_payload');
