@@ -58,7 +58,7 @@ The early developer migration regression used only a newly created random `_test
 database. That historical rehearsal applied the prior67 migration set, seeded retained publication audit,
 injected failed0066DDL and verified rollback/no false ledger success, then applied
 the exact candidate and repeated it while verifying checksum/index/history. That early fresh
-test-database reset applied all68 migrations available at that checkpoint. The current managed manifest derives75 entries through0073 from SQL files (`loadMigrationManifest` in migration-ledger.ts); the later native fixture and11 actual process-kill durability cases used all75. Use the complete current managed manifest, never the historical68-entry subset. See [current developer evidence](../qa/take-down-developer-evidence-2026-11-28.json).
+test-database reset applied all68 migrations available at that checkpoint. The earlier native fixture and11 process-kill durability cases used the75-entry manifest through0073. The current managed manifest derives76 entries through0074 from SQL files (`loadMigrationManifest` in migration-ledger.ts). The new eligibility regression checks fresh apply/repeat, populated75→76, injected-DDL rollback and direct SQL writer ordering. Use the complete current managed manifest, never the historical68-entry subset. See [current developer evidence](../qa/take-down-developer-evidence-2026-11-28.json).
 
 Native Windows, representative fleet, restored-generation witness, complete
 authority-writer coverage and operator repair UX remain separate gates. Schema
@@ -100,3 +100,12 @@ For each PUBLISHED request with no proven publication link, inspect explicit pub
 
 
 Migration0073 classifies unresolved current-generation targets as MISSING when their Screen is legitimately deleted, in the same deletion transaction. It also classifies already-absent current identities during upgrade. It retains historical Screen UUIDs, original audit/attempt/backoff values, old generations and completed receipts. The existing ordinary authority deletion trigger runs before target classification; canonical reference locking precedes Screen tuple locks. Apply the whole managed manifest under the same drained-writer upgrade procedure. MISSING is not renderer or physical-output confirmation.
+
+
+## 0074 current-generation repair eligibility
+
+Apply the complete76-entry manifest under the same drained-writer maintenance process before starting the new worker.0074 acquires the canonical Screen-target reference lock before table locks/backfill and adds `is_current_generation` as a database-derived optimization. It preserves original operation audit, old target statuses/attempts and all historical generations. Identity/flag inserts/updates derive the bit from the parent; parent generation changes activate preinserted repair targets and retire only old eligibility. Status, receipt, command-pointer and attempt/backoff writes acquire no new canonical lock. Do not set this bit as an operator repair or interpret it as a receipt.
+
+The new eligible index covers bothPENDING andCONTROL_ACCEPTED current targets below the existing five-attempt cap, ordered by next attempt/operation/screen/generation. The worker retains its parent.latest_generation equality as an independent authority guard. Small real PostgreSQL evidence changed1001target-rowvisits/3042bufferhits into2/22 for one due target among6000 retained target rows; this is not a fleet, latency-SLO or approved-capacity result. No operation/history compaction or new retention period is introduced.
+
+Raw column-omitting writer compatibility and both generation/target insert orders are tested. That does not qualify an old executable, make an unsafe old withdrawal writer acceptable, or permit downgrade of the ledger. A previous worker may ignore the new index and retain its old query cost; preserve the documented maintenance/roll-forward boundary when guarantees would be lost.

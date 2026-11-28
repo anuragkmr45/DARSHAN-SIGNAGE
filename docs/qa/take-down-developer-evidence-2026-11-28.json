@@ -1013,5 +1013,223 @@
     "git_diff_baseline_check": "PASS after trimming one documentation EOF blank line",
     "player_source_manifest_recheck": "PASS all201 entries",
     "whole_goal_complete": false
+  },
+  "retained_eligibility_concurrency_20261128": {
+    "baseline": "a48bd14",
+    "migration_count": 76,
+    "whole_goal_complete": false,
+    "query": {
+      "fixture": {
+        "operations": 1000,
+        "superseded_pending_targets": 5000,
+        "current_completed_targets": 999,
+        "due_control_accepted": 1
+      },
+      "actual_production_sql_captured": true,
+      "red": {
+        "target_visits": 1001,
+        "shared_hits": 3042,
+        "execution_ms": 2.784,
+        "failed": 1
+      },
+      "green": {
+        "target_visits": 2,
+        "shared_hits": 22,
+        "execution_ms": 0.241,
+        "passed": 1
+      },
+      "cumulative": {
+        "target_visits": 2,
+        "shared_hits": 24,
+        "execution_ms": 0.435
+      }
+    },
+    "checks": [
+      {
+        "name": "migration2 worker8 retained query1",
+        "passed": 11,
+        "seconds": 12.94
+      },
+      {
+        "name": "ordinary action/reference24 plus expiry/reference/emergency6",
+        "passed": 30,
+        "seconds": 10.93
+      },
+      {
+        "name": "shared-endpoint command-write fault/backoff/cap fairness",
+        "passed": 1,
+        "seconds": 5.6
+      },
+      {
+        "name": "legacy writer/receipt compatibility",
+        "passed": 39,
+        "seconds": 29.43
+      },
+      {
+        "name": "strict receipt/reconnect/control subset",
+        "passed": 8,
+        "scope": "passed subset from initial47 invocation; incompatible legacy assumptions rerun separately"
+      },
+      {
+        "name": "server unit",
+        "passed": 204,
+        "files": 33,
+        "seconds": 18.3
+      },
+      {
+        "name": "build, production/CLI build, scripts typecheck",
+        "exit_codes": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "screens API dryrun",
+        "passed": 12
+      },
+      {
+        "name": "schedule API dryrun",
+        "passed": 8
+      },
+      {
+        "name": "emergency API dryrun standalone fresh database",
+        "passed": 10,
+        "exit_code": 0
+      },
+      {
+        "name": "affected migration ledger final",
+        "passed": 10,
+        "seconds": 3.13,
+        "exit_code": 0
+      }
+    ],
+    "earlier_failures": [
+      {
+        "name": "migration fixture",
+        "cause": "uuid/text reused SQL parameter; corrected explicit casts"
+      },
+      {
+        "name": "matrix first and duplicate unchanged second invocation",
+        "cause": "setup cached pre-finalizer publication row; actual committed audit read corrected fixture"
+      },
+      {
+        "name": "initial47 cumulative packet",
+        "passed": 44,
+        "failed": 3,
+        "cause": "legacy assumptions invoked with signature/protected witness profile; unchanged39 rerun under supported legacy profile passed"
+      },
+      {
+        "name": "emergency reused cross-script database",
+        "passed": 3,
+        "failed": 1,
+        "cause": "correct409 MESSAGE_EMERGENCY_UNSUPPORTED for an earlier fixture screen; standalone fresh database10/10 passed"
+      }
+    ],
+    "source_sha256": {
+      "darshan-server/drizzle/migrations/0074_current_withdrawal_target_eligibility.sql": "14f772d01b8eaa74fe573c8ce0d4d9de1d581cc47c2edba1b2877df03e710edf",
+      "darshan-server/src/db/schema.ts": "985dd42ef2e0d0f719c91d4aa74aa187303bf4d13596fbafc04d3e6da7978540",
+      "darshan-server/src/services/playback-authority-reconciliation.ts": "adc256a3c3a0df52a13a4cdb9c83c431af0a6386b21da37c03ac5664b093b277",
+      "darshan-server/src/deployment/withdrawal-target-eligibility.test.ts": "af9de36c66dc528a1ea4a51163bf3638184a058cb88d5c797720a7d38930ff87",
+      "darshan-server/src/services/playback-retained-query.test.ts": "952c53969ea4afbb80ec8d4b19067e2cafca75eca8b2a9b9b08fc5060cab2737",
+      "darshan-server/src/services/playback-retained-fairness.test.ts": "81af2268ae058ad0bf107e1e7127c38b1d7df31264c00b18d9e2cce05b9a926b",
+      "darshan-server/src/services/scheduling/expiry-reference-concurrency.test.ts": "93fd61f19c175ab678df31e7ef4843cc1cfca10b1c2cde31a96f9131dd7467d4",
+      "darshan-server/src/services/scheduling/ordinary-lifecycle-matrix-concurrency.test.ts": "1e311f3eb34375ed8aa1cf6cbc5ab41c5e96052e778c2d1c2c9dee3092b0d73c",
+      "darshan-server/src/services/playback-withdrawal-contention.test.ts": "99cedaa1c69d98e8fd6220316e881bc46dc30b3bba281e27bc06bce17b1db6fb",
+      "darshan-server/src/deployment/migration-ledger.test.ts": "53ef1a7ead32f6b9c63d7e2ab509d74c9eb52e2ced8db1908180c1d34374f735"
+    },
+    "logs_sha256": {
+      "backend-migration.log": "7e2d9dde2be9bc4eb6e5b56ad45cc466d6883ff530bd45ae73611877206aeb4f",
+      "backend-upgrade76.log": "38445386b4ef331f842ddd450a81c9f862b69fbce7817d021ebc399b158dcb19",
+      "contention-fresh-reset.log": "3dd0ce5fde0763d8121a67d17a4521c37cf0c771fe51634b2d581d0d3de9523f",
+      "contention-witness.log": "8cc33ee9b24352f0273f5e318001fe3fc3778e135aa6f1d84ab850cf65cc505b",
+      "dryrun-fresh-reset.log": "3dd0ce5fde0763d8121a67d17a4521c37cf0c771fe51634b2d581d0d3de9523f",
+      "eligibility-affected-first.log": "cfb9e5b854f0c9925c093a4976a055bb2ba3f7bd29eacb604a23957fe2a85891",
+      "eligibility-cumulative-first.log": "b4b80b0f56e425128e2af4fe719155b40b5a9db25e98ca53cd1598eabe3ea3e3",
+      "eligibility-legacy-cumulative.log": "879cdb0baa33d1e14797d0640a577e7297f8871906a6837ab72946a31befcfa3",
+      "eligibility-migration-corrected.log": "fdabd38a9105ba3fb1cda86abf5fad1d09badcf3eb5aa97a2f05de5c7d41688e",
+      "eligibility-migration-first.log": "c2d5f31b11920d98d4d53643dc477dc793e5fbd1bdb3298bda8794a123405963",
+      "emergency-dry-run-current76.log": "1d04fb1d6f5518116cb418563b6dce23505b8e18b3cc90ace6f203e4436a1856",
+      "emergency-dry-run-diagnostic.log": "2b1c2a085c99f0e26a366d7d53c5e79740ee0a1d47dc0365855fca5c8e86b855",
+      "emergency-standalone-reset.log": "3dd0ce5fde0763d8121a67d17a4521c37cf0c771fe51634b2d581d0d3de9523f",
+      "emergency-standalone.log": "4cd4ef63c09dd363f2816efb524dc9920fd3383674689a97b02d208c22fd5763",
+      "expiry-reference-concurrency-first.log": "0bf24a5ad030c1a2cfefb0911682072e8cd11a0e13914db6362c447039e83995",
+      "migration-ledger-final.log": "2efbf26f727dcf4b4e680175cbc1431589c0d27377079f0e86da470fc0dc5b1a",
+      "ordinary-matrix-current76-first.log": "3993df8b0079ebd6827bdd33a16caa4f5f6d5beae80ba76149c82368759830b7",
+      "ordinary-matrix-current76-second.log": "e40aee383a52b1874cd42dbb2ee0e8c108f3b6e7041dc7f510500bd67c72c3f4",
+      "ordinary-matrix-current76-third.log": "4b8197388770bbde919a46073bca6ddb1c6bc0663c1ab1028953aff8f31d6e5a",
+      "retained-fairness-first.log": "7dd20ab39018072f1ec229712e608b9021a59c914e8f1f9daec48f988d149ddf",
+      "retained-query-green.log": "31b2783a16fb542685f616354d6fad735a96700a6a50778c6682eeabce15f19a",
+      "retained-query-red.log": "32765320cd9594cbd81159d1fe16ef79a54f88ca972ac0a8dbd8422ae0edafd0",
+      "schedule-dry-run-current76.log": "5aefa5e9c1e86cb9ed577589fb21b2a47647afdc49ae1566df2f5a22303c0719",
+      "screens-dry-run-current76.log": "3b85587070a23cab169be54590b2524dc8fece61be22cb505e5746bc384ed547",
+      "server-build-production.log": "98a5a7aae82361f250fdb4d36659d657f9f1ff1ffb8f891dbc99a18c0a81a446",
+      "server-build.log": "168a19478ec53e54528368182600e578cd418ba15322768c9811246cf5cd7d4c",
+      "server-npm-ci.log": "dd88656c59fee27a6a1477d23a3907f5efcba94ae7120b7cbb4f23ce5aaaa01b",
+      "server-typecheck-scripts.log": "fec6c3951640df21d7db7fd9d33c6ccbbfe8eadd471962b4b7d0da62e154598b",
+      "server-unit-current76.log": "39f500bb39c64d56a76f371717424da5b106a72b49eb29bfe5cfc0bc91a0a3c8",
+      "withdrawal-contention-first.log": "ef32f1f0a6ac805604a07672b150a773e4bdbd734a86b306193b0d5936650dc9",
+      "witness-setup.log": "730b2f98b823564f5e12b5fdf7a3a0f532fd66f6297e5d68e34dc0553b653b2b"
+    },
+    "scope": "Disposable capped PostgreSQL256MiB/.5CPU and MinIO256MiB/.5CPU; Node20.20.2, single worker; no production, fleet, soak, retention policy or approved capacity claim",
+    "cleanup": {
+      "result": "PASS",
+      "removed": [
+        "exact owner-verified PostgreSQL and MinIO containers with tmpfs volumes",
+        "private fixture witness/env/generated identities/logs/cache",
+        "server node_modules/dist/dist-production/dist-cli",
+        "temporary fixture directory and pointer"
+      ],
+      "preserved": [
+        "shared Docker images/global Node/tools",
+        "personal files and preexisting Linux player identity",
+        "historical Windows evidence and source",
+        "0700 pending SSH reconnect reservation; no socket"
+      ]
+    },
+    "contention": {
+      "targets": 5000,
+      "seed_ms": 3405.731126999999,
+      "transaction_ms": 8434.993627000002,
+      "canonical_lock_observed_ms": 8431.156880000002,
+      "deliberate_barrier_ms": 511.9764640000012,
+      "http_latency_ms": {
+        "baseline": 73.0610859999997,
+        "scrape": 308.17222199999924,
+        "scrape-write": 98.06935200000044,
+        "snapshot": 8472.647206999998,
+        "operator": 8531.290792,
+        "heartbeat": 8596.622841,
+        "scrape-postcommit": 233.60810700000002
+      },
+      "scrape_during_barrier": true,
+      "second_scrape_started_before_commit": true,
+      "barrier_wait_lower_bound_ms": {
+        "snapshot": 211.3590920000006,
+        "operator": 175.4040810000006,
+        "heartbeat": 0.790302999999767
+      },
+      "sample_interval_ms": 5,
+      "application_pool_max": 10,
+      "sampled_application_pool_waiting_peak": 4,
+      "sampled_application_pool_connections_peak": 10,
+      "heap_before_bytes": 65706328,
+      "heap_after_bytes": 109838096,
+      "sampled_heap_peak_bytes": 115861448,
+      "process_cpu_user_us": 5123717,
+      "process_cpu_system_us": 225419,
+      "resource_measurement_window_ms": 8931.544800000001,
+      "scope": "resources include overlap plus verification; single-process loopback HTTP; one capped PostgreSQL; descriptive overlap, not fleet/soak/capacity approval",
+      "result": "PASS",
+      "tests": 1,
+      "test_seconds": 13.007,
+      "invocation_seconds": 18.27
+    },
+    "catalog_audit": {
+      "cases": 242,
+      "traceability": 240,
+      "risks": 57,
+      "historical_human_fields_changed": 0
+    }
   }
 }

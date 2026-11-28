@@ -38,3 +38,6 @@ This document maps QA coverage areas to implementation evidence, tests, and runt
 ## Runtime Evidence Boundary
 
 The QA docs do not prove production readiness. Production-facing evidence still requires actual target runs for browser CMS QA, packaged player install/autostart, player media rendering, screenshot capture, Socket.IO/Valkey wake latency, proof-of-play replay, observability scrape health, and no-secret review.
+
+
+Current retained-query refinement maps TD-59 toR-54 as well asR-57; stable case/requirement/risk IDs, row counts and historical human results are unchanged. The real production-query plan and76-migration/concurrency developer results are recorded separately in the dated evidence. They do not mark the whole retained-data/fleet/soak case Passed.

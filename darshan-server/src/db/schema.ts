@@ -736,12 +736,18 @@ export const playbackTransitions = pgTable('playback_transitions', {
 export const playbackTransitionTargets = pgTable('playback_transition_targets', {
   operation_id: uuid('operation_id').notNull().references(() => playbackTransitions.id, { onDelete: 'restrict' }),
   screen_id: uuid('screen_id').notNull(), generation: integer('generation').notNull(),
+  // Database-derived eligibility; never renderer evidence or caller authority.
+  is_current_generation: boolean('is_current_generation').notNull().default(false),
   required_revision: bigint('required_revision', { mode: 'bigint' }).notNull(), provenance: jsonb('provenance').notNull(),
   command_id: uuid('command_id'), status: text('status').notNull().default('PENDING'),
   control_accepted_at: timestamp('control_accepted_at'), renderer_applied_at: timestamp('renderer_applied_at'),
   replacement_ready_at: timestamp('replacement_ready_at'), next_attempt_at: timestamp('next_attempt_at').notNull().defaultNow(),
   attempts: integer('attempts').notNull().default(0), created_at: timestamp('created_at').notNull().defaultNow(),
-}, table => ({ pk: primaryKey({ columns: [table.operation_id, table.screen_id, table.generation] }) }));
+}, table => ({ pk: primaryKey({ columns: [table.operation_id, table.screen_id, table.generation] }),
+  eligibleIdx: index('playback_transition_targets_eligible_idx')
+    .on(table.next_attempt_at, table.operation_id, table.screen_id, table.generation)
+    .where(sql`${table.is_current_generation} AND ${table.status} IN ('PENDING','CONTROL_ACCEPTED') AND ${table.attempts} < 5`),
+}));
 export const playbackTransitionRepairs = pgTable('playback_transition_repairs', {
   operation_id: uuid('operation_id').notNull().references(() => playbackTransitions.id, { onDelete: 'restrict' }),
   idempotency_key: varchar('idempotency_key', { length: 128 }).notNull(), generation: integer('generation').notNull(),

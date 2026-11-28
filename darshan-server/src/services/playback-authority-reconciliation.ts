@@ -72,7 +72,8 @@ export async function reconcilePlaybackAuthorityBatch(limit = 32, onlyScreenId?:
     WITH due AS (SELECT target.operation_id,target.screen_id,target.generation
       FROM playback_transition_targets target JOIN playback_transitions operation ON operation.id=target.operation_id AND operation.latest_generation=target.generation
       JOIN screens screen ON screen.id=target.screen_id
-      WHERE target.status IN ('PENDING','CONTROL_ACCEPTED') AND target.next_attempt_at <= now() AT TIME ZONE 'UTC'
+      WHERE target.is_current_generation AND target.status IN ('PENDING','CONTROL_ACCEPTED')
+      AND target.next_attempt_at <= now() AT TIME ZONE 'UTC'
       AND ${onlyScreenId ? sql`target.screen_id=${onlyScreenId}` : sql`true`}
       AND target.attempts < ${MAX_TARGET_ATTEMPTS}
       AND (target.created_at <= (now() AT TIME ZONE 'UTC') - interval '30 seconds'

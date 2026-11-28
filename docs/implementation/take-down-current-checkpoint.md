@@ -4,7 +4,7 @@
 
 Implementation source checkpoint: `520eb9a90e682021a92c6ab71482bde3e4a76102`, branch `codex/take-down-reliability`, in the authorized isolated worktree. No deployment, push, merge or production access occurred. The whole Goal is not complete.
 
-## Current developer evidence
+## Historical developer evidence (superseded where dated below)
 
 | Surface | Verified local result |
 | --- | --- |
@@ -19,12 +19,12 @@ These are separate source checkpoints and scoped tests, not one native or produc
 
 Take Down is a hybrid: realtime messages wake REST command/control/snapshot reads, with heartbeat/polling and durable repair recovery. Withdrawal commit, dispatch, control acceptance, renderer observation and replacement readiness remain distinct. Missing/offline/legacy/unknown targets cannot become confirmed from a generic command ACK.
 
-Windows code registers a normal player launch as a per-user login item. It starts after that user's Windows login when registration is enabled; it does not configure pre-login service startup or auto-logon. Paired identity is validated before playback; pending/missing identity shows pairing/recovery. Production/QA uses kiosk output on the saved unambiguous pinned display or primary fallback. A persisted new-protocol watermark requires fresh authority after restart. Installed Windows behavior has not been inspected here.
+Windows code registers a normal player launch as a per-user login item. It starts after that user's Windows login when registration is enabled; it does not configure pre-login service startup or auto-logon. Paired identity is validated before playback; pending/missing identity shows pairing/recovery. Production/QA uses kiosk output on the saved unambiguous pinned display or primary fallback. A persisted new-protocol watermark requires fresh authority after restart. Installed Windows11 behavior was inspected on frozen fc7e144: automatic launch after login was delayed about33 seconds, and the supplied host returned to blue after actual sleep/wake. Current0b9da82 player changes require new native execution.
 
 ## External prerequisites still required
 
-- Windows build environment, or Wine prerequisite for Linux NSIS packaging. The unchanged packaging probe exited1 with `wine is required`; no installer exists. Partial QA app.asar is diagnostic only.
-- Native Windows10/11 install/upgrade/reboot/login-autostart/suspend/file-lock and physical-output evidence, bound to a frozen executable/config hash.
+- Reauthenticated Windows SSH and a new package/full-unit/native run for current0b9da82. Historical Windows11 NSIS qualification does not cover later source.
+- Windows10 qualification, successful installed executable path containing spaces, and remaining native physical/fault matrix; historical Windows11 install/upgrade/autostart/suspend evidence is retained.
 - Representative six-role/fleet qualification: per-target1/8/9/10/12/20 mixed conditions, measured stop/readiness/boundary/offline timing, fault/soak and approved capacity profile. Local SQL cardinalities are not those measurements.
 - Approved site legacy inventory/canary, all-node witness distribution/recovery, packaged old/new compatibility and deployed OBS scrape/notification receiver verification. Production actions remain outside current authorization.
 
@@ -35,3 +35,7 @@ A failed integration fixture reused a configuration singleton and wrote syntheti
 Recovery requires the original backup location or an explicitly identified, approved backend/device for local certificate renewal. No recovery or production renewal has been attempted. This incident is not hidden by passing test results.
 
 Next action: obtain the Windows QA environment/operator and local certificate recovery information, then execute the remaining gates without changing historical QA results or marking the whole Goal complete prematurely.
+
+## Current76 backend follow-on (after a48bd14)
+
+Additive0074 derives current-target query eligibility, retaining the parent-generation guard and audit/history. Actual retained selector red1001 visits/3042 hits → green2 visits/22 hits; the11-case migration/worker/query packet,30 ordered action/reference/emergency cases,1 shared-endpoint retry/cap fairness case,39 legacy writer/receipt cases and8 strict subset cases passed. Server204unit/build/production-CLI/scripts typecheck passed. Required actual API dryruns: screens12/12, schedule8/8, emergency10/10 on an isolated fresh database. Earlier cross-script emergency409 correctly rejected an unsupported fixture screen. Descriptive capped-fixture evidence does not approve capacity/retention/soak. Exact overlap result and cleanup are in dated JSON/loop ledger.
