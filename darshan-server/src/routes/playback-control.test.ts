@@ -104,4 +104,26 @@ describe('ordinary playback control HTTP contract', () => {
       payload: { device_id: deviceId, status: 'ONLINE', uptime: 1, cpu_usage: 0, memory_usage: 0 } });
     expect(response.statusCode).toBe(401);
   });
+
+  it('does not make an ordinary end/start boundary revoke the selected emergency', async () => {
+    const db = getDatabase(), schedule = randomUUID(), snapshot = randomUUID(), publication = randomUUID(), emergency = randomUUID();
+    const now = Date.now(), expiry = new Date(now + 60000);
+    await db.insert(schema.schedules).values({ id: schedule, name: 'Emergency masks ordinary boundary', created_by: testUser.id,
+      start_at: new Date(now - 60000), end_at: new Date(now + 30000) });
+    await db.insert(schema.scheduleSnapshots).values({ id: snapshot, schedule_id: schedule, payload: { schedule: { id: schedule, items: [
+      { id: randomUUID(), start_at: new Date(now - 60000).toISOString(), end_at: new Date(now + 15000).toISOString(), screen_ids: [deviceId], screen_group_ids: [] },
+      { id: randomUUID(), start_at: new Date(now + 20000).toISOString(), end_at: new Date(now + 30000).toISOString(), screen_ids: [deviceId], screen_group_ids: [] },
+    ] } } });
+    await db.insert(schema.publishes).values({ id: publication, schedule_id: schedule, snapshot_id: snapshot, published_by: testUser.id });
+    await db.insert(schema.publishTargets).values({ publish_id: publication, screen_id: deviceId });
+    await db.insert(schema.emergencies).values({ id: emergency, message: 'Still active beyond ordinary boundary', screen_ids: [deviceId],
+      triggered_by: testUser.id, expires_at: expiry });
+    const frame = (await capturePlaybackControl(deviceId))!;
+    expect(frame.control.selection).toMatchObject({ kind: 'emergency', emergency_id: emergency });
+    expect(frame.control.next_transition_at).toBe(expiry.toISOString());
+    expect(frame.control.next_selection).toBeNull();
+    await db.update(schema.emergencies).set({ expires_at: null }).where(eq(schema.emergencies.id, emergency));
+    const indefinite = (await capturePlaybackControl(deviceId))!;
+    expect(indefinite.control.next_transition_at).toBeNull();
+  });
 });

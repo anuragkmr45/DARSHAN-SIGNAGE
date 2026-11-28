@@ -66,15 +66,19 @@ export async function capturePlaybackControlInTransaction(tx: DbExecutor, device
     const [emergencyRow] = emergency ? await tx.select().from(schema.emergencies).where(eq(schema.emergencies.id, emergency.id)) : [];
     const selection: Selection = emergency ? { kind: 'emergency', emergency_id: emergency.id, version: emergency.version } : ordinary ??
       (fallback.media_id ? { kind: 'default', media_id: fallback.media_id, version: fallback.version } : { kind: 'empty' });
-    const upcoming = await createScheduleReservationRepository().findUpcomingPublishedForScreen(deviceId, now, tx);
+    const upcoming = emergency ? null : await createScheduleReservationRepository().findUpcomingPublishedForScreen(deviceId, now, tx);
     let next = upcoming ? { selection: { kind: 'scheduled', publish_id: upcoming.publish_id!, snapshot_id: upcoming.snapshot_id } as Selection,
       starts_at: upcoming.start_at.toISOString(), ends_at: upcoming.end_at.toISOString() } : null;
-    if (!next && latest) {
+    if (!emergency && !next && latest) {
       const item = [...items].filter((item: any) => Date.parse(item.start_at) > now.getTime()).sort((a: any, b: any) => Date.parse(a.start_at) - Date.parse(b.start_at))[0] as any;
       if (item) next = { selection: { kind: 'scheduled', publish_id: latest.publish_id, snapshot_id: latest.snapshot_id }, starts_at: new Date(item.start_at).toISOString(), ends_at: new Date(item.end_at).toISOString() };
     }
-    const boundaries = [...active.map((item: any) => Date.parse(item.end_at)), next ? Date.parse(next.starts_at) : NaN,
-      emergency?.expires_at ? Date.parse(emergency.expires_at) : NaN].filter(value => Number.isFinite(value) && value > now.getTime());
+    // Ordinary windows cannot revoke an independently selected emergency.
+    // Its actual expiry is the next selection boundary; an indefinite alert
+    // requires another authenticated control change, not an ordinary timer.
+    const boundaries = (emergency ? [emergency.expires_at ? Date.parse(emergency.expires_at) : NaN] :
+      [...active.map((item: any) => Date.parse(item.end_at)), next ? Date.parse(next.starts_at) : NaN])
+      .filter(value => Number.isFinite(value) && value > now.getTime());
     const boundary = boundaries.length ? new Date(Math.min(...boundaries)).toISOString() : null;
     const fingerprint = hash({ selection, next, boundary, default_version: fallback.version });
     const changed = authority.selection_fingerprint !== fingerprint;
