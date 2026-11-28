@@ -47,3 +47,4 @@ Utility-only tests are not enough when public behavior changes.
 
 ## Transaction crash QA
 - The opt-in process-kill withdrawal fixture belongs outside production artifacts. Use a disposable migrated `_test` database, real child termination at SQL/commit boundaries and a fresh process to check rollback, retained audit and exactly one durable intent; never infer crash durability from an in-process thrown exception alone.
+- Qualify retained withdrawal recovery across the repair cap, scoped terminal-command pruning and a fresh API process with real protected-witness and authenticated receipt checks. This proves software receipt validation, not physical disposal or an approved history-retention policy.
