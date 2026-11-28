@@ -72,7 +72,7 @@
     },
     {
       "result": "PASS",
-      "database": "darshan_root_restore_a5bff75974_test",
+      "database": "darshan_root_restore_373ddde787_test",
       "migrations": "74",
       "actual_dump_restore": true,
       "restored_revision": "10",
@@ -85,8 +85,9 @@
       "production_touched": false,
       "name": "actual database restore with external witness",
       "command": "python3 scripts/qa/take-down-authority-restore.py",
-      "script_sha256": "c528086d05a55fc31671f732c0e7e3a7b3e4543e5b443e408fff06fa36bffae5",
-      "scope": "isolated database restore and actual protected-file CLI; no mixed API/player or object-store restoration"
+      "script_sha256": "66cc17dd70f637f51046bf0d242d557da3792ac00fadcf0969525e0b306ee4cb",
+      "scope": "isolated database restore and actual protected-file CLI; no mixed API/player or object-store restoration",
+      "migration_and_cli_runtime": "node:20-bookworm disposable container; no host Node path dependency"
     }
   ],
   "external_gates_not_tested": [

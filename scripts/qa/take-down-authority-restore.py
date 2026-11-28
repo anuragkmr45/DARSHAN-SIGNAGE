@@ -6,7 +6,7 @@ suffix=uuid.uuid4().hex[:10]
 db='darshan_root_restore_'+suffix+'_test'
 container='darshan-authority-restore-test-'+suffix
 pg='darshan-takedown-outbox-test-20261128'
-env=os.environ.copy();env.update(PATH='/home/hexmon/.nvm/versions/node/v20.20.2/bin:'+env['PATH'],NODE_ENV='test',LOG_LEVEL='fatal',DATABASE_URL='postgresql://fixture:fixture@127.0.0.1:32769/'+db,JWT_SECRET='local-restore-test-secret-at-least-32-characters',MINIO_ACCESS_KEY='fixture',MINIO_SECRET_KEY='fixture')
+env=os.environ.copy();env.update(NODE_ENV='test',LOG_LEVEL='fatal',DATABASE_URL='postgresql://fixture:fixture@127.0.0.1:32769/'+db,JWT_SECRET='local-restore-test-secret-at-least-32-characters',MINIO_ACCESS_KEY='fixture',MINIO_SECRET_KEY='fixture')
 def run(args,**kwargs): return subprocess.run(args,check=True,capture_output=True,**kwargs)
 def sql(query): return run(['docker','exec',pg,'psql','-U','fixture','-d',db,'-At','-v','ON_ERROR_STOP=1','-c',query]).stdout.decode().strip()
 def cli(action,*extra,ok=True):
@@ -18,10 +18,10 @@ def cli(action,*extra,ok=True):
 created=False
 try:
  run(['docker','exec',pg,'createdb','-U','fixture',db]);created=True
- run(['npm','run','migration:apply','--','--release-id','local-disposable-restore-rehearsal'],cwd=root/'darshan-server',env=env)
  docker=['docker','run','-d','--rm','--name',container,'--network','host','--tmpfs','/run/darshan-authority:rw,mode=0700','-v',str(root)+':/app:ro','-w','/app/darshan-server']
  for key in ['NODE_ENV','LOG_LEVEL','DATABASE_URL','JWT_SECRET','MINIO_ACCESS_KEY','MINIO_SECRET_KEY']:docker+=['-e',key+'='+env[key]]
  run(docker+['node:20-bookworm','sleep','600'])
+ run(['docker','exec',container,'node','--import','tsx','scripts/migrate-production.ts','apply','--release-id','local-disposable-restore-rehearsal'])
  epoch1=str(uuid.uuid4());epoch2=str(uuid.uuid4());screen=str(uuid.uuid4())
  cli('write','--maintenance-confirmed','--deployment','owned-restore-test','--generation','1','--epoch',epoch1)
  cli('reconcile','--maintenance-confirmed');cli('check')

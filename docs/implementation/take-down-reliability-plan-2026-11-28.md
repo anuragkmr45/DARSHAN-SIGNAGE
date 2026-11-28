@@ -1,6 +1,6 @@
 # Take Down reliability and CMS freshness implementation plan
 
-Date: 2026-11-28, Asia/Kolkata. Status: **planning complete; implementation and release validation not started**.
+Date: 2026-11-28, Asia/Kolkata. Planning baseline retained; **implementation and developer validation are active; release acceptance is incomplete**. Current fixes, failed and passing checks, checkpoints and remaining work are recorded in [the loop ledger](take-down-loop-ledger.md) and [developer evidence](../qa/take-down-developer-evidence-2026-11-28.json). Native Windows and representative fleet gates remain unexecuted.
 
 Implementation branch: `codex/take-down-reliability`.
 Isolated worktree: `/home/hexmon/Desktop/DARSHAN-SIGNAGE-take-down-reliability`.

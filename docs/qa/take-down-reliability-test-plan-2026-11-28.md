@@ -4,6 +4,8 @@ Date: 2026-11-28. Base: `a706834e`. Branch: `codex/take-down-reliability`.
 
 **Every row below is planned and Not Tested.** These are proposed regression IDs for the implementation branch, not current passing repository tests or human-QA results. Append the finalized cases to the master CSV and traceability/risk catalogs during implementation. Do not overwrite historical execution fields.
 
+The finalized cases have since been appended to the master catalogs without changing historical human results. Automated developer execution is tracked separately in [the loop ledger](../implementation/take-down-loop-ledger.md) and [machine-readable evidence](take-down-developer-evidence-2026-11-28.json); a developer pass does not change a planned human-QA row to Passed.
+
 Design, decisions, code anchors, compatibility and loop gates: [implementation plan](../implementation/take-down-reliability-plan-2026-11-28.md).
 
 ## Test procedure and evidence
