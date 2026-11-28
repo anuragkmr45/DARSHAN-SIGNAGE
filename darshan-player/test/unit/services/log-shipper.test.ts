@@ -41,13 +41,13 @@ describe('Log Shipper', () => {
     })
   })
 
-  afterEach(() => {
+  afterEach(async () => {
     sandbox.restore()
     delete process.env.HEXMON_CONFIG_PATH
     process.env.NODE_ENV = originalNodeEnv
     try {
       const { destroyAllLoggers } = require('../../../src/common/logger')
-      destroyAllLoggers()
+      await destroyAllLoggers()
     } catch {
       // ignore logger cleanup during module reset
     }

@@ -87,7 +87,7 @@ describe('Health Server', () => {
   function createMutualTlsFixture() {
     const tlsDir = path.join(tempDir, 'tls')
     fs.mkdirSync(tlsDir, { recursive: true })
-    const run = (...args: string[]) => execFileSync('openssl', args, { cwd: tlsDir, stdio: 'ignore' })
+    const run = (...args: string[]) => execFileSync(process.env.OPENSSL_BIN || 'openssl', args, { cwd: tlsDir, stdio: 'ignore' })
     run('req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', 'ca.key', '-out', 'ca.crt', '-subj', '/CN=DARSHAN Test CA', '-days', '1')
     fs.writeFileSync(path.join(tlsDir, 'server.ext'), 'subjectAltName=IP:127.0.0.1\nextendedKeyUsage=serverAuth\n')
     run('req', '-newkey', 'rsa:2048', '-nodes', '-keyout', 'server.key', '-out', 'server.csr', '-subj', '/CN=127.0.0.1')
@@ -242,7 +242,9 @@ describe('Health Server', () => {
     healthServer = new HealthServer()
     healthServer.start()
 
+    const renderSpy = sandbox.spy(playerMetrics, 'renderPrometheusMetrics')
     const response = await httpGet('http://127.0.0.1:33301/metrics')
+    expect(renderSpy.calledOnce, 'HTTP listener must expose this exact registry graph').to.equal(true)
 
     expect(response.statusCode).to.equal(200)
     expect(response.headers['content-type']).to.contain('text/plain')

@@ -2,6 +2,7 @@ const { normalizeModulePath } = require('../../helpers/module-paths.cjs')
 const { expect } = require('chai')
 const fs = require('fs')
 const path = require('path')
+const { pathToFileURL } = require('url')
 const sinon = require('sinon')
 const { createTempDir, cleanupTempDir } = require('../../helpers/test-utils.ts')
 
@@ -103,7 +104,7 @@ describe('Default Media Service', () => {
     expect(result.aspect_ratio).to.equal('16:9')
     expect(result.media_id).to.equal('media-16-9')
     expect(result.media.local_path).to.equal(cachedPath)
-    expect(result.media.local_url).to.equal(`file://${cachedPath}`)
+    expect(result.media.local_url).to.equal(pathToFileURL(cachedPath).toString())
     expect(changedSpy.calledOnce).to.equal(true)
     expect(service.getCurrent().media_id).to.equal('media-16-9')
   })
@@ -206,7 +207,7 @@ describe('Default Media Service', () => {
 
     expect(service.getCurrent().media_id).to.equal('media-global')
     expect(service.getCurrent().media.local_path).to.equal(cachedMediaPath)
-    expect(service.getCurrent().media.local_url).to.equal(`file://${cachedMediaPath}`)
+    expect(service.getCurrent().media.local_url).to.equal(pathToFileURL(cachedMediaPath).toString())
 
     const result = await service.refreshNow('poll')
 

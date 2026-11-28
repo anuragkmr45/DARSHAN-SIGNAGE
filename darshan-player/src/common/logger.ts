@@ -99,15 +99,25 @@ function safeMessage(message: string | undefined): string | undefined {
 
 export class Logger {
   private logger: pino.Logger
+  private destination?: ReturnType<typeof pino.destination>
+  private closePromise?: Promise<void>
+  private destinationClosed = false
   private logDir: string
   private currentLogFile: string
   private rotationTimer?: NodeJS.Timeout
   private readonly isNodeCliRuntime: boolean
 
-  constructor(name: string, logDir?: string) {
+  constructor(name: string, logDir?: string, parentLogger?: pino.Logger) {
     const config = getConfigManager().getConfig()
     this.logDir = logDir || path.join(config.cache.path, 'logs')
     this.isNodeCliRuntime = !process.versions.electron
+
+    this.currentLogFile = this.getLogFilePath()
+    if (parentLogger) {
+      // Children share their parent destination; they own no file or timer.
+      this.logger = parentLogger
+      return
+    }
 
     // Ensure log directory exists
     if (!fs.existsSync(this.logDir)) {
@@ -145,14 +155,9 @@ export class Logger {
       // In packaged Electron, the app can exit very early during startup
       // (for example when another player instance already owns the lock).
       // Synchronous writes avoid SonicBoom flushing before the destination is ready.
-      this.logger = pino(
-        pinoConfig,
-        pino.destination({
-          dest: this.currentLogFile,
-          sync: true,
-          mkdir: true,
-        })
-      )
+      this.destination = pino.destination({ dest: this.currentLogFile, sync: true, mkdir: true })
+      this.destination.once('close', () => { this.destinationClosed = true })
+      this.logger = pino(pinoConfig, this.destination)
     }
 
     // Setup log rotation
@@ -285,9 +290,8 @@ export class Logger {
   }
 
   public child(bindings: object): Logger {
-    const childLogger = new Logger(this.logger.bindings()['name'] as string, this.logDir)
-    childLogger.logger = this.logger.child(safeRedact(bindings) as pino.Bindings)
-    return childLogger
+    return new Logger(this.logger.bindings()['name'] as string, this.logDir,
+      this.logger.child(safeRedact(bindings) as pino.Bindings))
   }
 
   public getLogDir(): string {
@@ -298,11 +302,26 @@ export class Logger {
     return this.currentLogFile
   }
 
-  public destroy(): void {
-    if (this.rotationTimer) {
-      clearInterval(this.rotationTimer)
-    }
+  public destroy(): Promise<void> {
+    if (this.rotationTimer) { clearInterval(this.rotationTimer); this.rotationTimer = undefined }
+    if (this.closePromise) return this.closePromise
+    const destination = this.destination
+    if (!destination) return Promise.resolve()
+    this.closePromise = new Promise<void>((resolve, reject) => {
+      const cleanup = () => { destination.off('close', closed); destination.off('error', failed) }
+      const closed = () => { cleanup(); resolve() }
+      const failed = (error: Error) => { cleanup(); reject(error) }
+      destination.once('close', closed)
+      destination.once('error', failed)
+      if (this.destinationClosed) { closed(); return }
+      // SonicBoom marks destroyed before its async fsync/close completes.
+      // Await the real close event if Pino has already initiated shutdown.
+      if ((destination as typeof destination & { destroyed?: boolean }).destroyed) return
+      try { destination.flushSync(); destination.end() } catch (error) { failed(error as Error) }
+    })
+    return this.closePromise
   }
+
 }
 
 // Logger factory
@@ -316,9 +335,8 @@ export function getLogger(name: string, logDir?: string): Logger {
   return loggers.get(key)!
 }
 
-export function destroyAllLoggers(): void {
-  for (const logger of loggers.values()) {
-    logger.destroy()
-  }
+export async function destroyAllLoggers(): Promise<void> {
+  const owned = [...loggers.values()]
   loggers.clear()
+  await Promise.all(owned.map(logger => logger.destroy()))
 }

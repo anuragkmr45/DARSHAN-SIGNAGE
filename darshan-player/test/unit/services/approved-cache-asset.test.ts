@@ -551,6 +551,112 @@ describe('Approved immutable cache assets', () => {
     expect(await manager.has('ordinary-0')).to.equal(false)
   })
 
+  it('TD-39 forced purge waits for a real stage file descriptor close before deleting any private stage', async () => {
+    const body = Buffer.from('approved')
+    const create = fs.createWriteStream, close = fs.close, remove = fs.rmSync
+    let releaseClose, enteredClose, openDescriptor = false, writer, removeWhileOpen = false, cleared = false
+    const closing = new Promise(resolve => { enteredClose = resolve })
+    const closeGate = new Promise(resolve => { releaseClose = resolve })
+    sandbox.stub(fs, 'createWriteStream').callsFake((file, options) => {
+      writer = create(file, { ...options, fs: {
+        open: fs.open.bind(fs), write: fs.write.bind(fs), writev: fs.writev.bind(fs),
+        close: (fd, callback) => {
+          openDescriptor = true
+          enteredClose()
+          closeGate.then(() => close(fd, error => { openDescriptor = false; callback(error) }))
+        },
+      } })
+      writer.once('open', () => { openDescriptor = true })
+      return writer
+    })
+    sandbox.stub(fs, 'rmSync').callsFake((file, options) => {
+      if (openDescriptor && String(file).startsWith(manager.cacheDir)) {
+        removeWhileOpen = true
+        throw Object.assign(new Error('Windows stage handle is still open'), { code: 'EPERM' })
+      }
+      return remove(file, options)
+    })
+    const response = untilRequest()
+    const work = outcome(manager.add('ordinary-close-gate', base, calculateHash(body), { expectedSize: body.length }))
+    await response
+    // Ensure the real writer exists before cancellation; no synthetic stream
+    // substitutes for the file descriptor being tested.
+    while (!writer || typeof writer.fd !== 'number') await new Promise(resolve => setImmediate(resolve))
+    const purge = outcome(manager.clear(true)).then(result => { cleared = true; return result })
+    try {
+      await closing
+      await new Promise(resolve => setImmediate(resolve))
+      expect(writer.destroyed).to.equal(true)
+      expect(writer.closed).to.equal(false)
+      expect(cleared).to.equal(false)
+      expect(removeWhileOpen).to.equal(false)
+    } finally { releaseClose() }
+    const result = await purge
+    expect(result.error).to.equal(undefined)
+    expect((await work).error).to.exist
+    expect(writer.closed).to.equal(true)
+    expect(fs.readdirSync(manager.cacheDir)).to.deep.equal([])
+  })
+
+  it('TD-39 forced purge joins post-download publication cleanup rather than only the inner transfer', async () => {
+    const body = Buffer.from('approved')
+    handler = (_request, response) => reply(response, body)
+    const evict = manager.evictIfNeeded.bind(manager)
+    let release, entered, calls = 0, cleared = false
+    const paused = new Promise(resolve => { entered = resolve })
+    const gate = new Promise(resolve => { release = resolve })
+    sandbox.stub(manager, 'evictIfNeeded').callsFake(async needed => {
+      if (++calls === 2) { entered(); await gate }
+      return evict(needed)
+    })
+    const work = outcome(manager.add('ordinary-publication-gate', base, calculateHash(body), { expectedSize: body.length }))
+    await paused
+    expect(manager.ordinaryTransfers.size).to.equal(0)
+    const purge = outcome(manager.clear(true)).then(result => { cleared = true; return result })
+    try {
+      await new Promise(resolve => setImmediate(resolve))
+      expect(cleared, 'the outer stage owner still has publication/cleanup work').to.equal(false)
+    } finally { release() }
+    expect((await purge).error).to.equal(undefined)
+    expect((await work).error?.details?.reason).to.equal('CACHE_WRITE_INVALIDATED')
+    expect(fs.readdirSync(manager.cacheDir)).to.deep.equal([])
+    expect(manager.ordinaryJobs).to.equal(0)
+  })
+
+  it('TD-39 rejects new ordinary approved and pin admissions while purge awaits old cleanup, then reopens after all clears', async () => {
+    const body = Buffer.from('approved'), asset = descriptor(body)
+    handler = (_request, response) => reply(response, body)
+    const evict = manager.evictIfNeeded.bind(manager)
+    let release, entered, calls = 0
+    const paused = new Promise(resolve => { entered = resolve })
+    const gate = new Promise(resolve => { release = resolve })
+    sandbox.stub(manager, 'evictIfNeeded').callsFake(async needed => {
+      if (++calls === 2) { entered(); await gate }
+      return evict(needed)
+    })
+    const stale = outcome(manager.add('old-stage-owner', base, calculateHash(body), { expectedSize: body.length }))
+    await paused
+    const first = outcome(manager.clear(true)), second = outcome(manager.clear(true))
+    try {
+      expect(await reason(manager.add('fresh-during-purge', base, calculateHash(body), { expectedSize: body.length }))).to.equal('CACHE_PURGING')
+      expect(await reason(manager.ensureApprovedAsset(owner(), asset, base))).to.equal('CACHE_PURGING')
+      let pinError
+      try { await manager.pinPublishedOccurrence(owner(), [{ cacheKey: 'fresh-pin', sha256: asset.sha256 }]) } catch (error) { pinError = error }
+      expect(pinError?.details?.reason).to.equal('CACHE_PURGING')
+      expect(requests).to.equal(1)
+      expect(manager.approvedOwners.size).to.equal(0)
+      expect(manager.publishedPins.size).to.equal(0)
+      expect(manager.ordinaryJobs).to.equal(1)
+    } finally { release() }
+    expect((await first).error).to.equal(undefined)
+    expect((await second).error).to.equal(undefined)
+    expect((await stale).error?.details?.reason).to.equal('CACHE_WRITE_INVALIDATED')
+    await manager.add('fresh-after-purge', base, calculateHash(body), { expectedSize: body.length })
+    const approved = await manager.ensureApprovedAsset(owner(), asset, base)
+    expect(fs.readFileSync(approved.localPath)).to.deep.equal(body)
+    expect(await manager.getVerified('fresh-after-purge', calculateHash(body), body.length)).to.be.a('string')
+  })
+
   it('TD-36 preserves a typed URL_EXPIRED failure for bounded fresh-authority URL retry', async () => {
     handler = (_request, response) => { response.writeHead(403); response.end('expired') }
     const failure = await outcome(manager.add('ordinary', base + '?X-Amz-Signature=secret-signature&token=private-token', calculateHash(Buffer.from('approved')), { expectedSize: 8 }))

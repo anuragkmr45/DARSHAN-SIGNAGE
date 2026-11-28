@@ -117,6 +117,7 @@ export class CacheManager {
   private ordinaryControllers = new Set<AbortController>()
   private ordinaryTransfers = new Set<Promise<string>>()
   private ordinaryJobs = 0
+  private activePurges = 0
   private ordinaryAdds = new Map<string, { fingerprint: string; promise: Promise<void>; signal?: AbortSignal }>()
   private httpsAgent: ReturnType<typeof createTransportHttpsAgent>
 
@@ -274,6 +275,7 @@ export class CacheManager {
   }
 
   async add(mediaId: string, url: string, sha256?: string, context: CacheAddContext = {}): Promise<void> {
+    this.assertAdmissionOpen()
     if (this.approvedInternalName(mediaId)) throw this.approvedError('CACHE_INTERNAL_KEY')
     if (context.expectedSize !== undefined && (!Number.isSafeInteger(context.expectedSize) || context.expectedSize <= 0 ||
       !sha256 || !/^[a-f0-9]{64}$/.test(sha256))) throw new CacheError('Invalid immutable media descriptor', { reason: 'INVALID_MEDIA_DESCRIPTOR' })
@@ -324,6 +326,20 @@ export class CacheManager {
 
   private approvedError(reason: string, cacheKey?: string): CacheError {
     return new CacheError('Approved cache asset unavailable', { reason, ...(cacheKey ? { cacheKey } : {}) })
+  }
+
+  private assertAdmissionOpen(): void {
+    if (this.activePurges > 0) throw new CacheError('Media cache purge is in progress', { reason: 'CACHE_PURGING' })
+  }
+
+  private async closeStageWriter(writer?: fs.WriteStream): Promise<void> {
+    if (!writer || writer.closed) return
+    // destroyed becomes true before the asynchronous OS close callback. In
+    // particular Windows cannot unlink the stage until close has completed.
+    await new Promise<void>(resolve => {
+      writer.once('close', resolve)
+      writer.destroy()
+    })
   }
 
   private privateOwned(stat: fs.Stats, directory: boolean): boolean {
@@ -556,6 +572,7 @@ export class CacheManager {
     owner: PublishedCachePinOwner, input: ApprovedCacheAsset, url?: string,
     options: { signal?: AbortSignal; totalTimeoutMs?: number; idleTimeoutMs?: number } = {},
   ): Promise<ResolvedCacheEntry> {
+    this.assertAdmissionOpen()
     const startedAt = performance.now()
     const asset = this.validateApprovedAsset(input)
     const ownerKey = this.pinOwnerKey(owner)
@@ -679,6 +696,7 @@ export class CacheManager {
     this.approvedPhysicalReservations.set(physical, { size: asset.size, written: () => 0 })
     let stage: string | undefined
     let response: import('stream').Readable | undefined
+    let writer: fs.WriteStream | undefined
     const transfer = new AbortController()
     const abortTransfer = (): void => transfer.abort()
     let idleTimer: NodeJS.Timeout | undefined
@@ -742,8 +760,8 @@ export class CacheManager {
           callback(null, chunk)
         } catch (error) { callback(error as Error) }
       } })
-      const writer = fs.createWriteStream(staged, { flags: 'wx', mode: 0o600, highWaterMark: 64 * 1024 })
-      this.approvedPhysicalReservations.set(physical, { size: asset.size, written: () => writer.bytesWritten })
+      writer = fs.createWriteStream(staged, { flags: 'wx', mode: 0o600, highWaterMark: 64 * 1024 })
+      this.approvedPhysicalReservations.set(physical, { size: asset.size, written: () => writer?.bytesWritten ?? 0 })
       await pipeline(response, measure, writer, { signal: transfer.signal })
       if (idleTimer) clearTimeout(idleTimer)
       idleTimer = undefined
@@ -770,6 +788,7 @@ export class CacheManager {
       signal.removeEventListener('abort', abortTransfer)
       transfer.abort()
       response?.destroy()
+      await this.closeStageWriter(writer)
       this.approvedReservedBytes -= reserved
       this.approvedPhysicalReservations.delete(physical)
       if (stage) {
@@ -928,7 +947,10 @@ export class CacheManager {
         this.assertWriteGeneration(generation, mediaId)
         if (received !== size || hash.digest('hex') !== sha256) throw new CacheError('Immutable media bytes failed verification', { reason: 'MEDIA_INTEGRITY_MISMATCH' })
         return stage
-      } finally { response.data.destroy() }
+      } finally {
+        response.data.destroy()
+        await this.closeStageWriter(writer)
+      }
     })()
     this.ordinaryTransfers.add(transfer)
     try { return await transfer }
@@ -1241,6 +1263,7 @@ export class CacheManager {
    * streamed SHA-256. The result never substitutes a URL or older revision.
    */
   pinPublishedOccurrence(owner: PublishedCachePinOwner, assets: CachePinAsset[], options: { retainMissing?: boolean; protectKeys?: string[] } = {}): Promise<CachePinReadiness> {
+    this.assertAdmissionOpen()
     const key = this.pinOwnerKey(owner)
     const normalized = this.normalizePinAssets(assets)
     const fingerprint = JSON.stringify([...normalized].sort((a, b) => a.cacheKey.localeCompare(b.cacheKey)))
@@ -1334,18 +1357,27 @@ export class CacheManager {
 
   async clear(force: boolean = false): Promise<void> {
     if (force) {
-      this.invalidatePendingWrites()
-      this.publishedPins.clear()
-      const owners = [...this.approvedOwners.values()]
-      this.approvedOwners.clear()
-      for (const owner of owners) for (const controller of owner.requests.keys()) controller.abort()
-      await Promise.allSettled([...this.ordinaryTransfers])
-      if (fs.existsSync(this.cacheDir)) {
-        fs.rmSync(this.cacheDir, { recursive: true, force: true })
+      this.activePurges++
+      try {
+        this.invalidatePendingWrites()
+        this.publishedPins.clear()
+        const owners = [...this.approvedOwners.values()]
+        this.approvedOwners.clear()
+        for (const owner of owners) for (const controller of owner.requests.keys()) controller.abort()
+        // Inner downloads can settle before addInternal's publication/finally,
+        // and approved streams have their own cleanup. Join complete mutations
+        // that existed at the fence, not merely HTTP/pipeline promises.
+        await Promise.allSettled([...this.inFlight.values()])
+        if (fs.existsSync(this.cacheDir)) {
+          fs.rmSync(this.cacheDir, { recursive: true, force: true })
+        }
+        ensureDir(this.cacheDir)
+        this.entries.clear()
+        this.nowPlaying.clear()
+      } finally {
+        // Concurrent clears cannot reopen admission while another still waits.
+        this.activePurges--
       }
-      ensureDir(this.cacheDir)
-      this.entries.clear()
-      this.nowPlaying.clear()
       return
     }
 

@@ -164,6 +164,43 @@ describe('Player Flow', () => {
     }
   })
 
+  it('TD-39 secure recovery rejected during purge stays locked and retries fresh authority on its short recovery timer', async () => {
+    const { getPlayerFlow } = require('../../../src/main/services/player-flow')
+    const { getDeviceStateStore } = require('../../../src/main/services/device-state-store')
+    const { getSecurePlaybackGuard } = require('../../../src/main/services/secure-playback-guard')
+    const { CacheError } = require('../../../src/common/types')
+    await getDeviceStateStore().update({ deviceId: '11111111-1111-4111-8111-111111111111', fingerprint: 'fixture-only' })
+    const stubs = createCompleteBootstrapStubs()
+    const flow = getPlayerFlow(), guard = getSecurePlaybackGuard()
+    const clock = sandbox.useFakeTimers({ now: Date.parse('2026-11-28T10:00:00Z'), toFake: ['Date', 'performance', 'setTimeout', 'clearTimeout'] })
+    stubs.snapshotManager.refreshSnapshot.resetBehavior()
+    stubs.snapshotManager.refreshSnapshot.onFirstCall().rejects(new CacheError('Media cache purge is in progress', { reason: 'CACHE_PURGING' }))
+    stubs.snapshotManager.refreshSnapshot.onSecondCall().callsFake(async () => {
+      guard.markPlaybackAuthoritySuccess('fresh-after-purge', 120000)
+      return { mode: 'empty', items: [] }
+    })
+    try {
+      guard.markPlaybackAuthoritySuccess('before-offline', 100)
+      await clock.tickAsync(101)
+      expect(guard.isPlaybackLocked()).to.equal(true)
+      await flow.startSecurePlaybackRecovery()
+      expect(stubs.snapshotManager.refreshSnapshot.calledOnce).to.equal(true)
+      expect(guard.isPlaybackLocked()).to.equal(true)
+      expect(stubs.playbackEngine.start.called).to.equal(false)
+      expect(flow.secureRecoveryRetryTimer).not.to.equal(undefined)
+      await clock.tickAsync(2500) // Existing 2s backoff, including its bounded jitter.
+      await flow.secureRecoveryPromise
+      expect(stubs.snapshotManager.refreshSnapshot.calledTwice).to.equal(true)
+      expect(stubs.snapshotManager.refreshSnapshot.secondCall.args[0]).to.include({ force: true, allowWhileSecurityLocked: true })
+      expect(guard.isPlaybackLocked()).to.equal(false)
+      expect(flow.getState()).to.equal('PAIRED_RUNTIME')
+    } finally {
+      await flow.stop()
+      guard.reset()
+      clock.restore()
+    }
+  })
+
   it('refreshes a pending OTP without resetting the protected device identity', async () => {
     const { getPlayerFlow } = require('../../../src/main/services/player-flow')
     const { getPairingService } = require('../../../src/main/services/pairing-service')

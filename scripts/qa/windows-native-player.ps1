@@ -174,7 +174,7 @@ if ($Action -eq 'prepare') {
     mtls=@{enabled=$false;certPath=(Join-Path $QaRoot 'certs\client.crt');keyPath=(Join-Path $QaRoot 'certs\client.key');caPath=(Join-Path $QaRoot 'certs\ca.crt');strictCertificateValidation=$true}
     cache=@{path=(Join-Path $QaRoot 'cache');maxBytes=268435456;prefetchConcurrency=2}
     realtime=@{enabled=$true;signedAuthEnabled=$true}
-    observability=@{enabled=$true;bindAddress='127.0.0.1';port=33301;allowRemoteAccess=$false;tlsEnabled=$false}
+    observability=@{enabled=$true;bindAddress='127.0.0.1';port=33391;allowRemoteAccess=$false;tlsEnabled=$false}
   }
   if ($DeploymentId) { $config.environment.deploymentId=$DeploymentId }
   if ($ExpectedServerId) { $config.environment.expectedServerId=$ExpectedServerId }
@@ -240,7 +240,7 @@ Start-Sleep -Seconds 4
         $report.DesktopCapture=@{Path=$imagePath;Bounds=@{Left=$bounds.Left;Top=$bounds.Top;Width=$bounds.Width;Height=$bounds.Height};Scope='Interactive session desktop pixels; physical panel/audio not proved'}
       } finally { $graphics.Dispose();$bitmap.Dispose() }
     } else { $report.DesktopCapture='Unavailable: no owned visible window in observer interactive session, or capture disabled' }
-    try { $report.Health=Invoke-RestMethod -Uri 'http://127.0.0.1:33301/healthz' -TimeoutSec 10 } catch { $report.HealthError=$_.Exception.Message }
+    try { $report.Health=Invoke-RestMethod -Uri 'http://127.0.0.1:33391/healthz' -TimeoutSec 10 } catch { $report.HealthError=$_.Exception.Message }
     $output = Join-Path $control "observe-$stamp.json"
     Write-Json $output $report -New
     [pscustomobject]@{Action='observe';Evidence=$output;OwnedProcesses=$report.Processes.Count;DesktopCapture=$report.DesktopCapture;ReceiptProof='Correlate backend exact revision/content_epoch phases separately; health is not renderer proof'} | ConvertTo-Json -Depth 6
