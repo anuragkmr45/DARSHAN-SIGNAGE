@@ -1294,7 +1294,7 @@
   },
   "post_5fbf0d5_access_blocker_audit": {
     "previous_goal_turn": "no progress: Windows SSH authentication/control socket unavailable; no live execution handle",
-    "consecutive_no_progress_goal_turns": 2,
+    "consecutive_no_progress_goal_turns": 3,
     "control_socket_check": {
       "exit_code": 255,
       "result": "control.sock absent"
@@ -1313,6 +1313,8 @@
       "Original Linux public identity backup or approvedbackend/device renewal authority"
     ],
     "scope": "No new implementation or passing execution evidence this turn. No extra local workloads, production access or identity mutation.",
-    "legacy_control_socket_check": "previous known QA socket also absent"
+    "legacy_control_socket_check": "previous known QA socket also absent",
+    "blocked_threshold_satisfied": true,
+    "whole_goal_complete": false
   }
 }
