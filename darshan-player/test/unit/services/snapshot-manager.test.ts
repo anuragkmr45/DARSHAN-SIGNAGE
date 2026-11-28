@@ -75,7 +75,7 @@ describe('Snapshot Manager', () => {
     clearRuntimeModuleCache()
   })
 
-  it('TD-23 accepts removal before persistence and cannot restore A after ENOSPC', async () => {
+  for (const diskCode of ['ENOSPC', 'EACCES', 'EPERM']) it(`TD-23 accepts removal before persistence and cannot restore A after ${diskCode}`, async () => {
     const { getHttpClient } = require('../../../src/main/services/network/http-client')
     sandbox.stub(getHttpClient(), 'getResponse').resolves({ status: 200, data: { content_state: 'empty', publish: null, snapshot: null } })
     const { getSnapshotManager } = require('../../../src/main/services/snapshot-manager')
@@ -84,7 +84,7 @@ describe('Snapshot Manager', () => {
     manager.currentPlaylist = { mode: 'normal', publishId: 'A', items: [{ id: 'A', type: 'message' }] }
     sandbox.stub(manager, 'persistSnapshot').callsFake(async () => {
       expect(manager.getCurrentPlaylist().publishId).not.to.equal('A')
-      throw new Error('ENOSPC')
+      throw Object.assign(new Error(diskCode), { code: diskCode })
     })
     const outcome = await manager.refreshSnapshotWithOutcome()
     const playlist = outcome.playlist

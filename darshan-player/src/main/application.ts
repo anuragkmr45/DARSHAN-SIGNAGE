@@ -28,7 +28,7 @@ import { ensureAutostartRegistration } from './services/autostart'
 import { getSecurePlaybackGuard } from './services/secure-playback-guard'
 import { randomUUID } from 'crypto'
 import { playbackSelectionKey, type PlaybackControl } from '../common/playback-control'
-import { createAuthorityObservationHandler, fenceLostRenderer } from './services/playback/renderer-authority-observation'
+import { createAuthorityObservationHandler, registerRendererWindowLifecycle, scheduleRendererRestart } from './services/playback/renderer-authority-observation'
 import { registerNormalProfileAutostart } from './live-development-profile'
 import { getDisplayManager } from './services/display-manager'
 import { RendererReadinessGate } from './services/renderer-readiness-gate'
@@ -475,26 +475,28 @@ function createWindow(): void {
 
   const createdWindow = mainWindow
   // Handle window closed
-  mainWindow.on('closed', () => {
-    if (!fenceLostRenderer(createdWindow, mainWindow, getContentOwner(), () => { authorityObservation = undefined })) return
-    getPlayerFlow().interruptLive('WINDOW_CLOSED')
-    if (readyToShowWindow === mainWindow) {
-      readyToShowWindow = null
-      clearRendererLayoutAckTimer()
-    }
-    if (rendererLayoutAcknowledgedWindow === mainWindow) rendererLayoutAcknowledgedWindow = null
-    if (mainWindow) rendererReadinessGate.clear(mainWindow)
-    getDisplayManager().detachWindow(mainWindow ?? undefined)
-    mainWindow = null
-    logger.info('Main window closed')
-  })
-
-  // Handle crashes - use render-process-gone instead of deprecated 'crashed'
-  mainWindow.webContents.on('render-process-gone', (_event, details) => {
-    if (!fenceLostRenderer(createdWindow, mainWindow, getContentOwner(), () => { authorityObservation = undefined })) return
-    getPlayerFlow().interruptLive('RENDERER_CRASHED')
-    logger.error({ reason: details.reason, exitCode: details.exitCode }, 'Renderer process gone')
-    handleCrash()
+  registerRendererWindowLifecycle(createdWindow, {
+    getWindow: () => mainWindow,
+    owner: getContentOwner(),
+    clearPending: () => { authorityObservation = undefined },
+    onClosed: () => {
+      getPlayerFlow().interruptLive('WINDOW_CLOSED')
+      if (readyToShowWindow === mainWindow) {
+        readyToShowWindow = null
+        clearRendererLayoutAckTimer()
+      }
+      if (rendererLayoutAcknowledgedWindow === mainWindow) rendererLayoutAcknowledgedWindow = null
+      if (mainWindow) rendererReadinessGate.clear(mainWindow)
+      getDisplayManager().detachWindow(mainWindow ?? undefined)
+      mainWindow = null
+      logger.info('Main window closed')
+    },
+    // Handle crashes - use render-process-gone instead of deprecated 'crashed'
+    onCrash: details => {
+      getPlayerFlow().interruptLive('RENDERER_CRASHED')
+      logger.error({ reason: details.reason, exitCode: details.exitCode }, 'Renderer process gone')
+      handleCrash()
+    },
   })
   mainWindow.webContents.on('did-start-navigation', (_event, _url, _inPlace, isMainFrame) => {
     if (isMainFrame) {
@@ -530,13 +532,11 @@ function handleCrash(): void {
   const delay = restartBackoff.getDelay()
   logger.info({ delay, attempt: restartBackoff.getAttempt() }, 'Scheduling restart after crash')
 
-  setTimeout(() => {
-    if (mainWindow) {
-      mainWindow.destroy()
-      mainWindow = null
-    }
-    createWindow()
-  }, delay)
+  scheduleRendererRestart(delay, {
+    getWindow: () => mainWindow,
+    clearWindow: () => { mainWindow = null },
+    createWindow,
+  })
 }
 
 /**

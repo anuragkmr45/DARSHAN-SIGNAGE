@@ -109,8 +109,13 @@ export class DefaultMediaService extends EventEmitter {
 
   fenceForPlaybackSelection(selection: PlaybackSelection): void {
     this.strictMedia = true
+    const previousDefault = this.selectedDefault
     this.selectedDefault = selection.kind === 'default' ? selection : undefined
-    if (!this.current.media_id || (selection.kind !== 'empty' && selection.kind !== 'default')) return
+    if (!this.current.media_id) {
+      if (previousDefault?.media_id !== this.selectedDefault?.media_id || previousDefault?.version !== this.selectedDefault?.version) this.refreshGeneration++
+      return
+    }
+    if (selection.kind !== 'empty' && selection.kind !== 'default') return
     if (selection.kind === 'default' && this.currentVerified && this.current.media_id === selection.media_id && this.current.version === selection.version) return
     this.releaseDefaultPin()
     this.refreshGeneration++
@@ -193,7 +198,7 @@ export class DefaultMediaService extends EventEmitter {
     return refreshPromise
   }
 
-  private async fetchAndUpdate(reason: string, generation: number): Promise<DefaultMediaResponse> {
+  private async fetchAndUpdate(reason: string, generation: number, retryOnExpired = true): Promise<DefaultMediaResponse> {
     const pairingService = getPairingService()
     const deviceId = pairingService.getDeviceId()
     if (!pairingService.isPairedDevice() || !deviceId) {
@@ -247,6 +252,11 @@ export class DefaultMediaService extends EventEmitter {
       if (generation !== this.refreshGeneration) {
         logger.debug({ generation, reason }, 'Discarding stale default media refresh failure')
         return this.current
+      }
+      if (error instanceof CacheError && error.details?.['reason'] === 'URL_EXPIRED' && retryOnExpired && !getSecurePlaybackGuard().isPlaybackLocked()) {
+        // Re-read resolved URLs once, still requiring the current signed
+        // selection/version and generation before any bytes can be installed.
+        return await this.fetchAndUpdate(reason, generation, false)
       }
       this.lastRefreshSucceeded = false
       logger.warn({ error, reason }, 'Failed to refresh default media')
@@ -367,6 +377,7 @@ export class DefaultMediaService extends EventEmitter {
         })
       }
     } catch (error) {
+      if (error instanceof CacheError && error.details?.['reason'] === 'URL_EXPIRED') throw error
       logger.warn({ error, mediaId }, 'Failed to cache resolved default media')
     }
 

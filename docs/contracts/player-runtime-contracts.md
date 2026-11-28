@@ -75,8 +75,11 @@ then enters paired playback. A pending pairing opens the approval-wait state;
 missing or partial identity enters pairing/recovery. Production/QA opens a
 fullscreen kiosk on the saved, uniquely identifiable pinned output when available,
 otherwise the primary output. Legacy cached/offline grace remains bounded by its
-security policy. Once a playback-authority watermark has been accepted, restart
-requires fresh authority; a saved pairing timestamp cannot renew it. Installed
+security policy. A persisted playback-authority watermark or a non-null cached control envelope
+requires fresh authority after restart; a saved pairing timestamp cannot renew it.
+An orphan cached control without its watermark is not evaluated. If every write
+fails and no protocol evidence survives, the process cannot infer a durable
+tombstone; legacy cold-boot policy has not been silently broadened. Installed
 Windows startup registration and native screen behavior still require the checks
 below.
 

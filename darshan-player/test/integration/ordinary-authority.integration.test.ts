@@ -25,6 +25,7 @@ describe('Ordinary complete authority integration', () => {
     delete process.env.DARSHAN_PLAYER_CONFIG_FILE; delete process.env.SIGNHEX_PLAYER_CONFIG_FILE
     process.env.HEXMON_CONFIG_PATH = path.join(folder, 'config.json')
     fs.writeFileSync(process.env.HEXMON_CONFIG_PATH, JSON.stringify({ apiBase: 'http://127.0.0.1:1', wsUrl: 'ws://127.0.0.1:1', deviceId: device,
+      mtls: { enabled: false, certPath: path.join(folder, 'certs', 'client.crt'), keyPath: path.join(folder, 'certs', 'client.key'), caPath: path.join(folder, 'certs', 'ca.crt') },
       environment: { deploymentId: 'authority-test' }, cache: { path: path.join(folder, 'cache'), maxBytes: 10485760, prefetchConcurrency: 2 } }))
     Object.keys(require.cache).forEach(key => { if (key.includes('src/main/services') || key.includes('src/common')) delete require.cache[key] })
     cache = require('../../src/main/services/cache/cache-manager').getCacheManager()
@@ -44,6 +45,284 @@ describe('Ordinary complete authority integration', () => {
     cleanupTempDir(folder)
     // Following suites create their own configuration and certificate paths.
     Object.keys(require.cache).forEach(key => { if (key.includes('src/main/services') || key.includes('src/common')) delete require.cache[key] })
+  })
+
+  for (const pathKind of ['snapshot', 'deferred emergency', 'default service']) {
+    for (const repaired of [true, false]) {
+      it(`TD-37 ${pathKind} performs one fresh URL read after object403 and ${repaired ? 'installs verified bytes' : 'stops when the fresh URL also expires'}`, async () => {
+        const body = Buffer.from('fresh-media')
+        let reads = 0, downloads = 0
+        const reported = { publish_id: mediaC, snapshot_id: epoch }
+        snapshots.currentPlaylist = { mode: 'normal', publishId: mediaC, snapshotId: epoch, items: [{ id: 'old-A', type: 'message' }] }
+        const frame = () => control({ selection: pathKind === 'deferred emergency' ? { kind: 'emergency', emergency_id: mediaB, version: 'E1' } :
+          { kind: 'default', media_id: mediaB, version: 'default-B' }, reported_publication: { ...reported, authorized: false } })
+        server = http.createServer((request, response) => {
+          if (request.method !== 'GET') { request.resume(); response.writeHead(200, { 'Content-Type': 'application/json' }); response.end('{"success":true}'); return }
+          if (request.url.startsWith('/asset/')) {
+            downloads++
+            if (request.url === '/asset/1' || !repaired) { response.writeHead(403); response.end('expired'); return }
+            response.writeHead(200, { 'Content-Type': 'image/png' }); response.end(body); return
+          }
+          reads++
+          const media = { id: mediaB, type: 'IMAGE', media_url: base + '/asset/' + reads, sha256: calculateHash(body), size: body.length }
+          const payload = pathKind === 'default service'
+            ? { source: 'SCREEN', media_id: mediaB, default_media_version: 'default-B', media }
+            : { playback_control: { ...frame(), reported_publication: request.url.includes('reported_publish_id') ? frame().reported_publication : null },
+              content_state: 'default', default_media_version: 'default-B',
+              ...(pathKind === 'deferred emergency' ? { emergency: { ...media, active: true, version: 'E1' } } : { default_media: media }) }
+          response.writeHead(200, { 'Content-Type': 'application/json' }); response.end(JSON.stringify(payload))
+        })
+        server.on('connection', socket => { sockets.add(socket); socket.on('close', () => sockets.delete(socket)) })
+        await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
+        base = `http://127.0.0.1:${server.address().port}`
+        require('../../src/common/config').getConfigManager().updateConfig({ apiBase: base })
+        const httpModule = require('../../src/main/services/network/http-client')
+        sandbox.stub(httpModule, 'getHttpClient').returns(new httpModule.HttpClient())
+        const authFailure = sandbox.spy(require('../../src/main/services/lifecycle-events').getLifecycleEvents(), 'emitRuntimeAuthFailure')
+        if (pathKind === 'default service') {
+          snapshots.acceptPlaybackControl(frame(), { elapsedMs: 0, reported })
+          const pairing = require('../../src/main/services/pairing-service').getPairingService()
+          sandbox.stub(pairing, 'isPairedDevice').returns(true)
+          const service = require('../../src/main/services/settings/default-media-service').getDefaultMediaService()
+          service.fenceForPlaybackSelection(frame().selection)
+          const result = await service.refreshNow('url-retry', 'default-B')
+          expect(Boolean(result.media?.local_path)).to.equal(repaired)
+          expect(service.didLastRefreshSucceed()).to.equal(repaired)
+        } else {
+          await snapshots.refreshSnapshot()
+          for (let step = 0; step < 3 && snapshots.mediaCompletion; step++) await snapshots.mediaCompletion
+          const selected = snapshots.getCurrentPlaylist()
+          expect(selected.publishId).not.to.equal(mediaC)
+          expect(Boolean(selected.items[0]?.localPath)).to.equal(repaired)
+        }
+        expect(reads).to.equal(2)
+        expect(downloads).to.equal(2)
+        expect(authFailure.called).to.equal(false)
+      })
+    }
+  }
+
+  it('TD-25 continues complete removal processing when the authority watermark write is rejected', async () => {
+    const reported = { publish_id: mediaB, snapshot_id: mediaC }
+    snapshots.currentPlaylist = { mode: 'normal', publishId: mediaB, snapshotId: mediaC, items: [{ id: 'A', type: 'message' }] }
+    const store = require('../../src/main/services/device-state-store').getDeviceStateStore()
+    sandbox.stub(store, 'update').rejects(Object.assign(new Error('EACCES watermark'), { code: 'EACCES' }))
+    sandbox.stub(require('../../src/main/services/network/http-client').getHttpClient(), 'getResponse').resolves({ status: 200,
+      data: { playback_control: control({ selection: { kind: 'empty' }, reported_publication: { ...reported, authorized: false } }), content_state: 'empty', snapshot: null } })
+    const result = await snapshots.refreshSnapshotWithOutcome()
+    await Promise.resolve()
+    expect(result.authorityAccepted).to.equal(true)
+    expect(result.mediaReady).to.equal(true)
+    expect(result.playlist.items).to.deep.equal([])
+    expect(snapshots.getPlaybackControl().revision).to.equal('1')
+    expect(store.update.called).to.equal(true)
+  })
+
+  it('TD-23 first-adoption watermark write failure with a durable v1 snapshot requires fresh authority before offline restart evaluation', async () => {
+    const publication = { publish_id: mediaB, snapshot_id: mediaC }
+    const store = require('../../src/main/services/device-state-store').getDeviceStateStore()
+    await store.update({ deviceId: device, fingerprint: 'fixture-only', lastPairingValidationStatus: 'VALID',
+      lastPairingValidatedAt: new Date().toISOString(), lastValidatedDeviceId: device })
+    sandbox.stub(store, 'persist').rejects(Object.assign(new Error('EACCES authority marker'), { code: 'EACCES' }))
+    sandbox.stub(require('../../src/main/services/telemetry/heartbeat').getHeartbeatService(), 'sendImmediate').resolves()
+    sandbox.stub(require('../../src/main/services/network/http-client').getHttpClient(), 'getResponse').resolves({ status: 200,
+      data: { playback_control: control({ selection: { kind: 'scheduled', ...publication } }), publish: publication, content_state: 'scheduled',
+        snapshot: { id: mediaC, schedule: { items: [{ id: 'B', type: 'message', message: 'Authorized B' }] } } } })
+    const accepted = await snapshots.refreshSnapshotWithOutcome()
+    expect(accepted.authorityAccepted).to.equal(true)
+    expect(accepted.persisted).to.equal(true)
+    expect(JSON.parse(fs.readFileSync(path.join(folder, 'device-state.json'), 'utf8')).playbackAuthority).to.equal(undefined)
+    expect(JSON.parse(fs.readFileSync(path.join(folder, 'cache', 'last-snapshot.json'), 'utf8')).playback_control.version).to.equal(1)
+    snapshots.stop()
+    require('../../src/main/services/secure-playback-guard').getSecurePlaybackGuard().reset()
+    require('../../src/main/services/network/request-queue').getRequestQueue().stopPeriodicFlush()
+    sandbox.restore()
+    Object.keys(require.cache).forEach(key => { if (key.includes('src/main/services') || key.includes('src/common')) delete require.cache[key] })
+    const snapshotModule = require('../../src/main/services/snapshot-manager')
+    const evaluate = sandbox.spy(snapshotModule.SnapshotManager.prototype, 'buildPlaylist')
+    snapshots = snapshotModule.getSnapshotManager()
+    cache = require('../../src/main/services/cache/cache-manager').getCacheManager()
+    const guard = require('../../src/main/services/secure-playback-guard').getSecurePlaybackGuard()
+    expect(guard.isPlaybackLocked(), 'synchronous guard before any cached playlist evaluation').to.equal(true)
+    expect(evaluate.called).to.equal(false)
+    const pairing = require('../../src/main/services/pairing-service').getPairingService()
+    sandbox.stub(pairing, 'getStoredIdentityHealth').returns({ health: 'complete', issues: [] })
+    sandbox.stub(pairing, 'hasTrustworthyDeviceId').returns(true)
+    const { DeviceApiError } = require('../../src/common/types')
+    sandbox.stub(require('../../src/main/services/network/http-client').getHttpClient(), 'get').rejects(new DeviceApiError({ code: 'NETWORK_ERROR', message: 'offline fixture', transient: true }))
+    const flow = require('../../src/main/services/player-flow').getPlayerFlow()
+    sandbox.stub(flow, 'onSecurePlaybackPurgeRequested')
+    try {
+      await flow.start()
+      expect(guard.isPlaybackLocked(), 'pairing grace never renews orphan cached v1 authority').to.equal(true)
+      expect(snapshots.hasAcceptedPlaybackControl()).to.equal(true)
+      expect(snapshots.getCurrentPlaylist()?.publishId).not.to.equal(publication.publish_id)
+      expect(evaluate.called).to.equal(false)
+      snapshots.clearIdentityBoundState()
+      expect(snapshots.hasAcceptedPlaybackControl()).to.equal(false)
+    } finally { await flow.stop() }
+  })
+
+  for (const legacyControl of ['absent', 'null']) it(`TD-23 genuine legacy cache with ${legacyControl} control retains offline pairing grace`, async () => {
+    const store = require('../../src/main/services/device-state-store').getDeviceStateStore()
+    await store.update({ deviceId: device, fingerprint: 'fixture-only', lastPairingValidationStatus: 'VALID',
+      lastPairingValidatedAt: new Date().toISOString(), lastValidatedDeviceId: device })
+    fs.writeFileSync(path.join(folder, 'cache', 'last-snapshot.json'), JSON.stringify({
+      ...(legacyControl === 'null' ? { playback_control: null } : {}), content_state: 'scheduled', publish: { publish_id: mediaB, snapshot_id: mediaC },
+      snapshot: { id: mediaC, schedule: { items: [{ id: 'legacy', type: 'message', message: 'Legacy cached media' }] } },
+    }))
+    snapshots.stop()
+    require('../../src/main/services/secure-playback-guard').getSecurePlaybackGuard().reset()
+    require('../../src/main/services/network/request-queue').getRequestQueue().stopPeriodicFlush()
+    Object.keys(require.cache).forEach(key => { if (key.includes('src/main/services') || key.includes('src/common')) delete require.cache[key] })
+    sandbox.stub(require('../../src/main/services/telemetry/heartbeat').getHeartbeatService(), 'sendImmediate').resolves()
+    snapshots = require('../../src/main/services/snapshot-manager').getSnapshotManager()
+    cache = require('../../src/main/services/cache/cache-manager').getCacheManager()
+    await new Promise(resolve => setImmediate(resolve))
+    const guard = require('../../src/main/services/secure-playback-guard').getSecurePlaybackGuard()
+    expect(guard.isPlaybackLocked()).to.equal(false)
+    expect(snapshots.hasAcceptedPlaybackControl()).to.equal(false)
+    expect(snapshots.getCurrentPlaylist()?.publishId).to.equal(mediaB)
+    const pairing = require('../../src/main/services/pairing-service').getPairingService()
+    sandbox.stub(pairing, 'getStoredIdentityHealth').returns({ health: 'complete', issues: [] })
+    sandbox.stub(pairing, 'hasTrustworthyDeviceId').returns(true)
+    const { DeviceApiError } = require('../../src/common/types')
+    sandbox.stub(require('../../src/main/services/network/http-client').getHttpClient(), 'get').rejects(new DeviceApiError({ code: 'NETWORK_ERROR', message: 'offline fixture', transient: true }))
+    const flow = require('../../src/main/services/player-flow').getPlayerFlow()
+    try {
+      await flow.start()
+      expect(flow.getState()).to.equal('OFFLINE_USING_LAST_VALID_PAIRING')
+      expect(guard.isPlaybackLocked()).to.equal(false)
+      expect(snapshots.getCurrentPlaylist()?.publishId).to.equal(mediaB)
+    } finally { await flow.stop() }
+  })
+
+  it('TD-37 a newer empty authority supersedes a default URL repair before its delayed metadata arrives', async () => {
+    const body = Buffer.from('superseded-B'), media = () => ({ id: mediaB, type: 'IMAGE', media_url: base + '/asset', sha256: calculateHash(body), size: body.length })
+    let reads = 0, downloads = 0, delayed, entered
+    const repairEntered = new Promise(resolve => { entered = resolve })
+    server = http.createServer((request, response) => {
+      if (request.method !== 'GET') { request.resume(); response.writeHead(200, { 'Content-Type': 'application/json' }); response.end('{"success":true}'); return }
+      if (request.url === '/asset') { downloads++; response.writeHead(downloads === 1 ? 403 : 200); response.end(downloads === 1 ? 'expired' : body); return }
+      reads++
+      if (reads === 2) { delayed = response; entered(); return }
+      response.writeHead(200, { 'Content-Type': 'application/json' }); response.end(JSON.stringify({ source: 'SCREEN', media_id: mediaB, default_media_version: 'default-B', media: media() }))
+    })
+    server.on('connection', socket => { sockets.add(socket); socket.on('close', () => sockets.delete(socket)) })
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
+    base = `http://127.0.0.1:${server.address().port}`
+    require('../../src/common/config').getConfigManager().updateConfig({ apiBase: base })
+    const httpModule = require('../../src/main/services/network/http-client')
+    sandbox.stub(httpModule, 'getHttpClient').returns(new httpModule.HttpClient())
+    sandbox.stub(require('../../src/main/services/pairing-service').getPairingService(), 'isPairedDevice').returns(true)
+    const service = require('../../src/main/services/settings/default-media-service').getDefaultMediaService()
+    snapshots.acceptPlaybackControl(control({}), { elapsedMs: 0 })
+    const refreshing = service.refreshNow('url-retry', 'default-B')
+    await repairEntered
+    snapshots.acceptPlaybackControl(control({ revision: '2', selection: { kind: 'empty' } }), { elapsedMs: 0 })
+    delayed.writeHead(200, { 'Content-Type': 'application/json' }); delayed.end(JSON.stringify({ source: 'SCREEN', media_id: mediaB, default_media_version: 'default-B', media: media() }))
+    const result = await refreshing
+    expect(result.media_id).to.equal(null)
+    expect(service.getCurrent().media_id).to.equal(null)
+    expect(downloads).to.equal(1)
+    expect(reads).to.equal(2)
+  })
+
+  it('TD-24 successful HTTP heartbeats with missing invalid and expired control cannot extend the last valid authority deadline', async () => {
+    const clock = sandbox.useFakeTimers({ now: Date.now(), toFake: ['Date', 'performance'] })
+    let reply = {}, posts = 0
+    server = http.createServer((request, response) => {
+      request.resume()
+      if (request.method === 'POST') { posts++; response.writeHead(200, { 'Content-Type': 'application/json' }); response.end(JSON.stringify({ success: true, ...reply })) }
+      else { response.writeHead(500); response.end() }
+    })
+    server.on('connection', socket => { sockets.add(socket); socket.on('close', () => sockets.delete(socket)) })
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
+    base = `http://127.0.0.1:${server.address().port}`
+    require('../../src/common/config').getConfigManager().updateConfig({ apiBase: base })
+    const httpModule = require('../../src/main/services/network/http-client')
+    sandbox.stub(httpModule, 'getHttpClient').returns(new httpModule.HttpClient())
+    sandbox.stub(require('../../src/main/services/pairing-service').getPairingService(), 'isPairedDevice').returns(true)
+    sandbox.stub(require('../../src/main/services/telemetry/system-stats').getSystemStatsCollector(), 'collect').resolves({ memoryTotal: 1, memoryUsage: 0, diskTotal: 1, diskUsage: 0 })
+    // All authority repair reads remain unavailable while heartbeats stay HTTP200.
+    sandbox.stub(require('../../src/main/services/realtime-service').getRealtimeService(), 'reconcileDesiredState').resolves(null)
+    const accepted = control({ selection: { kind: 'empty' } })
+    snapshots.acceptPlaybackControl(accepted, { elapsedMs: 0 })
+    const guard = require('../../src/main/services/secure-playback-guard').getSecurePlaybackGuard()
+    const heartbeat = require('../../src/main/services/telemetry/heartbeat').getHeartbeatService()
+    for (const invalid of [undefined, { ...accepted, complete: false }, { ...accepted, valid_until: accepted.issued_at }]) {
+      clock.tick(30000)
+      reply = invalid === undefined ? {} : { playback_control: invalid }
+      await heartbeat.sendImmediate()
+      expect(guard.isPlaybackLocked()).to.equal(false)
+    }
+    clock.tick(24999)
+    await heartbeat.sendImmediate()
+    expect(guard.isPlaybackLocked()).to.equal(false)
+    clock.tick(2)
+    expect(guard.isPlaybackLocked()).to.equal(true)
+    await heartbeat.sendImmediate()
+    expect(guard.isPlaybackLocked()).to.equal(true)
+    expect(posts).to.equal(5)
+  })
+
+  it('TD-35 a delayed heartbeat rejection for A cannot clear already-installed newer B', async () => {
+    const publicationA = { publish_id: mediaB, snapshot_id: mediaC }
+    const publicationB = { publish_id: mediaC, snapshot_id: epoch }
+    snapshots.acceptPlaybackControl(control({ revision: '3', selection: { kind: 'scheduled', ...publicationB } }), { elapsedMs: 0 })
+    const playlistB = { mode: 'normal', publishId: mediaC, snapshotId: epoch, items: [{ id: 'B', type: 'message' }] }
+    snapshots.currentPlaylist = playlistB
+    const reconcile = sandbox.stub(require('../../src/main/services/realtime-service').getRealtimeService(), 'reconcileDesiredState').resolves(null)
+    await require('../../src/main/services/telemetry/heartbeat').getHeartbeatService().consumeAuthorityAndCommands({
+      playback_control: control({ revision: '2', selection: { kind: 'empty' }, reported_publication: { ...publicationA, authorized: false } }),
+    }, { applied_publish_id: publicationA.publish_id, applied_snapshot_id: publicationA.snapshot_id }, 0)
+    expect(snapshots.getCurrentPlaylist()).to.equal(playlistB)
+    expect(snapshots.getPlaybackControl().revision).to.equal('3')
+    expect(reconcile.calledOnceWith('heartbeat-invalid-authority')).to.equal(true)
+  })
+
+  it('TD-28 discovers fresh B across an authority gap while its cold transfer never extends A', async () => {
+    const a = { publish_id: mediaB, snapshot_id: mediaC }, b = { publish_id: mediaC, snapshot_id: epoch }
+    const body = Buffer.from('cold-B-bytes')
+    let reads = 0, endsA, startsB, assetResponse, requested
+    const coldEntered = new Promise(resolve => { requested = resolve })
+    server = http.createServer((request, response) => {
+      if (request.method !== 'GET') { request.resume(); response.writeHead(200, { 'Content-Type': 'application/json' }); response.end('{"success":true}'); return }
+      if (request.url === '/asset/B') { assetResponse = response; response.writeHead(200, { 'Content-Type': 'image/png' }); response.write(body.subarray(0, 1)); requested(); return }
+      reads++
+      if (!endsA) { endsA = new Date(Date.now() + 300).toISOString(); startsB = new Date(Date.now() + 700).toISOString() }
+      const selection = reads === 1 ? { kind: 'scheduled', ...a } : reads === 2 ? { kind: 'empty' } : { kind: 'scheduled', ...b }
+      const query = new URL(request.url, base).searchParams
+      const reported = query.has('reported_publish_id') ? { publish_id: query.get('reported_publish_id'), snapshot_id: query.get('reported_snapshot_id'), authorized: reads === 1 } : null
+      const frame = control({ revision: String(reads), selection, reported_publication: reported, next_transition_at: reads === 1 ? endsA : reads === 2 ? startsB : null,
+        next_selection: reads < 3 ? { selection: { kind: 'scheduled', ...b }, starts_at: startsB, ends_at: new Date(Date.now() + 60000).toISOString() } : null })
+      const selected = reads === 1 ? a : b
+      const payload = reads === 2 ? { playback_control: frame, content_state: 'empty', snapshot: null } : {
+        playback_control: frame, content_state: 'scheduled', publish: selected,
+        snapshot: { id: selected.snapshot_id, schedule: { items: reads === 1 ? [{ id: 'A', type: 'message', message: 'A' }] :
+          [{ id: 'B', media_id: mediaB, type: 'IMAGE', media_url: base + '/asset/B', sha256: calculateHash(body), size: body.length }] } } }
+      response.writeHead(200, { 'Content-Type': 'application/json' }); response.end(JSON.stringify(payload))
+    })
+    server.on('connection', socket => { sockets.add(socket); socket.on('close', () => sockets.delete(socket)) })
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
+    base = `http://127.0.0.1:${server.address().port}`
+    require('../../src/common/config').getConfigManager().updateConfig({ apiBase: base })
+    const httpModule = require('../../src/main/services/network/http-client')
+    sandbox.stub(httpModule, 'getHttpClient').returns(new httpModule.HttpClient())
+    sandbox.stub(require('../../src/main/services/telemetry/heartbeat').getHeartbeatService(), 'sendImmediate').resolves()
+    const gap = new Promise(resolve => snapshots.on('authority-accepted', frame => { if (frame.selection.kind === 'empty') resolve(undefined) }))
+    const readyB = new Promise(resolve => snapshots.on('playlist-updated', playlist => { if (playlist.publishId === b.publish_id && playlist.items[0]?.localPath) resolve(playlist) }))
+    expect((await snapshots.refreshSnapshot()).publishId).to.equal(a.publish_id)
+    await gap
+    expect(snapshots.getCurrentPlaylist().publishId).to.equal(undefined)
+    await coldEntered
+    expect(snapshots.getPlaybackControl().selection).to.deep.equal({ kind: 'scheduled', ...b })
+    expect(snapshots.getCurrentPlaylist().publishId).not.to.equal(a.publish_id)
+    expect(snapshots.getPlaybackReceipt().phase).to.equal('CONTROL_ACCEPTED')
+    assetResponse.end(body.subarray(1))
+    const playlist = await readyB
+    expect(fs.readFileSync(playlist.items[0].localPath)).to.deep.equal(body)
+    expect(reads).to.equal(3)
   })
 
   it('TD-21 publishes current verified B while future C is blocked, then cancels C on control-only withdrawal and failed snapshot refresh', async () => {

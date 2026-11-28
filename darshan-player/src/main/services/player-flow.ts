@@ -323,7 +323,7 @@ export class PlayerFlow extends EventEmitter {
     })
 
     const persisted = this.store.getState()
-    if (persisted.playbackAuthority) getSecurePlaybackGuard().requireFreshPlaybackAuthority('persisted-authority-restart')
+    if (getSnapshotManager().hasAcceptedPlaybackControl()) getSecurePlaybackGuard().requireFreshPlaybackAuthority('persisted-authority-restart')
     if (persisted.lastPairingValidatedAt) {
       getSecurePlaybackGuard().seedBackendSuccess(Date.parse(persisted.lastPairingValidatedAt))
     }

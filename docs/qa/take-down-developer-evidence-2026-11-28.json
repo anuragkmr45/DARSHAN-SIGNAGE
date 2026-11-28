@@ -330,6 +330,61 @@
       "native_windows_verified": false,
       "log": "/tmp/darshan-wine-package.log",
       "host_system_packages_changed": false
+    },
+    {
+      "name": "player completion-audit focused delta",
+      "result": "PASS_FOCUSED_ONLY_PENDING_WINDOWS_BUILD_REGRESSION",
+      "url_retry_and_supersession": {
+        "passed": 7,
+        "exit": 0
+      },
+      "heartbeat_persistence_rejection_video_disk": {
+        "passed": 8,
+        "exit": 0
+      },
+      "strict_boundary_gap_cold_B": {
+        "passed": 1,
+        "exit": 0
+      },
+      "registered_window_recovery_including_stale_timer": {
+        "passed": 11,
+        "exit": 0
+      },
+      "first_adoption_orphan_control_restart": {
+        "passed": 3,
+        "exit": 0
+      },
+      "source_manifest": "docs/qa/take-down-player-follow-on-source-2026-11-28.sha256",
+      "source_manifest_sha256": "6d5eee0e2e7dfce84948b2e963479f4f41cf39de69b489f090b8f19eaefc4b8f",
+      "broader_gates": "held by user resource steering; earlier604 gate predates this delta",
+      "residual": "no durable protocol evidence is possible if all writes fail; legacy cold-boot contract unchanged"
+    },
+    {
+      "name": "scoped packaging cleanup",
+      "result": "PASS",
+      "removed": [
+        "verified owned Wine stage/cache/home",
+        "hash-verified partial Windows package",
+        "owned Wine image",
+        "exact unshared BuildKit cache aayyl1gw5sc1ia1g1i4hlvptx"
+      ],
+      "preserved": [
+        "existing user profile and identity files",
+        "other Docker resources and caches"
+      ],
+      "windows_touched": false
+    },
+    {
+      "name": "CMS completion-audit focused delta",
+      "result": "PASS_SEPARATE_FOCUSED_CHECKPOINTS_PENDING_FROZEN_GATES",
+      "distinct_assertions": 17,
+      "single_frozen_cumulative_run": false,
+      "product_change": "RequestDetailDrawer requires publish ScheduleRequest rather than manage Schedule fallback",
+      "product_sha256": "b7986ace136df5d246e3091a7692a7a92e6944ff532d482f4841d915318847c2",
+      "source": "docs/implementation/take-down-cms-progress.md",
+      "coverage_mapping": "124 rows with actual browser proof or explicit missing/unmounted/protocol disposition",
+      "CMS_FRESH_15": "PARTIAL; mounted gaps explicit in caller inventory",
+      "broader_gates": "unit/build/budget/static/affected browser reruns held for Windows/resource availability"
     }
   ],
   "external_gates_not_tested": [
@@ -371,6 +426,8 @@
     "target": "Windows viaSSH once host/user/access supplied",
     "verification": "targeted feature checks; logged-in desktop and physical confirmation for GUI/autostart",
     "cleanup": "task-created resources only; preserve pre-existing data/settings",
-    "certificate_backup": "user does not know; no renewal attempted"
+    "certificate_backup": "user does not know; no renewal attempted",
+    "manual_native_checks": "user explicitly confirmed login, wake and physical monitor confirmation in annotation; SSH host/user/port/access still pending",
+    "windows_handoff": "docs/environments/player-windows-ssh-validation.md"
   }
 }

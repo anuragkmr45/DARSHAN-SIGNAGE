@@ -80,6 +80,7 @@ export class SnapshotManager extends EventEmitter {
   private fetchSequence = 0
   private acceptedPersisted = false
   private authority?: PlaybackControl
+  private cachedAuthorityRequiresBootstrap = false
   private playbackReceipt?: PlaybackReceipt
   private rendererReplacementReady = false
   private ordinaryPins = new Map<string, PublishedCachePinOwner>()
@@ -245,7 +246,7 @@ export class SnapshotManager extends EventEmitter {
     }, Math.min(2147483647, Math.max(0, remaining)))
   }
 
-  hasAcceptedPlaybackControl(): boolean { return Boolean(this.authority || getDeviceStateStore().getState().playbackAuthority) }
+  hasAcceptedPlaybackControl(): boolean { return Boolean(this.authority || this.cachedAuthorityRequiresBootstrap || getDeviceStateStore().getState().playbackAuthority) }
 
   getPlaybackReceipt(): PlaybackReceipt | undefined { return this.playbackReceipt }
 
@@ -396,6 +397,7 @@ export class SnapshotManager extends EventEmitter {
     this.refreshGeneration += 1
     this.fetchSequence += 1
     this.authority = undefined
+    this.cachedAuthorityRequiresBootstrap = false
     this.playbackReceipt = undefined
     this.rendererReplacementReady = false
     if (this.evaluationTimer) {
@@ -515,7 +517,7 @@ export class SnapshotManager extends EventEmitter {
         mediaReady = verifiedCurrent
         this.emit('playlist-updated', playlist)
         if (!this.mediaCompletion && (this.currentSnapshot.invalidLiveControls || this.currentSnapshot.emergencyActive || this.currentSnapshot.scheduleWindows.some(window => window.live))) {
-          this.beginMediaCompletion(this.currentSnapshot, generation)
+          this.beginMediaCompletion(this.currentSnapshot, generation, { retryOnExpired, allowWhileSecurityLocked: options.allowWhileSecurityLocked })
         }
         return finish(playlist)
       }
@@ -574,7 +576,7 @@ export class SnapshotManager extends EventEmitter {
       if (immediateControl) {
         this.lastError = undefined
         this.lastRefreshSucceeded = true
-        this.beginMediaCompletion(normalized, generation)
+        this.beginMediaCompletion(normalized, generation, { retryOnExpired, allowWhileSecurityLocked: options.allowWhileSecurityLocked })
         return finish(this.currentPlaylist ?? null)
       }
       const playlist = await this.completeSnapshotMedia(normalized, generation, persisted, ready => { mediaReady = ready })
@@ -616,12 +618,15 @@ export class SnapshotManager extends EventEmitter {
     }
   }
 
-  private beginMediaCompletion(snapshot: NormalizedSnapshot, generation: number): void {
+  private beginMediaCompletion(snapshot: NormalizedSnapshot, generation: number, options: { retryOnExpired: boolean; allowWhileSecurityLocked?: boolean }): void {
     this.clearAppliedSnapshot()
-    const completion = this.completeSnapshotMedia(snapshot, generation).catch(() => {
+    const completion = this.completeSnapshotMedia(snapshot, generation).catch(async error => {
       if (generation === this.refreshGeneration) {
         this.clearAppliedSnapshot()
         this.lastError = 'Snapshot content preparation is incomplete'
+        if (error instanceof CacheError && error.details?.['reason'] === 'URL_EXPIRED' && options.retryOnExpired) {
+          return await this.refreshSnapshot({ force: true, retryOnExpired: false, allowWhileSecurityLocked: options.allowWhileSecurityLocked })
+        }
       }
       return this.currentPlaylist ?? null
     })
@@ -655,6 +660,18 @@ export class SnapshotManager extends EventEmitter {
     try {
       const data = JSON.parse(fs.readFileSync(this.snapshotPath, 'utf-8'))
       const watermark = getDeviceStateStore().getState().playbackAuthority
+      const cachedControl = data?.playback_control
+      if (cachedControl !== undefined && cachedControl !== null) this.cachedAuthorityRequiresBootstrap = true
+      if (watermark || this.cachedAuthorityRequiresBootstrap) {
+        // A durable envelope proves protocol use, never a fresh lease. Fence
+        // synchronously, before cached evaluation or pairing grace can run.
+        getSecurePlaybackGuard().requireFreshPlaybackAuthority('cached-authority-restart')
+      }
+      if (this.cachedAuthorityRequiresBootstrap && !watermark) {
+        this.lastError = 'Cached playback authority has no durable watermark; fresh bootstrap required'
+        logger.warn(this.lastError)
+        return
+      }
       if (watermark) {
         const cached = data?.playback_control
         // Disk may still contain A after accepting B when a write failed.

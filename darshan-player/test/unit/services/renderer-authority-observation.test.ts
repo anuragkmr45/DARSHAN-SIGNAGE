@@ -2,7 +2,7 @@ const { expect } = require('chai')
 const sinon = require('sinon')
 const { EventEmitter } = require('events')
 const { ContentOwner } = require('../../../src/main/services/playback/content-owner')
-const { createAuthorityObservationHandler, fenceLostRenderer } = require('../../../src/main/services/playback/renderer-authority-observation')
+const { createAuthorityObservationHandler, fenceLostRenderer, registerRendererWindowLifecycle, scheduleRendererRestart } = require('../../../src/main/services/playback/renderer-authority-observation')
 
 describe('Renderer authority IPC window lifecycle', () => {
   let owner, window, current, pending, observation, deps, handler, ipc
@@ -66,5 +66,54 @@ describe('Renderer authority IPC window lifecycle', () => {
     await handler({ sender: window.webContents }, observation)
     expect(deps.ack.calledOnce).to.equal(true)
     expect(deps.onError.calledOnce).to.equal(true)
+  })
+  it('TD-45 registered crash hook fences ordinary reports before bounded destroy and renderer recreation', () => {
+    const clock = sinon.useFakeTimers()
+    try {
+      const original = Object.assign(new EventEmitter(), window)
+      original.webContents = Object.assign(new EventEmitter(), window.webContents)
+      original.destroy = sinon.spy(() => original.emit('closed'))
+      current = original
+      const epoch = owner.getEpoch(), clear = sinon.spy(() => { pending = undefined })
+      const replacement = { ...window, webContents: { ...window.webContents, id: 10 } }
+      const recreate = sinon.spy(() => { current = replacement; owner.attach(replacement) })
+      registerRendererWindowLifecycle(original, { getWindow: () => current, owner, clearPending: clear,
+        onClosed: () => { current = null },
+        onCrash: () => scheduleRendererRestart(1000, { getWindow: () => current, clearWindow: () => { current = null }, createWindow: recreate }) })
+      original.webContents.emit('render-process-gone', {}, { reason: 'crashed', exitCode: 1 })
+      expect(owner.accepts(9, epoch)).to.equal(false)
+      expect(pending).to.equal(undefined)
+      clock.tick(999)
+      expect(recreate.called).to.equal(false)
+      clock.tick(1)
+      expect(original.destroy.calledOnce).to.equal(true)
+      expect(recreate.calledOnce).to.equal(true)
+      expect(current).to.equal(replacement)
+      const replacementEpoch = owner.advance('ordinary')
+      original.emit('closed')
+      original.webContents.emit('render-process-gone', {}, { reason: 'crashed', exitCode: 1 })
+      clock.tick(1000)
+      expect(recreate.calledOnce).to.equal(true)
+      expect(owner.accepts(10, replacementEpoch)).to.equal(true)
+      expect(owner.acknowledge(9, { contentEpoch: epoch, requestId: 'request' })).to.equal(false)
+    } finally { clock.restore() }
+  })
+  it('TD-45 an obsolete duplicate crash timer cannot destroy the healthy window created by an earlier recovery', () => {
+    const clock = sinon.useFakeTimers()
+    try {
+      const first = { destroy: sinon.spy() }, healthy = { destroy: sinon.spy() }
+      let active = first
+      const create = sinon.spy(() => { active = healthy })
+      const recovery = { getWindow: () => active, clearWindow: () => { active = null }, createWindow: create }
+      scheduleRendererRestart(1000, recovery)
+      scheduleRendererRestart(2000, recovery)
+      clock.tick(1000)
+      expect(first.destroy.calledOnce).to.equal(true)
+      expect(active).to.equal(healthy)
+      clock.tick(1000)
+      expect(healthy.destroy.called).to.equal(false)
+      expect(create.calledOnce).to.equal(true)
+      expect(active).to.equal(healthy)
+    } finally { clock.restore() }
   })
 })

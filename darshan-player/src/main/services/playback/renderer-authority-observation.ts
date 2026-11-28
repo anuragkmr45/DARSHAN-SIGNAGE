@@ -53,3 +53,32 @@ export function fenceLostRenderer(window: BrowserWindow, current: BrowserWindow 
   owner.advance('blocked')
   return true
 }
+
+export function registerRendererWindowLifecycle(window: BrowserWindow, deps: {
+  getWindow: () => BrowserWindow | null
+  owner: ContentOwner
+  clearPending: () => void
+  onClosed: () => void
+  onCrash: (details: Electron.RenderProcessGoneDetails) => void
+}): void {
+  window.on('closed', () => {
+    if (fenceLostRenderer(window, deps.getWindow(), deps.owner, deps.clearPending)) deps.onClosed()
+  })
+  window.webContents.on('render-process-gone', (_event, details) => {
+    if (fenceLostRenderer(window, deps.getWindow(), deps.owner, deps.clearPending)) deps.onCrash(details)
+  })
+}
+
+export function scheduleRendererRestart(delay: number, deps: {
+  getWindow: () => BrowserWindow | null
+  clearWindow: () => void
+  createWindow: () => void
+}): NodeJS.Timeout {
+  const expectedWindow = deps.getWindow()
+  return setTimeout(() => {
+    const window = deps.getWindow()
+    if (window !== expectedWindow) return
+    if (window) { window.destroy(); deps.clearWindow() }
+    deps.createWindow()
+  }, delay)
+}

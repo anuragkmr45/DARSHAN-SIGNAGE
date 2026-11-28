@@ -38,16 +38,16 @@ describe('Take Down renderer lifecycle', () => {
     } finally { global.window = previousWindow }
   })
 
-  it('TD-42 ignores a late image failure after a newer playback session replaced it', async () => {
+  for (const mediaType of ['image', 'video']) it(`TD-42 ignores a late ${mediaType} failure after a newer playback session replaced it`, async () => {
     const { Player } = require('../../../src/renderer/player')
     const player = Object.create(Player.prototype)
     const image = deferred(), replacement = {}, cleanup = sinon.spy()
     Object.assign(player, { latestStatus: { contentEpoch: 'epoch' }, playbackSession: 0,
       activeSlotPlaybacks: new Map(), log: sinon.spy(), clearTopLevelRecoveryTimer() {}, abortTopLevelRender() {},
       reportActivePlayback() {}, getItemCompatibility: () => ({ status: 'PLAYABLE_NOW' }),
-      resolveSingleItemResumeDecision: async () => ({}), buildPlaybackProgressContext: () => ({}), renderImage: () => image.promise,
+      resolveSingleItemResumeDecision: async () => ({}), buildPlaybackProgressContext: () => ({}), renderImage: () => image.promise, renderVideo: () => image.promise,
       getSceneDefinition: () => ({}), renderScene: () => ({ element: replacement, cleanup }), showElement: sinon.spy() })
-    const pending = player.playMedia({ id: 'A', type: 'image' }, { contentEpoch: 'epoch' })
+    const pending = player.playMedia({ id: 'A', type: mediaType }, { contentEpoch: 'epoch' })
     await Promise.resolve()
     await player.playMedia({ id: 'B', type: 'scene' }, { contentEpoch: 'epoch' })
     image.reject(new Error('old image failed'))
