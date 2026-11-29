@@ -5,7 +5,7 @@ import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { createHash, createPublicKey, timingSafeEqual, randomBytes, randomInt, randomUUID, X509Certificate } from 'crypto';
 import { readFile } from 'fs/promises';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, sql } from 'drizzle-orm';
 import { config } from '@/config';
 import { createDevicePairingRepository } from '@/db/repositories/device-pairing';
 import { createDeviceCertificateRepository } from '@/db/repositories/device-certificate';
@@ -126,6 +126,7 @@ const requestPairingSchema = z.object({
   device_info: z.record(z.any()).transform(value => { const facts = { ...value }; delete facts.pairing; return facts; }).optional(),
   display_profile_v1: displayProfileV1Schema.optional(),
   pairing_credential: pairingCredentialSchema.optional(),
+  pairing_protocol_version: z.literal(2).optional(),
 });
 
 const renewPairingSchema = requestPairingSchema.omit({ expires_in: true }).extend({
@@ -263,7 +264,19 @@ export async function devicePairingRoutes(fastify: FastifyInstance) {
         await tx.insert(schema.devicePairingSessions).values({ device_id: deviceId, credential_hash: credentialHash });
       }
 
-      const currentPairing = await pairingRepo.findActiveByDeviceId(deviceId, tx);
+      let currentPairing = await pairingRepo.findActiveByDeviceId(deviceId, tx);
+      const [historical] = await tx.select({device_info:schema.devicePairings.device_info}).from(schema.devicePairings)
+        .where(eq(schema.devicePairings.device_id,deviceId)).orderBy(desc(schema.devicePairings.created_at)).limit(1);
+      const storedProtocol = (currentPairing?.device_info as any)?.pairing?.protocol_version ?? (historical?.device_info as any)?.pairing?.protocol_version;
+      // Only a fresh request can negotiate legacy. Unknown existing approvals
+      // remain protected; retries/renewals can upgrade, never downgrade v2.
+      const protocolVersion = data.pairing_protocol_version === 2 || storedProtocol === 2 ? 2
+        : !existingSession || storedProtocol === 1 ? 1 : 2;
+      if (currentPairing && (currentPairing.device_info as any)?.pairing?.protocol_version !== protocolVersion) {
+        const next = {...(currentPairing.device_info as any ?? {}),pairing:{...((currentPairing.device_info as any)?.pairing ?? {}),protocol_version:protocolVersion}};
+        await pairingRepo.updateDeviceInfo(currentPairing.id,next,tx);
+        currentPairing = {...currentPairing,device_info:next};
+      }
       if (renewalRequestId) {
         const [previousRequest] = await tx
           .select({ id: schema.devicePairings.id })
@@ -300,6 +313,7 @@ export async function devicePairingRoutes(fastify: FastifyInstance) {
           device_info: {
             ...(data.device_info ?? {}),
             ...(data.display_profile_v1 ? { display_profile_v1: data.display_profile_v1 } : {}),
+            pairing: { protocol_version: protocolVersion },
           },
           renewal_request_id: renewalRequestId ?? null,
           generation,
@@ -514,6 +528,10 @@ export async function devicePairingRoutes(fastify: FastifyInstance) {
     return db.transaction(async (tx) => {
       await lockPairingDevice(tx, deviceId);
       const existingScreen = await screenRepo.findById(deviceId, tx);
+      const [prior] = await tx.select({device_info:schema.devicePairings.device_info}).from(schema.devicePairings).where(eq(schema.devicePairings.device_id,deviceId)).orderBy(desc(schema.devicePairings.created_at)).limit(1);
+      const [boundReceipt] = await tx.select({device_id:schema.devicePairingCompletions.device_id}).from(schema.devicePairingCompletions).where(eq(schema.devicePairingCompletions.device_id,deviceId)).limit(1);
+      const priorProtocol = (prior?.device_info as any)?.pairing?.protocol_version;
+      const protocolVersion = boundReceipt || priorProtocol === 2 ? 2 : priorProtocol === 1 || existingScreen ? 1 : 2;
       const priorCode = (await pairingRepo.findActiveByDeviceId(deviceId, tx))?.pairing_code;
       const retiredPairings = await pairingRepo.retireActiveByDeviceId(deviceId, null, tx);
       const [session] = await tx.select().from(schema.devicePairingSessions)
@@ -521,7 +539,7 @@ export async function devicePairingRoutes(fastify: FastifyInstance) {
       const generation = session && !session.revoked_at ? session.generation + 1 : null;
       const expiresAt = new Date(Date.now() + expiresIn * 1000);
       const { pairing, pairingCode } = await createPairingWithRetries(
-        { device_id: deviceId, expires_at: expiresAt, generation },
+        { device_id: deviceId, expires_at: expiresAt, generation, device_info:{pairing:{protocol_version:protocolVersion}} },
         () => {
           let code: string;
           do { code = randomBytes(3).toString('hex').toUpperCase(); } while (code === priorCode);
@@ -836,7 +854,20 @@ export async function devicePairingRoutes(fastify: FastifyInstance) {
           const credential = resume?.credential ?? (headerCredential.success ? headerCredential.data : undefined);
           if (resume && headerCredential.success && headerCredential.data !== resume.credential) throw AppError.forbidden('Pairing credential mismatch',{reason:'PAIRING_CREDENTIAL_INVALID'});
           const bound = Boolean(session && credential && credentialMatches(credential,session.credential_hash));
-          if (!bound && (session || (pairingInfo.pairing as any)?.mode === 'RECOVERY')) {
+          const protocolVersion = (pairingInfo.pairing as any)?.protocol_version;
+          const legacyOneShot = protocolVersion === 1 && (pairingInfo.pairing as any)?.mode === 'PAIRING' && !resume && !headerCredential.success;
+          let legacyKeyRecovery = false;
+          if (!bound && !resume && !headerCredential.success && protocolVersion === 1 && (pairingInfo.pairing as any)?.mode === 'RECOVERY') {
+            // Legacy valid-key recovery cannot create a new binder or replace
+            // the key: authenticate its current serial and require the same CSR key.
+            await authenticateDeviceOrThrow(request,currentDeviceId,{requireSignature:true,allowUserToken:false});
+            const certificateId=request.device?.certificateId;
+            const [certificate]=certificateId ? await tx.select().from(schema.deviceCertificates).where(eq(schema.deviceCertificates.id,certificateId)).limit(1) : [];
+            if (!certificate?.public_key_pem || certificate.is_revoked || certificate.revoked_at || certificate.expires_at.getTime()<=Date.now() || publicKeyDigest(certificate.public_key_pem)!==publicKeyDigest(csrDetails.publicKeyPem)) throw AppError.forbidden('Legacy recovery requires the existing valid device key',{reason:'PAIRING_RECOVERY_PROOF_INVALID'});
+            legacyKeyRecovery = true;
+          }
+          if (session && protocolVersion !== 1 && !resume) throw AppError.forbidden('Bound completion protocol required',{reason:'PAIRING_COMPLETION_PROTOCOL_REQUIRED'});
+          if (!bound && !legacyOneShot && !legacyKeyRecovery && (session || (pairingInfo.pairing as any)?.mode === 'RECOVERY')) {
             // Legacy migration may establish a fresh binder only under a new
             // approved recovery, the current valid key, and a request-bound CSR.
             if (!resume || (pairingInfo.pairing as any)?.mode !== 'RECOVERY') throw AppError.forbidden('Protected pairing credential required',{reason:'PAIRING_CREDENTIAL_INVALID'});

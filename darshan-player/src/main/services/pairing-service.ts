@@ -185,6 +185,7 @@ export class PairingService {
       const response = await httpClient.post<PairingCodeResponse>('/api/v1/device-pairing/request', {
         ...payload,
         pairing_credential: credential,
+        pairing_protocol_version: 2,
       }, {
         mtls: false,
         retry: false,
@@ -214,6 +215,7 @@ export class PairingService {
       device_id: current.deviceId,
       pairing_credential: credential,
       renewal_request_id: renewalRequestId,
+      pairing_protocol_version: 2,
     }, { mtls: false, retry: false })
     if (response.device_id !== current.deviceId) {
       throw new Error('Pairing renewal changed the device ID unexpectedly')

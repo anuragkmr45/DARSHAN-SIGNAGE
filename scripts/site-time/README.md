@@ -91,3 +91,10 @@ Exit0 means required automated checks passed, exit2 blocks activation. Missing h
 ## Recovery and rollback of provisioning
 
 Keep the emitted provisioning backup path and before-state manifest. Provisioning is privileged infrastructure work: application rollback must not restore its machine-wide time configuration. In an approved maintenance window restore only files/registry/task/service configuration recorded by that provisioning transaction, then remeasure current time and health. Windows backups include W32Time registry, prior task and service state; Linux backups include prior chrony/config/unit contents. Do not restore a stale wall-clock value or delete pre-existing shared time infrastructure. If ownership/original state is uncertain, retain that resource and report it.
+
+
+## Pairing protocol and mixed-version rollout
+
+New clients explicitly request pairing_protocol_version2. The server records the version in its own approval metadata; retries and renewals cannot downgrade it. Public UUID-only status never returns an approval code. Protected/unknown approvals require the original binding; fresh legacy protocol1 requests retain the one-shot OTP+CSR flow used by77441dd. A legacy valid-key recovery additionally proves the current unrevoked certificate and the identical CSR key, and cannot establish a new binder. New recovery requests bind their exact tuple/key to the signature and resume only the original receipt.
+
+Upgrade existing players through the offline patch before relying on resumable completion. Existing unmarked pending approvals are not retroactively downgraded; the updated client can use its retained binding. A genuinely revoked/expired legacy key without the binding cannot bypass revocation: use approved fresh pairing or the authorized recovery workflow. No platform or Live release gate is waived by legacy wire compatibility. Full deployed mixed-version/rollback qualification remains in STAGING_REQUIRED.md.
