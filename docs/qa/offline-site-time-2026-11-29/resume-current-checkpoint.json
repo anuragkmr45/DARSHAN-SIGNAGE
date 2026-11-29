@@ -1,24 +1,24 @@
 {
-  "at_utc": "2026-11-29T14:14:56.895866+00:00",
+  "at_utc": "2026-11-29T14:27:50.559090+00:00",
   "goal_status_confirmed": "active",
   "branch": "codex/take-down-reliability",
   "completed_packages": 9,
   "total_packages": 19,
   "remaining_packages": 10,
-  "current_source": "d0afd98d98dab58e7720dfa91d525a82c2f38009",
+  "current_source": "5c9552769716382a985cc581b8fd2f77b5f14507",
   "receiver_runtime_source": "313b40640572d5f055963749a0da6b603388cd91",
   "receiver_asar_sha256": "15abffdc29d7dbbfbcd32d2824037de094265ceaad56e9f0ad75959f3802f8bf",
   "implemented_verified_focused": "Optional Docker inspection isolated from pinned host loop;26 focused regressionsPASS; actualtwo-receiverqualificationspending",
   "original_failure_cause": "UNRESOLVED. Earlier mainreceiverchurn precedes finalwatchdogreadinessloss. Newblockedinspectionrepro proves separate productdefect only.",
   "jobs": {
-    "ubuntu": "Cleanup29ownedcontainers complete; v2 sequential mandatoryplayergates running after firstwrapper240s timeout; originalunit finished743assertions but canonical exit unavailable",
+    "ubuntu": "v2unit terminal742PASS/1FAIL; controlled persistence confirmed existingfake-clock setup race. Focused realtime fixture fix/safety checks inprogress. No globalgate currentlyrunning.",
     "win13": "SSH verified; owned app/helpers stopped; private backup verified; cleanup .ps1 blocked by execution policy",
     "win3": "SSH verified; owned app/helpers stopped; private backup verified; cleanup .ps1 blocked by execution policy"
   },
   "historical_deadline": "Previous50-minute sprint expired and was paused. User explicitly resumed with enough time; no new deadline was specified.",
   "release_decision": "NO-GO",
   "new_local_gap": "Harness missingnativeDB3D000 confirmed: archive restoredwrongunitDB. CorrectactualnativeDBcreatedanddump restored; actualTLSclockagreementPASS offset-11.7ms/bound15.2ms. Runtime896 nowfullreadinessPASS. Separate productpreDBtimewait regressionpending.",
-  "pending_code_work": "Renderer event-reporting fix implemented with44 focused PASS +build PASS; mandatory player gates running; native Live cause/continuity still unverified",
+  "pending_code_work": "Renderer missed-health-report correction committed5c95527,44focused+buildPASS. Test-only realtime lifecycle synchronization/safety correction underfocused validation; mandatory finalgates and exactinstallednative remain.",
   "external_only_gaps": [
     "Actual six-role staging/Proxmox+chrony/W32Time and managedpolicyqualification",
     "Windows10 hardware/supportqualification",
@@ -55,7 +55,7 @@
     "live_renderer_reporting": {
       "focused": 44,
       "build": "PASS",
-      "mandatory": "RUNNING v2; firstwrapper timeout retained",
+      "mandatory": "v1wrapperTIMEOUT; v2fullunit742pass/1testfixturefailure; realpersistencecontrolledRED; fixedfocusedfile20PASS; standalonealiases hardeningpending",
       "native": "NOT RUN"
     }
   },
@@ -67,7 +67,7 @@
     "actual_joined_baseline": "PENDING; no continuitypassclaimed"
   },
   "local_exit": "LOCAL_INCOMPLETE",
-  "next_action": "Collect mandatory player gates; wait for approved Windows cleanup execution; preserve restored identity per same host; rebuild only affected runtime after gates, then reproduce actual two-receiver baseline",
+  "next_action": "Collect fixture safety focused result; commit test/evidence only; run remaining mandatory player gates with preserved timeouts/failures; build exact affected patch. Approved Windows script execution still required for cleanup/native use.",
   "final_sprint": {
     "t0_utc": "2026-11-29T12:30:51Z",
     "runtime_change_stop_utc": "2026-11-29T13:00:51Z",

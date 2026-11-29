@@ -29,8 +29,16 @@
   "build": "PASS",
   "mandatory_gates": {
     "first_unit_wrapper": "TIMEOUT240s; original child retained until terminal743passing summary; exit status unavailable, not accepted as canonical gatePASS",
-    "current": "RUNNING v2 sequential unit/integration/fault with900s bound,1536MiB old-space and whole-process-group cleanup on timeout",
-    "build": "PASS; exact same runtime source"
+    "current": "Focused testfixture correction and alias isolation under verification; integration/fault/globalgates pending",
+    "build": "PASS; exact same runtime source",
+    "v2_unit": {
+      "status": "FAIL",
+      "passing": 742,
+      "failing": 1,
+      "exit": 1,
+      "case": "Realtime Service reconciles by normal REST contact when a healthy socket notification is missed",
+      "cause": "Controlled persisted-state delay proves fake-clock starts before connected lifecycle arms safety timer; testfixture race, productionunchanged"
+    }
   },
   "installed_native": "NOT RUN; Windows cleanup/execution-policy approval pending",
   "source_input_sha256": {

@@ -1,0 +1,25 @@
+{
+  "at_utc": "2026-11-29T14:33:11.190405+00:00",
+  "classification": "TEST_FIXTURE_DEFECT",
+  "trigger": "Fake-clock test advanced300000ms while real desired-state persistence remained incomplete",
+  "cause": "Sockethealthy/get1 precede connected lifecycle and safety timer arming; normal real filesystem timing made deadline-start nondeterministic",
+  "controlled_red": "Holding actualDeviceStateStore lastObservedStateVersion persistence reproduces expected2actual1 REST contacts",
+  "fix": "Wait for actual connected event after releasing controlled persistence, then preserve exact299999+1 boundary; clear/restore every canonical+legacy player environment selector before singletonconstruction and assert all mutablepaths insideownedfixture",
+  "production_changes": "NONE",
+  "focused_file_tests": 20,
+  "sentinel_files_unchanged": 7,
+  "environment_restored": true,
+  "new_fixture_file_sha256": "a6a47b6bb9dd08fffa965dfddfad68ad99707d23e3b60e75eaf788af5eed5ab1",
+  "full_gate_previous": {
+    "v1": "WrapperTIMEOUT240s; child743assertions completed withoutcapturedexit",
+    "v2": "FAIL742pass/1fixturefailure,exit1"
+  },
+  "mandatory_final": "PENDING v3; previousresults retained",
+  "native_live": "NOT RUN aftercleanup; unresolved A2qualification remains",
+  "evidence_sha256": {
+    "realtime-poll-isolated-red.log": "7fb6174e985ecb3c4778251ef258cf2a84543a1b0aac480dc34bcb4a7884872a",
+    "realtime-poll-sentinel-green.log": "f93c25b33b6a8782b4ebda931af543b8f558d82d67921b8a87abe8191737cb03",
+    "realtime-poll-sentinel-integrity.json": "ee3e6664f65f12f7b0d3d13271c36788a7e92dfd1d5cf1700f900d7305f70b24",
+    "realtime-poll-sentinel-environment.json": "f8a6fc79dacfe064f8a8db49e514a5311f423724a8faf28ac01c6b8bb9eedbff"
+  }
+}

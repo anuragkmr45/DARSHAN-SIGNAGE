@@ -23,7 +23,8 @@
       "Unrelated Docker resources/images and user data"
     ],
     "additional_verified_files_removed": 6208,
-    "remaining_exception_scope": "Small root-owned fixture logs/cache-state leaves and their parent directories; protected QA site/keys retained inactive"
+    "remaining_exception_scope": "Small root-owned fixture logs/cache-state leaves and their parent directories; protected QA site/keys retained inactive",
+    "further_native_fixture": "BLOCKED_APPROVED_PRIVILEGED_PROVISIONING_ACCESS: root-owned site state/TLS/SIMcollector cannot be restored by this normal user; no workaround attempted"
   },
   "windows": {
     "192.168.1.13": {
@@ -49,10 +50,13 @@
         "sha256": "587340c3c57cb86a4abf0cb67b1feb43b0dbdd394241cc175bdc038b271426cb",
         "scope": "Private same-host identities/profile/evidence; excluded from public handoff"
       },
-      "player_helpers": "Stopped for backup",
-      "cleanup": "BLOCKED_EXECUTION_POLICY",
+      "player_helpers": "Verified absent",
+      "cleanup": "UNINSTALL_AND_TASK_CLEANUP_PASS; residualarchives/ownedpatchbackup finalization running",
       "notice": "PowerShell .ps1 execution disabled; no workaround attempted",
-      "retained": "QA installation/tasks/temp resources remain pending approved local execution; SSH/unrelated apps preserved"
+      "retained": "QA installation/tasks/temp resources remain pending approved local execution; SSH/unrelated apps preserved",
+      "execution_policy": "RemoteSigned",
+      "remaining_owned_tasks": 0,
+      "remaining_owned_autostart": 0
     }
   },
   "resumed_work": {
@@ -62,5 +66,6 @@
     "build": "PASS",
     "mandatory_player_gates": "Unit wrapper240s TIMEOUT recorded; child743 assertions complete but exit unavailable. Bounded v2 unit/integration/fault gate running; no duplicate live suite.",
     "release": "NO-GO"
-  }
+  },
+  "collection_correction": "Initial threadpool collector returned first .13policyexception and masked .3success. Corrected from saved .3uninstallreceipt and fresh independent host inspection. Only .13hasRestrictedpolicy."
 }

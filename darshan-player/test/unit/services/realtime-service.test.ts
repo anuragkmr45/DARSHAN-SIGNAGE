@@ -44,6 +44,8 @@ class FakeRealtimeTransport extends EventEmitter {
 describe('Realtime Service', () => {
   let tempDir: string
   let sandbox: sinon.SinonSandbox
+  let inheritedPlayerEnvironment: Record<string, string | undefined>
+  const isPlayerEnvironment = (key: string) => /^(DARSHAN|HEXMON|SIGNHEX|SIGNAGE)_/i.test(key)
 
   beforeEach(function () {
     // Compile the cold service graph under a bounded fixture-setup budget;
@@ -51,8 +53,17 @@ describe('Realtime Service', () => {
     this.timeout(20_000)
     sandbox = sinon.createSandbox()
     tempDir = createTempDir('realtime-service-test-')
-
-    process.env.HEXMON_CONFIG_PATH = path.join(tempDir, 'config.json')
+    // Native/login aliases may name a real paired profile. Isolate every
+    // canonical and legacy selector before importing the service graph.
+    inheritedPlayerEnvironment = Object.fromEntries(Object.entries(process.env).filter(([key]) => isPlayerEnvironment(key)))
+    for (const key of Object.keys(inheritedPlayerEnvironment)) delete process.env[key]
+    process.env.DARSHAN_RUNTIME_ROOT = tempDir
+    process.env.DARSHAN_CONFIG_PATH = process.env.HEXMON_CONFIG_PATH = path.join(tempDir, 'config.json')
+    process.env.DARSHAN_CACHE_PATH = path.join(tempDir, 'cache')
+    process.env.DARSHAN_MTLS_CERT_DIR = tempDir
+    process.env.DARSHAN_MTLS_CERT_PATH = path.join(tempDir, 'client.crt')
+    process.env.DARSHAN_MTLS_KEY_PATH = path.join(tempDir, 'client.key')
+    process.env.DARSHAN_MTLS_CA_PATH = path.join(tempDir, 'ca.crt')
     fs.writeFileSync(
       process.env.HEXMON_CONFIG_PATH,
       JSON.stringify(
@@ -104,21 +115,38 @@ describe('Realtime Service', () => {
         delete require.cache[key]
       }
     })
+    const runtimePaths = require('../../../src/common/platform-paths').resolveRuntimePaths()
+    for (const fixturePath of [runtimePaths.runtimeRoot, runtimePaths.configPath, runtimePaths.cachePath, runtimePaths.certDir]) {
+      const relative = path.relative(path.resolve(tempDir), path.resolve(fixturePath))
+      expect(relative === '' || (!path.isAbsolute(relative) && relative !== '..' && !relative.startsWith(`..${path.sep}`)),
+        'runtime selectors must be isolated before constructing configuration/services').to.equal(true)
+    }
+    const configManager = require('../../../src/common/config').getConfigManager()
+    const fixtureConfig = configManager.getConfig()
+    for (const fixturePath of [runtimePaths.runtimeRoot, runtimePaths.configPath, runtimePaths.cachePath,
+      runtimePaths.certDir, configManager.getConfigPath(), fixtureConfig.cache.path,
+      fixtureConfig.mtls.certPath, fixtureConfig.mtls.keyPath, fixtureConfig.mtls.caPath,
+      path.join(path.dirname(configManager.getConfigPath()), 'device-state.json')]) {
+      const relative = path.relative(path.resolve(tempDir), path.resolve(fixturePath))
+      expect(relative === '' || (!path.isAbsolute(relative) && relative !== '..' && !relative.startsWith(`..${path.sep}`)),
+        'realtime services must resolve every mutable path inside the owned fixture').to.equal(true)
+    }
     require('../../../src/main/services/realtime-service')
   })
 
   afterEach(() => {
-    sandbox.restore()
-    cleanupTempDir(tempDir)
-    delete process.env.HEXMON_CONFIG_PATH
-    delete process.env.DARSHAN_REALTIME_SIGNED_AUTH_ENABLED
-    delete process.env.HEXMON_REALTIME_SIGNED_AUTH_ENABLED
-
-    Object.keys(require.cache).forEach((key) => {
-      if (normalizeModulePath(key).includes('src/main/services') || normalizeModulePath(key).includes('src/common')) {
-        delete require.cache[key]
-      }
-    })
+    try {
+      sandbox.restore()
+      cleanupTempDir(tempDir)
+      Object.keys(require.cache).forEach((key) => {
+        if (normalizeModulePath(key).includes('src/main/services') || normalizeModulePath(key).includes('src/common')) {
+          delete require.cache[key]
+        }
+      })
+    } finally {
+      for (const key of Object.keys(process.env)) if (isPlayerEnvironment(key)) delete process.env[key]
+      Object.assign(process.env, inheritedPlayerEnvironment)
+    }
   })
 
   function createFakeSocketAuthCertificateManager(
@@ -503,6 +531,7 @@ describe('Realtime Service', () => {
     const { getHttpClient } = require('../../../src/main/services/network/http-client')
     const { getLifecycleEvents } = require('../../../src/main/services/lifecycle-events')
     const { DeviceApiError } = require('../../../src/common/types')
+    const { getDeviceStateStore } = require('../../../src/main/services/device-state-store')
 
     const transport = new FakeRealtimeTransport()
     sandbox.stub(getCommandProcessor(), 'pollNow').resolves()
@@ -532,12 +561,38 @@ describe('Realtime Service', () => {
     const listener = (event: any) => runtimeFailures.push(event)
     getLifecycleEvents().on('runtime-auth-failure', listener)
 
+    const store = getDeviceStateStore()
+    const persist = store.update.bind(store)
+    let releasePersistence: () => void
+    let persistenceStarted: () => void
+    const persistenceGate = new Promise<void>(resolve => { releasePersistence = resolve })
+    const persistenceEntered = new Promise<void>(resolve => { persistenceStarted = resolve })
+    sandbox.stub(store, 'update').callsFake(async (patch: any) => {
+      if (Object.prototype.hasOwnProperty.call(patch, 'lastObservedStateVersion')) {
+        persistenceStarted()
+        await persistenceGate
+      }
+      return persist(patch)
+    })
     const realtimeService = new RealtimeService(transport)
+    let connectionCompleted = false
+    const connected = new Promise<void>(resolve => realtimeService.once('connected', () => {
+      connectionCompleted = true
+      resolve()
+    }))
     try {
       realtimeService.start()
       await clock.tickAsync(0)
+      await persistenceEntered
+      expect(connectionCompleted).to.equal(false)
       expect(realtimeService.isHealthy()).to.equal(true)
       expect(getStub.callCount).to.equal(1)
+      // Socket health is set before asynchronous state persistence and the
+      // initial REST reconciliation finish. The safety timer is armed only
+      // when the real connected lifecycle completes, not after one fake tick.
+      releasePersistence()
+      await connected
+      expect(connectionCompleted).to.equal(true)
 
       // No RESYNC_REQUIRED event arrives. The next ordinary desired-state
       // safety contact must still treat REST as authoritative.
@@ -550,6 +605,8 @@ describe('Realtime Service', () => {
       expect(runtimeFailures[0]).to.deep.include({ source: 'desired-state' })
       expect(runtimeFailures[0].error).to.be.instanceOf(DeviceApiError)
     } finally {
+      releasePersistence()
+      await connected
       getLifecycleEvents().off('runtime-auth-failure', listener)
       realtimeService.stop()
     }

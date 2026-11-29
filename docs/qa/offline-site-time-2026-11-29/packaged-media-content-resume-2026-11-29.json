@@ -1,0 +1,80 @@
+{
+  "at_utc": "2026-11-29T14:21:53.594811+00:00",
+  "status": "PASS_CONTENT_INSPECTION_ONLY",
+  "image_id": "sha256:4ab34dbf7e1c79f2c55d46b43cd8759745c0de478eafea63279b33aecd39a7cf",
+  "source_inputs_unchanged": 16,
+  "actual_image_files_matched": 15,
+  "files": [
+    {
+      "path": "package-lock.json",
+      "sha256": "221a7a03cecddc2e65fd4cc338ae3e95ea12d8a2e137ce362a649972254bca36"
+    },
+    {
+      "path": "package.json",
+      "sha256": "97f7fad63569ba176ba983830a241f8e2e5857e108ac5d6a824c5fcd9eb8fd03"
+    },
+    {
+      "path": "src/authority-file.js",
+      "sha256": "e8cd72049eb615d268bf1938d3ae714b3337d6406174edfba17a03cffd15a32c"
+    },
+    {
+      "path": "src/backend-authority.js",
+      "sha256": "7a6449380c15a0d8e92abebe9a5207b7819d5c4fae9323c053b10455269a977b"
+    },
+    {
+      "path": "src/controller.js",
+      "sha256": "8854380e9e8eb460b7df050b222893d756d748474176864e40983f4989ae671f"
+    },
+    {
+      "path": "src/gateway.js",
+      "sha256": "549254574a63d564d0348d98a64ca5c3119c489aaadf3ec39ec016d73e7aa4f3"
+    },
+    {
+      "path": "src/host-readiness.js",
+      "sha256": "506409e4b8a157e8bf8a0a944182dbfead1f5db5feec4386bd7aec48ecf0fad2"
+    },
+    {
+      "path": "src/index.js",
+      "sha256": "154827e725838f37c618f9eb225dd5cfc73c47aad0789e9bf91fa6c240a32d58"
+    },
+    {
+      "path": "src/livekit-adapter.js",
+      "sha256": "4c3b87b231450f91e094bc795aaeec1d03e52ec0d042f531c28685de4de55590"
+    },
+    {
+      "path": "src/runtime-config.js",
+      "sha256": "8551e72694bdaf6cec22ec192f3cc13a4b9da08e10a65de18cfac519cd068d79"
+    },
+    {
+      "path": "src/sfu-listener-ownership.js",
+      "sha256": "92e47d25761480dd28678ca9049de9b4370156b6875e27450b2cc63f97a809d7"
+    },
+    {
+      "path": "src/site-time-health.js",
+      "sha256": "881365a5991c89bbbb6082299561d3794deda9cb22b7941046624aa3f4ac44c7"
+    },
+    {
+      "path": "src/site-time-wait.js",
+      "sha256": "27b994dd663804d15fb0640026ec75a931f564d6eba033de6ca80344bef1711f"
+    },
+    {
+      "path": "src/supervisor.js",
+      "sha256": "16ec39d39c4e1f8f22ee7540334d116ea0815f69c57cf183e852e72ca0ce9feb"
+    },
+    {
+      "path": "src/tls-config.js",
+      "sha256": "1d97874740426a65807fc6b831fd07a7feb61d53265927457abce8c0323cb806"
+    }
+  ],
+  "default_entrypoint": [
+    "docker-entrypoint.sh"
+  ],
+  "default_cmd": [
+    "node",
+    "src/supervisor.js"
+  ],
+  "runtime_watchdog": "External host tool; d0 code not baked into unchanged JS image",
+  "full_default_entrypoint_and_readiness": "NOT RUN; combine with next native runtime, no /app bind/no entrypoint override",
+  "qualification": "Actual bytes only, no SFU/RTP/readiness/native acceptance",
+  "inspection_incident": "First ad-hoc hash command had a JavaScript parenthesis typo and failed before reading payloads; corrected inspection succeeded. No product defect."
+}
