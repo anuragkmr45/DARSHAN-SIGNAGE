@@ -30,7 +30,7 @@ async function ensureBuckets() {
   await ensureProductionStorage();
 }
 
-async function initializeSharedRuntime(role: ProcessRole) {
+async function initializeSharedRuntime(role: ProcessRole, onDatabaseInitialized: () => void) {
   assertSiteTimeHealthy();
   initializeLiveAuthorityEpoch();
   logger.info({ role }, 'Validating runtime dependencies');
@@ -38,6 +38,7 @@ async function initializeSharedRuntime(role: ProcessRole) {
 
   logger.info({ role }, 'Initializing database');
   await initializeDatabase();
+  onDatabaseInitialized();
   await assertDatabaseTimeHealthy();
 
   logger.info({ role }, 'Initializing pg-boss client');
@@ -50,11 +51,14 @@ async function initializeSharedRuntime(role: ProcessRole) {
 
 export async function startRuntime(role: ProcessRole,options:{signal?:AbortSignal;onTimeWaitListening?:(address:string)=>void}={}): Promise<RuntimeContext> {
   await waitForSiteTime(role,{signal:options.signal,onListening:options.onTimeWaitListening});
+  // Local time can fail before DB construction. Recover locally first, then
+  // re-enter initialization; DB agreement still gates all jobs/listeners.
+  let databaseInitialized = false;
   while(true){
-    try{await initializeSharedRuntime(role);await assertDatabaseTimeHealthy();break;}
+    try{await initializeSharedRuntime(role, () => { databaseInitialized = true; });await assertDatabaseTimeHealthy();break;}
     catch(error){if(!(error&&typeof error==='object'&&'code' in error&&error.code==='TIME_SYNC_REQUIRED')&&getSiteTimeHealth().status==='healthy')throw error;
       let initial=true;
-      await waitForSiteTime(role,{signal:options.signal,onListening:options.onTimeWaitListening,probe:async()=>{const local=getSiteTimeHealth();if(initial){initial=false;return{...local,status:'waiting',reason:'RUNTIME_TIME_REVALIDATION_REQUIRED'};}if(local.status!=='healthy')return local;try{await assertDatabaseTimeHealthy();return local;}catch(failure){return(failure as {details?:{time_health?:ReturnType<typeof getSiteTimeHealth>}}).details?.time_health??{...local,status:'unavailable',reason:'DATABASE_TIME_UNAVAILABLE'};}}});
+      await waitForSiteTime(role,{signal:options.signal,onListening:options.onTimeWaitListening,probe:async()=>{const local=getSiteTimeHealth();if(initial){initial=false;return{...local,status:'waiting',reason:'RUNTIME_TIME_REVALIDATION_REQUIRED'};}if(local.status!=='healthy')return local;if(!databaseInitialized)return local;try{await assertDatabaseTimeHealthy();return local;}catch(failure){return(failure as {details?:{time_health?:ReturnType<typeof getSiteTimeHealth>}}).details?.time_health??{...local,status:'unavailable',reason:'DATABASE_TIME_UNAVAILABLE'};}}});
     }
   }
 

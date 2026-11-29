@@ -2969,5 +2969,54 @@
     "finite_cleanup_helpers": "Network-none cached-image helpers auto-removed; archive reader had DAC_READ_SEARCH; deletion retried with DAC_OVERRIDE for protected readonly directory entries, exact owned paths only",
     "all_images_preserved": true,
     "no_prune": true
+  },
+  "bootstrap_time_recovery_regression": {
+    "status": "FOCUSED_AND_BOTH_SERVER_BUILDS_PASS_SCREENS_DRY_RUN_PENDING",
+    "separate_actual_fixture_failure": "Resumed fixture restored native dump to a different unit database; native database missing (3D000). Parent corrected the absent native database. This regression is a separate confirmed product recovery path, not the cause of that fixture failure or the prior Live interruption.",
+    "red": {
+      "test": "bootstrap-time-recovery.unit.test.ts: recovers a local time interruption before database initialization",
+      "result": "FAIL expected healthy but received waiting",
+      "duration_ms": 12,
+      "scope": "Production startRuntime, actual global DB uninitialized/initialized lifecycle and actual database-time agreement probe; protected local health/diagnostic wait and SELECT transport controlled in test; no external database connection"
+    },
+    "fix": "Track successful database initialization. Before it exists, recover local protected health and re-enter the single initializer; after initialization, continue requiring DB/site agreement before jobs and normal API listeners. No readiness deadline, wait backoff or authority bypass.",
+    "focused": {
+      "files": [
+        "src/runtime/bootstrap.test.ts",
+        "src/runtime/readiness.test.ts",
+        "src/runtime/bootstrap-time-recovery.unit.test.ts",
+        "src/runtime/site-time-wait.unit.test.ts",
+        "src/runtime/site-time-startup.unit.test.ts",
+        "src/services/database-time-health.unit.test.ts"
+      ],
+      "tests_passed": 23,
+      "files_passed": 6,
+      "duration_seconds": 11.3,
+      "vitest_workers": 1,
+      "node_heap_mib": 384,
+      "log": "bootstrap-focused.packet.log (private resumed QA directory)",
+      "new_cases": [
+        "Transient local-time failure before DB construction recovers through initialization",
+        "Initialized DB clock disagreement still blocks jobs/listeners until actual DB health probe qualifies"
+      ],
+      "child_startup_scope": "Real child process and dependency-free HTTP diagnostics; test fixture inputs, no production transport/fleet qualification"
+    },
+    "normal_build": {
+      "command": "npm run build",
+      "result": "PASS",
+      "log": "bootstrap-server-build.log (private resumed QA directory)"
+    },
+    "production_build": {
+      "command": "npm run build:production",
+      "result": "PASS",
+      "log": "bootstrap-server-production-build.log (private resumed QA directory)"
+    },
+    "screens_dry_run": "PENDING_PARENT_ACTUAL_UPDATED_FROZEN_RUNTIME",
+    "pgboss_queue_repair": "Not run: no queue state change; actual all-PG TLS runtime gate remains required",
+    "unchanged_player": "313 player/CMS evidence reused; no player source change",
+    "patch_sha256": {
+      "darshan-server/src/runtime/bootstrap.ts": "be70fe1d2ad84e0495ad25cf867cd6c010de893f8bb9341de41c54d63ffb17a0",
+      "darshan-server/src/runtime/bootstrap-time-recovery.unit.test.ts": "f899f59bfb8576ae5461861bafbeeab8d01c0fc524f838f4b8f6ce7242379b62"
+    }
   }
 }

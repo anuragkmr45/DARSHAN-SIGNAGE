@@ -1,0 +1,31 @@
+{
+  "at_utc": "2026-11-29T11:46:23.091780+00:00",
+  "goal_status_confirmed": "active",
+  "branch": "codex/take-down-reliability",
+  "completed_packages": 9,
+  "total_packages": 19,
+  "remaining_packages": 10,
+  "current_source": "896901c705f3bd9c7aab1cb6934b11987556db04",
+  "receiver_runtime_source": "313b40640572d5f055963749a0da6b603388cd91",
+  "receiver_asar_sha256": "15abffdc29d7dbbfbcd32d2824037de094265ceaad56e9f0ad75959f3802f8bf",
+  "implemented_verified_focused": "Optional Docker inspection isolated from pinned host loop;26 focused regressionsPASS; actualtwo-receiverqualificationspending",
+  "original_failure_cause": "UNRESOLVED. Earlier mainreceiverchurn precedes finalwatchdogreadinessloss. Newblockedinspectionrepro proves separate productdefect only.",
+  "jobs": {
+    "ubuntu": "ActualstrictTLSAPI/worker/mediaready; protectedtimeSIMULATED, noNTPclaim; lightweightCPU/memorytimelinecapturing",
+    "win13": "Samehost313installrestorePASS; interactive launchGO",
+    "win3": "Basewrapper installfailure underinvestigation, noidentityreset, GUIheld"
+  },
+  "historical_deadline": "Prior50-minuteexecutionwindowwaspaused; currentresumehasnonewdeadline. Noextensionofoldwindowclaimed.",
+  "release_decision": "NO-GO: nativecontinuity unresolved; unchangedexternalgates preserved",
+  "new_local_gap": "Harness missingnativeDB3D000 confirmed: archive restoredwrongunitDB. CorrectactualnativeDBcreatedanddump restored; actualTLSclockagreementPASS offset-11.7ms/bound15.2ms. Runtime896 nowfullreadinessPASS. Separate productpreDBtimewait regressionpending.",
+  "pending_code_work": "PreDBlocalclock recovery fix implemented,23affectedtestsPASS,serverbuildrunning; nativevalidationpending. No confirmedcausefororiginalmainchurnyet.",
+  "external_only_gaps": [
+    "Actual six-role staging/Proxmox+chrony/W32Time and managedpolicyqualification",
+    "Windows10 hardware/supportqualification",
+    "9+/25physicalfleet capacity+soak",
+    "Approvedcompatible rollback artifacts and deployedrestorequalification",
+    "OriginalLinuxcertificate recoveryauthority/disposition",
+    "Productionpilot/monitoring/rolloutrollback qualification"
+  ],
+  "local_open": "Bothinstalledreceivers+presenter setup; correctedtwo-receiverLivecontinuity/faultisolation/TakeDown; compiledimageactualsmokes; finalreview+evidence/handoff+cleanup"
+}
