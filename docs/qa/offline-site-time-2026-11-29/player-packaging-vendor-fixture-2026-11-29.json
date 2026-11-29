@@ -1,0 +1,24 @@
+{
+  "at_utc": "2026-11-29T15:14:33.068783+00:00",
+  "status": "CONFIRMED_PACKAGING_FIX_PENDING_FULL_REBUILD",
+  "guard_notice": "PRIVATE_MATERIAL_REFUSED:app.asar",
+  "blocked_artifact_source": "9cb437dbab3409b5ce6808daecdfc65cc7151545",
+  "blocked_asar_sha256": "4530efc56f7f64c67c9a23102b5066f976267c8a14449c17aa301cea925118f5",
+  "cause": "Base Windows SDK package includes4staticvendorJWT testvectors in unusedLiveKit2.23.0 src/room/token-source/test-tokens.ts; actualonlyimporters are2.test.ts files, allruntimeentrypoints/exports staydist",
+  "fixture_sha256": "5c1168560efe11b27f135f872e9475f02135051d1839c2e60cc05995b2e47cbd",
+  "change": "Prune only exactknown unused4063byte fixture from newlyextractedstage, preserve installedcache andallruntime/native files, recordinbothmanifests",
+  "scanner_change": "NONE; no whitelist/skip/bypass",
+  "regression": {
+    "red_failed": 9,
+    "green_passed": 26,
+    "branch_guards_included": 17,
+    "actual_scanner": "RefusesoriginaltinyASAR, acceptsprunedASAR, stillrefusesJWT-bearingretainedruntime"
+  },
+  "full_asar_scanner": "PENDING rebuild",
+  "native": "NOT RUN",
+  "release": "NO-GO",
+  "evidence_sha256": {
+    "darshan-patch-nonruntime-red.log": "b283529610f7c7d8afa8a11c69ce4b2a8f069b93ec2ce59c302c7a85d5242127",
+    "darshan-patch-nonruntime-green-final.log": "1f275f752394866eb599a88ad173abd57516b0d5db0a916c749e02513896e51c"
+  }
+}
