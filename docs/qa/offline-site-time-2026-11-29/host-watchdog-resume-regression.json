@@ -1,0 +1,12 @@
+{
+  "recorded_at": "2026-11-29T11:37:54.921715+00:00",
+  "status": "PASS_FOCUSED_SIMULATED_IO_NATIVE_REPRO_NOT_RUN",
+  "trigger": "Optional Docker management inspect blocks longer than1500ms while supervisor remains healthy",
+  "cause": "Synchronous inspection shared the pinned lease monitor thread; subprocess timeout does not bound process creation and final reaping",
+  "fix": "Single outstanding asynchronous inspection; completed full target fence validation remains on monitor thread; unchanged heartbeat/gap deadlines",
+  "command": "python3 -m unittest discover -s darshan-media/test -p host_watchdog_test.py -v",
+  "tests_passed": 26,
+  "log_sha256": "a2a541ffa01f5c8daded01b9d8b8a0a9d0e6746b42bb4916997519683404548e",
+  "historical_failure_cause": "UNRESOLVED; earlier receiver churn precedes final host-readiness loss",
+  "native_qualification": "NOT RUN on corrected watchdog; prior player313 passing gates remain source-qualified only for unchanged player"
+}

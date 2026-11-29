@@ -5,6 +5,8 @@ import io
 import os
 import pathlib
 import tempfile
+import time
+import threading
 import unittest
 from types import SimpleNamespace
 from unittest import mock
@@ -24,9 +26,57 @@ def heartbeat(**changes):
     return value
 
 
+class ImmediateInspection:
+    """Deterministic completed worker for monitor clock/fence unit scenarios."""
+    def __init__(self):
+        self.pending = False
+        self.result = None
+
+    def start(self, context, container_id):
+        self.pending = True
+        try:
+            self.result = (watchdog.inspect_container(context, container_id), None, 0)
+        except watchdog.WatchdogError as error:
+            self.result = (None, error, 0)
+
+    def take(self):
+        if self.result is None:
+            raise watchdog.queue.Empty()
+        result, self.result = self.result, None
+        self.pending = False
+        return result
+
+
 class WatchdogTests(unittest.TestCase):
     def check_value(self, value, previous=None):
         return watchdog.validate_heartbeat(value, INSTANCE, '123', 'test-boot', 10_000, previous)
+
+    def test_events_include_correlated_utc_and_elapsed_clocks(self):
+        import json
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            watchdog.event('safe_diagnostic', code='FIXED_CODE')
+        value = json.loads(output.getvalue())
+        self.assertEqual(value['event'], 'safe_diagnostic')
+        self.assertEqual(value['code'], 'FIXED_CODE')
+        self.assertRegex(value['at_utc'], r'^\d{4}-\d\d-\d\dT.*\+00:00$')
+        for clock in ('monotonic_ms', 'boottime_ms'):
+            self.assertIs(type(value[clock]), int)
+            self.assertGreater(value[clock], 0)
+
+    def test_unexpected_inspection_failure_returns_sanitized_result_and_releases_slot(self):
+        worker = watchdog.DockerInspectionWorker()
+        with mock.patch.object(watchdog, 'inspect_container', side_effect=RuntimeError('PRIVATE_RESPONSE_MARKER')):
+            worker.start('default', ID)
+            deadline = time.monotonic() + 1
+            while worker.results.empty() and time.monotonic() < deadline:
+                time.sleep(.001)
+            info, error, elapsed = worker.take()
+        self.assertIsNone(info)
+        self.assertEqual(str(error), 'DOCKER_INSPECTION_WORKER_FAILED')
+        self.assertNotIn('PRIVATE_RESPONSE_MARKER', str(error))
+        self.assertFalse(worker.pending)
+        self.assertGreaterEqual(elapsed, 0)
 
     def test_valid_heartbeat_and_unchanged_atomic_file(self):
         value = heartbeat()
@@ -229,7 +279,8 @@ class WatchdogTests(unittest.TestCase):
         output = io.StringIO()
         monotonic = iter([0.0, 0.6, 0.61, 1.2, 1.21, 1.8, 1.81, 2.4])
         boottime = iter([1000, 1100, 1101, 1102, 1200, 1201, 1202, 1300, 1301, 1302, 1400])
-        with mock.patch.object(watchdog, 'boottime_ms', side_effect=lambda: next(boottime)), \
+        with mock.patch.object(watchdog, 'DockerInspectionWorker', ImmediateInspection), \
+                mock.patch.object(watchdog, 'boottime_ms', side_effect=lambda: next(boottime)), \
                 mock.patch.object(watchdog.time, 'monotonic', side_effect=lambda: next(monotonic)), \
                 mock.patch.object(watchdog.time, 'sleep'), \
                 mock.patch.object(watchdog, 'inspect_container', side_effect=[
@@ -261,7 +312,8 @@ class WatchdogTests(unittest.TestCase):
         boottime = iter([1000, 1100, 1101, 1102, 1200, 1201, 1202, 1300])
         running = {'State': {'Running': True}}
         stopped = {'State': {'Running': False}}
-        with mock.patch.object(watchdog, 'boottime_ms', side_effect=lambda: next(boottime)), \
+        with mock.patch.object(watchdog, 'DockerInspectionWorker', ImmediateInspection), \
+                mock.patch.object(watchdog, 'boottime_ms', side_effect=lambda: next(boottime)), \
                 mock.patch.object(watchdog.time, 'monotonic', side_effect=lambda: next(monotonic)), \
                 mock.patch.object(watchdog.time, 'sleep'), \
                 mock.patch.object(watchdog, 'pidfd_dead', return_value=False), \
@@ -275,6 +327,87 @@ class WatchdogTests(unittest.TestCase):
         enforce.assert_not_called()
         self.assertEqual(validate.call_count, 2)
         self.assertIn('watchdog_docker_inspection_recovered', output.getvalue())
+
+    def test_blocked_management_inspection_cannot_pause_live_host_lease(self):
+        # Real elapsed time and an independently advancing supervisor heartbeat:
+        # management I/O is blocked, not the host monitoring process itself.
+        args = SimpleNamespace(
+            docker_context='default', container_id=ID, instance_id=INSTANCE,
+            heartbeat='/run/private/supervisor.json', heartbeat_uid=os.getuid(),
+            host_lease_file='/run/private/lease.json', witness_ready_file='/run/private/witness.json',
+            pidfd=42)
+        fence = {'pid': 123, 'started_at': 'fixed', 'start_ticks': '123'}
+        started = time.monotonic()
+        pulse_times = []
+        release = threading.Event()
+        workers = []
+        def blocked_inspect(*unused):
+            workers.append(threading.current_thread())
+            release.wait(1.8)  # Includes CLI startup/cleanup outside communicate timeout.
+            raise watchdog.WatchdogError('DOCKER_OPERATION_UNAVAILABLE')
+        def current_heartbeat(*unused):
+            return heartbeat(sequence=max(1, int((time.monotonic() - started) * 1000)),
+                             boottime_ms=watchdog.boottime_ms())
+        with mock.patch.object(watchdog, 'inspect_container', side_effect=blocked_inspect), \
+                mock.patch.object(watchdog, 'pidfd_dead', side_effect=lambda unused: time.monotonic() - started > 2.7), \
+                mock.patch.object(watchdog, 'read_heartbeat', side_effect=current_heartbeat), \
+                mock.patch.object(watchdog, 'HostReadinessLease', return_value=SimpleNamespace(
+                    pulse=lambda unused: pulse_times.append(time.monotonic()))), \
+                mock.patch.object(watchdog, 'enforce', return_value=3) as enforce, \
+                contextlib.redirect_stdout(io.StringIO()):
+            try:
+                result = watchdog.monitor_pinned(args, fence, 'test-boot')
+            finally:
+                release.set()
+                for worker in workers:
+                    worker.join(.5)
+        self.assertEqual(result, 0, 'Optional Docker inspection must not stop live host monitoring')
+        enforce.assert_not_called()
+        self.assertGreaterEqual(len(pulse_times), 15)
+        self.assertLess(max(b - a for a, b in zip(pulse_times, pulse_times[1:])), .5)
+
+    def test_blocked_inspection_cannot_hide_stale_supervisor(self):
+        args = SimpleNamespace(
+            docker_context='default', container_id=ID, instance_id=INSTANCE,
+            heartbeat='/run/private/supervisor.json', heartbeat_uid=os.getuid(),
+            host_lease_file=None, witness_ready_file=None, pidfd=42)
+        fence = {'pid': 123, 'started_at': 'fixed', 'start_ticks': '123'}
+        stale = heartbeat(boottime_ms=watchdog.boottime_ms())
+        release = threading.Event()
+        workers = []
+        def blocked_inspect(*unused):
+            workers.append(threading.current_thread())
+            release.wait(3)
+            raise watchdog.WatchdogError('DOCKER_OPERATION_UNAVAILABLE')
+        with mock.patch.object(watchdog, 'inspect_container', side_effect=blocked_inspect) as inspect, \
+                mock.patch.object(watchdog, 'pidfd_dead', return_value=False), \
+                mock.patch.object(watchdog, 'read_heartbeat', return_value=stale), \
+                mock.patch.object(watchdog, 'enforce', return_value=3) as enforce, \
+                contextlib.redirect_stdout(io.StringIO()):
+            try:
+                self.assertEqual(watchdog.monitor_pinned(args, fence, 'test-boot'), 3)
+            finally:
+                release.set()
+                for worker in workers:
+                    worker.join(.5)
+        enforce.assert_called_once_with(args, 'SUPERVISOR_HEARTBEAT_STALE')
+        self.assertEqual(inspect.call_count, 1, 'Blocked inspection must not spawn more requests')
+
+    def test_monitor_stall_still_rejects_a_fresh_post_stall_heartbeat(self):
+        args = SimpleNamespace(
+            docker_context='default', container_id=ID, instance_id=INSTANCE,
+            heartbeat='/run/private/supervisor.json', heartbeat_uid=os.getuid(),
+            host_lease_file=None, witness_ready_file=None, pidfd=42)
+        fence = {'pid': 123, 'started_at': 'fixed', 'start_ticks': '123'}
+        def stalled_read(*unused):
+            time.sleep(1.6)
+            return heartbeat(boottime_ms=watchdog.boottime_ms())
+        with mock.patch.object(watchdog, 'pidfd_dead', return_value=False), \
+                mock.patch.object(watchdog, 'read_heartbeat', side_effect=stalled_read), \
+                mock.patch.object(watchdog, 'enforce', return_value=3) as enforce, \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(watchdog.monitor_pinned(args, fence, 'test-boot'), 3)
+        enforce.assert_called_once_with(args, 'HOST_MONITOR_BOOTTIME_GAP')
 
     def test_dead_pinned_namespace_exits_without_docker_or_heartbeat_access(self):
         args = SimpleNamespace(
@@ -299,7 +432,8 @@ class WatchdogTests(unittest.TestCase):
             heartbeat='/run/private/supervisor.json', heartbeat_uid=os.getuid(),
             host_lease_file=None, witness_ready_file=None, pidfd=42)
         fence = {'pid': 123, 'started_at': 'fixed', 'start_ticks': '123'}
-        with mock.patch.object(watchdog, 'boottime_ms', side_effect=[1000, 1100]), \
+        with mock.patch.object(watchdog, 'DockerInspectionWorker', ImmediateInspection), \
+                mock.patch.object(watchdog, 'boottime_ms', side_effect=[1000, 1100]), \
                 mock.patch.object(watchdog.time, 'monotonic', side_effect=[0.0, 0.6]), \
                 mock.patch.object(watchdog, 'pidfd_dead', return_value=False), \
                 mock.patch.object(watchdog, 'inspect_container',

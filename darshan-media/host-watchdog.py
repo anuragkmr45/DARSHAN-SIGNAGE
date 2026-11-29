@@ -5,6 +5,7 @@ Python standard library + Docker CLI only. Never discovers targets by name and
 never prints Docker inspect output, environment values, or heartbeat contents.
 """
 import argparse
+import datetime
 import json
 import os
 import pathlib
@@ -16,6 +17,8 @@ import time
 import urllib.parse
 import signal
 import select
+import threading
+import queue
 
 LABEL_MANAGED = 'com.darshan.media.managed'
 LABEL_ROLE = 'com.darshan.media.role'
@@ -86,6 +89,44 @@ def inspect_container(context, container_id, timeout=0.25):
         return result[0]
     except (ValueError, TypeError):
         raise WatchdogError('INVALID_DOCKER_RESPONSE') from None
+
+
+class DockerInspectionWorker:
+    """At most one optional management request; never blocks the pinned loop.
+
+    subprocess timeouts do not bound process creation or final wait/reaping.
+    A daemon worker keeps that I/O outside the independent host lease clock.
+    Only the monitor consumes results and revalidates the full target fence.
+    """
+    def __init__(self):
+        self.pending = False
+        self.results = queue.SimpleQueue()
+
+    def start(self, context, container_id):
+        if self.pending:
+            return
+        self.pending = True
+        def inspect():
+            began = time.monotonic()
+            try:
+                outcome = (inspect_container(context, container_id), None)
+            except (WatchdogError, OSError) as error:
+                outcome = (None, error if isinstance(error, WatchdogError)
+                           else WatchdogError('DOCKER_OPERATION_UNAVAILABLE'))
+            except Exception:
+                # Management inspection is optional; never log exception text or
+                # strand the single pending slot on an unexpected worker error.
+                outcome = (None, WatchdogError('DOCKER_INSPECTION_WORKER_FAILED'))
+            self.results.put((*outcome, max(0, int((time.monotonic() - began) * 1000))))
+        try:
+            threading.Thread(target=inspect, name='darshan-docker-inspection', daemon=True).start()
+        except Exception:
+            self.results.put((None, WatchdogError('DOCKER_INSPECTION_WORKER_FAILED'), 0))
+
+    def take(self):
+        outcome = self.results.get_nowait()
+        self.pending = False
+        return outcome
 
 
 def validate_local_endpoint(context):
@@ -226,7 +267,12 @@ def validate_monitor_gap(previous_boottime, now_ms):
 
 
 def event(name, **values):
-    print(json.dumps({'event': name, **values}, separators=(',', ':')), flush=True)
+    # Capture clocks without filesystem I/O; UTC correlates services while both
+    # elapsed clocks distinguish suspend from scheduling/I/O delay on this host.
+    timing = {'at_utc': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='milliseconds'),
+              'monotonic_ms': time.clock_gettime_ns(time.CLOCK_MONOTONIC) // 1_000_000,
+              'boottime_ms': time.clock_gettime_ns(time.CLOCK_BOOTTIME) // 1_000_000}
+    print(json.dumps({'event': name, **timing, **values}, separators=(',', ':')), flush=True)
 
 
 class HostReadinessLease:
@@ -434,6 +480,7 @@ def monitor_pinned(args, fence, boot_id):
     ready = False
     last_inspect = time.monotonic()
     docker_unavailable_since = None
+    inspection = DockerInspectionWorker()
     last_boottime = began
     try:
         lease = HostReadinessLease(args.host_lease_file, args.witness_ready_file, args.instance_id) if getattr(args, 'host_lease_file', None) else None
@@ -453,15 +500,22 @@ def monitor_pinned(args, fence, boot_id):
             now = boottime_ms()
             validate_monitor_gap(last_boottime, now)
             last_boottime = now
-            if tick - last_inspect >= 0.5:
-                try:
-                    info = inspect_container(args.docker_context, args.container_id)
-                except WatchdogError as error:
-                    if str(error) != 'DOCKER_OPERATION_UNAVAILABLE':
-                        raise
+            if tick - last_inspect >= 0.5 and not inspection.pending:
+                inspection.start(args.docker_context, args.container_id)
+                last_inspect = tick
+            try:
+                info, inspection_error, inspection_ms = inspection.take()
+            except queue.Empty:
+                pass
+            else:
+                if inspection_error is not None:
+                    if str(inspection_error) not in ('DOCKER_OPERATION_UNAVAILABLE', 'DOCKER_INSPECTION_WORKER_FAILED'):
+                        raise inspection_error
+                    if str(inspection_error) == 'DOCKER_INSPECTION_WORKER_FAILED':
+                        event('watchdog_docker_inspection_worker_failed', code='DOCKER_INSPECTION_WORKER_FAILED')
                     if docker_unavailable_since is None:
                         docker_unavailable_since = tick
-                        event('watchdog_docker_inspection_degraded')
+                        event('watchdog_docker_inspection_degraded', elapsed_ms=inspection_ms)
                 else:
                     current = validate_target(info, args.container_id, args.instance_id, args.heartbeat)
                     if current is None:
@@ -473,7 +527,6 @@ def monitor_pinned(args, fence, boot_id):
                         event('watchdog_docker_inspection_recovered',
                               degraded_ms=max(0, int((tick - docker_unavailable_since) * 1000)))
                     docker_unavailable_since = None
-                last_inspect = tick
             now = boottime_ms()
             try:
                 heartbeat = read_heartbeat(args.heartbeat, args.heartbeat_uid)
