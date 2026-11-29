@@ -1,0 +1,20 @@
+[
+  {
+    "case": "valid-enabled",
+    "exit": 0,
+    "stdout": "{\"valid\":true,\"enabled\":true}",
+    "stderr": ""
+  },
+  {
+    "case": "short-secret",
+    "exit": 1,
+    "stdout": "",
+    "stderr": "{\"valid\":false,\"enabled\":true,\"code\":\"LIVE_CONFIGURATION_INVALID\"}"
+  },
+  {
+    "case": "disabled-with-missing-live-files",
+    "exit": 0,
+    "stdout": "{\"valid\":true,\"enabled\":false}",
+    "stderr": ""
+  }
+]

@@ -1,0 +1,14 @@
+{
+  "removed_container_id": "b3b566d5137469febd481c2b245471a80b130be55674bd89f02ef6a3c7afa149",
+  "validated_labels": {
+    "com.darshan.qa.manifest": "/tmp/darshan-live-added-backend-bskg0wz7/ownership.json",
+    "com.darshan.qa.owner": "currentbackendfollowon"
+  },
+  "container_absent": true,
+  "media_dependencies_absent": true,
+  "owned_temp_root_absent": true,
+  "server_dependencies_preserved": true,
+  "native_postgres_untouched": "No command targeted native32769/resources",
+  "evidence_files_retained": 22,
+  "evidence_raw_bytes": 137038
+}

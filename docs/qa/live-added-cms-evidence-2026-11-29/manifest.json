@@ -1,0 +1,25 @@
+{
+  "scope": "npm command/exit metadata only; not complete runner stdout",
+  "files": [
+    {
+      "file": "2026-11-29T01_47_24_948Z-debug-0.log",
+      "bytes": 1127,
+      "sha256": "83171b2d266535ab1442cd25e271bfcf2002753cfa46c819794c0696c673cc89"
+    },
+    {
+      "file": "2026-11-29T01_59_36_390Z-debug-0.log",
+      "bytes": 1112,
+      "sha256": "a92a6bcf50bf1be5c9ca3c30ed4699805b97149f26bd696fe616156c511f3a09"
+    },
+    {
+      "file": "2026-11-29T02_00_08_953Z-debug-0.log",
+      "bytes": 1001,
+      "sha256": "30ff226da4c189874752ee7cf78fe0dcb3dea46e9b2fe982eca58c6d2062e758"
+    },
+    {
+      "file": "2026-11-29T02_00_26_571Z-debug-0.log",
+      "bytes": 1029,
+      "sha256": "68f5e360db4e77990d0b80bdc0e7cdb9fabd05b3c859a26719126043aec727f4"
+    }
+  ]
+}

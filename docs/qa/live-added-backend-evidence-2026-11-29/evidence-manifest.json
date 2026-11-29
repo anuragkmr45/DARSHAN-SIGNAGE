@@ -1,0 +1,117 @@
+{
+  "files": [
+    {
+      "path": "ownership.json",
+      "bytes": 1838,
+      "sha256": "0360488a202ac4c4944eda34b5dda2a35b7af4fdcddf05f762b7ffc425ad6368"
+    },
+    {
+      "path": "backend-media-source-manifest.json",
+      "bytes": 99311,
+      "sha256": "68a251e77b631536ab3fc55ab6506833f07d7fe2e6341b70659cc236c40f261c"
+    },
+    {
+      "path": "composed-test-manifest.json",
+      "bytes": 358,
+      "sha256": "fefd0f09b18ae7873c5ae126a8a260b01c797fca37d6ba1022dce8fd2cee0833"
+    },
+    {
+      "path": "added-live-three-semantic-red.log",
+      "bytes": 6910,
+      "sha256": "ea10beb9f629ed9d6fc1a52a480bd1ab85f3b8e4f25b11c82a0dd85b7cb6d33f"
+    },
+    {
+      "path": "added-live-three-green.log",
+      "bytes": 356,
+      "sha256": "888d22eeaadd3b579576f2970d87f2c28284a6ec82bbbcbe114b76632eb5b0c7"
+    },
+    {
+      "path": "live-expired-receipt-red.log",
+      "bytes": 3372,
+      "sha256": "d5c010b703e15f8410b7e1c1fcab57d26a6df95032319cde11753aae77721c6b"
+    },
+    {
+      "path": "live-runtime-affected.log",
+      "bytes": 333,
+      "sha256": "afef2ec57c651fcec80dd59a813046fd6113d4b82613733e5136d63920453127"
+    },
+    {
+      "path": "signed-capability-affected.log",
+      "bytes": 346,
+      "sha256": "088a09d800ee0292fa76ff97e33aa0aefb5dfdf126616fc5477ff76b71aebfe6"
+    },
+    {
+      "path": "live-config-worker-red.log",
+      "bytes": 4879,
+      "sha256": "d6f908abe203548b50f2f476221326019f4662e0463c0048e314112feacee599"
+    },
+    {
+      "path": "live-config-worker-green.log",
+      "bytes": 417,
+      "sha256": "502fa7cd7c62617d11791d9d27396b0f5aed3cb0817af0514707c32e2cb38796"
+    },
+    {
+      "path": "worker-peer-join-red.log",
+      "bytes": 1440,
+      "sha256": "b7ef321a5d80ca5e9a76b914a92aa77c30d08c2553891053bc38e3c76686f60a"
+    },
+    {
+      "path": "worker-peer-join-green.log",
+      "bytes": 336,
+      "sha256": "e16b2f732ef4f6d08b42cf9023ccea139512c4b48f8db8bd126d78872a52f5bb"
+    },
+    {
+      "path": "real-sfu-adapter.log",
+      "bytes": 1122,
+      "sha256": "7303a9799bd4bbc4204a5fe64ca491fa88563e09ba29d6aa6c6c02a86336bd97"
+    },
+    {
+      "path": "media-affected-real-sfu-green.log",
+      "bytes": 7897,
+      "sha256": "391d2d8503c66b73eef8fff20fcbdd7401246b31b6a938b84e24a55f7b7f7446"
+    },
+    {
+      "path": "preflight-cli-evidence.json",
+      "bytes": 425,
+      "sha256": "5798c3feb35c17958de55560c68299b39fdf2d8ef777a9144fcfdc340fd81497"
+    },
+    {
+      "path": "server-build.log",
+      "bytes": 2137,
+      "sha256": "88eb21e2974d0f4fcbb34523565167396da982d2d0d0f6e5396836925ffcfaab"
+    },
+    {
+      "path": "server-integrated-full-unit.log",
+      "bytes": 2846,
+      "sha256": "d544d3f22ef433fc400f6a95d3152bbd02805782e25d84594fb9706ac091404c"
+    },
+    {
+      "path": "live-disable-composed-first.log",
+      "bytes": 1500,
+      "sha256": "cb444b01f743913500ea690b4c3a8bd0b641bcdabfe27bfd79f8310dbe5f5d4c"
+    },
+    {
+      "path": "live-disable-composed-second.log",
+      "bytes": 338,
+      "sha256": "ef873a93c7492fb99c85133678e413c30086ad9278912ef21ec8ebd31a44cb9d"
+    },
+    {
+      "path": "live-audience-api-boundary-five.log",
+      "bytes": 358,
+      "sha256": "7ead9d431af8673722825d21e217d994cad1cf3023122c2bc93ef11a44a57add"
+    },
+    {
+      "path": "migrate-base.log",
+      "bytes": 81,
+      "sha256": "10f9fc5428ff865543e5f646377e107776ccfb773697b5a4e6b4f660832e58f6"
+    },
+    {
+      "path": "sfu-final-state.json",
+      "bytes": 438,
+      "sha256": "4c84516cdba82899f1d03718cd49b5711d641d905927e65c002f2de7f7d66fbb"
+    }
+  ],
+  "raw_file_count": 22,
+  "raw_total_bytes": 137038,
+  "scope": "Reviewed backend/media software evidence; excludes all private environment, authority, control and YAML credential files."
+}

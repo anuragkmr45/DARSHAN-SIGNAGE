@@ -2246,8 +2246,55 @@
       "media_sfu_affected": 33,
       "real_sfu_scope": "Cached capped actual SFU room RPC/auth/removal only, ZERO joined participants; no RTP/TLS/physical/fleet claim",
       "linux_build": "FAIL exit134 at 512MiB heap, not a TS diagnostic; no heap escalation/retry",
-      "windows_compile": "549 source files hash-verified; first extraction harness failed because Git GNU tar shadowed System32 tar (read-only probe selected128/system0), corrected explicit System32 path; V2 CI/build pipeline now live",
-      "progress": "docs/implementation/live-added-backend-progress.md"
+      "windows_compile": {
+        "status": "PASS",
+        "source_files_verified": 549,
+        "heap_mib": 1536,
+        "steps": [
+          {
+            "EndedUtc": "2026-11-29T02:20:27.6973991Z",
+            "Name": "ci",
+            "Exit": 0
+          },
+          {
+            "EndedUtc": "2026-11-29T02:21:05.6533749Z",
+            "Name": "build",
+            "Exit": 0
+          },
+          {
+            "EndedUtc": "2026-11-29T02:22:05.2081640Z",
+            "Name": "build:production",
+            "Exit": 0
+          },
+          {
+            "EndedUtc": "2026-11-29T02:22:32.4429431Z",
+            "Name": "typecheck:scripts",
+            "Exit": 0
+          }
+        ]
+      },
+      "progress": "docs/implementation/live-added-backend-progress.md",
+      "full_unit_integrated": 218,
+      "full_unit_integrated_seconds": 18.43,
+      "composed_take_down_ordinary_disable": {
+        "passed": 1,
+        "seconds": 8.17,
+        "scope": "Real full76 PG/operator HTTP Take Down, exact signed ordinary receipt, Live-disabled API restart ordinary200/newLive503; pending unreachable media remains STOPPING/REVOKING. No exact teardown/physical proof."
+      },
+      "audience_preflight": {
+        "passed": 5,
+        "accepted": [
+          1,
+          9,
+          10,
+          25
+        ],
+        "rejected": 26,
+        "code": "LIVE_AUDIENCE_LIMIT",
+        "no_intent_writes": true,
+        "physical_receiver_capacity": false,
+        "log_sha256": "7ead9d431af8673722825d21e217d994cad1cf3023122c2bc93ef11a44a57add"
+      }
     },
     "player": {
       "cdf9ced_gate7": {
@@ -2279,8 +2326,31 @@
         "failure": "Promotion fixture overlap, subsequently corrected and targeted green"
       },
       "unchanged_actual_http_integration": "FAIL on premature applied-snapshot readiness; uncovered verification-only/downloader singleflight race",
-      "subsequent_latejoin_red": "Actual Windows assertion readyfalse vs true after already-published verification miss; publication-marker fix now under focused validation",
-      "native_current_candidate": "Not yet installed; original installed f8 app safely stopped, paired QA profile retained"
+      "subsequent_latejoin_red": "Actual meaningful Windows RED followed by published-marker correction,12 snapshot and1 unchanged actual HTTP integration PASS",
+      "native_current_candidate": "Not yet installed; original installed f8 app safely stopped, paired QA profile retained",
+      "final_snapshot_race": {
+        "unit_passed": 12,
+        "unit_seconds": 25,
+        "unchanged_http_integration_passed": 1,
+        "http_seconds": 4,
+        "status": "PASS",
+        "source_sha256": "a32eca813722d272f911a1c15eabab1ecd8be50f2b47cbb6a957df93e0af9dc4"
+      },
+      "gate8": {
+        "source": "59a9e9d",
+        "status": "FAIL",
+        "build_exit": 2,
+        "diagnostic": "TS18048 cache-manager.ts1374 state.verified possibly undefined in async closure",
+        "later_gates": "NOT_RUN",
+        "correction": "73d7b2b definite local initialized map capture"
+      },
+      "gate9": {
+        "source": "73d7b2be3eee3c8c860e164c48ef75a8864f2044",
+        "source_files": 223,
+        "archive_sha256": "86961e4e9365a93278afab94860cdbbef94dd097e788dc875b0157e4a9480300",
+        "status": "RUNNING",
+        "build_exit": 0
+      }
     },
     "deployment_preflight": {
       "initial_semantic_red": 4,
@@ -2292,8 +2362,7 @@
     },
     "missing_gates": [
       "Integrated final player full unit/integration/fault/build/NSIS and installed startup/Take Down validation",
-      "Backend Windows compile completion and composed full-schema ordinary-disable sequence",
-      "Windows10/six-role deployment/25 physical receivers/above25 configured rejection",
+      "Windows10/six-role deployment/25 physical receivers",
       "Real joined RTP, physical monitor/microphone/shared audio and fleet soak/pilot/OBS qualification",
       "Original Linux public certificate/CSR/CA/metadata recovery authority remains unavailable"
     ],
@@ -2318,6 +2387,27 @@
     "gate7_raw": {
       "gates-startup-state.json": "51bb74bec2631250f73751b60268c3c6ee9b2a161e10e8dae813226d864130de",
       "startup-test-unit.stdout.log": "3f3804126e85ecaf6555aabbe1a48e00baef3ee2ce8b431637e6ac9c30c5498b"
+    },
+    "whole_goal_work_packages": {
+      "total": 15,
+      "completed": 8,
+      "remaining": 7,
+      "definition": "Original10loops + added4Live loops + final acceptance/cleanup; original0-6 and added1 scoped exits complete; not QA-case or feature percentage"
+    },
+    "integrated_windows_raw": {
+      "server-windows-v2-state.json": "8feb51406c08417ad69214fcaa391424eeb99b004430cb55c71615cde0a5baf3",
+      "gates-integrated-state.json": "57e89558b610e606c357d14c4b47057f1bd3850c01bf9a361320f7882c5f391c",
+      "integrated-build.stdout.log": "84e83fbbc09d220963559bbe864e4a7802810d8c9f77e9553a426168335a3feb",
+      "integrated-build.stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "integrated-v9-source-verification.json": "3efb5c255f6dcd75853b489b054b8d7ddc92c5d3be790322967783de33f66455",
+      "server-v2-ci.stdout.log": "068cc12b14d7ca4a765b8ab8ead2e2024ecd1b14f2e65871943a3eac5f7efb80",
+      "server-v2-ci.stderr.log": "ab3141c7aaccfe0004762e036c8da58c1f1d1376dbf6d8399dd7e5b0ce8b630e",
+      "server-v2-build.stdout.log": "168a19478ec53e54528368182600e578cd418ba15322768c9811246cf5cd7d4c",
+      "server-v2-build.stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "server-v2-build-production.stdout.log": "98a5a7aae82361f250fdb4d36659d657f9f1ff1ffb8f891dbc99a18c0a81a446",
+      "server-v2-build-production.stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "server-v2-typecheck-scripts.stdout.log": "fec6c3951640df21d7db7fd9d33c6ccbbfe8eadd471962b4b7d0da62e154598b",
+      "server-v2-typecheck-scripts.stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     }
   }
 }

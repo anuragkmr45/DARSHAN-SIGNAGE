@@ -1,0 +1,35 @@
+{
+  "ownership_root": "/tmp/darshan-live-added-backend-bskg0wz7",
+  "container_name": "darshan-live-added-backend-78b451fdad",
+  "owner_label": "currentbackendfollowon",
+  "memory_mib": 256,
+  "cpus": 0.5,
+  "tmpfs_mib": 192,
+  "database": "darshan_live_added_base_test",
+  "created_for": "added Live backend regressions; never nativefixture",
+  "container_id": "b3b566d5137469febd481c2b245471a80b130be55674bd89f02ef6a3c7afa149",
+  "port": 32774,
+  "media_node_modules_created_by_task": "/home/hexmon/Desktop/DARSHAN-SIGNAGE-take-down-reliability/darshan-media/node_modules",
+  "npm_cache": "/tmp/darshan-live-added-backend-bskg0wz7/npm-cache",
+  "sfu_image": "sha256:25cd902de7cacbd5f1f779f6a6ac1eae20ba8f56b0935934ce6b0ab80d1e3d20",
+  "planned_sfu_container": "darshan-live-added-sfu-eb1659539b",
+  "sfu_mem_available_kib_before": 2793560,
+  "sfu_container_id": "9537f0bfb709eb271962831c9a66cb2aa7f4029a516841deb5f03a847a23320c",
+  "sfu_container_name": "darshan-live-added-sfu-eb1659539b",
+  "sfu_memory_mib": 256,
+  "sfu_cpus": 0.5,
+  "sfu_port": 32776,
+  "sfu_attempts": [
+    {
+      "id": "f182d306a2f360d4613bac91798cb798b7fba7638b09526bbf5c246d3347059e",
+      "exit": 1,
+      "oom_killed": false,
+      "cause": "private0600 config unreadable by image default UID"
+    }
+  ],
+  "sfu_removed_after_probe": "2026-11-29T01:57:52.807647+00:00",
+  "composed_disable_database": "darshan_live_disable_composed_test",
+  "composed_disable_environment": "/tmp/darshan-live-added-backend-bskg0wz7/composed-environment.json",
+  "composed_ordinary_witness": "/tmp/darshan-live-added-backend-bskg0wz7/composed-ordinary-witness.json",
+  "composed_witness_maintenance_helper": "postgres:16-alpine cached image; --rm --network none --memory32m --cpus .1 owner=currentbackendfollowon; only chown exact owned witness to root; terminal/removed"
+}

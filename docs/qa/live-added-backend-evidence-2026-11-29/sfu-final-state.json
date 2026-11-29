@@ -1,0 +1,18 @@
+{
+  "id": "9537f0bfb709eb271962831c9a66cb2aa7f4029a516841deb5f03a847a23320c",
+  "state": {
+    "Status": "running",
+    "Running": true,
+    "Paused": false,
+    "Restarting": false,
+    "OOMKilled": false,
+    "Dead": false,
+    "Pid": 565937,
+    "ExitCode": 0,
+    "Error": "",
+    "StartedAt": "2026-11-29T01:56:25.03459007Z",
+    "FinishedAt": "0001-01-01T00:00:00Z"
+  },
+  "memory_limit_bytes": 268435456,
+  "nano_cpus": 500000000
+}

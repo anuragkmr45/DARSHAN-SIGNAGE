@@ -1,0 +1,2426 @@
+{
+  "source_head": "cdf9ced38ae168c259d2fa3bcc7af4ea36c541f0",
+  "files": [
+    {
+      "path": "darshan-media/.dockerignore",
+      "sha256": "4183a5599ae728aa6c6ad7ac03bd53dcce19523278f283f1d4992b95db0bf7d8"
+    },
+    {
+      "path": "darshan-media/.gitignore",
+      "sha256": "0376d74451551cecaa0e2d3a56a41541148e19a0cc5aa9e0669224a0785a5fff"
+    },
+    {
+      "path": "darshan-media/AGENTS.md",
+      "sha256": "df055c3ebaafd823219be1ed4ac1f6fdde5a3383df45e9b85cdddc8613133840"
+    },
+    {
+      "path": "darshan-media/Dockerfile",
+      "sha256": "7176bd0d1fac414b80004d837bb40df7e2d0d8270a66f9ec954c00463162df79"
+    },
+    {
+      "path": "darshan-media/README.md",
+      "sha256": "f0a09d5fd8d512866d39b68e3578d9903faffdceb895b09a38b198e6debf2183"
+    },
+    {
+      "path": "darshan-media/STRICT_AUTHORITY.md",
+      "sha256": "51c34b3012d60b3019a2e789f80334be2551a3e76a304db2442437857e3d06e6"
+    },
+    {
+      "path": "darshan-media/deploy/BACKEND_AUTHORITY.md",
+      "sha256": "362a3ad338d9b4fda47e4df7af7f2dda6f1c8b59b8e78f573092bb990fb47bcc"
+    },
+    {
+      "path": "darshan-media/deploy/HOST_WATCHDOG.md",
+      "sha256": "fdd81168f42aca887b9f892800ec89ea1731367fa44ef8d7a56d7621d96aa82a"
+    },
+    {
+      "path": "darshan-media/deploy/LINUX_MEDIA_NODE.md",
+      "sha256": "67d4a9a7c7d09b0661ee38b095c25b1104ebc2091ecf39d010befccf6f9a1819"
+    },
+    {
+      "path": "darshan-media/deploy/darshan-media-watchdog@.service",
+      "sha256": "1a0f64f9afb303e91b304c8cc2fa86c89eccd3ec9c6c8e5371e6c9a4eeacf4eb"
+    },
+    {
+      "path": "darshan-media/host-watchdog.py",
+      "sha256": "dc5e1baf41a7266fc92c0e5ca59f017ba0e60e2198f64c3233c773da271d9be8"
+    },
+    {
+      "path": "darshan-media/package-lock.json",
+      "sha256": "221a7a03cecddc2e65fd4cc338ae3e95ea12d8a2e137ce362a649972254bca36"
+    },
+    {
+      "path": "darshan-media/package.json",
+      "sha256": "97f7fad63569ba176ba983830a241f8e2e5857e108ac5d6a824c5fcd9eb8fd03"
+    },
+    {
+      "path": "darshan-media/prototype/authority.js",
+      "sha256": "83e2a315b394204eb79f73791d2b0314a82c740c402f52d9605e8ffa829e5f00"
+    },
+    {
+      "path": "darshan-media/prototype/index.html",
+      "sha256": "87c96da89c02ffb269c1e8dc3dea314cb60ad6a6db6e263e1a9f0c687905a84a"
+    },
+    {
+      "path": "darshan-media/prototype/observe-cutoff.mjs",
+      "sha256": "29002f6cda4b2d987a073a58799db2b65f83751d70104d8260e76fd42dfb6771"
+    },
+    {
+      "path": "darshan-media/prototype/package-lock.json",
+      "sha256": "adb043cb60c0335cd6a103e7f1556ae037edc6c55bdfedd515a5b0abe5473e0b"
+    },
+    {
+      "path": "darshan-media/prototype/package.json",
+      "sha256": "74d1cd7a6451ce57b1c6218556b655c5b3eac2b0a71bba67692ab82407b9fde6"
+    },
+    {
+      "path": "darshan-media/prototype/presenter.js",
+      "sha256": "322174a21bf3ae67ac1922e7a424f72a276e7ac5ce781c474608a3366bb6e975"
+    },
+    {
+      "path": "darshan-media/prototype/test/authority.test.js",
+      "sha256": "a2541af3465ed00bcd82559282bec21ec5874ec1db8e7f893e345688bd16b8a0"
+    },
+    {
+      "path": "darshan-media/prototype/test/presenter.test.js",
+      "sha256": "67d299c90d1cd93af7060cfde8a8190df858dd075c313282eb5efac41f8ed4e7"
+    },
+    {
+      "path": "darshan-media/src/authority-file.js",
+      "sha256": "e8cd72049eb615d268bf1938d3ae714b3337d6406174edfba17a03cffd15a32c"
+    },
+    {
+      "path": "darshan-media/src/backend-authority.js",
+      "sha256": "7a6449380c15a0d8e92abebe9a5207b7819d5c4fae9323c053b10455269a977b"
+    },
+    {
+      "path": "darshan-media/src/controller.js",
+      "sha256": "0d2451c554a34b0c9c912c26826d529cf0d01168370cdd5add32cf09a2537ee7"
+    },
+    {
+      "path": "darshan-media/src/gateway.js",
+      "sha256": "c0eb78f3aaa47bbb71b0e62aa405ed3c77c8600865761e1bfde61543c2bb1acf"
+    },
+    {
+      "path": "darshan-media/src/host-readiness.js",
+      "sha256": "506409e4b8a157e8bf8a0a944182dbfead1f5db5feec4386bd7aec48ecf0fad2"
+    },
+    {
+      "path": "darshan-media/src/index.js",
+      "sha256": "0b5f3803ebe118d7ec9d778cf456948433c961b53ec53fc8cda1b34f14663bac"
+    },
+    {
+      "path": "darshan-media/src/livekit-adapter.js",
+      "sha256": "4c3b87b231450f91e094bc795aaeec1d03e52ec0d042f531c28685de4de55590"
+    },
+    {
+      "path": "darshan-media/src/runtime-config.js",
+      "sha256": "8551e72694bdaf6cec22ec192f3cc13a4b9da08e10a65de18cfac519cd068d79"
+    },
+    {
+      "path": "darshan-media/src/sfu-listener-ownership.js",
+      "sha256": "92e47d25761480dd28678ca9049de9b4370156b6875e27450b2cc63f97a809d7"
+    },
+    {
+      "path": "darshan-media/src/supervisor.js",
+      "sha256": "8403e9fdccf07bd58fbf216dfc6d96422c115fbea805dc597895925ab39ad0f1"
+    },
+    {
+      "path": "darshan-media/src/tls-config.js",
+      "sha256": "1d97874740426a65807fc6b831fd07a7feb61d53265927457abce8c0323cb806"
+    },
+    {
+      "path": "darshan-media/test/adapter.test.js",
+      "sha256": "197c19f2ab40e0d202f8ebac4cde8e3ea566bc86a67d519c6e7c96215c73c9c6"
+    },
+    {
+      "path": "darshan-media/test/authority-file.test.js",
+      "sha256": "cf97cf1c71a82b2af0da825dfdf713d6188addfaa45d625e40f48e6045a3dd3c"
+    },
+    {
+      "path": "darshan-media/test/authority.test.js",
+      "sha256": "19951e300fe7ca21238739dad5d46a70fdc5e8e24960fcc98aa72e4414ce3079"
+    },
+    {
+      "path": "darshan-media/test/backend-authority.test.js",
+      "sha256": "355dbb62ec39d3f6bac18b2ec9af05744bf7a22c42e60bf38a8075b0fcef4eaf"
+    },
+    {
+      "path": "darshan-media/test/backend-index.test.js",
+      "sha256": "ceaa155e4b03521683d6827f914c54e20c1d056ffa74bc84bd9f5dd10351badf"
+    },
+    {
+      "path": "darshan-media/test/controller.test.js",
+      "sha256": "71fba3a60fe8282d1b01c931ec7a48bdb391d911c60033ddd8efc72a1bc48447"
+    },
+    {
+      "path": "darshan-media/test/docker-fault-runtime.test.js",
+      "sha256": "1191d45da3654c1d6ffaac1118cd5e3413ed03f1bea5ecb95a6f7f969cefaa8b"
+    },
+    {
+      "path": "darshan-media/test/fixtures/controller-child.mjs",
+      "sha256": "dd1858682c9424793937a407544b30d964cc2dca1fc1c8a3d0c55808f4ffc047"
+    },
+    {
+      "path": "darshan-media/test/fixtures/protocol-node.mjs",
+      "sha256": "2a355b746d44be7fb9bcecb879c1cd014bac611ca14c983df10fd1b980a04864"
+    },
+    {
+      "path": "darshan-media/test/fixtures/sfu-child.mjs",
+      "sha256": "18595dcb3eab47125b4f8ce2a1e38c488c393c93a7c2142b3f90771fc3eb4c24"
+    },
+    {
+      "path": "darshan-media/test/fixtures/tls-files.mjs",
+      "sha256": "bf47c95458536361400c0cfb0854c9c7a10ad9b95118d87c8a3962d3f0966283"
+    },
+    {
+      "path": "darshan-media/test/fixtures/tmpfs-directory.mjs",
+      "sha256": "7eb603e5b549b5ca6fb9c74fe22c8f1da8fd2b1ee8b5029d422f5e58382b9dc4"
+    },
+    {
+      "path": "darshan-media/test/gateway-tls.test.js",
+      "sha256": "15f2f79c9ca62513fd23161c122a28e3d3c9a4211815d2629d0b9ffc74c5324b"
+    },
+    {
+      "path": "darshan-media/test/gateway.test.js",
+      "sha256": "8312e3224c125356e491a3a432af7760da7e8292101df5f206d3460214db403b"
+    },
+    {
+      "path": "darshan-media/test/host-readiness.test.js",
+      "sha256": "b9042ed91cccc74d3d48f355f23c5f7967f5ced1c35cb5feb7695273bf1c094d"
+    },
+    {
+      "path": "darshan-media/test/host_watchdog_test.py",
+      "sha256": "f0eae984f42f624a106b002384eff38e35b316c6760cfb6a9d359c83f12c73a2"
+    },
+    {
+      "path": "darshan-media/test/protocol-runtime.test.js",
+      "sha256": "de91a3bf7311d7ec108aa89ec1fa91901aabc9d33d9f3d36e56ae37f096eb328"
+    },
+    {
+      "path": "darshan-media/test/real-sfu-adapter.test.js",
+      "sha256": "0c7afe3e56f7f13174f1148a5e29b2b9d4ccf5ed21a898351903643cce157d41"
+    },
+    {
+      "path": "darshan-media/test/run-protocol-runtime.mjs",
+      "sha256": "7420e001ad55eaae0c2da0e6545ff2a5d639ded6363f015da432d3211d8d1e5f"
+    },
+    {
+      "path": "darshan-media/test/runtime-config.test.js",
+      "sha256": "77a362dff38fcafd4b9ce06896d783eb5eb60c4d42ece4bb737a751310d82d59"
+    },
+    {
+      "path": "darshan-media/test/sfu-listener-ownership.test.js",
+      "sha256": "d063b2cbc15bb1d1aad53b2f6521aba0cc6d31fc005819b6eff41ba06bf39057"
+    },
+    {
+      "path": "darshan-media/test/sfu-runtime.test.js",
+      "sha256": "95d392281817ec396276c41d2991712fbc1c19ee6303390d526cc74a4f4767f4"
+    },
+    {
+      "path": "darshan-media/test/supervisor-heartbeat.test.js",
+      "sha256": "791da2f90100e3c5dfeb3828fed4bada7cca737732598c30b619762f700b93ad"
+    },
+    {
+      "path": "darshan-media/test/supervisor.test.js",
+      "sha256": "d66b3c28fee5096bc0ac7b4744b54de1cf8edd195f3f3451e1ec20069501d2ba"
+    },
+    {
+      "path": "darshan-server/.env.example",
+      "sha256": "e914b5def2dcacdfd3de07624e94a9f34726fea13aa179737f556b17829130b4"
+    },
+    {
+      "path": "darshan-server/.env.test.example",
+      "sha256": "736abf980993b8027784af145b7105dee0d1edda48b7558c993fa5e6d159204d"
+    },
+    {
+      "path": "darshan-server/.eslintrc.json",
+      "sha256": "c98e828d1f14526991e3e87e52dd710759504631492a8c827133457abd9a11b0"
+    },
+    {
+      "path": "darshan-server/.nvmrc",
+      "sha256": "5378796307535df3ec8d8b15a2e2dc5641419c3d3060cfe32238c0fa973f7aa3"
+    },
+    {
+      "path": "darshan-server/.prettierrc.json",
+      "sha256": "d2ef6947cd30417626c2b372ea506f0b2eac15fb6571e775bc2e2d883dfe941b"
+    },
+    {
+      "path": "darshan-server/.tmp.drizzle.config.ts",
+      "sha256": "fa03e2e58ea448683a6f36e9c389896d059a8d0969e4beaa5b9bc4780f5d63ef"
+    },
+    {
+      "path": "darshan-server/AGENTS.md",
+      "sha256": "013b5fd5c23a1df1709548d02c3a463f87b377faa57cb8992b392c621be56203"
+    },
+    {
+      "path": "darshan-server/Dockerfile",
+      "sha256": "9707f91448ba642a8b1b477e089ae017ca3ecc6eb71fb01621e71ebdb53fea32"
+    },
+    {
+      "path": "darshan-server/README.md",
+      "sha256": "37bb2dd5b9113e9afa23ba6e17777445a6b8b63016212aeff69afe557f6863c7"
+    },
+    {
+      "path": "darshan-server/config/backend.json",
+      "sha256": "f672fbd94ebccfe3ac392404343ef2751cd5d22a1836c0c2825d3fb17a86ac4c"
+    },
+    {
+      "path": "darshan-server/config/backend.production.example.json",
+      "sha256": "27c96e21f5516c88943590688e24ee3452f0a3eb8560d92f7589c3becc81b23c"
+    },
+    {
+      "path": "darshan-server/docker-compose.dev.yml",
+      "sha256": "36ea3e48e8b8066f2301f74fd6375f2bee487b160a597fac539059150f4a1eee"
+    },
+    {
+      "path": "darshan-server/docker-compose.yml",
+      "sha256": "8535997c6927e9756da8d7f08c7413bd91c59bb11a642c790bafd1704d854d5c"
+    },
+    {
+      "path": "darshan-server/docker/runtime-entrypoint.sh",
+      "sha256": "48575d18b5e796453f395c83f393c2b3151f977016b69d2df5b6db58a5ff2421"
+    },
+    {
+      "path": "darshan-server/docs/api_catalog.json",
+      "sha256": "3112dfa9d3e418e98b64af9ff09db044835d38b35c1fd593187faa650d7bb52e"
+    },
+    {
+      "path": "darshan-server/docs/deleted-user-content-ownership.md",
+      "sha256": "5d4e28002fb14e5046b707341872af55fd9bb11f8818d431f55385a6bf90798a"
+    },
+    {
+      "path": "darshan-server/docs/document-page-selection.md",
+      "sha256": "bd8eb40bf8b83ac5ecaa3d9736239d31bbd1dc86835f5075596cb1a0d5606563"
+    },
+    {
+      "path": "darshan-server/drizzle.config.ts",
+      "sha256": "a53c3879f7ea9dd8821b5810df4def0c8b23d6e7fd199eb5dde27546db565612"
+    },
+    {
+      "path": "darshan-server/drizzle/baselines/2026-09-04.json",
+      "sha256": "288fa6f63b3efb8dd694453a7df1eaa539ae4e91df5a0d11b4afda440baa13e4"
+    },
+    {
+      "path": "darshan-server/drizzle/baselines/2026-09-04.sql",
+      "sha256": "ff576611cc2d1ebf3d4186dfc282fa43e4d03fe555331247d4bc290f1a97a3e0"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0000_free_supernaut.sql",
+      "sha256": "cb09ae448e5401dd40bc1f31f7c1af2cc389c55ec649af30af5fe89adc73ea02"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0001_brown_prism.sql",
+      "sha256": "d3fa95dc22e74fbd2227c729362b4796f5913cd55653181b5b8c3232369957fd"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0002_romantic_unicorn.sql",
+      "sha256": "a35e30a8ef2c44a84765f6d4206612ea7dd4e692af431d90c73e9aef85a13db9"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0003_absurd_ravenous.sql",
+      "sha256": "3378670a64cc36807fb28b31d054bd8cb1af0668115bbaed4f8be2803a1618d2"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0004_schedule_requests_targets.sql",
+      "sha256": "8907906da5f6c77e401d7fceb658f7ec1a6fd2f4378a5907594aedc428a8c43c"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0005_emergency_types_and_targets.sql",
+      "sha256": "28a9f32a5438e55535ba6453bf700d7d0ad59fdd74da086e6cbbff66b216a897"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0006_heartbeats_status.sql",
+      "sha256": "4564ee3c3b92a25da9161412d33ccaf0a241d37cd45345360a6ae61a9d7b8144"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0007_screenshot_settings_and_command_types.sql",
+      "sha256": "ab9a26bbd56dd2cefaaf7ff344eabe7ecebefe1fab372b0837df7cb09fd1164b"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0008_chat_core.sql",
+      "sha256": "b35aef4716f1113a878d697ece6073f2ee71bb436a393b751fd1f3c1915f8571"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0008_media_original_filename.sql",
+      "sha256": "df147701f30b7d63a99b543ab5a1b900f1bad8d4257f94f2b676d5264d3bbc2b"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0009_chat_backfill_legacy_conversations.sql",
+      "sha256": "59a5db8669c3833345f9b06c6a5dc46a766a3da5b71e4917087af5880ebe2fe5"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0010_chat_message_revisions.sql",
+      "sha256": "8ec94ad4ee22d7c453cf072c9125985f97ed31e1bb62b43ec7a1be43ad8603de"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0011_notifications_payload_fields.sql",
+      "sha256": "b39d592ccea2709265f5670076d15251f0deaf0f5f97e9b3d6581783cc36e433"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0012_chat_dm_pair_active_unique.sql",
+      "sha256": "9cb8f19ac528722d4e01deeda000975a2e326b30fb7938be131fce857592b427"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0013_chat_fk_integrity.sql",
+      "sha256": "321a54cbfa6579be29222160058c93d653b70bf33205a81bcf73cab1eaa7444c"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0014_chat_pins_bookmarks_and_also_to_channel.sql",
+      "sha256": "2b68f92793dd2ffc25b2c9c4cd1a3baff7929366fcc0bce411d7969b0f3a8d4b"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0015_notification_unread_counters.sql",
+      "sha256": "73a440aec8c937e8e2804ece2c5f5a21a1e38f3762d04e0882f148eb269f01b5"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0016_device_certificate_expiry.sql",
+      "sha256": "7d48ebf6b9d182c72474f4762cb4dff2c2a91be2e8411507ad004d265a021e65"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0017_scheduling_emergency_contract.sql",
+      "sha256": "643a11d952d08180ae4c88886c75f85380897953cffcc610ead46756b90efe34"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0018_media_display_name.sql",
+      "sha256": "2882fc777b81696cde35876d92b7142cd6f86198999735f8516c09e5538410c8"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0019_layouts_created_by.sql",
+      "sha256": "55f9a8219682cd972af27cd61d34af9f17359ab42c38421f5251e4146a5b7e2f"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0020_settings_backups.sql",
+      "sha256": "09a7864c560ba5838d4952dd208ff8711542e1cacbbe7ed7f3b111e6e7e0e655"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0021_schedule_reservations.sql",
+      "sha256": "d6390dc95cf5476115fc1504dbb10d5bfc8695b7f02a96047143f2c420f9d367"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0022_presentation_slot_loop_enabled.sql",
+      "sha256": "cd51e4f09888e988a7cfc062a8c8646128bc06936f54c3f7bbd1560d85d2efad"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0023_schedule_request_takedown.sql",
+      "sha256": "51ca83e1bc8ebfe9145ccb714ca81328b3ff05cd781be07a38f0601b6657290b"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0024_publish_takedown_status.sql",
+      "sha256": "f212a7bc8992e7f5831883117d436fc00724994e0f9672140a22a3b563f1c6d5"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0025_media_webpages_and_conversion.sql",
+      "sha256": "d6c684856c107c6ec54a17526e55fdfbbd77e4c586df4e804cc24361f73b2d84"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0026_telemetry_async_persistence.sql",
+      "sha256": "a384e49ac0c684ab4f9bbf3ca3cf674284d70eb5511f327cb2ebe294e98ca720"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0027_device_pairings_active_code.sql",
+      "sha256": "b0f7797b1851ca02bd02ea738960196f09c6e69b6dfbd2e3727cb9b522bf1dfe"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0028_device_certificate_signature_auth.sql",
+      "sha256": "16e4a583875c964dbdf345fcaf893a0cf94cd446cdc8cdf3f4d3f0282c48d8bb"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0029_runtime_remediation_p0_p1.sql",
+      "sha256": "78fe35cbc88a7bc2b68c9e2ba0429f642339633a2eac66b89abfc85caa4dc232"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0030_command_lifecycle_normalization.sql",
+      "sha256": "a403f2f7bb77923aedf3405ae5d7724ba3197253c67209c24a78abb93a82e1fc"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0031_command_outbox_desired_state.sql",
+      "sha256": "885c3a64012d9b3b06be0a66a723da99abf88584c378b7a2ff0d01201ef49591"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0032_media_cache_failure_reporting.sql",
+      "sha256": "07324c9aac1b2c2123229bad4726c5e91489d15aca43da4961724bc98c7a8b21"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0033_media_upload_sessions.sql",
+      "sha256": "7915ad1c71f8dc8485f97f7563e6c71aec7f73044a19aa65cea5608f49533c0e"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0034_display_authority.sql",
+      "sha256": "933c802673175f7e35578a4f654bcc4586e90f263dbfcad651acc2c434a1b0e1"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0035_production_bootstrap_state.sql",
+      "sha256": "de00867e100242204f907262823b435e279aa5affc09d6ddaccd1673fa63668b"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0036_schema_migration_ledger.sql",
+      "sha256": "d5d700c9ef2aa03489c7e7e51c76946a7e3f1f7c7f8f08f8e73c34627ced39b8"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0037_worker_runtime_heartbeat.sql",
+      "sha256": "7bf97579d202ca5af91cbeeba74f4b68898257b14b5863e021b160954fb234d0"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0038_schema_migration_execution_metadata.sql",
+      "sha256": "094e4f79ae495db5c44175b90e69bd2b7930fd1142be4af24af741d8f225808e"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0039_repair_chat_dm_tombstone_unique_index.sql",
+      "sha256": "7575052169d717c72b07a45fd91680de0bda5e38525a8789f4c89e57a5659830"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0040_device_auth_rollout_observations.sql",
+      "sha256": "aec3747cd4a8f4c477b1f1fa10f048e62c834a53b419d8436d041f8b9999863b"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0041_off_host_backup_manifest.sql",
+      "sha256": "44e00b11ffac0c1d10b3afb9648f79c19b055e1daf1a65f2c4369ce20cb9c865"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0042_emergency_transition_reliability.sql",
+      "sha256": "94f873f868f3e2ed8e6799a101eafedac2dd6a4fe6847d0e540e09282c11e10b"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0043_deployment_run_state.sql",
+      "sha256": "e72174c8e8e55d0e58254cb5f00d2d56d50f9215e89036bf2d26e590c7fb49a8"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0044_document_page_selection.sql",
+      "sha256": "210f17a88b49f0c707b3c54730361a95e2ad6137e0df033e948670a904a7fcdf"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0045_deleted_user_content_ownership.sql",
+      "sha256": "c1acbd1a67ed93519de64a322267bd0eaa562ef4d6c28f88547d797383ab5a60"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0046_super_admin_restricted_content.sql",
+      "sha256": "8ea15babffdfd162496bd45b16bac15fbfb35046b78e5da6a01ce6213657f5b5"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0047_webpage_preview_refresh.sql",
+      "sha256": "3c045538f2d1f95688c8efa9d5ab786eb78eb47999bcb8719cdb807161124bcf"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0048_screen_target_delete_serialization.sql",
+      "sha256": "0d3d4e0f8f8c2c569e415517b66fff8e712f56c0dd2b061831dc45c5904058c7"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0049_recoverable_media_delete.sql",
+      "sha256": "9b65e76b78466cba2cfe0ff3fc382f8243d94cf32753a6a6dd19cd5946741074"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0050_media_reference_delete_serialization.sql",
+      "sha256": "af8464afd46240ef3b143cd610d46a0d9e4f8bcfc2d886f0900184072c18314f"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0051_screen_telemetry_delete_serialization.sql",
+      "sha256": "aa1a901464d70a6d221493918057cacd1a41c3019e76c2d471d8e61a93a7198c"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0052_screen_availability_history.sql",
+      "sha256": "2d9f8132054dee68ad91abda9bf4ffeb2c48a0187d61c44e9c978d5cc4da68d4"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0053_publish_delivery_evidence.sql",
+      "sha256": "13312a606019bc8364787854ddf1fbd3b91872c06cd2b50011a242e7586898fd"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0054_pairing_renewal_sessions.sql",
+      "sha256": "688a5357d2809b895144a31e0f32dd93d6362339868aa24836b316ab946c9b60"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0055_operator_additional_departments.sql",
+      "sha256": "ccb60c559f8da17b9991e1a41d88840c10e736429f0f3f30f814a36a21140c37"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0056_chat_bookmark_verified_share.sql",
+      "sha256": "0f798f5df19c416ba25357e68fc53a5b7b6590780b8dbd2c9973dba44002de1b"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0057_live_broadcast_sessions.sql",
+      "sha256": "1f05b6c17c82fcb4ec94512730f03976409d36885403e82f90a80629b4106bf8"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0058_live_scheduling.sql",
+      "sha256": "c8431077a72ce6faf8c0706d0130756bf534886f822cd1800cf90388526e804c"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0059_device_desired_live_version.sql",
+      "sha256": "234026913c111001383406f93f827a81a2f927b0491f1db6565e69bd607fbd77"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0060_live_runtime_authority.sql",
+      "sha256": "1ff8378a2c03b4e16d11fb28d55fde735eed276e6ee2bc7181d9650d53490a52"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0061_live_authoring_drafts.sql",
+      "sha256": "2307c379851daa085f9fba2ebaa3c15dacc9ec1fefa890efe10003dd1b993860"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0062_group_member_screen_lookup.sql",
+      "sha256": "d0fa7cf9100756e7e951417b117fef4f3c818ad50db52f6b7657aa8006540e12"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0063_proof_of_play_completion_outcome.sql",
+      "sha256": "70128f044c921459af1d984a0a7780c495d3b8e370c77441f58ee7fb0be2c154"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0064_live_runtime_utc_defaults.sql",
+      "sha256": "9749dcc0a68fddc30e80d1fdcc5ad7e585cb856fe523cd07fe395ccb56f25062"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0065_live_immediate_operation_recovery.sql",
+      "sha256": "f4181e3a7592f13784e94e9a75c05f81704c93405c907d07629c9c44f6f058ae"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0066_playback_withdrawal_ledger.sql",
+      "sha256": "69ccf913a1443cbed5a1a01831239d35c39d776138dda4a5d65c771ce25ec0f5"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0067_playback_repair_requests.sql",
+      "sha256": "8b5dfb5263241bd23754f4fb5c7a1afdabf157cc39bb2a7e44ebb46313f0ce62"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0068_ordinary_authority_control.sql",
+      "sha256": "4b12e59cc697edcba72864a8fbb6353e17cd69f84949d05a6c4cdd3b01bfef2c"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0069_historical_emergency_deactivation.sql",
+      "sha256": "4c4ecf0b8e757108bda76cd6718eb6022340be67508980e9294d2f0a5977a50f"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0070_playback_receipt_evidence.sql",
+      "sha256": "faff65f0ccbc7dd3e5b87bf253750ff19e56707ac72f75768c1a5354791fe206"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0071_historical_reservation_release.sql",
+      "sha256": "ed05fff72887b50d82a026aea750c0ec79ad0586fc649d74dff995f363cca431"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0072_authenticated_applied_reports.sql",
+      "sha256": "f1955c3c2987f3cc867b937dead01dc8c0ec9e8413e1eeba8db5f2895d1b1d04"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0073_deleted_withdrawal_target_outcome.sql",
+      "sha256": "7e38d8c1e222baf367757bacabe317ea63fab878e207fef6b30e60bdfe2a52b7"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/0074_current_withdrawal_target_eligibility.sql",
+      "sha256": "14f772d01b8eaa74fe573c8ce0d4d9de1d581cc47c2edba1b2877df03e710edf"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/meta/0000_snapshot.json",
+      "sha256": "cf88a912e4873cef953b6a56c7dc515afca842b23a6e54e6841e2c43d749539f"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/meta/0001_snapshot.json",
+      "sha256": "f7fd9d22866a3bd36b58e13e46a82bdf6d91ea1c31ee4efef972b93409f474bb"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/meta/0002_snapshot.json",
+      "sha256": "ef912ef290a6dc54b849697948521e2b941cf376085b6b8846f5309f37b13bf4"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/meta/0003_snapshot.json",
+      "sha256": "3c4528cfed9e1723d9cf783eb723122ad97aa69a055b1173e93eccfb4ad8f30d"
+    },
+    {
+      "path": "darshan-server/drizzle/migrations/meta/_journal.json",
+      "sha256": "8d1ca8faba963226a5a387a8f57347f098ae1d31b9d148d1ee5aa7b9b8ee527f"
+    },
+    {
+      "path": "darshan-server/nodemon.json",
+      "sha256": "9000142b020c20693c3f67fb59d905dcd1e0a6ee7d6008d50e1607a6dc4f1381"
+    },
+    {
+      "path": "darshan-server/package-lock.json",
+      "sha256": "43a8925f50d689bc07fd05b9753537b841d2081dbe858f69f61cd2577fcd7604"
+    },
+    {
+      "path": "darshan-server/package.json",
+      "sha256": "081aea6df13f6bdc8c92b190b320a046d2330cac61450b8026d27aad2ac9b3a7"
+    },
+    {
+      "path": "darshan-server/scripts/admin-cli.ts",
+      "sha256": "23dbe81ae7f7028deba1a953fff0cac21df4d2fb381b58462ff530becd29e170"
+    },
+    {
+      "path": "darshan-server/scripts/api-test-report.ts",
+      "sha256": "a74abbeb8171ec78da7bf0ec63809b73ac2215b2cd44cbf44b9ddd4f9604f6cd"
+    },
+    {
+      "path": "darshan-server/scripts/backfill-document-page-counts.ts",
+      "sha256": "ab70ff571563151f9887e6c2f281a0f343aaa8431ce27027a9da457a86ecb4d8"
+    },
+    {
+      "path": "darshan-server/scripts/backup_minio.sh",
+      "sha256": "97d26a13957a6d3951b601b8fb83f78415404a8a4456fb8d4dd1c10d857de577"
+    },
+    {
+      "path": "darshan-server/scripts/backup_postgres.sh",
+      "sha256": "bc35bd32d7d256f97492d01f57b88dd64d0a756e33c07e358b7c3b3004f2f494"
+    },
+    {
+      "path": "darshan-server/scripts/build-production-package.mjs",
+      "sha256": "01b8dc59109d3b0f3d110f54dfe9c5fa4e36592e408b01ff0541c593d96ef3ef"
+    },
+    {
+      "path": "darshan-server/scripts/chat-backfill-legacy.ts",
+      "sha256": "78b97513a3003283742d48e5c6e20235d2296c105f9990fa0672c2a073a0402f"
+    },
+    {
+      "path": "darshan-server/scripts/chat-dry-run.ts",
+      "sha256": "b8b63a83e4912b0f6c8689cc218cc9c9426d676e9f4f3de5134aa07a822ca3a9"
+    },
+    {
+      "path": "darshan-server/scripts/check-services.ts",
+      "sha256": "cbf2acdb7b77d4a99479cb99f57b0e4520c0cc229db6e1c0fae310fda0657323"
+    },
+    {
+      "path": "darshan-server/scripts/check-sso-release-preflight.ts",
+      "sha256": "9410d3c500e87f52173cffd6cdef91aa05b4702dfb88625718b9221a8ad76d7b"
+    },
+    {
+      "path": "darshan-server/scripts/deployment-run-state.ts",
+      "sha256": "172a05817798fa4a9465b3d6e0e3e6fd79a80573840d37cc53e25c773d8b2e47"
+    },
+    {
+      "path": "darshan-server/scripts/device-auth-rollout-status.ts",
+      "sha256": "2c3936e09d04d6b613c0e0964d43ace9d3ad07d2283ddc623d49842d0b79ec06"
+    },
+    {
+      "path": "darshan-server/scripts/emergency-dry-run.ts",
+      "sha256": "55250ea8780b8ec5ef0735ecd14ead9f4ee5771197dd78366912e8505ac25154"
+    },
+    {
+      "path": "darshan-server/scripts/live-runtime-preflight.ts",
+      "sha256": "1caf19847b30204b8117059ca0478a7263b56e3e965c86a0c6477ed5065403d4"
+    },
+    {
+      "path": "darshan-server/scripts/migrate-production.ts",
+      "sha256": "b7523d6ccdd496ba921c6da3c5daa6ffa08410933fde572818684f2048f9a705"
+    },
+    {
+      "path": "darshan-server/scripts/notifications-reconcile.ts",
+      "sha256": "6ecd47ccdc7e23c91741038541f84ddb20ef254fcecabf45b60bdb0afd5078f7"
+    },
+    {
+      "path": "darshan-server/scripts/ordinary-authority-witness.ts",
+      "sha256": "35414d8ac9cbdd8159314e95065ac2c96e3cabc8a61ea3bedd86122ac4f19bda"
+    },
+    {
+      "path": "darshan-server/scripts/playback-legacy-inventory.ts",
+      "sha256": "d2459063855d70ff7f15abf19f863da379ee682a6bbc5194584e6586ebfa8dd0"
+    },
+    {
+      "path": "darshan-server/scripts/production-bootstrap-adopt.ts",
+      "sha256": "909515dba7d80326059c625a3f9d8f4e4706451678710a9e6acf3abf0e7842dd"
+    },
+    {
+      "path": "darshan-server/scripts/production-bootstrap.ts",
+      "sha256": "0486d41b0ecfc5f8f2d19f6bdd8877f599fb2e4d2be20954246f0aca8dac4eff"
+    },
+    {
+      "path": "darshan-server/scripts/repair-pgboss-queues.ts",
+      "sha256": "a3fa0dd4a8f1112d2439f3a43036c309d85c48c84a6674b6bcad20e14395e2db"
+    },
+    {
+      "path": "darshan-server/scripts/repro-device-pairing-complete.ts",
+      "sha256": "ca986c1db09ac7d6ff2063b10446cc8a375745e8dfd4a520ca0011e02f7b3bab"
+    },
+    {
+      "path": "darshan-server/scripts/reset-local-data.sh",
+      "sha256": "357fe0130aec4e15709a8d0cc720fbbc436b6c59399a4df3d06752d3321594a9"
+    },
+    {
+      "path": "darshan-server/scripts/restore-offhost-backup.ts",
+      "sha256": "2cd69b00090ce61440be4f74be002a891651416dcc2b12acc4b12a8d2b6883de"
+    },
+    {
+      "path": "darshan-server/scripts/run-integration-tests.sh",
+      "sha256": "93770b3a2c192bb04c0bea0e8a10025585fd627508381744f18f725d17a948a7"
+    },
+    {
+      "path": "darshan-server/scripts/runtime-doctor.ts",
+      "sha256": "e362728a09d037823165010de98f18fd7ecb2388e211651b600f1b76c769551c"
+    },
+    {
+      "path": "darshan-server/scripts/schedule-dry-run.ts",
+      "sha256": "aeee2bb909f911861282c96da790b9cbc23c3eb5ae177e95e3db8f5da0a927d9"
+    },
+    {
+      "path": "darshan-server/scripts/screens-realtime-dry-run.ts",
+      "sha256": "f7798d94a794b9ddb3d782699c236c81ec15a6f6f3432dba520a8cde3e1a8b37"
+    },
+    {
+      "path": "darshan-server/scripts/seed.ts",
+      "sha256": "004f3fd5cb402df5474d69400b6c9a2aea1364b452f6cda3d5ad0c2a0f8e2b54"
+    },
+    {
+      "path": "darshan-server/scripts/test-database.ts",
+      "sha256": "6862d3e6e47895d56529319b734a995f34e8ce2ad7ff3a750a4bdf8db7464bed"
+    },
+    {
+      "path": "darshan-server/scripts/verify-build.ts",
+      "sha256": "92e9c4fc37799faee53b793208937b52389390bcecc43680f41b38186c252650"
+    },
+    {
+      "path": "darshan-server/scripts/verify-offhost-backup.ts",
+      "sha256": "9d87ff706cf0910b17d6947d7de796b607401715330b780e92798d30f84ee1f1"
+    },
+    {
+      "path": "darshan-server/scripts/verify-restore-evidence.ts",
+      "sha256": "7dbb448d505ec778cf3cb866b2f83dd6f7c542e260b038859a7567d755b9ec36"
+    },
+    {
+      "path": "darshan-server/src/auth/errors.ts",
+      "sha256": "070b6e7c304f49bc3e330b97c2f03fa5a9a3e66bb07f7ba5cf4b47dc6d7fd8de"
+    },
+    {
+      "path": "darshan-server/src/auth/jwt.ts",
+      "sha256": "cc89ae595222d4ec193637c01c07bc5936b21f68ee755650c2fefa0fb69a588f"
+    },
+    {
+      "path": "darshan-server/src/auth/login-throttle.test.ts",
+      "sha256": "43dc0080b08d5d5d7cfa76c0311968d0f6794bc2a16cf2073b70ea512baf642f"
+    },
+    {
+      "path": "darshan-server/src/auth/login-throttle.ts",
+      "sha256": "3d9f7f1acb26b26d0054b7d4123f44bdb4c371811e1f7aee848f6b851e84ff9e"
+    },
+    {
+      "path": "darshan-server/src/auth/mutation-authorization.ts",
+      "sha256": "5c30a16488a66f83271f7673bfa160e0e2fdd68effd924cb50124a43a99ae3d8"
+    },
+    {
+      "path": "darshan-server/src/auth/password.test.ts",
+      "sha256": "6865423eab4218ef1be55623194066fded75641995326cab8a12674fc7bee2a4"
+    },
+    {
+      "path": "darshan-server/src/auth/password.ts",
+      "sha256": "bcda7fe4b992dd97f9d5b2529e15e47c87f315f64b27be66f00269e7253db278"
+    },
+    {
+      "path": "darshan-server/src/auth/request-auth.ts",
+      "sha256": "4bdbcaac30574d9528b50c7c22efeaf5a56ceea26e67f1e1ccd3dc4f80ebb409"
+    },
+    {
+      "path": "darshan-server/src/auth/super-admin-invariant.ts",
+      "sha256": "98a23d87136a1ae070e23cb28a81740ecab875720cd4c840ad5b2cd7bb5df728"
+    },
+    {
+      "path": "darshan-server/src/chat/attachment-auth.test.ts",
+      "sha256": "d064faaf23ce9f7ac3fd58d2c646f677553a079b98b4a5d9262837a04887aadb"
+    },
+    {
+      "path": "darshan-server/src/chat/attachment-auth.ts",
+      "sha256": "6ef0b7b5babd5ee24dd68aa8f87d8888f2622c86e35497cc991b7d2d9b42066d"
+    },
+    {
+      "path": "darshan-server/src/chat/attachment-auth.unit.test.ts",
+      "sha256": "658b593d2fc177aa12a868c5ff5668686048ca3a3a62c6042e2463b27e2d3cb5"
+    },
+    {
+      "path": "darshan-server/src/chat/backfill-legacy.test.ts",
+      "sha256": "b6290fe74a0a8395acfbcf41cf122ea9facfa904149da32c7a56f69e9e0b3e4f"
+    },
+    {
+      "path": "darshan-server/src/chat/backfill-legacy.ts",
+      "sha256": "aefb890d2365d65733222ddd7da79eabf1e8fef27ec725f0536396e9ef025d27"
+    },
+    {
+      "path": "darshan-server/src/chat/guard.ts",
+      "sha256": "694c121f41cdae68eb076599752ef3afab6661c30c6cbe4658dea535a4390b4b"
+    },
+    {
+      "path": "darshan-server/src/chat/notify.test.ts",
+      "sha256": "379648e46e3998b13347f2526644b7c2745eeb491678eeec5680630bba191e72"
+    },
+    {
+      "path": "darshan-server/src/chat/notify.ts",
+      "sha256": "2930bc96f3ba3ac603ddb626908446623011a219d1dbcba6e3617000eaeed2e3"
+    },
+    {
+      "path": "darshan-server/src/chat/rate-limit.test.ts",
+      "sha256": "85877c2beee133eac8847adba12b5b48e96b2281b64a1e30f40a272f9ad9324c"
+    },
+    {
+      "path": "darshan-server/src/chat/rate-limit.ts",
+      "sha256": "e7b01ed302689055ca04c3b55a78e3e32376557a89fa2c05fed753708017be64"
+    },
+    {
+      "path": "darshan-server/src/config/apiEndpoints.ts",
+      "sha256": "b82a6cbb4e5e29cad73d6448ef251ed8579f8f6e7511af13804273e597ea6a06"
+    },
+    {
+      "path": "darshan-server/src/config/file-config.test.ts",
+      "sha256": "1a7cbe79b6a266148a1e18875ce6c0d7bc12da6313f5a2a5d74bbd174ac4d340"
+    },
+    {
+      "path": "darshan-server/src/config/file-config.ts",
+      "sha256": "65488575991145fd7a70f2ec0a99aa92e6ee9f0d4cde03a3b967cbfed9a65212"
+    },
+    {
+      "path": "darshan-server/src/config/index.ts",
+      "sha256": "bf86c589ffa4ad1f123b6503b232c1cb997334e5184b805a27bf3d0e18afbe8c"
+    },
+    {
+      "path": "darshan-server/src/config/production-policy.test.ts",
+      "sha256": "66008120553e4ed8e2b7f95e6c6d18daa5c0cc25479559d8608eb924424e6442"
+    },
+    {
+      "path": "darshan-server/src/db/index.ts",
+      "sha256": "080bf5280456df18da34797ebfe7bdafd5136642194aac16eb6e8ce38cfd1847"
+    },
+    {
+      "path": "darshan-server/src/db/live-authoring-schema.ts",
+      "sha256": "875603771b6eb75e50577f87ee1de02263c4d08b81bb35b8b01cf60927d938c8"
+    },
+    {
+      "path": "darshan-server/src/db/repositories/api-key.ts",
+      "sha256": "a80ddc006307b745166d369a22201b9d62989b64a47cf2733de6351954ea5d7d"
+    },
+    {
+      "path": "darshan-server/src/db/repositories/audit-log.ts",
+      "sha256": "ab25f43a8df00a759ce1f882876cecc6fb7a09b42d206ba6b8a9bce77a632e73"
+    },
+    {
+      "path": "darshan-server/src/db/repositories/chat.ts",
+      "sha256": "90f62816ef18ee4cdb47689c41286256dd2dbd6713f5a0ce96c39b2fff039ee9"
+    },
+    {
+      "path": "darshan-server/src/db/repositories/conversation.ts",
+      "sha256": "df66f4575daa79216a81da172fd8e497702969229a3a4849abe07601819e8296"
+    },
+    {
+      "path": "darshan-server/src/db/repositories/department.ts",
+      "sha256": "07d56909c7e14ac103898bf99c9c05c8517e851c146efeb3152cf93c3ab9b279"
+    },
+    {
+      "path": "darshan-server/src/db/repositories/device-certificate.ts",
+      "sha256": "63ed3eee8a822d5f83d0abbaf8dc08c3620bf15badb4c6768ddc7fc1a48d81ad"
+    },
+    {
+      "path": "darshan-server/src/db/repositories/device-pairing.ts",
+      "sha256": "4003651fac0a59aeb853974152154f332ce4f4a35cc3d55d5b8ec55b28edc648"
+    },
+    {
+      "path": "darshan-server/src/db/repositories/emergency-type.ts",
+      "sha256": "f016c110a6909ce5448c5bd47e103c471652250bf2412d887146392971df9938"
+    },
+    {
+      "path": "darshan-server/src/db/repositories/emergency.ts",
+      "sha256": "c0713d86b395dc9ca60d0cb78b49fe964c7e4f68cad2af7e4b26e81f75615fb9"
+    },
+    {
+      "path": "darshan-server/src/db/repositories/layout.ts",
+      "sha256": "81be349f463cff1515ca773c1dfa1dbc1b4ee0af6450481a48ea769cce2f9d4f"
+    },
+    {
+      "path": "darshan-server/src/db/repositories/media-upload-session.ts",
+      "sha256": "e196da31193c03b6c5150af9a11f080d4d4433c09214ce3c2ea438eb155317d2"
+    },
+    {
+      "path": "darshan-server/src/db/repositories/media.ts",
+      "sha256": "06d4b288eeb6943ec2dba6b9c78ed59a1cbe71114513ce7a43e7ff1caa352584"
+    },
+    {
+      "path": "darshan-server/src/db/repositories/notification-counter.ts",
+      "sha256": "57fee2002ab0891502e6a8582d1f6e341c774d60b1adb5fc88a599a05f144d1c"
+    },
+    {
+      "path": "darshan-server/src/db/repositories/notification-deletion-race.test.ts",
+      "sha256": "f6b7e689b376fe261eee35e64c2ce93d339d233bde6c79b2de79cb1cc6a755f3"
+    },
+    {
+      "path": "darshan-server/src/db/repositories/notification.ts",
+      "sha256": "ff5a4d3c9bdc00d7bb8d6a7b3b0d9328800bb210b3a53d66507e623d98267f8a"
+    },
+    {
+      "path": "darshan-server/src/db/repositories/presentation-item.ts",
+      "sha256": "b62da06adbbd904adb6ae8a93b4a9776712a78e4474ea8da24b2db1d0f0876b3"
+    },
+    {
+      "path": "darshan-server/src/db/repositories/presentation-slot-item.ts",
+      "sha256": "54d5f7a9c75775d0650477b07544fde1a4e9f8c40dffd321297c7ad897234205"
+    },
+    {
+      "path": "darshan-server/src/db/repositories/presentation.ts",
+      "sha256": "2d012020e349d295e15f14e8ab4ebde4d9d6ca30e6be51cd8bcfd71960a81d8d"
+    },
+    {
+      "path": "darshan-server/src/db/repositories/role-impact.unit.test.ts",
+      "sha256": "2032d2ccbd0f1ad5f127aab6240e22525b4756de0904242802308bcebe0a3c6f"
+    },
+    {
+      "path": "darshan-server/src/db/repositories/role.ts",
+      "sha256": "cfadbe2b7f32da9fd0d6e472095ffaa068c4d80a4d3796c6de84833bcabc430c"
+    },
+    {
+      "path": "darshan-server/src/db/repositories/schedule-item.ts",
+      "sha256": "a95c6cee99364ed1a9a4c45b707b46b1db1a941a3cefbad0a59dc36e4ea41abf"
+    },
+    {
+      "path": "darshan-server/src/db/repositories/schedule-request.ts",
+      "sha256": "db9690897ee0303e0023c4012e8ef49f024ba81b9779645b41c1bec2f8d525a7"
+    },
+    {
+      "path": "darshan-server/src/db/repositories/schedule-reservation.ts",
+      "sha256": "ee8bee9bdf4c08903b644478f833749936ef5440aafccbadfe7edc3109eded85"
+    },
+    {
+      "path": "darshan-server/src/db/repositories/schedule.ts",
+      "sha256": "14caf5ce677eda51b6cc90a32b839e443dfbe4271fad1227bc221a0f51996d55"
+    },
+    {
+      "path": "darshan-server/src/db/repositories/screen-group.ts",
+      "sha256": "d878610b2c4b93523838bb8b6b254857bb24b0d3d213eba2b82d43396b9a6c04"
+    },
+    {
+      "path": "darshan-server/src/db/repositories/screen.ts",
+      "sha256": "c64c25ed8c206c1aca50e1304b28c4827d5b75945c60bd0936413bd6ad00860c"
+    },
+    {
+      "path": "darshan-server/src/db/repositories/session.ts",
+      "sha256": "5df434cda3c735376b222c502d55c186561733142e17053f053d10bcf4e7bd12"
+    },
+    {
+      "path": "darshan-server/src/db/repositories/sso-config.ts",
+      "sha256": "dab370ef518ceae6820d53c9a05e34ac367de8de05b3b4e4003a35ac720d53a4"
+    },
+    {
+      "path": "darshan-server/src/db/repositories/user-departments.ts",
+      "sha256": "8373d66fbd89f9dd4a14c5f15a8c4957d36439e1b434c12c6177f53f541a415d"
+    },
+    {
+      "path": "darshan-server/src/db/repositories/user.ts",
+      "sha256": "c7927661e3cd8f61c3d7a314b4e98371db98820c7e514410f4f9be650d6b9e88"
+    },
+    {
+      "path": "darshan-server/src/db/repositories/webhook.ts",
+      "sha256": "21167d5b4b0086687de74ab014b0941e89ee773a39b18b7264a5fae8faa9e1c6"
+    },
+    {
+      "path": "darshan-server/src/db/schema.ts",
+      "sha256": "985dd42ef2e0d0f719c91d4aa74aa187303bf4d13596fbafc04d3e6da7978540"
+    },
+    {
+      "path": "darshan-server/src/db/test-database-safety.test.ts",
+      "sha256": "62ad92856c2b904f69b69d870f238cb825f9e6b5d91f076a8ff61a84ceb28280"
+    },
+    {
+      "path": "darshan-server/src/db/test-database-safety.ts",
+      "sha256": "11c987c2e3f8e96856757126795fdcdd1af1ae0d0a2801ef0dd2ba8dedf10161"
+    },
+    {
+      "path": "darshan-server/src/deployment/admin-cli-contracts.test.ts",
+      "sha256": "295194ae2dc7ae78ae5fcc54abb986f71e2c2848b7b4720097f6443f6b06f0b6"
+    },
+    {
+      "path": "darshan-server/src/deployment/admin-recovery.test.ts",
+      "sha256": "2609b62103e88955873f4d751c12aa858d30a292e35f6bde4ad65c10645372fc"
+    },
+    {
+      "path": "darshan-server/src/deployment/admin-recovery.ts",
+      "sha256": "18e2eb8149482135693b28874da094bacdfe139328b480021531be19ce40ea6d"
+    },
+    {
+      "path": "darshan-server/src/deployment/admin-secret-input.test.ts",
+      "sha256": "20ae36f4b86da875fb16815b26c3ed59963b8e140432a9d51f0b7b839c9feb49"
+    },
+    {
+      "path": "darshan-server/src/deployment/admin-secret-input.ts",
+      "sha256": "3089103e2b5a1f1b09a572479ac6208b84975952e694b3db6b5d3877d1a1e43e"
+    },
+    {
+      "path": "darshan-server/src/deployment/backup-contract.test.ts",
+      "sha256": "9b64b88602909fc96c8359f97a48247fa4e097efd9adc6bd0ce0ecdb929baf8b"
+    },
+    {
+      "path": "darshan-server/src/deployment/backup-contract.ts",
+      "sha256": "0062ec836417e0788fedfdb837a98d40e24d75993b5b3816de9ef9616e34704c"
+    },
+    {
+      "path": "darshan-server/src/deployment/bounded-advisory-lock.ts",
+      "sha256": "0676310e4101fa0f8368fd2134df59ae299d2b28ccfbcab341bfbf4761f11b78"
+    },
+    {
+      "path": "darshan-server/src/deployment/deleted-user-content-ownership-migration.integration.test.ts",
+      "sha256": "bbee1beff118d131c25f695fed1ae9e03b2814eb063f6ba844a4ab20d3b243fa"
+    },
+    {
+      "path": "darshan-server/src/deployment/deleted-user-content-ownership-migration.unit.test.ts",
+      "sha256": "ef436f7ec876397dd9e2c6736d9ac892186bc96505e46d054f94930d6aa4f24f"
+    },
+    {
+      "path": "darshan-server/src/deployment/deployment-run-state.test.ts",
+      "sha256": "43e9fc94094867d38577e36e3241ea212330d4baf6dc73957e07e7e101a4abca"
+    },
+    {
+      "path": "darshan-server/src/deployment/deployment-run-state.ts",
+      "sha256": "6709c551b5c67d2774b228503ce291006c39edc630c492267ec894f46895ec46"
+    },
+    {
+      "path": "darshan-server/src/deployment/device-auth-rollout.test.ts",
+      "sha256": "07d6accdfd64637d26946e7c7ad6c983e0a4ec69870935c5966c70ee3ae3bbd8"
+    },
+    {
+      "path": "darshan-server/src/deployment/device-auth-rollout.ts",
+      "sha256": "a6d517ddcbd48a2f149b58f4559db6c1d134b03b2c6380871032274842971e5f"
+    },
+    {
+      "path": "darshan-server/src/deployment/document-page-migration.unit.test.ts",
+      "sha256": "3dd02d36fd6f5b471ab07b84d96554a70527801617c5ee241a7014ab893dbc38"
+    },
+    {
+      "path": "darshan-server/src/deployment/migration-ledger.test.ts",
+      "sha256": "53ef1a7ead32f6b9c63d7e2ab509d74c9eb52e2ced8db1908180c1d34374f735"
+    },
+    {
+      "path": "darshan-server/src/deployment/migration-ledger.ts",
+      "sha256": "81d7f49a46b586c3893a90831eda778ee9277dc84bbc6f94767635d798681b29"
+    },
+    {
+      "path": "darshan-server/src/deployment/playback-withdrawal-migration.test.ts",
+      "sha256": "ffc7e67216c4727e0ad20bd96eda4f209a9a885e51d59eac16ea6cb8f5d31131"
+    },
+    {
+      "path": "darshan-server/src/deployment/production-bootstrap.test.ts",
+      "sha256": "a00ae9903b3e7ee3ba873d0d1313de506daeab3ca2576988aceb873b034e27b6"
+    },
+    {
+      "path": "darshan-server/src/deployment/production-bootstrap.ts",
+      "sha256": "1eb6d859e86a285ccf46fddeffb5a1ec48fc3ce86210b4c7aac228213a37cd52"
+    },
+    {
+      "path": "darshan-server/src/deployment/production-command-contracts.test.ts",
+      "sha256": "91602dfd5d5ad7143d73690ac6a186160eb573e13618aca379970f717de53910"
+    },
+    {
+      "path": "darshan-server/src/deployment/production-storage.test.ts",
+      "sha256": "d0ae167790abf3b8da012cab0837bcaae92fb52d534deac4c1d527051d2d2ebb"
+    },
+    {
+      "path": "darshan-server/src/deployment/production-storage.ts",
+      "sha256": "205713fd941a7a61247246d790bafa7b928c0c4659b552c6e4bebb05bdc7abd0"
+    },
+    {
+      "path": "darshan-server/src/deployment/protected-secret.test.ts",
+      "sha256": "e7c1d6a7da5ee9e5b8528457c8690c03fe77ac3fdf8d69a1232d12e083c889da"
+    },
+    {
+      "path": "darshan-server/src/deployment/protected-secret.ts",
+      "sha256": "ba0f19473009a079f30075f8621bbbf11c37b881e6d240d26c8614aec4ae9f68"
+    },
+    {
+      "path": "darshan-server/src/deployment/requests-disabled.unit.test.ts",
+      "sha256": "ff2f7595a5ab527018fd0b1273c8b7f9f542da71db90b7b01f70a477fdab43bc"
+    },
+    {
+      "path": "darshan-server/src/deployment/restore-evidence.test.ts",
+      "sha256": "3644883673dd6b82142a3cf3e43b8a97ba55e9da5bbbabb614f83bd4d30767a6"
+    },
+    {
+      "path": "darshan-server/src/deployment/restore-evidence.ts",
+      "sha256": "e7d316b7993a3555dc555c2a42d58fd5e3a7be416e294980ff5724cb79a22c7e"
+    },
+    {
+      "path": "darshan-server/src/deployment/storage-buckets.ts",
+      "sha256": "c5ce4308d7b6b851aaa9b940a2c0c138ba8737178251c7015a37f126356cca84"
+    },
+    {
+      "path": "darshan-server/src/deployment/webpage-preview-refresh-migration.unit.test.ts",
+      "sha256": "ab54e529d7e2c5a74b995b68e7422980083d70bcab5c32942c0414928bddc046"
+    },
+    {
+      "path": "darshan-server/src/deployment/withdrawal-target-eligibility.test.ts",
+      "sha256": "af9de36c66dc528a1ea4a51163bf3638184a058cb88d5c797720a7d38930ff87"
+    },
+    {
+      "path": "darshan-server/src/http-status-codes.test.ts",
+      "sha256": "d81618a08e47e4137989ea3d140f2744a40ba4d3c457e2fd5c09cabe0a1e6695"
+    },
+    {
+      "path": "darshan-server/src/http-status-codes.ts",
+      "sha256": "e900e674d7a4e9c642b534359ca4111fcabfd71c70570f9fc687c95001f49cd3"
+    },
+    {
+      "path": "darshan-server/src/index.ts",
+      "sha256": "b7f63f2805f6566116c6ef48ce10d5c2fcf0d5bdadda1ab55ceac14bd11d9545"
+    },
+    {
+      "path": "darshan-server/src/jobs/chat-media-cleanup.test.ts",
+      "sha256": "281bc7e7bd30998eeb275260ba5d558f6b30f92c51802b8923ff0ce5ec18e462"
+    },
+    {
+      "path": "darshan-server/src/jobs/deleted-user-upload-cleanup.test.ts",
+      "sha256": "fbd284eab096b0031e2835615b59d46637a69d448b469ea6331d7c7ec9789454"
+    },
+    {
+      "path": "darshan-server/src/jobs/device-telemetry-idempotency.unit.test.ts",
+      "sha256": "2174c407b5cbab190cca18f92f22d36964ab02b5273d2dae6187ea7ebd9883b7"
+    },
+    {
+      "path": "darshan-server/src/jobs/device-telemetry.test.ts",
+      "sha256": "d2b24fe857f4963bd86909a70a37e7738c2d7e8c831c4cca75e5667abab19206"
+    },
+    {
+      "path": "darshan-server/src/jobs/device-telemetry.ts",
+      "sha256": "ea5a61bf055c140919921602f5fa96fd29b2834d1151f1beaa39bea055f02177"
+    },
+    {
+      "path": "darshan-server/src/jobs/index.ts",
+      "sha256": "a52d60698a2a4f1bb23bc16cbc050a56cb93dccd80413ca9eba8bec7fc2e6d17"
+    },
+    {
+      "path": "darshan-server/src/jobs/media-processing-state.ts",
+      "sha256": "131bd4afa2227013b4f5ad346de704f16951effd34abd47e04e05ff23c9ec9e1"
+    },
+    {
+      "path": "darshan-server/src/jobs/media-processing-state.unit.test.ts",
+      "sha256": "6ee8a2abf1b60d88a9ac7645e6690004873f2bf3a1a3c2c504438c22f8f662b5"
+    },
+    {
+      "path": "darshan-server/src/middleware/audit.ts",
+      "sha256": "f7cbc9b3fa5bf41fa586c63b7854f67d8dc2d2acdd881756cc11ce0376f9a5ba"
+    },
+    {
+      "path": "darshan-server/src/middleware/csrf.ts",
+      "sha256": "d89ba7653c6e53af610490eb74a385ef15398e3e1209d8420edacb9e662c67e7"
+    },
+    {
+      "path": "darshan-server/src/middleware/device-auth.ts",
+      "sha256": "e22e3eff692deaa1ee932ea580df20ea9abd90ecb00a7d65907f687f155d6e2f"
+    },
+    {
+      "path": "darshan-server/src/observability/http.ts",
+      "sha256": "ca679615831ed61ecd808a7bc783a93df629b7046baf0965de891f196bad7bc7"
+    },
+    {
+      "path": "darshan-server/src/observability/index.ts",
+      "sha256": "e93798b9d096a424277208ed0c318afdf730480872f44a0d4bce9cc5dea00b8b"
+    },
+    {
+      "path": "darshan-server/src/observability/metrics-collection.test.ts",
+      "sha256": "c7a20d3d1183f7cd47bf46e4ac9a43447ae8157f8573a28fa5e0a8bd35485ee4"
+    },
+    {
+      "path": "darshan-server/src/observability/metrics.test.ts",
+      "sha256": "26eb17211f46042b9e0a04092512b09468ac50d9a6e1c8562269e3cca5d3fa35"
+    },
+    {
+      "path": "darshan-server/src/observability/metrics.ts",
+      "sha256": "ab79935fd0700b9e963d35a6466d555c3dc24f79762706b29bc036e31853d44d"
+    },
+    {
+      "path": "darshan-server/src/observability/prometheus-summary.test.ts",
+      "sha256": "26341aaf5d913f4887860eb0bee240f4ac1b08e7d8d4eb50051d5861d9835f65"
+    },
+    {
+      "path": "darshan-server/src/observability/prometheus-summary.ts",
+      "sha256": "d4f712c1c7f2ca61433c4c734c1b1e8f6402365a8026f5e3b7dc5416d4290860"
+    },
+    {
+      "path": "darshan-server/src/rbac/authorization-role-gates.unit.test.ts",
+      "sha256": "a978df8ba019aae66e8eaacc9839e82658aa0d6947c1f8ba7a705f23d1614108"
+    },
+    {
+      "path": "darshan-server/src/rbac/content-ownership.ts",
+      "sha256": "0ca058930f62c592009edd2647c370ee45eb1337ac4a712ce83174f78508e5a6"
+    },
+    {
+      "path": "darshan-server/src/rbac/content-ownership.unit.test.ts",
+      "sha256": "398602a0938b0c53839024a4530f511d4402a7c3283bf10d4a6b1e0c8e093757"
+    },
+    {
+      "path": "darshan-server/src/rbac/emergency-authorization.ts",
+      "sha256": "dbe6770673ba7a3d56bbc47a529446354d65675037cd2834ddd950e858463390"
+    },
+    {
+      "path": "darshan-server/src/rbac/emergency-authorization.unit.test.ts",
+      "sha256": "598fb4619688d2814f139781bf5790420e97a048726ff9325a69616ad27e8650"
+    },
+    {
+      "path": "darshan-server/src/rbac/index.ts",
+      "sha256": "d365aa0474b7c2f87a526f125709a2aec0a7ddc1c83222096169bd2aee5c700b"
+    },
+    {
+      "path": "darshan-server/src/rbac/live-authorization.unit.test.ts",
+      "sha256": "6a8e7c86412833822b41b643b6f922159c640bb6aaa3ccf32e86be0b1018bf14"
+    },
+    {
+      "path": "darshan-server/src/rbac/operator-multi-department.unit.test.ts",
+      "sha256": "a8a453dadad7f8d898322d59708316eee74f061a903a420d9cdef948ad8fa745"
+    },
+    {
+      "path": "darshan-server/src/rbac/permissions.ts",
+      "sha256": "40458095c8c9082e1bf884bea2edf2eb8640db9fe1b8338dbbb1adfd6b6e381e"
+    },
+    {
+      "path": "darshan-server/src/rbac/policy.test.ts",
+      "sha256": "ab3d4b5359ef4c51b165e27dffdaa70a97b76ca06f72ac89ba49607ec0a83bc3"
+    },
+    {
+      "path": "darshan-server/src/rbac/policy.ts",
+      "sha256": "a737a8f161e9a091d4bc7e7ce1b7075f5b05c3cce39c7354a810e82d5076ec8e"
+    },
+    {
+      "path": "darshan-server/src/rbac/schedule-read-authorization.ts",
+      "sha256": "aaf5ccb963a241a32af6bf6128f2ab4efd355ba99274b387f5c00c06db40143b"
+    },
+    {
+      "path": "darshan-server/src/rbac/system-roles.ts",
+      "sha256": "c299429a4a9c33da7ea9496284716630adb88d738010b3ae951bc3a63dc69b1f"
+    },
+    {
+      "path": "darshan-server/src/rbac/transaction-ability.unit.test.ts",
+      "sha256": "93e7dbb8fdcd07fe1053d126b84294d35a3e5847ad79d154089cca88bb2e9b54"
+    },
+    {
+      "path": "darshan-server/src/rbac/user-directory.ts",
+      "sha256": "2c6c129bdca926854434100b8ff3b8b1c81792892c45377a4eb3ea6ecb433595"
+    },
+    {
+      "path": "darshan-server/src/realtime/chat-namespace.test.ts",
+      "sha256": "b465185547fcae3ec18183ad4a06d81449aef3b54665a22a0b975ab9a895ca34"
+    },
+    {
+      "path": "darshan-server/src/realtime/chat-namespace.ts",
+      "sha256": "3685eb2e514d29696da56f52ab21d5a93abe90fc0ab2ec3bb9842885136ec3b7"
+    },
+    {
+      "path": "darshan-server/src/realtime/device-connection-registry.ts",
+      "sha256": "239b83256cea988716df94086668d7212e0434cb7fedf26f9d2e73d89e8d705e"
+    },
+    {
+      "path": "darshan-server/src/realtime/device-gateway.test.ts",
+      "sha256": "3d3b7f669fc9f020ba7f51db34693a7c2304f30a3bab10de05ced1162ee14867"
+    },
+    {
+      "path": "darshan-server/src/realtime/device-gateway.ts",
+      "sha256": "8506c3de6cf70aff8510d403ddc2e7fba843c19567ef5cd467288e10ce087cdf"
+    },
+    {
+      "path": "darshan-server/src/realtime/device-node-registry.ts",
+      "sha256": "f192ba2a9dfd22dd9c0c9dd218acc17b102f4577ad762b62e64a885e330ba794"
+    },
+    {
+      "path": "darshan-server/src/realtime/device-socket-auth.test.ts",
+      "sha256": "185b52f9c65401da89f1446f8585c6a99c1a532c168dcfecfcff9a419a06e10d"
+    },
+    {
+      "path": "darshan-server/src/realtime/device-socket-auth.ts",
+      "sha256": "7220f8d3017601f6e2ab1c88c4ecbe93a560da618283281cc1722c5a18a8530c"
+    },
+    {
+      "path": "darshan-server/src/realtime/device-socket-replay.test.ts",
+      "sha256": "fe99efa79cc14d73374769567e865d8c5517661199ad3f65788ed38a10e9fd83"
+    },
+    {
+      "path": "darshan-server/src/realtime/device-socket-replay.ts",
+      "sha256": "0d15622eed06a2d7bd1e700b025b504389e681278c998fda7c4fd03f34133ece"
+    },
+    {
+      "path": "darshan-server/src/realtime/notifications-namespace.test.ts",
+      "sha256": "335a7e6ba2719c10692782818e22234b54cc2db379363411cf4fae5632aefe21"
+    },
+    {
+      "path": "darshan-server/src/realtime/notifications-namespace.ts",
+      "sha256": "4d6278d4df462f772eb02cbe77717cc1eaa2675b1a8de325f6a6973fe12f0848"
+    },
+    {
+      "path": "darshan-server/src/realtime/realtime-bus.integration.test.ts",
+      "sha256": "1e1352d08994d5f5e967a242eb2de131487c8e6c916f5771b6a7be101a832e99"
+    },
+    {
+      "path": "darshan-server/src/realtime/realtime-bus.test.ts",
+      "sha256": "fb4754dccc315905abf3cbda721e39c62bc9b87a94c1f32d6f3675142c09725f"
+    },
+    {
+      "path": "darshan-server/src/realtime/realtime-bus.ts",
+      "sha256": "dbd7c9d840a0ea2b63b582e30120e67607a83819d8899151657fd37afcab283d"
+    },
+    {
+      "path": "darshan-server/src/realtime/realtime-fanout.ts",
+      "sha256": "1a7b8caf42856bebc1e69244c1f0f23255a35048c39e4f20df48495cc40fff66"
+    },
+    {
+      "path": "darshan-server/src/realtime/realtime-node.ts",
+      "sha256": "168d0766d89e5960e908491eff31b178faa4da46f06a5652ed089359ef74081b"
+    },
+    {
+      "path": "darshan-server/src/realtime/screens-namespace.test.ts",
+      "sha256": "ecae5a3ebf1c97c38e9f17e9f648372768262733cd01d6d977422d28175a5372"
+    },
+    {
+      "path": "darshan-server/src/realtime/screens-namespace.ts",
+      "sha256": "ffc470198259fbdc23ae7f7154872f930a78dc81901865f743792885a9bf24a8"
+    },
+    {
+      "path": "darshan-server/src/realtime/session-invalidation.ts",
+      "sha256": "aef1363b591a74bb46a28d18ebd54daeee5dc6f2127d1ef4b9d2e2c6500a97bd"
+    },
+    {
+      "path": "darshan-server/src/realtime/socket-hardening.ts",
+      "sha256": "c40c1fc6b72785463f521c368691397df9be0bcd84976947da77e0c51e862b05"
+    },
+    {
+      "path": "darshan-server/src/realtime/socket-server.test.ts",
+      "sha256": "713a26fb25dd69e3f02f8c8f414a1de049dfd495bea67cc119b15bc3a061db97"
+    },
+    {
+      "path": "darshan-server/src/realtime/socket-server.ts",
+      "sha256": "078ab834160200c977b9d2cae448c12f3ab1b53a19fe8cb48257606af85a65cd"
+    },
+    {
+      "path": "darshan-server/src/realtime/socket-session.ts",
+      "sha256": "d2320d36e664304408cac43ad98508bcea24d046fe1f419ac4a97cbd4a71627b"
+    },
+    {
+      "path": "darshan-server/src/realtime/two-api-process.integration.test.ts",
+      "sha256": "a6d0fb2ad86a11e2c7e7e8a67a7a1e0005eb034d794953903aef10c2c7c9972d"
+    },
+    {
+      "path": "darshan-server/src/realtime/valkey-realtime-bus.integration.test.ts",
+      "sha256": "62fc19588c0ccb3ed4222d76dd112fb094ecd13f505521055b7322d65599f9d1"
+    },
+    {
+      "path": "darshan-server/src/realtime/valkey-resp-client.test.ts",
+      "sha256": "9b23222e808b1aa91870f4b3b96393e228bdebd68c4e5fce2493c8234f237654"
+    },
+    {
+      "path": "darshan-server/src/realtime/valkey-resp-client.ts",
+      "sha256": "e86c324785fac5620d622736fa54b5b38e39b86e4f1923209e4032af11e52f06"
+    },
+    {
+      "path": "darshan-server/src/routes/admin-ops-contracts.test.ts",
+      "sha256": "4742a4d611978608b12a469da9c52dca340d3a63459c0e6ce763c942b208d913"
+    },
+    {
+      "path": "darshan-server/src/routes/api-keys.ts",
+      "sha256": "7decab574ee08e3c75de6e6212b55b5b672629aee714cc6b7eb3a50bf2a0f663"
+    },
+    {
+      "path": "darshan-server/src/routes/audit-logs.test.ts",
+      "sha256": "6ef1d24dc0714d2fb26534b3009bc87ca0ceead95ad1749890e26f618369c4af"
+    },
+    {
+      "path": "darshan-server/src/routes/audit-logs.ts",
+      "sha256": "30081da0ad69ca00503a64e2e7bf60daecc1ae6ac5aaa66c849bad73613b62cd"
+    },
+    {
+      "path": "darshan-server/src/routes/auth-throttle.test.ts",
+      "sha256": "d4914c8d409c0d13d84e3ef0634aa031c3f484d5c84d72b911e6123a7c470ed3"
+    },
+    {
+      "path": "darshan-server/src/routes/auth.test.ts",
+      "sha256": "2c1b6caf9ff569bbc6a2d0aab67f9aeecc2981e0602d6fc2209d8d2f78fda24f"
+    },
+    {
+      "path": "darshan-server/src/routes/auth.ts",
+      "sha256": "7587f54bd93d469b25a89764156df65a03e15bfa1ff619539dd87784c48e0885"
+    },
+    {
+      "path": "darshan-server/src/routes/chat.test.ts",
+      "sha256": "fc27be9894f817c211925df54b3cb5e6aa16ad806f35ebe6c1124fd18b1f9f4f"
+    },
+    {
+      "path": "darshan-server/src/routes/chat.ts",
+      "sha256": "2ab5cda1d4e6d4369482b8ef61a02b943f1461856488f5459a1faa1f1f1f5851"
+    },
+    {
+      "path": "darshan-server/src/routes/content-ownership.test.ts",
+      "sha256": "84c8b5f81a3641954fdcbb0ebc128e50a9cc34555ff73b18bd22a5f3a9fa0306"
+    },
+    {
+      "path": "darshan-server/src/routes/conversations.test.ts",
+      "sha256": "b2fae3fcf2a020567eabbf120490ea99570e4882bdec65b53ced96786a28ed65"
+    },
+    {
+      "path": "darshan-server/src/routes/conversations.ts",
+      "sha256": "55a0088527fa730983b9922f3a74e714fe2bbf7c951be50be267b6774105947a"
+    },
+    {
+      "path": "darshan-server/src/routes/departments.test.ts",
+      "sha256": "200e817557b53e3eff3c8909ff5b19437db468170111d9a14c62539b7debe079"
+    },
+    {
+      "path": "darshan-server/src/routes/departments.ts",
+      "sha256": "20e738b925ed53c972b7912b0f4e40ca56723bdd3f78fb7fd62a0791153e0348"
+    },
+    {
+      "path": "darshan-server/src/routes/device-heartbeat-capabilities.test.ts",
+      "sha256": "eaab5a213f282265f22fbbc43b52ef33b4520f43f4fa7c486805ec7df6a01a55"
+    },
+    {
+      "path": "darshan-server/src/routes/device-pairing-recovery.test.ts",
+      "sha256": "4fc51a458d0637ad0b8728fcf85be7fa04a5400c37aba9c98e9e1a2c5d01a80d"
+    },
+    {
+      "path": "darshan-server/src/routes/device-pairing.test.ts",
+      "sha256": "a9de98dfa8c68c845f77353b5ff98ca36a93061d352099697ab9617f510928fd"
+    },
+    {
+      "path": "darshan-server/src/routes/device-pairing.ts",
+      "sha256": "089b375bb5bd2e7700ae73b004cabe876a10b92062af08a09772bced9d1dd7c3"
+    },
+    {
+      "path": "darshan-server/src/routes/device-telemetry-auth.test.ts",
+      "sha256": "4dae3d39d86fcef272564130d994bfb51e0fa27f467e3bd8dd1f176c9493b0e6"
+    },
+    {
+      "path": "darshan-server/src/routes/device-telemetry-commands.test.ts",
+      "sha256": "4a58bd7bd4da2dc8b161c156af6652e033a5ce6bc87f0f1e132d9234e1a2392f"
+    },
+    {
+      "path": "darshan-server/src/routes/device-telemetry-media-cache-report.test.ts",
+      "sha256": "5f70188174d5f0677ac236e4c5c3166fe729907ab6cbd725641d1f5c53b4f968"
+    },
+    {
+      "path": "darshan-server/src/routes/device-telemetry-proof-of-play.test.ts",
+      "sha256": "be5f95fb467948c5e5d592247037c795579d35390115045785bbda9d4e81ee7f"
+    },
+    {
+      "path": "darshan-server/src/routes/device-telemetry-publish-ack.test.ts",
+      "sha256": "3d40040546049ff09bbacb8c203de96a38daee82a85fa164e39ee71f4f2f6af7"
+    },
+    {
+      "path": "darshan-server/src/routes/device-telemetry-runtime.test.ts",
+      "sha256": "122d106705769865cf04b9e80912b55b375d40fb77624f9b099c32c4b314dbef"
+    },
+    {
+      "path": "darshan-server/src/routes/device-telemetry-screen-refresh.test.ts",
+      "sha256": "5a72347f950a32fd77477adcaba480106b068f1cf9869291aa7414dbc1058e4d"
+    },
+    {
+      "path": "darshan-server/src/routes/device-telemetry.ts",
+      "sha256": "84128e508a637a4067a13a4187abc1894d26aa39dce0b6c7948f7d264733a8c5"
+    },
+    {
+      "path": "darshan-server/src/routes/emergency.test.ts",
+      "sha256": "620391c75328beae04f8a0c8e905602a18b530d014940d0d0d94a141e2bd4b51"
+    },
+    {
+      "path": "darshan-server/src/routes/emergency.ts",
+      "sha256": "34403bcf2808392aa6525bd543e83700af4edccb6028d1aa90849995e2642f5d"
+    },
+    {
+      "path": "darshan-server/src/routes/frozen-ready-media.test.ts",
+      "sha256": "44804f50577cf5473d2bb82a361c608764e1768a62a5d22c65189e33c5c5169a"
+    },
+    {
+      "path": "darshan-server/src/routes/layouts.shared.test.ts",
+      "sha256": "f878b493515b718c3756984164a0949b5a4f3b3d4a8b8bc8bfa5a9452ae5b515"
+    },
+    {
+      "path": "darshan-server/src/routes/layouts.ts",
+      "sha256": "045d1b689b67228a3974eec50cc57dbc4454c6f247dac96c6ab4b1bf7c7686a1"
+    },
+    {
+      "path": "darshan-server/src/routes/live-fallbacks.test.ts",
+      "sha256": "d92daad91bb930b5ae672d72bd23a20455396e646e431785704eb2b0dc403ae4"
+    },
+    {
+      "path": "darshan-server/src/routes/live-fallbacks.ts",
+      "sha256": "f49c42fb7474f0365cff9153af40701106a212406bdf084364e74e24bd67590f"
+    },
+    {
+      "path": "darshan-server/src/routes/live-publishing-helpers.ts",
+      "sha256": "38b5d3b8f2bbe5641d5c2425e1c3f249e7f7fb924b156a2f2168e9b786507fd5"
+    },
+    {
+      "path": "darshan-server/src/routes/live-publishing.test.ts",
+      "sha256": "c9ab428df4968beace4e503f01121372d0a776864d8a021ea506fa174c40fad7"
+    },
+    {
+      "path": "darshan-server/src/routes/live-request-previews.test.ts",
+      "sha256": "6bb9dd2c9cf895c2437d00178e897a402cb0dabd02ed83c2948b854a61288f5b"
+    },
+    {
+      "path": "darshan-server/src/routes/live-request-previews.ts",
+      "sha256": "c9d2a86cbac4c01e6e3816bd34d70f02ef13cfeab820ab92b9ea075cff92283e"
+    },
+    {
+      "path": "darshan-server/src/routes/live-runtime.test.ts",
+      "sha256": "c7bb79b13108939fd6432d1ffa9a46b732cfb3dd109eced9ba4e69d98c55bbd8"
+    },
+    {
+      "path": "darshan-server/src/routes/live-runtime.ts",
+      "sha256": "3033717499753b1e7aba2ab0bf7044aa81052ad499b71756aadd4278303b6515"
+    },
+    {
+      "path": "darshan-server/src/routes/live-schedule-authoring.test.ts",
+      "sha256": "cbba0c8eeeff8bd52a70f98d61922096882f56c01c2a25d4c97b2300374c9cc8"
+    },
+    {
+      "path": "darshan-server/src/routes/live-schedule-drafts.ts",
+      "sha256": "62553a8fd34baee5d037c0b2e2ff853123d2a0ab9cc2be251acac0bb48c3712c"
+    },
+    {
+      "path": "darshan-server/src/routes/live-sessions.test.ts",
+      "sha256": "d158b007f990439f9460e1b65575d5147c30d2183bbfe787dc81eaa66d31ed07"
+    },
+    {
+      "path": "darshan-server/src/routes/live-sessions.ts",
+      "sha256": "1ff17a9b3bffa21e3ec140ba944aff03ebf697212959ac6786e2fa48e3ab3a98"
+    },
+    {
+      "path": "darshan-server/src/routes/live-target-reports.test.ts",
+      "sha256": "b86b5ddf3e3ef53e208b9a7902799580ae9905fdf56654907f19d69f3a3e5e67"
+    },
+    {
+      "path": "darshan-server/src/routes/live-target-reports.ts",
+      "sha256": "6d8557596db0fea32e150af42816d60f67d8fc09aa9704005fe82a5f8754434f"
+    },
+    {
+      "path": "darshan-server/src/routes/media-complete.test.ts",
+      "sha256": "d5a58e28a09a6b0a0555517e8e8176f15db6bf707a8f52f6055658cfe0c250fd"
+    },
+    {
+      "path": "darshan-server/src/routes/media-ready-list.test.ts",
+      "sha256": "43c9d42db60ac8494b122d6b084e90cfe1c9f333721d49bf51e860bf3bae7bd8"
+    },
+    {
+      "path": "darshan-server/src/routes/media-upload-session.test.ts",
+      "sha256": "1e130bee9888f571e3ed003d3968238271091c5b736537104a9481d9cc48e27b"
+    },
+    {
+      "path": "darshan-server/src/routes/media.test.ts",
+      "sha256": "77b5215907c164f6b6c4652a3d0c2e24df00dfce44e5e530555a8a54f0144640"
+    },
+    {
+      "path": "darshan-server/src/routes/media.ts",
+      "sha256": "bf5dd0aa7b65e65037368165f8e7c16fb6e1ed02cce710175c0f3a0f1195fff3"
+    },
+    {
+      "path": "darshan-server/src/routes/metrics-delivery-evidence.test.ts",
+      "sha256": "8d8f9aecfe9bb867989ff56dc426974c247249082a52476189bae89818fedd4d"
+    },
+    {
+      "path": "darshan-server/src/routes/metrics.ts",
+      "sha256": "1ff7968ec8e84090e084d0bc467dd6ae10d48e263d1d861a081f13951f95462c"
+    },
+    {
+      "path": "darshan-server/src/routes/notifications.test.ts",
+      "sha256": "5a1e8a07b5983026aa62a445e11039abfd2bec55e10fc660628ac97d58ae4519"
+    },
+    {
+      "path": "darshan-server/src/routes/notifications.ts",
+      "sha256": "564dd54df2bf48f4cc8b0331ebcfaccd1482e54b40d34fe1ceddb2db5c37425f"
+    },
+    {
+      "path": "darshan-server/src/routes/observability.test.ts",
+      "sha256": "956a2e83067aceb50a409c60c5d93a509c33efc3b54ecfaf1d301f271ea666ea"
+    },
+    {
+      "path": "darshan-server/src/routes/observability.ts",
+      "sha256": "b4f39bba49602209f280dc748ca9e83ad51066e1f4d902b9c2f95f1a2091a49c"
+    },
+    {
+      "path": "darshan-server/src/routes/operator-multi-department.test.ts",
+      "sha256": "5c936c8cc0205fa940579bc1f7cdf0e40c0ce53588938bcffe408106b51568f9"
+    },
+    {
+      "path": "darshan-server/src/routes/permissions.ts",
+      "sha256": "93a6d956d71c6424da15011b333c3dbc177f45fc534e7475f5d559c523343065"
+    },
+    {
+      "path": "darshan-server/src/routes/playback-control.test.ts",
+      "sha256": "b6d46119c284a12b3bf5fecb03ad9ee9798f37325fc4abc84561a734edbb3ed6"
+    },
+    {
+      "path": "darshan-server/src/routes/playback-transitions.ts",
+      "sha256": "12070af8ee38ff98848dd0e75d680e66ca4cad196813c7e899f4fc07fe996595"
+    },
+    {
+      "path": "darshan-server/src/routes/presentations-page-selection.test.ts",
+      "sha256": "1ba586174ff202d60d32b5f5d7e17d2f4bbbcc98cee7fa09a24065192a8f9b0e"
+    },
+    {
+      "path": "darshan-server/src/routes/presentations.ts",
+      "sha256": "9cef61044514ba24f504982e09a5276a2825a3290e6df94c79a3da76cbbcc64c"
+    },
+    {
+      "path": "darshan-server/src/routes/proof-of-play.test.ts",
+      "sha256": "a7dae6741fc0ab43a225a8fda3179ce93509c710a0314134dba897aa6a9ea7a9"
+    },
+    {
+      "path": "darshan-server/src/routes/proof-of-play.ts",
+      "sha256": "b4fbc5c8227e995cbf1de4de85bd8f86865786bed614137a263b5a710efcc5c1"
+    },
+    {
+      "path": "darshan-server/src/routes/reports-export.test.ts",
+      "sha256": "350a4bd9c089f40061691024724e75581e1815fa3cf8228013b046d4594ea16e"
+    },
+    {
+      "path": "darshan-server/src/routes/reports-schedules.test.ts",
+      "sha256": "3ddf49823126746caef3b73fe74a3daf0925b2f5c837b98f62b52a6333a97303"
+    },
+    {
+      "path": "darshan-server/src/routes/reports.ts",
+      "sha256": "3fac467a5a24bc338a7ce25601bb8bb6a47f57e71fd8110044d4a75a6f516152"
+    },
+    {
+      "path": "darshan-server/src/routes/roles-permissions.test.ts",
+      "sha256": "2bf52d925ed3af8c43027a1184561644b293f0e4bd56f2e9097b354226c2066e"
+    },
+    {
+      "path": "darshan-server/src/routes/roles.ts",
+      "sha256": "4c305de4e37a49a0365e5e223d220419882ae12bb9790245bb7c884a68ea00b5"
+    },
+    {
+      "path": "darshan-server/src/routes/schedule-ownership-closure.unit.test.ts",
+      "sha256": "46a5d8d742e086e6df6bfa778d3186e164ec8af38575202228c045e83adb049f"
+    },
+    {
+      "path": "darshan-server/src/routes/schedule-publish-helper.ts",
+      "sha256": "01f43dfac7445f9a4879d33fd27c1a6a06e2b75160a8296f414206c796e70886"
+    },
+    {
+      "path": "darshan-server/src/routes/schedule-request-filters.test.ts",
+      "sha256": "bd819e9f04d0a7f6eb3317d7fddc6a87f217184c4465c61f1be8cb9fb9d03536"
+    },
+    {
+      "path": "darshan-server/src/routes/schedule-requests.ts",
+      "sha256": "026d41c88d0e9be56965bf2109250ac3e458e5594621b3dea6519466627e23eb"
+    },
+    {
+      "path": "darshan-server/src/routes/schedule-reservations.test.ts",
+      "sha256": "26976067ae582a6ecbe502417e669cccab43fac509fe57613ab14195acc60e94"
+    },
+    {
+      "path": "darshan-server/src/routes/schedule-reservations.ts",
+      "sha256": "378d5c9897ef16e6f88052d320cc26992f7cc98ab41e79c37aa60ce85a6bd6fd"
+    },
+    {
+      "path": "darshan-server/src/routes/schedules.publish.test.ts",
+      "sha256": "37102a285a20cef692d51713d2d10c13bfbd4042750190964a6f861c3addc96f"
+    },
+    {
+      "path": "darshan-server/src/routes/schedules.routes.test.ts",
+      "sha256": "a10fda1cf55c4988e7498566f427351634f2ea9c384664308ae6b97790500f2a"
+    },
+    {
+      "path": "darshan-server/src/routes/schedules.ts",
+      "sha256": "0a09b3eca3c073d13fa045cfcb90c98a2bc0a8d4fc044f1fa8e5f7d0cf682065"
+    },
+    {
+      "path": "darshan-server/src/routes/screen-deletion-contract.test.ts",
+      "sha256": "264fb01f342f1a61f675043cc8d85d3c01849fec03642639f9fea327304df7a3"
+    },
+    {
+      "path": "darshan-server/src/routes/screen-groups.test.ts",
+      "sha256": "108405884c18cf9a27f3d47c580b6fb8e28d9552c5a3ba1a2e850c9b1200d34a"
+    },
+    {
+      "path": "darshan-server/src/routes/screen-groups.ts",
+      "sha256": "1e914f64f7f9583352f64cfb27cc918aef85b5a3b286775a0023dcc5a8d9513d"
+    },
+    {
+      "path": "darshan-server/src/routes/screens.test.ts",
+      "sha256": "eb9b48ab9868559661cdae8b4b4ad20c81e9f66a6fea2cc0e50a7a48c74a9d2d"
+    },
+    {
+      "path": "darshan-server/src/routes/screens.ts",
+      "sha256": "6fcfb4b322ce6e122a324b873ec8fdc1787a8a0f138cb75e1346d2280c557edc"
+    },
+    {
+      "path": "darshan-server/src/routes/security-events.test.ts",
+      "sha256": "49c005b36f4ae51336c5b5572efebe5a6ebe2412c2117598244dd39b90f4cd40"
+    },
+    {
+      "path": "darshan-server/src/routes/security-events.ts",
+      "sha256": "5fb6912f25e73b27f31bb5dc2edeef9b44bb3b5a792add8f60e18757ab847a82"
+    },
+    {
+      "path": "darshan-server/src/routes/self-authorization.test.ts",
+      "sha256": "7f8aef64e2e58a3670552df20866943844d47fa6bacccc153af620eb5c93e0d1"
+    },
+    {
+      "path": "darshan-server/src/routes/self-authorization.ts",
+      "sha256": "1f2f7835e60d4f0516e4c05bfb2de5a38775aef38bc9b3bfbb1b53877f1be5c7"
+    },
+    {
+      "path": "darshan-server/src/routes/settings-backups.test.ts",
+      "sha256": "9fbfc44c88114cc1882cb6109ca252cec5f59151fca24ae0eefc1986a8b26aa5"
+    },
+    {
+      "path": "darshan-server/src/routes/settings-default-media-auth.test.ts",
+      "sha256": "56c543266edf2246a6da678a1bd651b805191d03fc657be5cdcb21c3e42a88c4"
+    },
+    {
+      "path": "darshan-server/src/routes/settings.test.ts",
+      "sha256": "12df64d24a86fed97b51edc295cb8057405ed8a76ebcaaa7fa24255689e5c7da"
+    },
+    {
+      "path": "darshan-server/src/routes/settings.ts",
+      "sha256": "8ea7bc5986adb2a326cf5eac887d664317b2e2841f47f5c85e6d532c240ae3fd"
+    },
+    {
+      "path": "darshan-server/src/routes/sso-config.ts",
+      "sha256": "3fdfc2282505af7c5e1eb732c0114769e4e6ed3935ece8d9faa1de2c8ec4e555"
+    },
+    {
+      "path": "darshan-server/src/routes/users-activate.ts",
+      "sha256": "72b92d62ce39ac82e0c41adba47f537c6f90f2e7622f8d919163ec5a63d646bc"
+    },
+    {
+      "path": "darshan-server/src/routes/users-invite.test.ts",
+      "sha256": "960f41e7db1580f3c8fdbafcbe98eb3f52240b6bb38c3399e02807a0051b8b5e"
+    },
+    {
+      "path": "darshan-server/src/routes/users-invite.ts",
+      "sha256": "1290b6cde50d791da58a1011582f3d3010a18a4541a44d56be38822ae8b471e0"
+    },
+    {
+      "path": "darshan-server/src/routes/users.test.ts",
+      "sha256": "846cac197415aa7953bc8c69d276b3bd4f1945f60aaa10c189fe02ce7b1582b8"
+    },
+    {
+      "path": "darshan-server/src/routes/users.ts",
+      "sha256": "85ac5d1045dc564b7f7bb20b5c74e0fe2c6cff39d4f71f8c66daf485eefc31bf"
+    },
+    {
+      "path": "darshan-server/src/routes/webhooks.ts",
+      "sha256": "cd1ace184fc47141ad4444d9902ae79f3e8316cd732d0942cf48b8dcfb7944a1"
+    },
+    {
+      "path": "darshan-server/src/runtime/bootstrap.test.ts",
+      "sha256": "7b40359206bff9b79828fe57267fd65ed81b6edec26e4866ad1a632634240d19"
+    },
+    {
+      "path": "darshan-server/src/runtime/bootstrap.ts",
+      "sha256": "c7a707faa44157aeb8995924b49d835bd2a25586dd63510df9ace919bc1f1f97"
+    },
+    {
+      "path": "darshan-server/src/runtime/process-role.test.ts",
+      "sha256": "ca6ac9692c40a0bfcbfa4de3eba5c556360e231058274a736652681a1a8f4240"
+    },
+    {
+      "path": "darshan-server/src/runtime/process-role.ts",
+      "sha256": "7e4f641dc42c7e441a1b813f358becca1f11c69bfe2462e810048965879796ad"
+    },
+    {
+      "path": "darshan-server/src/runtime/readiness.test.ts",
+      "sha256": "216545779b8293e07e578384dd8b771656b09d5e71ac4e7de65e901ae9172ba9"
+    },
+    {
+      "path": "darshan-server/src/runtime/readiness.ts",
+      "sha256": "6efd45f477569a09d81995454d54a89f0570661e3030431ecbc4aeaf91147793"
+    },
+    {
+      "path": "darshan-server/src/runtime/worker-heartbeat.test.ts",
+      "sha256": "eaaa95a62eacc74f83ad2dd601774d18b1943920a907af45e50c816fe90e90d6"
+    },
+    {
+      "path": "darshan-server/src/runtime/worker-heartbeat.ts",
+      "sha256": "ef2cca0268c986e44d210fc9757c518c8b86b2b999c7427181447b9a9e5f2f7f"
+    },
+    {
+      "path": "darshan-server/src/s3/index.test.ts",
+      "sha256": "ab18ac3587aeba894d0cc57155fd4bfefdcc46255f98e502ed311bc454ceda3d"
+    },
+    {
+      "path": "darshan-server/src/s3/index.ts",
+      "sha256": "ce57b34ec2124870e6a999c3e62b08dab34b6d901ffff0ac43969d11da5de4a0"
+    },
+    {
+      "path": "darshan-server/src/schemas/auth.ts",
+      "sha256": "c016e7ee5f40d141fc8d0cc036af9a2f16b43a9b77f2a4d421e7358ede23f00f"
+    },
+    {
+      "path": "darshan-server/src/schemas/live-broadcast.ts",
+      "sha256": "d4efd70e9dc181635c10728fd84f6b6ee4e636b91ee2beb9051da2932ced7130"
+    },
+    {
+      "path": "darshan-server/src/schemas/live-runtime.ts",
+      "sha256": "43815e394754c13c20250dc14fd3b5e0a6a607a51e3882322cb4176f923fc079"
+    },
+    {
+      "path": "darshan-server/src/schemas/live-target-reports.ts",
+      "sha256": "17f2224ff999b08b7ee19a907e337f5ebb4fbfdf86a74295e3d93e9cf6ff9159"
+    },
+    {
+      "path": "darshan-server/src/schemas/media.ts",
+      "sha256": "a740bcae1390ddc4f5de4b67f9952c9c214bbccf573b24d5aaadebb4aecdb2a3"
+    },
+    {
+      "path": "darshan-server/src/schemas/player-capabilities.ts",
+      "sha256": "a23e86a5cf7b8bed2eaf6390a09efd2f55ca005748f5af4307a9a7a6fd1d8ef6"
+    },
+    {
+      "path": "darshan-server/src/schemas/schedule.ts",
+      "sha256": "048ddcc5996651d2df9187a8e50f82795176db9e7f680633a4ba1051b4fc2f48"
+    },
+    {
+      "path": "darshan-server/src/schemas/user.ts",
+      "sha256": "712315b6cbb48a32e0b7bae02d9e2123fcb75f34722c09c168fbf9d3118b1d55"
+    },
+    {
+      "path": "darshan-server/src/screens/live-snapshot-audience.ts",
+      "sha256": "942c1d7991ab7fd615aae2696b3f3e867f298752ee540f620dc9f0e4aedbdac2"
+    },
+    {
+      "path": "darshan-server/src/screens/live-snapshot-audience.unit.test.ts",
+      "sha256": "db29cd0be9260462a8cc3ec8d2e094802e2a5881dbf2a592863380c37e705709"
+    },
+    {
+      "path": "darshan-server/src/screens/playback.ts",
+      "sha256": "b2afbed66cff48ba3d350fdd713e62df10f4a854eb42aa2605b835518a374166"
+    },
+    {
+      "path": "darshan-server/src/server/index.ts",
+      "sha256": "daaa0c3d499db289a1e0813c41049054c5521ecfacc5af7bd0915b706f4c2152"
+    },
+    {
+      "path": "darshan-server/src/server/logger-options.ts",
+      "sha256": "c17923cbde476a332202dd056782c274646f9271db4db0e92215edb2024d5864"
+    },
+    {
+      "path": "darshan-server/src/server/logger-options.unit.test.ts",
+      "sha256": "4f29bd9070a13a75adbb9f1747f7583749835b2cd8505475d439f1e61a459e0c"
+    },
+    {
+      "path": "darshan-server/src/server/tls.test.ts",
+      "sha256": "c6a69ac857b3a9eb885d04206b7e03f4b7ab5685f26c179e2cdb49b48be8e719"
+    },
+    {
+      "path": "darshan-server/src/server/tls.ts",
+      "sha256": "ac4bc44a7a9342d5fa7a08b0d25692219ed9a157f130f23dd8b101c4dae619c4"
+    },
+    {
+      "path": "darshan-server/src/services/command-lifecycle-service.ts",
+      "sha256": "7687447ba347962eac6decf2a2ccb8580da74fc2adc9568c0a86985d0542b95f"
+    },
+    {
+      "path": "darshan-server/src/services/command-lifecycle-utc.test.ts",
+      "sha256": "e74ff82c5acd3d2b744ec59bbccd970ec1c202823807de722d537e59a791d084"
+    },
+    {
+      "path": "darshan-server/src/services/command-outbox-service.ts",
+      "sha256": "73ae8a7e8ec34403eb68d04fde408922b9f363ec2b7b185e856ca387297d7be0"
+    },
+    {
+      "path": "darshan-server/src/services/default-media-authority.test.ts",
+      "sha256": "5a52504479e5c7ba9d669753bb5c4052a2b8a03621e1936b5a5cbc23ac73fd79"
+    },
+    {
+      "path": "darshan-server/src/services/device-desired-state-live.test.ts",
+      "sha256": "4e05e70fa51683a04e921973fa1ad82aaa120834eeb92a438e17defb9b4c1da8"
+    },
+    {
+      "path": "darshan-server/src/services/device-desired-state-service.ts",
+      "sha256": "a65b45963d5eff2e8985b7c8f294fed508e58d131160654f775de1ac25f0182a"
+    },
+    {
+      "path": "darshan-server/src/services/device-identity-session-service.ts",
+      "sha256": "f80e2b047e798adc3604a0eadd7c5323abdfb2788f07536428307b71767442f6"
+    },
+    {
+      "path": "darshan-server/src/services/device-pairing-orphan-service.ts",
+      "sha256": "2e4353a079f29c76ffa2448472c027e01312adbc6a684ff0081412c05646697f"
+    },
+    {
+      "path": "darshan-server/src/services/document-page-count-backfill.ts",
+      "sha256": "b7870d4f3150e81ab915a2d42d36bb876ef995284d07f324fe52312bc16a6211"
+    },
+    {
+      "path": "darshan-server/src/services/document-page-count-backfill.unit.test.ts",
+      "sha256": "56d3df8d7b905a6241450a9a13026e3885d79099dcc4db150e8d3caeae14ed2f"
+    },
+    {
+      "path": "darshan-server/src/services/emergency-transition-outbox.ts",
+      "sha256": "9d54344bc3855bf1d925dc0572e10533e3b29bc1d2f95002ead362e3d1fcf1ce"
+    },
+    {
+      "path": "darshan-server/src/services/live-authority-epoch.ts",
+      "sha256": "fd418bb2a5dc10fcfcd051f24bc74daa4e5d5c7746534edc8f098daeade56d13"
+    },
+    {
+      "path": "darshan-server/src/services/live-authority-epoch.unit.test.ts",
+      "sha256": "b64424b223b409b3f4076d161328d51d46641405ed1fa26d013a0834b15e4372"
+    },
+    {
+      "path": "darshan-server/src/services/live-control-binding.ts",
+      "sha256": "635451d92f015a00270019638158e4115e88cab49494e3411f6a305835e877d1"
+    },
+    {
+      "path": "darshan-server/src/services/live-emergency.ts",
+      "sha256": "fe98912c16d38e0a4f842d13812fa6e3a7e7091749d80e0fe5712fd3496a39e5"
+    },
+    {
+      "path": "darshan-server/src/services/live-fallback-authorization.ts",
+      "sha256": "19dd42c87341010904cad0c72b63161f7b32035de26783310388e088c921cf6b"
+    },
+    {
+      "path": "darshan-server/src/services/live-fallback-delivery.ts",
+      "sha256": "c3724cb2a952b5ba7f79d61cce7ce92ab1b5c8252cec099e6a34aebf861bad9d"
+    },
+    {
+      "path": "darshan-server/src/services/live-fallback-hls.ts",
+      "sha256": "c20deb14395622fda67ed7d2e2aeb0210ac480807689fd335e4bdc7ba05bbe6d"
+    },
+    {
+      "path": "darshan-server/src/services/live-fallback-hls.unit.test.ts",
+      "sha256": "4ab6c10b95e28d290968f45e82b88af1b2d66c755d41e6586252774c814959ea"
+    },
+    {
+      "path": "darshan-server/src/services/live-fallback-manifest.ts",
+      "sha256": "c84a9c8b45fdbf80805ac276794cffa53487c50ccbb10ca018d9188ced1e2b9d"
+    },
+    {
+      "path": "darshan-server/src/services/live-fallback-manifest.unit.test.ts",
+      "sha256": "5e2f314a0c4b6b9e8f0e842047c70c2912b5bf2459c82596d8b0f97fd6b110c0"
+    },
+    {
+      "path": "darshan-server/src/services/live-fallback-preparation.ts",
+      "sha256": "024e10cb34b22cf32a102cfb8f49669ab4dd68e46be39de4874005591076384d"
+    },
+    {
+      "path": "darshan-server/src/services/live-fallback-preparation.unit.test.ts",
+      "sha256": "be161049f9289b1c801c1c80dc3b2879d4c2bd7154d69acde5bd2b0b17784148"
+    },
+    {
+      "path": "darshan-server/src/services/live-media-client.ts",
+      "sha256": "fedaf3b7e1246289f5bca3538c26d5461cbff7fb1b0dd5db1d2c4c3a17d0d36d"
+    },
+    {
+      "path": "darshan-server/src/services/live-reference-guards.ts",
+      "sha256": "04fc4a05c23647f47fcdae13d0c24fe61beb5b6e705b123f7000636216f815bf"
+    },
+    {
+      "path": "darshan-server/src/services/live-runtime-configuration.unit.test.ts",
+      "sha256": "7e619c5702d2cc75bcb70dc702dbebb068762c715444a4604afe043019dd28dc"
+    },
+    {
+      "path": "darshan-server/src/services/live-runtime-discovery.ts",
+      "sha256": "ed1e2aaca72bbe7be3dcaf18c6c4b199f975ce7891757d3aadcc2a896dff3ccf"
+    },
+    {
+      "path": "darshan-server/src/services/live-runtime-worker.ts",
+      "sha256": "2eb4ab00d7d1437d3c426350ada26d38901e0dcf9194c9327e72e81fc2269905"
+    },
+    {
+      "path": "darshan-server/src/services/live-runtime-worker.unit.test.ts",
+      "sha256": "b7c06fdbcf04753605b415dacc12bd093c99a71cdc1c84d74d66b2f4817649bf"
+    },
+    {
+      "path": "darshan-server/src/services/live-runtime.ts",
+      "sha256": "257c83cfb0e4a43b4d5cab8c1855797a76ecc87f7c4bdc503874e956679ee4ef"
+    },
+    {
+      "path": "darshan-server/src/services/live-scheduling.test.ts",
+      "sha256": "7be6baf9587065db718367ec0d5b79bc21757b15aaf7dbe4a4e26dde4568f68f"
+    },
+    {
+      "path": "darshan-server/src/services/live-scheduling.ts",
+      "sha256": "d0cef2b429c60afcc3a838ecafafc7b654b961780067121e8534fef39fa2f9ef"
+    },
+    {
+      "path": "darshan-server/src/services/live-target-reports.ts",
+      "sha256": "5ffeccd97aa0898dca32d87ebea88dcaf7416ad8bb16b4751fa6cb9fb4c18b2b"
+    },
+    {
+      "path": "darshan-server/src/services/media-cache-report-service.ts",
+      "sha256": "e80b7b936e84e9828fffe69899041f3a456135f482d057067aaf2bfa7a7d827b"
+    },
+    {
+      "path": "darshan-server/src/services/ordinary-authority-epoch.test.ts",
+      "sha256": "fb3c3b47b1314cc7418cc5680ffbef10ca2fcfa529910f763dae20e962a9bed3"
+    },
+    {
+      "path": "darshan-server/src/services/ordinary-authority-epoch.ts",
+      "sha256": "77cd23602c68a6cf9ee7341ae01f9dc7ac5f5528dcc9bac7134046965ee2352e"
+    },
+    {
+      "path": "darshan-server/src/services/outbox-dispatcher.integration.test.ts",
+      "sha256": "ff0ada6a1550e74fe956cf40aceca5809e616b566b1c9e1b77a07a839b1275e0"
+    },
+    {
+      "path": "darshan-server/src/services/outbox-dispatcher.test.ts",
+      "sha256": "a02a18086ee0834062c93ac871a2866d141505c051ede04fdabbce29741c6914"
+    },
+    {
+      "path": "darshan-server/src/services/outbox-dispatcher.ts",
+      "sha256": "3300a1b3640d83a291c0d29572c656fa103828dfbe63f1366d14b81aeb2fede4"
+    },
+    {
+      "path": "darshan-server/src/services/playback-applied-reports.test.ts",
+      "sha256": "842ee56eecf2e0caa8671990055df33347363fb678eb453919ebc55eccbb09bf"
+    },
+    {
+      "path": "darshan-server/src/services/playback-applied-reports.ts",
+      "sha256": "41b7c99dfc50c8d3d5f05aaf9c70467b8e26e76ee452c7bae25597ec1b569865"
+    },
+    {
+      "path": "darshan-server/src/services/playback-authority-reconciliation.test.ts",
+      "sha256": "1bf19ebc2314a045b271646837008cf1f5b35e05b28f5df20b68c82bd19d27eb"
+    },
+    {
+      "path": "darshan-server/src/services/playback-authority-reconciliation.ts",
+      "sha256": "adc256a3c3a0df52a13a4cdb9c83c431af0a6386b21da37c03ac5664b093b277"
+    },
+    {
+      "path": "darshan-server/src/services/playback-control-receipts.ts",
+      "sha256": "fabed7e8086c170fad9593cd5eab4527cee1dfde723086c71e6a1f57ee5a2ade"
+    },
+    {
+      "path": "darshan-server/src/services/playback-control-review.test.ts",
+      "sha256": "1f0a1877d850264adbc9214b0cac852dbbfba60073ecf5dd63db8ca3e7a115e8"
+    },
+    {
+      "path": "darshan-server/src/services/playback-control.ts",
+      "sha256": "8155109e7d01a55ffe038c39bc89bd2a7a72686a59ffe20ec0c6ba3c143f4abd"
+    },
+    {
+      "path": "darshan-server/src/services/playback-crash-restart.test.ts",
+      "sha256": "54bbb303d7a80abb3d576a058da50159d7a690d0c87533efc4267e44cda8c40c"
+    },
+    {
+      "path": "darshan-server/src/services/playback-legacy-inventory.test.ts",
+      "sha256": "3b1a60f411a8bd39e14fed217ac0a415a8de80b3360f98ee644eb8b0dc585022"
+    },
+    {
+      "path": "darshan-server/src/services/playback-legacy-inventory.ts",
+      "sha256": "9564b3993e27d44a4b82892bf3451333fc1aee25dc54873b701ad67c0c95e257"
+    },
+    {
+      "path": "darshan-server/src/services/playback-refresh-commands.ts",
+      "sha256": "880d9287c52fb4978038b8b14474eb5b0f2944fdea820a3e1f22879d9bb59520"
+    },
+    {
+      "path": "darshan-server/src/services/playback-refresh-dispatch.test.ts",
+      "sha256": "b25ef5b31a13e09447d8e14a8212f13fe6385f0eb09953f83addcf9f52457ecc"
+    },
+    {
+      "path": "darshan-server/src/services/playback-refresh-dispatch.ts",
+      "sha256": "17b5c203879ea64c4695e43b78b4ace32356762635039621208784f30587a47d"
+    },
+    {
+      "path": "darshan-server/src/services/playback-retained-fairness.test.ts",
+      "sha256": "81af2268ae058ad0bf107e1e7127c38b1d7df31264c00b18d9e2cce05b9a926b"
+    },
+    {
+      "path": "darshan-server/src/services/playback-retained-query.test.ts",
+      "sha256": "952c53969ea4afbb80ec8d4b19067e2cafca75eca8b2a9b9b08fc5060cab2737"
+    },
+    {
+      "path": "darshan-server/src/services/playback-retained-reconnect.test.ts",
+      "sha256": "3c20ae1e550590883b8d266061090c18224a4e6d6ee48f628d470acbb2079275"
+    },
+    {
+      "path": "darshan-server/src/services/playback-transition-operations.ts",
+      "sha256": "7728f092fb607bbeed94a040fd7e5ec4ffa3c035b104e9c0fad9de58dba08ffe"
+    },
+    {
+      "path": "darshan-server/src/services/playback-utc-deadlines.test.ts",
+      "sha256": "5d8c839b3b3035f9ba310405a1f6b9f1a572dbcd13078b6c40d766dd37fafd63"
+    },
+    {
+      "path": "darshan-server/src/services/playback-withdrawal-contention.test.ts",
+      "sha256": "99cedaa1c69d98e8fd6220316e881bc46dc30b3bba281e27bc06bce17b1db6fb"
+    },
+    {
+      "path": "darshan-server/src/services/playback-withdrawal.test.ts",
+      "sha256": "b4e9ced9e930b5ce7ca8cf17c2896626a65812d4afb304e1323b204f2e702a8a"
+    },
+    {
+      "path": "darshan-server/src/services/playback-withdrawal.ts",
+      "sha256": "17fe5b7cd60e9854ca4c268551a4c632de3f411339c6c4ece68d9def1a907ad2"
+    },
+    {
+      "path": "darshan-server/src/services/player-capabilities.ts",
+      "sha256": "e3a34af92ba18a06755408efb1a2b55ce8ea07a6a72b14a585a86ebea1fc0a46"
+    },
+    {
+      "path": "darshan-server/src/services/publish-delivery-service.ts",
+      "sha256": "804208988895592106693828f18680feba9160cd0c481edf31d7acfec6fb8ccd"
+    },
+    {
+      "path": "darshan-server/src/services/scheduling/expiry-reference-concurrency.test.ts",
+      "sha256": "93fd61f19c175ab678df31e7ef4843cc1cfca10b1c2cde31a96f9131dd7467d4"
+    },
+    {
+      "path": "darshan-server/src/services/scheduling/ordinary-lifecycle-concurrency.test.ts",
+      "sha256": "c9d23da5ae16d6b0ee69344bdff0f543a4477ea73f45ec6659a0588ce9a8060f"
+    },
+    {
+      "path": "darshan-server/src/services/scheduling/ordinary-lifecycle-matrix-concurrency.test.ts",
+      "sha256": "1e311f3eb34375ed8aa1cf6cbc5ab41c5e96052e778c2d1c2c9dee3092b0d73c"
+    },
+    {
+      "path": "darshan-server/src/services/scheduling/ordinary-lifecycle.test.ts",
+      "sha256": "f0c923b6d6fa22d2a04299bafb4bd187dc5f5f89c645585e2dd8b84add980225"
+    },
+    {
+      "path": "darshan-server/src/services/scheduling/reservation-service.ts",
+      "sha256": "266b2e387124ec4bf2216b36dd408b9c84a5861d65c6edd1318d8a0cdb40b072"
+    },
+    {
+      "path": "darshan-server/src/services/screen-availability.test.ts",
+      "sha256": "632079eb904632f20e4d619bd6f53cd9fd625aac333be8225f48e830776d96ab"
+    },
+    {
+      "path": "darshan-server/src/services/screen-availability.ts",
+      "sha256": "e94235ce5f99b5ca3997bebace577533c881ea7a8c591ca4b21ec743f8e6f04a"
+    },
+    {
+      "path": "darshan-server/src/services/screen-deletion-guard.ts",
+      "sha256": "735a495480a94ec24f774653f8a96ac0b6884c22ae9416e778ed7fb3e691a883"
+    },
+    {
+      "path": "darshan-server/src/services/screen-display-state-service.test.ts",
+      "sha256": "94cbdbba1778d3907d8630f0b7435abb1a7f78bb8c68b61d91ad4233cb86d2c7"
+    },
+    {
+      "path": "darshan-server/src/services/screen-display-state-service.ts",
+      "sha256": "ea97ca794a7e4726f6dc984d32dd8dfac904a4d186b6d1d05b1702872ab683b8"
+    },
+    {
+      "path": "darshan-server/src/services/screen-read-authorization.ts",
+      "sha256": "273516aa0c9ae66abf8c0ce1bc8c34a5c2d2e60ddf75f291e8419bf242e5a8a5"
+    },
+    {
+      "path": "darshan-server/src/services/screen-state-refresh.test.ts",
+      "sha256": "b799ebe390d738f014f2ae23f16ccfd9b6973fd920092351c388ff40ce058da4"
+    },
+    {
+      "path": "darshan-server/src/services/screen-state-refresh.ts",
+      "sha256": "ace6719749d79ef49b334a71efa0b4d12990ce417b642ee7320579d9a2a98a05"
+    },
+    {
+      "path": "darshan-server/src/services/webhook-test-delivery.test.ts",
+      "sha256": "34ea8cbb6d45095b3669eab8bddae4dd04d8ea9f7b83e3749c9053cd43bfcff9"
+    },
+    {
+      "path": "darshan-server/src/services/webhook-test-delivery.ts",
+      "sha256": "2f4372732b7d09cef69bdf090d6e7222bdb6c785a94a20c4fc5f222041c50426"
+    },
+    {
+      "path": "darshan-server/src/test/helpers.ts",
+      "sha256": "e90475b84ef1363116e10b710e015638fed3eb9f04e8c04456f624c73be43e44"
+    },
+    {
+      "path": "darshan-server/src/types/fastify.d.ts",
+      "sha256": "92062e827509c1feac95dc4bb430205f2fbf55f00d0eef868897b5e4ab1b4b42"
+    },
+    {
+      "path": "darshan-server/src/utils/app-error.ts",
+      "sha256": "74ada3386064f7858919c1b02368fb8202ace3c2f118c54e3613c654d4c79f24"
+    },
+    {
+      "path": "darshan-server/src/utils/aspect-ratio.ts",
+      "sha256": "e27b416f396ef20c06102a41e5f974e2ad8f03f7d06f07146375c183249014b4"
+    },
+    {
+      "path": "darshan-server/src/utils/backup-runs-capacity.test.ts",
+      "sha256": "4f181456e8fd5ba55d1920e73715d113e3dca2f8bab0ddb80f02fd5ba96f719a"
+    },
+    {
+      "path": "darshan-server/src/utils/backup-runs.ts",
+      "sha256": "db2977cd088743719b6009dabbab1c2157d8fb3bbc7035b2551509adae7bbd3e"
+    },
+    {
+      "path": "darshan-server/src/utils/default-media.test.ts",
+      "sha256": "97f2b5eda520f4ea287da66c32169c8ae5b0ef71bb5ed1f9a2688eeaa7102cc5"
+    },
+    {
+      "path": "darshan-server/src/utils/default-media.ts",
+      "sha256": "ec8f2f981222c10a12867727500f9c6a5b28ebe7b7bd64b9867548842458db1e"
+    },
+    {
+      "path": "darshan-server/src/utils/device-request-auth-mode.test.ts",
+      "sha256": "df284820a22cf8038b45b9ffdb8c8463065a1119551135a881cf112a42092a05"
+    },
+    {
+      "path": "darshan-server/src/utils/device-request-auth.ts",
+      "sha256": "7d570e38a39c3df8b1b52e0ae54241118605eafa215c7b2d4904b4189e4dd32d"
+    },
+    {
+      "path": "darshan-server/src/utils/display-profile.test.ts",
+      "sha256": "2602e6bfad1a5df64042be085044dc0d135bd324bd37e9978b84f3f3eb0b4c6b"
+    },
+    {
+      "path": "darshan-server/src/utils/display-profile.ts",
+      "sha256": "01baf8fef8219845cea3b326f1f1cd1ada330b67f422ef0782d57efc89cd6d40"
+    },
+    {
+      "path": "darshan-server/src/utils/document-page-backfill-options.ts",
+      "sha256": "8039d2aa202298a008df667c2f73ff0eb2c0e3c58e75f9e731671327240467a7"
+    },
+    {
+      "path": "darshan-server/src/utils/document-page-backfill-options.unit.test.ts",
+      "sha256": "be342300a811e5bc59be54cd40afa10d46637d2eab91600983c7a6330306a85d"
+    },
+    {
+      "path": "darshan-server/src/utils/document-page-selection.test.ts",
+      "sha256": "aec513bf54c42bc83592cc3a12524a61428f4057234f4664564852dd386792b5"
+    },
+    {
+      "path": "darshan-server/src/utils/document-page-selection.ts",
+      "sha256": "6bdd3c71586d0b60b23b0fce5e5afd32cb2559066993445c731b1054ef096738"
+    },
+    {
+      "path": "darshan-server/src/utils/errors.test.ts",
+      "sha256": "53e61efab19b25d5794336a7d07f9388278225ea69a1415e695ae0a4ddb17071"
+    },
+    {
+      "path": "darshan-server/src/utils/errors.ts",
+      "sha256": "903fc9b9cca285be2578888171cb1a808769b1047be65dec63385bc03502a022"
+    },
+    {
+      "path": "darshan-server/src/utils/libreoffice-conversion.test.ts",
+      "sha256": "bd44bc8987a6cb2bad0005e9b9fec0ee896007ebdc1919545a83e0744d262f60"
+    },
+    {
+      "path": "darshan-server/src/utils/libreoffice-conversion.ts",
+      "sha256": "04def04009361477fd70a6107ae8fbde79453b45e0e86f78aee3505f28642bc6"
+    },
+    {
+      "path": "darshan-server/src/utils/logger.ts",
+      "sha256": "e8efc59b2c561ccbedc6334976342fa4169521f633235df74d909944a969dff2"
+    },
+    {
+      "path": "darshan-server/src/utils/media-access.test.ts",
+      "sha256": "e273b43d10eb63895ebd4b8ef4f6ee071e0921cf9f6cc55c24f020025a377ff2"
+    },
+    {
+      "path": "darshan-server/src/utils/media-access.ts",
+      "sha256": "05b31f10e01133ec83ed48ae49395d18090945a4822cf69017ad044099295142"
+    },
+    {
+      "path": "darshan-server/src/utils/media-processing.ts",
+      "sha256": "431ac54a66d946a3e6ba4c7aa8f55a742e09788938992d405f50138df1f1c693"
+    },
+    {
+      "path": "darshan-server/src/utils/media.ts",
+      "sha256": "e243ac62b3965d95f1192541a65ee335d40d0434ada907d1e243fbfc778d61aa"
+    },
+    {
+      "path": "darshan-server/src/utils/network-address-policy.ts",
+      "sha256": "af16d71bbf3b6d4939a66cbb7f71c9b2424ff9f2df6cb0e1199710d322cb039d"
+    },
+    {
+      "path": "darshan-server/src/utils/object-key.test.ts",
+      "sha256": "3e6f5f228f99d2758c27bc36ae55907dc6433edaa61473fb613bdded64a3f845"
+    },
+    {
+      "path": "darshan-server/src/utils/object-key.ts",
+      "sha256": "565313ba7c688cbfdb191ae465fd340b9c88a385824197cac1b391b4f8dae3e5"
+    },
+    {
+      "path": "darshan-server/src/utils/off-host-backup-location.test.ts",
+      "sha256": "b66b315f20ea52f00bf0c7a336da1e447632390d26b137f28ee994b681f4f76d"
+    },
+    {
+      "path": "darshan-server/src/utils/off-host-backup-location.ts",
+      "sha256": "72a1dd4d065a6d31292838c5825d297b56a1cec353d1870eaeede960cdd359cd"
+    },
+    {
+      "path": "darshan-server/src/utils/off-host-backup.test.ts",
+      "sha256": "41186c5173b831e057a33c074a7eac9d6dc5f2c0d3b42f21ef7c9c2f45ddea37"
+    },
+    {
+      "path": "darshan-server/src/utils/off-host-backup.ts",
+      "sha256": "6ed88e20a85e351ab08b7dfe8733da268b87c4f433ee2df87d91f87bdde857b5"
+    },
+    {
+      "path": "darshan-server/src/utils/pdf-metadata.test.ts",
+      "sha256": "9fbd4c60631a0984665a4f25dd85fb5cb7ba47c64d873b709bf5f79cbe41fbe3"
+    },
+    {
+      "path": "darshan-server/src/utils/pdf-metadata.ts",
+      "sha256": "50085c8beb65ad157d1e18ea2955b7ce9e90647984cea5b7af5dd322ee4a7cd2"
+    },
+    {
+      "path": "darshan-server/src/utils/pdf-render.ts",
+      "sha256": "171dd2622cfb3aca356a421248a89c2bcd25f201ea09002c41b01fef125b7058"
+    },
+    {
+      "path": "darshan-server/src/utils/pdf-render.unit.test.ts",
+      "sha256": "41bf3f92460118222be8d3cd9cca5558d38fe16a2f630245814e00636703615e"
+    },
+    {
+      "path": "darshan-server/src/utils/resolved-media.test.ts",
+      "sha256": "92e317c926706905b222392d86b0e603c6c4f45a5f3142523fe02cbece8fcf8b"
+    },
+    {
+      "path": "darshan-server/src/utils/resolved-media.ts",
+      "sha256": "45ffad6a405d0daa8ca2c3fea62e6b9d17f8fdbd911217a579e7fed38186ae17"
+    },
+    {
+      "path": "darshan-server/src/utils/runtime-dependencies.test.ts",
+      "sha256": "9b47e279699de9eba3b96c9f2e7a638736c5859f12b395a1459981d89ae179f5"
+    },
+    {
+      "path": "darshan-server/src/utils/runtime-dependencies.ts",
+      "sha256": "c7bdf051afcb731e7657b6e739795de10b3950a5b092fbc4c7d45ac1b12e7470"
+    },
+    {
+      "path": "darshan-server/src/utils/settings.ts",
+      "sha256": "f16310e4996f1f432a093d4f85e5085dbbc86be92337c3d5428d2ed1a3ec00ce"
+    },
+    {
+      "path": "darshan-server/src/utils/trusted-proxy.test.ts",
+      "sha256": "9bda6a0afd002cb737b0a78a15890ecbb8676d984df6881e5317b2cc2248fa98"
+    },
+    {
+      "path": "darshan-server/src/utils/trusted-proxy.ts",
+      "sha256": "bf6d293c97f4586001950281f168d9d1921753f72804a0ea302429aa716d1e40"
+    },
+    {
+      "path": "darshan-server/src/utils/video-loop.ts",
+      "sha256": "71a0dd7141f19f8089c321e7e1a424b913a861f3783f5ba78cf8f90ed645e80c"
+    },
+    {
+      "path": "darshan-server/src/utils/video-loop.unit.test.ts",
+      "sha256": "2b2f873c079a4af1429d748504c976f6393f58fcc038dcbc5c3005c5ce1a908a"
+    },
+    {
+      "path": "darshan-server/test/fixtures/native-windows-qa.fixture.ts",
+      "sha256": "1ac5b7bb7ea005ff12055e8175cf6546555e565477b4ada7e741ce58cc952364"
+    },
+    {
+      "path": "darshan-server/test/fixtures/retained-receipt-api.fixture.ts",
+      "sha256": "ecca14789aeaefb33b0bab79fa64b71d0a4178bcea341f9d7ee70128ea631584"
+    },
+    {
+      "path": "darshan-server/test/fixtures/two-api-process.fixture.ts",
+      "sha256": "2e5fd538703678a6b635f3c3355d88f1664e3ff70455dbd34dc6bb3ac1fcaf8f"
+    },
+    {
+      "path": "darshan-server/test/fixtures/withdrawal-crash.fixture.ts",
+      "sha256": "6ae57008f4819c7ff2305d3bbaaebecc0ffd72c830aa8226acc1be5e3a9fd560"
+    },
+    {
+      "path": "darshan-server/tsconfig.json",
+      "sha256": "d13e1df9f70fee19dea46abefc54ece613edd32887e8945523fff279eba8b83c"
+    },
+    {
+      "path": "darshan-server/tsconfig.production-cli.json",
+      "sha256": "bb1092604fef1f0ac3f9bcc7415eafffd1ae428de20bafc43b5624fec3f4531d"
+    },
+    {
+      "path": "darshan-server/tsconfig.production.json",
+      "sha256": "52c545b5ffb65662456e6b41dab131d456753dff905d65758b36b4325bbfb3d7"
+    },
+    {
+      "path": "darshan-server/tsconfig.scripts.json",
+      "sha256": "44ead3cb5ec3bc18cc0a7d49eb4fe9f95744274029ad20bcb9dfd432dd4a9162"
+    },
+    {
+      "path": "darshan-server/vitest.config.ts",
+      "sha256": "ac70aad656e76af2438d5a0ac2b8c63c08a732914f7835265b721f7fdfaa4cde"
+    },
+    {
+      "path": "darshan-server/vitest.global-setup.ts",
+      "sha256": "b1716ec28fc36a27572038b02028c5f1aed6664089c4ed49f79516222099ce57"
+    },
+    {
+      "path": "darshan-server/vitest.unit.config.ts",
+      "sha256": "495b5b235c6a276c36c6051e6016ba4d73557aa46e953ce9743abca92581819f"
+    }
+  ],
+  "package_locks_unchanged": true
+}
