@@ -65,6 +65,34 @@ test('refuses an SDK runtime export into source/tests', t => {
   const f = source(t); f.pkg.exports['.'].import = './src/room/token-source/test-tokens.ts'; fs.writeFileSync(path.join(f.sdk, 'package.json'), JSON.stringify(f.pkg));
   assert.throws(() => prunePlayerPatchNonruntimeFixtures(f.stage), /runtime|entrypoint|export/i); assert.equal(fs.existsSync(f.target), true);
 });
+test('accepts the actual SDK metadata when optional TypeScript declarations were stripped from the Windows base', t => {
+  const f = source(t);
+  fs.rmSync(path.join(f.sdk, 'dist/src'), { recursive: true });
+  const before = tree(f.app), removed = prunePlayerPatchNonruntimeFixtures(f.stage);
+  assert.equal(removed.length, 1); assert.equal(fs.existsSync(f.target), false);
+  delete before[fixturePath]; assert.deepEqual(tree(f.app), before);
+});
+for (const [label, runtime] of [
+  ['main', f => f.pkg.main], ['module', f => f.pkg.module],
+  ['worker require', f => f.pkg.exports['./e2ee-worker'].require],
+]) {
+  test('still refuses a missing actual ' + label + ' runtime entry', t => {
+    const f = source(t); fs.unlinkSync(path.join(f.sdk, runtime(f)));
+    assert.throws(() => prunePlayerPatchNonruntimeFixtures(f.stage), /runtime|ENOENT|entry/i);
+    assert.equal(fs.existsSync(f.target), true);
+  });
+}
+test('optional type metadata cannot escape the vendor dist directory', t => {
+  const f = source(t); f.pkg.exports['.'].types = '../outside.d.ts'; fs.writeFileSync(path.join(f.sdk, 'package.json'), JSON.stringify(f.pkg));
+  assert.throws(() => prunePlayerPatchNonruntimeFixtures(f.stage), /runtime|export|dist/i);
+  assert.equal(fs.existsSync(f.target), true);
+});
+test('missing optional declarations do not permit a linked declaration ancestor', t => {
+  const f = source(t), declarationRoot = path.join(f.sdk, 'dist/src'), outside = path.join(f.root, 'outside-types');
+  fs.rmSync(declarationRoot, { recursive: true }); fs.mkdirSync(outside); fs.symlinkSync(outside, declarationRoot, 'dir');
+  assert.throws(() => prunePlayerPatchNonruntimeFixtures(f.stage), /link/i);
+  assert.equal(fs.existsSync(f.target), true);
+});
 test('refuses missing expected fixture rather than treating an unknown payload as pruned', t => {
   const f = source(t); fs.unlinkSync(f.target);
   assert.throws(() => prunePlayerPatchNonruntimeFixtures(f.stage), /fixture|payload/i);

@@ -17,10 +17,24 @@ function plainPath(file, directory = false) {
     const parent = path.dirname(current); if (parent === current) break; current = parent;
   }
 }
-function runtimeTargets(value) {
-  if (typeof value === 'string') return [value];
+function exportTargets(value, typesOnly = false) {
+  if (typeof value === 'string') return [{ entry: value, typesOnly }];
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw Error('Unexpected vendor runtime export metadata');
-  return Object.values(value).flatMap(runtimeTargets);
+  return Object.entries(value).flatMap(([condition, target]) => exportTargets(target, typesOnly || condition === 'types'));
+}
+function optionalDeclaration(file) {
+  // The validated Windows base omits .d.ts files. Missing types are not missing
+  // executable exports, but every existing path component must still be plain.
+  let current = path.resolve(file), target = true;
+  for (;;) {
+    let info;
+    try { info = fs.lstatSync(current); } catch (error) { if (error.code !== 'ENOENT') throw error; }
+    if (info) {
+      if (info.isSymbolicLink()) throw Error('Linked staged vendor declaration refused');
+      if (target ? !info.isFile() || info.nlink !== 1 : !info.isDirectory()) throw Error('Plain staged vendor declaration path required');
+    }
+    const parent = path.dirname(current); if (parent === current) break; current = parent; target = false;
+  }
 }
 function prunePlayerPatchNonruntimeFixtures(stageRoot) {
   const app = path.join(path.resolve(stageRoot), 'app');
@@ -31,11 +45,18 @@ function prunePlayerPatchNonruntimeFixtures(stageRoot) {
   const pkg = JSON.parse(fs.readFileSync(metadata, 'utf8'));
   if (pkg.name !== 'livekit-client' || pkg.version !== '2.23.0') throw Error('Unexpected vendor package/version; fixture omission refused');
   if (pkg.main !== './dist/livekit-client.umd.js' || pkg.module !== './dist/livekit-client.esm.mjs') throw Error('Unexpected vendor runtime entrypoint');
-  const entries = [pkg.main, pkg.module, ...runtimeTargets(pkg.exports)];
+  const entries = [{ entry: pkg.main, typesOnly: false }, { entry: pkg.module, typesOnly: false }, ...exportTargets(pkg.exports)];
   if (!entries.length) throw Error('Missing vendor runtime exports');
-  for (const entry of entries) {
+  for (const { entry, typesOnly } of entries) {
     if (!entry.startsWith('./dist/') || entry.includes('\\') || entry.split('/').some(part => part === '..' || part === '')) throw Error('Vendor runtime export must remain inside dist');
-    plainPath(path.join(sdk, entry));
+    const target = path.join(sdk, entry);
+    if (typesOnly && /\.d\.(?:ts|mts|cts)$/.test(entry)) optionalDeclaration(target);
+    else {
+      try { plainPath(target); } catch (error) {
+        if (error.code === 'ENOENT') throw Error('Required vendor runtime entry missing from staged payload');
+        throw error;
+      }
+    }
   }
   const target = path.join(app, ...FIXTURE.split('/'));
   try { fs.lstatSync(target); } catch { throw Error('Expected vendor test fixture missing from staged payload'); }

@@ -1,6 +1,6 @@
 {
   "at_utc": "2026-11-29T15:14:33.068783+00:00",
-  "status": "CONFIRMED_PACKAGING_FIX_PENDING_FULL_REBUILD",
+  "status": "FOCUSED_REPAIR_PASS_PENDING_FINAL_REBUILD",
   "guard_notice": "PRIVATE_MATERIAL_REFUSED:app.asar",
   "blocked_artifact_source": "9cb437dbab3409b5ce6808daecdfc65cc7151545",
   "blocked_asar_sha256": "4530efc56f7f64c67c9a23102b5066f976267c8a14449c17aa301cea925118f5",
@@ -10,7 +10,7 @@
   "scanner_change": "NONE; no whitelist/skip/bypass",
   "regression": {
     "red_failed": 9,
-    "green_passed": 26,
+    "green_passed": 32,
     "branch_guards_included": 17,
     "actual_scanner": "RefusesoriginaltinyASAR, acceptsprunedASAR, stillrefusesJWT-bearingretainedruntime"
   },
@@ -19,6 +19,28 @@
   "release": "NO-GO",
   "evidence_sha256": {
     "darshan-patch-nonruntime-red.log": "b283529610f7c7d8afa8a11c69ce4b2a8f069b93ec2ce59c302c7a85d5242127",
-    "darshan-patch-nonruntime-green-final.log": "1f275f752394866eb599a88ad173abd57516b0d5db0a916c749e02513896e51c"
+    "darshan-patch-nonruntime-green-final.log": "1f275f752394866eb599a88ad173abd57516b0d5db0a916c749e02513896e51c",
+    "darshan-patch-types-red.log": "72b6a00030f82a91452cb9220793db22dd676b678962e1285371923168efe481",
+    "darshan-patch-types-green.log": "c54052fac420403d2215d1afbf6368c4a6e75b35c9c6ff029ac0feaf8f908797"
+  },
+  "types_layout_repair": {
+    "trigger": "Firstfullrebuild failedbeforecompile on missingdist/src/index.d.ts in validatedWindowsbase",
+    "cause": "Validator incorrectly treated developmenttype declarations as mandatoryruntimefiles",
+    "change": "Onlytypescondition .d.ts/.d.mts/.d.cts presence optional; existingancestors/path/linkfences checked; everyrealmain/module/import/require/defaulttarget remainsmandatory",
+    "red": {
+      "passed": 13,
+      "failed": 2
+    },
+    "green": {
+      "passed": 32,
+      "failed": 0
+    },
+    "actual_failed_stage_tinycopy": {
+      "missing_types": 4,
+      "runtime_exports_byte_identical": 10,
+      "fixture_omitted_bytes": 4063,
+      "original_stage_and_cache": "UNCHANGED"
+    },
+    "runtime_source_changes": "NONE"
   }
 }
