@@ -28,7 +28,7 @@ import { ensureAutostartRegistration } from './services/autostart'
 import { getSecurePlaybackGuard } from './services/secure-playback-guard'
 import { randomUUID } from 'crypto'
 import { playbackSelectionKey, type PlaybackControl } from '../common/playback-control'
-import { createAuthorityObservationHandler, createOrdinaryDisposalHandler, registerRendererWindowLifecycle, scheduleRendererRestart } from './services/playback/renderer-authority-observation'
+import { createAuthorityObservationHandler, createOrdinaryDisposalHandler, registerRendererWindowLifecycle, restoreOrCreateMainWindow, scheduleRendererRestart } from './services/playback/renderer-authority-observation'
 import { registerNormalProfileAutostart } from './live-development-profile'
 import { getDisplayManager } from './services/display-manager'
 import { RendererReadinessGate } from './services/renderer-readiness-gate'
@@ -64,11 +64,7 @@ if (!gotTheLock) {
 } else if (!operatorCommand) {
   app.on('second-instance', () => {
     logger.warn('Attempted to start second instance')
-    // Focus the existing window if it exists
-    if (mainWindow) {
-      if (mainWindow.isMinimized()) mainWindow.restore()
-      mainWindow.focus()
-    }
+    restoreOrCreateMainWindow({ getWindow: () => mainWindow, canCreate: () => initialStartupFinished && app.isReady(), createWindow })
   })
 }
 
@@ -92,6 +88,7 @@ getContentOwner().on('invalidated', () => {
   queueMicrotask(() => requestRendererAuthorityObservation())
 })
 let servicesInitialized = false
+let initialStartupFinished = false
 let readyToShowWindow: BrowserWindow | null = null
 let rendererLayoutAcknowledgedWindow: BrowserWindow | null = null
 const rendererReadinessGate = new RendererReadinessGate<BrowserWindow>()
@@ -1034,6 +1031,12 @@ app.on('ready', async () => {
     setupIPCHandlers()
     createWindow()
     await initializeServices()
+    initialStartupFinished = true
+    // A close/second launch during startup must not create a duplicate early
+    // window, or leave the retained process permanently without a window.
+    if (!mainWindow || mainWindow.isDestroyed()) {
+      restoreOrCreateMainWindow({ getWindow: () => mainWindow, canCreate: () => app.isReady(), createWindow })
+    }
   } catch (error) {
     console.error('DARSHAN Player startup failed:', sanitizeLogPayloadForDiagnostics(error))
     logger.fatal({ error }, 'Failed to start application')

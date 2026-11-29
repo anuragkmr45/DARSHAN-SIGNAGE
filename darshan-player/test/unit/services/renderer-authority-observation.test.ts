@@ -2,7 +2,42 @@ const { expect } = require('chai')
 const sinon = require('sinon')
 const { EventEmitter } = require('events')
 const { ContentOwner } = require('../../../src/main/services/playback/content-owner')
-const { createAuthorityObservationHandler, createOrdinaryDisposalHandler, fenceLostRenderer, registerRendererWindowLifecycle, scheduleRendererRestart } = require('../../../src/main/services/playback/renderer-authority-observation')
+const { createAuthorityObservationHandler, createOrdinaryDisposalHandler, fenceLostRenderer, registerRendererWindowLifecycle, restoreOrCreateMainWindow, scheduleRendererRestart } = require('../../../src/main/services/playback/renderer-authority-observation')
+
+describe('Retained process close and second-launch recovery', () => {
+  for (const destroyed of [false, true]) it(`recreates a ${destroyed ? 'destroyed' : 'missing'} window only after initial startup completes`, () => {
+    let startupFinished = false
+    let current = destroyed ? { isDestroyed: () => true } : null
+    const replacement = { isDestroyed: () => false, isMinimized: () => false, focus: sinon.spy() }
+    const create = sinon.spy(() => { current = replacement })
+    const deps = { getWindow: () => current, canCreate: () => startupFinished, createWindow: create }
+    restoreOrCreateMainWindow(deps)
+    expect(create.called).to.equal(false)
+    startupFinished = true
+    restoreOrCreateMainWindow(deps)
+    expect(create.calledOnce).to.equal(true)
+    restoreOrCreateMainWindow(deps)
+    expect(create.calledOnce, 'a repeated second launch reuses the synchronous factory result').to.equal(true)
+    expect(replacement.focus.calledOnce).to.equal(true)
+  })
+  it('preserves restore and focus for the existing window', () => {
+    const current = { isDestroyed: () => false, isMinimized: () => true, restore: sinon.spy(), focus: sinon.spy() }
+    const create = sinon.spy()
+    restoreOrCreateMainWindow({ getWindow: () => current, canCreate: () => false, createWindow: create })
+    expect(current.restore.calledOnce).to.equal(true)
+    expect(current.focus.calledOnce).to.equal(true)
+    expect(create.called).to.equal(false)
+  })
+  it('rechecks the current window after restore closes the captured window', () => {
+    let current
+    const old = { isDestroyed: () => false, isMinimized: () => true, restore: () => { current = null }, focus: sinon.spy() }
+    current = old
+    const create = sinon.spy()
+    restoreOrCreateMainWindow({ getWindow: () => current, canCreate: () => true, createWindow: create })
+    expect(old.focus.called).to.equal(false)
+    expect(create.calledOnce).to.equal(true)
+  })
+})
 
 describe('Renderer authority IPC window lifecycle', () => {
   let owner, window, current, pending, observation, deps, handler, ipc

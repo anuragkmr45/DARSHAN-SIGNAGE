@@ -4,6 +4,19 @@ import type { ContentOwner } from './content-owner'
 
 export type PendingAuthorityObservation = { requestId: string; contentEpoch: string; senderId: number; control: PlaybackControl; key: string; lastObservation?: string }
 
+/** Reopen the retained main process without racing initial window/service setup. */
+export function restoreOrCreateMainWindow(deps: {
+  getWindow: () => BrowserWindow | null
+  canCreate: () => boolean
+  createWindow: () => void
+}): void {
+  const window = deps.getWindow()
+  if (window && !window.isDestroyed() && window.isMinimized()) window.restore()
+  const current = deps.getWindow()
+  if (current && !current.isDestroyed()) current.focus()
+  else if (deps.canCreate()) deps.createWindow()
+}
+
 /** Ordinary withdrawal disposal, bound to the exact current window/epoch. */
 export function createOrdinaryDisposalHandler(deps: {
   getWindow: () => BrowserWindow | null
