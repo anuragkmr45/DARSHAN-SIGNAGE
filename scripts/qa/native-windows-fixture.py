@@ -7,12 +7,38 @@ def run(args,**kw):return subprocess.run(args,check=True,capture_output=True,**k
 def save(root,m):(root/'manifest.json').write_text(json.dumps(m,indent=2))
 def envfile(root):return json.loads((root/'environment.json').read_text())
 def context(root):return ssl.create_default_context(cafile=str(root/'ca.crt'))
-def request(root,m,method,path,payload=None):
-    headers={'Authorization':'Bearer '+(root/'admin-token').read_text(),'Content-Type':'application/json','Idempotency-Key':str(uuid.uuid4())}
+def request(root,m,method,path,payload=None,idempotency_key=None):
+    headers={'Authorization':'Bearer '+(root/'admin-token').read_text(),'Content-Type':'application/json','Idempotency-Key':idempotency_key or str(uuid.uuid4())}
     body=None if payload is None else json.dumps(payload).encode();req=urllib.request.Request(m['api_base']+path,data=body,method=method,headers=headers)
     try:
         with urllib.request.urlopen(req,context=context(root),timeout=20) as response:return json.load(response)
     except urllib.error.HTTPError as error:raise RuntimeError(str(error.code)+' '+error.read().decode())
+def clear_owned_emergencies(root,m):
+    results=[]
+    for row in m.get('owned_emergencies',[]):
+        if row.get('cleared'):continue
+        emergency_id=str(uuid.UUID(row['id']))
+        if row.get('fixture_id')!=m['fixture_id']:raise RuntimeError('Emergency ownership mismatch')
+        result=request(root,m,'POST','/api/v1/emergency/'+emergency_id+'/clear',{'clear_reason':'Owned native QA '+m['fixture_id']+' cleanup'})
+        if result.get('id')!=emergency_id:raise RuntimeError('Emergency clear response identity mismatch')
+        row['cleared']=True;row['clear_result']=result;save(root,m);results.append(result)
+    return results
+
+def trigger_owned_emergency(root,m):
+    if not m.get('device_id'):raise RuntimeError('Confirm the actual player pairing code first')
+    owned=m.setdefault('owned_emergencies',[])
+    if any(not row.get('cleared') for row in owned):raise RuntimeError('Clear the existing owned emergency before creating another')
+    intent=m.get('emergency_intent')
+    if not intent or intent.get('completed'):
+        expires=(datetime.datetime.now(datetime.timezone.utc)+datetime.timedelta(seconds=120)).isoformat().replace('+00:00','Z')
+        intent={'idempotency_key':'native-qa-'+m['fixture_id']+'-'+str(uuid.uuid4()),'payload':{'message':'NATIVE QA EMERGENCY '+m['fixture_id'],'severity':'HIGH','screen_ids':[m['device_id']],'screen_group_ids':[],'target_all':False,'expires_at':expires,'audit_note':'Owned native QA '+m['fixture_id']}}
+        m['emergency_intent']=intent;save(root,m)
+    # Save the exact request first: response-loss retries reuse its key/body.
+    result=request(root,m,'POST','/api/v1/emergency/trigger',intent['payload'],idempotency_key=intent['idempotency_key'])
+    emergency_id=str(uuid.UUID(result['id']))
+    owned.append({'id':emergency_id,'fixture_id':m['fixture_id'],'cleared':False,'result':result})
+    intent['completed']=True;save(root,m);return result
+
 def png(rgb):
     def chunk(k,b):return struct.pack('!I',len(b))+k+b+struct.pack('!I',zlib.crc32(k+b)&0xffffffff)
     raw=b''.join(b'\0'+bytes(rgb)*640 for _ in range(360))
@@ -93,7 +119,7 @@ def seed_readable_pdf(root,m):
     result=run([NODE,'--import','tsx','test/fixtures/native-windows-qa.fixture.ts','seed-readable-pdf'],cwd=SERVER,env={**os.environ,**envfile(root)})
     print(result.stdout.decode().strip())
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('action',choices=['setup','status','confirm','publish','withdraw','default','seed-extra','seed-audio','seed-readable-pdf','offline','online','media-offline','media-online','stop','restart','cleanup']);parser.add_argument('--host',default='192.168.1.9');parser.add_argument('--fixture',type=pathlib.Path);parser.add_argument('--code');parser.add_argument('--content',choices=['A','B','default','none','pdf','pdf_readable','video','video_audio'],default='A');parser.add_argument('--window-seconds',type=int,help='Publish end offset from command start,5..120seconds; default8hours');args=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('action',choices=['setup','status','confirm','publish','withdraw','default','seed-extra','seed-audio','seed-readable-pdf','emergency','emergency-clear','offline','online','media-offline','media-online','stop','restart','cleanup']);parser.add_argument('--host',default='192.168.1.9');parser.add_argument('--fixture',type=pathlib.Path);parser.add_argument('--code');parser.add_argument('--content',choices=['A','B','default','none','pdf','pdf_readable','video','video_audio'],default='A');parser.add_argument('--window-seconds',type=int,help='Publish end offset from command start,5..120seconds; default8hours');args=parser.parse_args()
     if args.window_seconds is not None:
         if args.action!='publish':parser.error('--window-seconds is only valid for publish')
         if not 5<=args.window_seconds<=120:parser.error('--window-seconds must be between5 and120')
@@ -109,6 +135,9 @@ def main():
     if args.action=='seed-extra':return seed_extra(root,m)
     if args.action=='seed-audio':return seed_audio(root,m)
     if args.action=='seed-readable-pdf':return seed_readable_pdf(root,m)
+    if args.action=='emergency':print(json.dumps(trigger_owned_emergency(root,m),indent=2));return
+    if args.action=='emergency-clear':print(json.dumps({'cleared':clear_owned_emergencies(root,m)},indent=2));return
+    if args.action=='cleanup':clear_owned_emergencies(root,m)
     if args.action in ['offline','online','stop','restart','cleanup']:
         pid=m.get('pid') or m.get('launcher_pid');owned=False
         if pid:

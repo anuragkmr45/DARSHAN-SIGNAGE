@@ -101,9 +101,9 @@ independent human QA remain required before closing the corresponding loop.
 
 ## Reconnect, discovery and read-only refresh
 
-Occurrence discovery consumes the API pagination total and fetches later pages;
-a partial or failed page is not a complete audience/occurrence view. Idle
-discovery backs off with jitter, while active work and known near boundaries
+Fallback presentation loading consumes the API pagination.total and fetches all
+pages; a partial or failed page is not a complete presentation list. Idle
+occurrence discovery backs off with jitter, while active work and known near boundaries
 retain timely polling and realtime wakeups. This does not change reporting's
 separate polling contract.
 
