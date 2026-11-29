@@ -1,0 +1,39 @@
+{
+  "source_commit": "313b40640572d5f055963749a0da6b603388cd91",
+  "refs": [
+    "darshan-offline-qa-server:313b40640572",
+    "darshan-offline-qa-media:313b40640572",
+    "darshan-offline-qa-cms:313b40640572",
+    "sha256:c5a5ab47776994b6aea508e1265eb54e6d5f3702c17e3aed25a0aae3ca80f77b"
+  ],
+  "qualification": "NOT_QUALIFIED; offline candidate artifact only; no publish/deploy",
+  "status": "EXPORTED_SHA256_VERIFIED_NOT_RUNTIME_QUALIFIED",
+  "bytes": 1038766592,
+  "sha256": "30f9d2cac1e0fd54ae6ef472ff739418616884e190cf78c1ce2b3f58fe6cc99d",
+  "images": {
+    "server": {
+      "tag": "darshan-offline-qa-server:313b40640572",
+      "image_id": "sha256:f05ec4f4af4ecb49fd067388c441a9a9962f7d23e28cda8a5cc7a1853b31ae7b",
+      "qualified": false,
+      "export": "EXPORTED_NOT_RUNTIME_QUALIFIED"
+    },
+    "media": {
+      "tag": "darshan-offline-qa-media:313b40640572",
+      "image_id": "sha256:4ab34dbf7e1c79f2c55d46b43cd8759745c0de478eafea63279b33aecd39a7cf",
+      "qualified": false,
+      "export": "EXPORTED_NOT_RUNTIME_QUALIFIED"
+    },
+    "cms": {
+      "tag": "darshan-offline-qa-cms:313b40640572",
+      "image_id": "sha256:d0be9b63146deb99da93249bca9a3eb6b7a21a6018339c16400887a40550fd56",
+      "qualified": false,
+      "export": "EXPORTED_NOT_RUNTIME_QUALIFIED"
+    }
+  },
+  "cached_tools_base": {
+    "image_id": "sha256:c5a5ab47776994b6aea508e1265eb54e6d5f3702c17e3aed25a0aae3ca80f77b",
+    "platform": "linux/amd64",
+    "scope": "Cached tooling/dependency layers only, replaced current application content"
+  },
+  "runtime_smoke": "NOT RUN"
+}

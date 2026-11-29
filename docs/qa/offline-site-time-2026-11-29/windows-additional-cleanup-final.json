@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "source_commit": "313b40640572d5f055963749a0da6b603388cd91",
+  "status": "OWNED_CLEANUP_PASS",
+  "completed_utc": "2026-11-29T11:22:19.5787100Z",
+  "scope": "Only task-created additional Windows11 .3 installation, QA profiles, tasks, five fixed firewall operations and SIMULATED_NOT_NTP fixture; no original user tools/data or SSH changes",
+  "actual_normal_user_uninstall": {
+    "status": "OWNED_PER_USER_UNINSTALL_PASS",
+    "completed_utc": "2026-11-29T11:16:51.0391347Z",
+    "program_exe_absent": true,
+    "registration_absent": true,
+    "exit_code": 0
+  },
+  "cleanup": {
+    "tasks_removed": 21,
+    "remaining_owned_tasks": 0,
+    "exact_fault_operation_count": 5,
+    "all_five_fault_rules_and_protected_restorers_removed": true,
+    "simulated_time_root_removed": true,
+    "qa_root_absent": true,
+    "windows_private_backup_absent": true,
+    "retained_synthetic_failure_trees": "Archived privately then exact ownership-checked roots removed",
+    "patch_backups": "Only journal/SID/install-path-bound task patch folders removed"
+  },
+  "preserved_baseline": {
+    "preexisting_Run_entries": 7,
+    "UserEnvironment_unchanged": true,
+    "preexisting_tools": 5,
+    "unrelated_user_data": "Untouched",
+    "OS_clock_services_policy": "No changes",
+    "firewall_global_profiles": "Unchanged; only exact owned rule names removed",
+    "SSH": "Untouched; root may close only task control masters"
+  },
+  "private_preservation": {
+    "status": "PASS",
+    "file_lengths_and_SHA256_verified": 1319,
+    "paired_profile_files": 15,
+    "contents": "Identity/config/certificates/cache/logs preserved privately outside the handoff; no private archive contents, device keys, certificates or credentials in this public summary",
+    "storage": "Off-host mode700 directory, archive mode600; Windows duplicate removed after verification"
+  },
+  "qualification": "Cleanup PASS only. Source313 native Live continuity remains unresolved/NO-GO; no overall goal or physical/fleet/NTP acceptance inferred.",
+  "raw_evidence_sha256": {
+    "final-cleanup-result.json": "14f4407b823c763cb8a765bcaf3e828e414d1e2e1e356f8864dc21fa5fe1fa1c",
+    "owned-uninstall-result.json": "cafbf174928b153a8f30c3a003f6cf2cb7a13bba67e9b4d0e26d73816e55c9df"
+  }
+}

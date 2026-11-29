@@ -2911,7 +2911,7 @@
     "qualification_limit": "Short retry does not resolve earlier HOST_MONITOR_BOOTTIME_GAP or main direct-path churn. NO_GO remains; no additional retry authorized."
   },
   "final_linux_cleanup": {
-    "at": "2026-11-29T11:14:17Z",
+    "at": "2026-11-29T11:22:32.529658+00:00",
     "private_archives": "Owner-only separate private QA archive; no credential/key bytes included in general handoff",
     "archive_verification": {
       "site_members": 1553,
@@ -2926,13 +2926,7 @@
     "removed_owned_stopped_containers": 26,
     "ownership_fence": "QA owner label checked; inspect and logs archived before removal",
     "simulated_linux_refresher": "STOPPED_REMOVED",
-    "retained_pending_image_outcome": [
-      "owned PG",
-      "owned MinIO",
-      "owned network",
-      "active root helper",
-      "owned protected site/run paths"
-    ],
+    "retained_pending_image_outcome": [],
     "preserved": [
       "preexisting/shared Docker resources and images",
       "new final image artifacts",
@@ -2940,6 +2934,40 @@
       "preexisting /etc/darshan/config.json and player config",
       "ambiguous host lease parent"
     ],
-    "status": "CLEANUP_IN_PROGRESS_HOLD_PG_MINIO_UNTIL_IMAGE_OUTCOME"
+    "status": "COMPLETE_OWNED_LINUX_RUNTIME_TRANSPORTS_PROTECTED_FIXTURES_REMOVED_PRIVATE_ARCHIVES_VERIFIED",
+    "remaining_owned_services": [],
+    "owned_target_listeners_remaining": [],
+    "owned_fixture_processes_remaining": [],
+    "removed_additionally": [
+      "exact owned PG05109b7a0381",
+      "exact owned MinIO15fe150046ce",
+      "owned network46d47b9e1867",
+      "manifest-owned peer LAN PID703361/startticks14036149",
+      "four exact instance lease directories",
+      "owned protected runtime directory",
+      "three owned SIMULATED time directories",
+      "current protected site",
+      "separate prepare-attempt1 site",
+      "originally absent empty sites parent",
+      "last long-lived root helperdcb469a75e5a"
+    ],
+    "private_archive_verified_file_count": 70,
+    "prepare_attempt1_archive": {
+      "bytes": 6993920,
+      "members": 725,
+      "verified_before_removal": true
+    },
+    "root_qa_archive": {
+      "bytes": 1354045440,
+      "members": 27970,
+      "original_final_artifacts_retained": true
+    },
+    "exceptions": [
+      "Ambiguous /run/darshan-media-host-lease parent retained",
+      "Private native fixture and full QA temp artifact directories retained for controlled handoff; secret archives owner-only and separate from general handoff"
+    ],
+    "finite_cleanup_helpers": "Network-none cached-image helpers auto-removed; archive reader had DAC_READ_SEARCH; deletion retried with DAC_OVERRIDE for protected readonly directory entries, exact owned paths only",
+    "all_images_preserved": true,
+    "no_prune": true
   }
 }

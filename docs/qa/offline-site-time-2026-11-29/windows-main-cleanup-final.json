@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "status": "PASS",
+  "host_scope": "Owned Win11 receiver .13 only",
+  "verified_at_utc": "2026-11-29T11:20:17.2310145Z",
+  "private_identity_archive_preserved": true,
+  "private_archive_sha256": "5af664571914028cdac43d6224844fe1c3d61101d135c981cfc3c0ba2395ab23",
+  "private_archive_access": "0700 parent /0600 archive; excluded from source and general handoff",
+  "uninstall_exit_code": 0,
+  "owned_tasks_removed": 17,
+  "owned_app_edge_processes_absent": true,
+  "qa_root_profiles_updater_install_directory_absent": true,
+  "owned_run_entry_removed": true,
+  "original_Run_and_UserEnvironment_restored": true,
+  "owned_CA_trust_absent_both_stores": true,
+  "simulated_time_writer_stopped_and_ProgramData_fixture_removed": true,
+  "unrelated_resources_preserved": true,
+  "OS_clock_W32Time_domain_SSHD_changes": "NONE",
+  "cleanup_incidents": [
+    "CurrentUser certificate-provider UI refusal; exactHKCU leaf absent and inheritedLocalMachine root resolved by removing only owned machine certificate, freshboth-store absence verified",
+    "NSIS left empty directory; removed only after confirming empty/no reparse/exe+registration absent",
+    "Two task-owned diagnostic PowerShell processes stopped by exact encoded command and SID after full-object serialization hung"
+  ],
+  "exceptions": []
+}
