@@ -463,6 +463,35 @@ describe('Player Flow', () => {
     await playerFlow.stop()
   })
 
+  it('initializes first-window event bindings after runtime started without a window, without duplicating them on reattach', async () => {
+    const { getPlayerFlow } = require('../../../src/main/services/player-flow')
+    const { getDeviceStateStore } = require('../../../src/main/services/device-state-store')
+    const { getPairingService } = require('../../../src/main/services/pairing-service')
+    await getDeviceStateStore().update({ deviceId: '11111111-1111-4111-8111-111111111111', fingerprint: 'owned-late-window' })
+    sandbox.stub(getPairingService(), 'getStoredIdentityHealth').returns({ health: 'complete', issues: [] })
+    sandbox.stub(getPairingService(), 'hasTrustworthyDeviceId').returns(true)
+    sandbox.stub(getPairingService(), 'fetchScreenshotPolicy').resolves({ enabled: false, interval_seconds: null })
+    const stubs = createCompleteBootstrapStubs(), flow = getPlayerFlow()
+    const window = { isDestroyed: () => false, getContentSize: () => [1920, 1080],
+      webContents: { id: 991, isDestroyed: () => false, send: sandbox.spy(), setAudioMuted: sandbox.spy() } }
+    try {
+      await flow.start()
+      expect(flow.getState()).to.equal('PAIRED_RUNTIME')
+      const itemListeners = stubs.playbackEngine.listenerCount('item-playing')
+      const defaultListeners = stubs.defaultMediaService.listenerCount('changed')
+      flow.initialize(window)
+      flow.initialize(window)
+      expect(stubs.playbackEngine.listenerCount('item-playing')).to.equal(itemListeners + 1)
+      expect(stubs.defaultMediaService.listenerCount('changed')).to.equal(defaultListeners + 1)
+      stubs.playbackEngine.emit('item-playing', { id: 'owned-item', mediaId: 'owned-late-media' })
+      expect(flow.getStatus().currentMediaId).to.equal('owned-late-media')
+      sandbox.stub(stubs.defaultMediaService, 'getCurrent').returns({ source: 'GLOBAL', media_id: 'owned-blue', version: 'owned-version', media: {} })
+      stubs.defaultMediaService.emit('changed', stubs.defaultMediaService.getCurrent())
+      expect(flow.getStatus().mode).to.equal('default')
+      expect(window.webContents.send.called).to.equal(true)
+    } finally { await flow.stop() }
+  })
+
   it('keeps a locked player stopped until identity and fresh authority are validated', async () => {
     const configured = JSON.parse(fs.readFileSync(process.env.HEXMON_CONFIG_PATH, 'utf8'))
     configured.security = {

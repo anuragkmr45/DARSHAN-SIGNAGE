@@ -100,7 +100,7 @@ function restorePlaybackAfterRendererLoad(window: BrowserWindow | undefined): vo
   void import('./services/player-flow.js')
     .then(({ getPlayerFlow }) => {
       if (mainWindow === window && !window.isDestroyed()) {
-        getPlayerFlow().attachWindow(window)
+        getPlayerFlow().initialize(window)
       }
     })
     .catch((error) => {
