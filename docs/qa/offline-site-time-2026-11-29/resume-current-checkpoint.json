@@ -1,19 +1,19 @@
 {
-  "at_utc": "2026-11-29T14:56:06.964880+00:00",
-  "goal_status_confirmed": "active",
+  "at_utc": "2026-11-29T17:50:10.762421+00:00",
+  "goal_status_confirmed": "paused",
   "branch": "codex/take-down-reliability",
   "completed_packages": 9,
   "total_packages": 19,
   "remaining_packages": 10,
-  "current_source": "9cb437dbab3409b5ce6808daecdfc65cc7151545",
+  "current_source": "9c3df40cbc1f65c228c93456e92db602293c4812",
   "receiver_runtime_source": "313b40640572d5f055963749a0da6b603388cd91",
   "receiver_asar_sha256": "15abffdc29d7dbbfbcd32d2824037de094265ceaad56e9f0ad75959f3802f8bf",
   "implemented_verified_focused": "Optional Docker inspection isolated from pinned host loop;26 focused regressionsPASS; actualtwo-receiverqualificationspending",
   "original_failure_cause": "UNRESOLVED. Earlier mainreceiverchurn precedes finalwatchdogreadinessloss. Newblockedinspectionrepro proves separate productdefect only.",
   "jobs": {
     "ubuntu": "Automatedgates andpackage terminalPASS.29oldcontainers removed; no runtimeservices started. Protectedfixture requiresadmin.",
-    "win13": "QAprocessesstopped; cleanupandnewpatchblockedRestrictedpolicy; privatebackupverified; SSHretained.",
-    "win3": "CleanupPASSverified; no QAinstallation/tasks/processes/firewall/autostart/cache remain; baselinepreserved; SSHretained. No newinstallationyet."
+    "win13": "Read-only reverified: Restricted policy, 9 QA tasks, zero player processes; cleanup remains blocked. No bypass.",
+    "win3": "Latest QA player uninstalled exit0; 4 tasks/root/updater/helpers removed; independent verification PASS; profile/evidence archived privately off-host."
   },
   "historical_deadline": "Previous50-minute sprint expired and was paused. User explicitly resumed with enough time; no new deadline was specified.",
   "release_decision": "NO-GO",
@@ -73,7 +73,7 @@
     "actual_joined_baseline": "PENDING; no continuitypassclaimed"
   },
   "local_exit": "LOCAL_INCOMPLETE_ACCESS_AND_NATIVE_QUALIFICATION",
-  "next_action": "Obtain approvedUbuntu protectedfixture provisioning access and Windows.13script procedure. Recreate fresh ownedruntime using archivedinputs/currentdumps; install4530efc patch onboth distinctpairedhosts; qualify exactimageentrypoint+nativebaseline/recovery/TakeDown. No retryknownexternalhardware.",
+  "next_action": "Await staging results while goal paused. Windows.13 requires approved cleanup procedure. Resume native qualification only when user resumes goal/access is supplied; do not deploy blocked 4530efc artifact.",
   "final_sprint": {
     "t0_utc": "2026-11-29T12:30:51Z",
     "runtime_change_stop_utc": "2026-11-29T13:00:51Z",
@@ -95,12 +95,13 @@
     "emergency_triggered": false,
     "normal_publication_withdrawal": "API200; NOTjoinedTakeDownqualification"
   },
-  "current_lap": "Task-owned cleanup and proven Live reporting correction; localgates/package complete, exactnative pendingaccess",
-  "cleanup_current": "deep-clean-resume-2026-11-29.json",
+  "current_lap": "Paused pending staging results; user-authorized local release-01 integration after verification",
+  "cleanup_current": "pause-cleanup-and-release-integration-2026-11-29.json",
   "new_candidate": {
-    "source": "9cb437dbab3409b5ce6808daecdfc65cc7151545",
-    "asar_sha256": "4530efc56f7f64c67c9a23102b5066f976267c8a14449c17aa301cea925118f5",
-    "release_id": "site-time-9cb437dbab34",
-    "qualification": "AutomatedPASS; nativeNOTRUN/NO-GO"
-  }
+    "source": "9c3df40cbc1f65c228c93456e92db602293c4812",
+    "asar_sha256": "75424a8f2104f5100eaf30e9d2dbf67899a020da0c12f92d8655fdeaa3206ba4",
+    "release_id": "site-time-9c3df40cbc1f",
+    "qualification": "Automated gates/package PASS; exact Win.3 install/repeat/repair PASS before cleanup; native Live NOT RUN/NO-GO"
+  },
+  "current_source_scope": "Exact packaged runtime source; subsequent checkpoint-only commit does not alter runtime inputs"
 }

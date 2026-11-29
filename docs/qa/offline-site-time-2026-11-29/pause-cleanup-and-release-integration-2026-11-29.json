@@ -1,0 +1,65 @@
+{
+  "at_utc": "2026-11-29T17:50:10.762421+00:00",
+  "goal_status": "paused",
+  "counts": {
+    "complete": 9,
+    "open": 10,
+    "total": 19
+  },
+  "release_decision": "NO-GO",
+  "merge_authority": "User explicitly requested local merge of current task source into release-01 after cleanup/verification; no GitHub push requested or performed.",
+  "pre_merge_release_commit": "a706834e45b47ddf26a773714a073c29c0863d85",
+  "runtime_source_commit": "9c3df40cbc1f65c228c93456e92db602293c4812",
+  "asar_sha256": "75424a8f2104f5100eaf30e9d2dbf67899a020da0c12f92d8655fdeaa3206ba4",
+  "verification": {
+    "reused_player_gates": {
+      "unit": 743,
+      "integration": 36,
+      "fault": 22,
+      "authority": 39,
+      "exit": 0,
+      "scope": "Matching player runtime; packaging-only later changes separately verified"
+    },
+    "packaging_guard_regressions": {
+      "command": "node --test scripts/site-time/player-patch-source-branch.test.cjs scripts/site-time/player-patch-nonruntime.test.cjs",
+      "tests": 32,
+      "pass": 32,
+      "fail": 0,
+      "exit": 0
+    },
+    "runtime_script_diff_whitespace": "PASS: git diff --check release-01...codex/take-down-reliability -- darshan-player darshan-server darshan-media darshan-cms scripts",
+    "full_diff_whitespace": "FAIL: preserved historical QA logs/CRLF receipts contain whitespace warnings; evidence not rewritten",
+    "asar_rehashed": "PASS"
+  },
+  "windows_192_168_1_3": {
+    "hostname": "LAPTOP-U0GRIOQL",
+    "cleanup": "PASS",
+    "uninstall_exit": 0,
+    "tasks_removed": 4,
+    "remaining_owned_tasks": 0,
+    "remaining_owned_players": 0,
+    "remaining_owned_autostart": 0,
+    "program_root_updater_absent": true,
+    "original_run_entries_preserved": 7,
+    "original_user_environment_preserved": true,
+    "policy_unchanged": "RemoteSigned",
+    "private_profile_evidence_archive": {
+      "sha256": "ad302b8a285fbd223a2183666b74ded6dccadf7d79a8f66f7eb111359e9d57c4",
+      "bytes": 110153216,
+      "members": 113,
+      "off_host_verified": true
+    },
+    "exact_candidate_before_cleanup": "Install/repeat/repair and three native hashes PASS; 16 same-host profile/CA files preserved. Live NOT RUN.",
+    "retained": "Pre-existing applications/tools/SSH and ambiguous pre-existing LOCALAPPDATA/DARSHAN contents"
+  },
+  "windows_192_168_1_13": {
+    "hostname": "ANURAGKMR45",
+    "cleanup": "BLOCKED_POLICY_APPROVAL_REQUIRED",
+    "policy": "Restricted",
+    "remaining_owned_tasks": 9,
+    "owned_player_processes_observed": 0,
+    "retained": "Owned player/profile/QA paths plus earlier verified private backup; SSH and unrelated files preserved",
+    "action": "No execution-policy change or alternate execution of blocked cleanup"
+  },
+  "open_acceptance": "Historical native A2 FAIL; corrected installed two-receiver continuity, fault isolation/emergency/Take Down, actual deployment and external qualification remain incomplete. Merge is source integration only."
+}

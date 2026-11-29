@@ -1,22 +1,23 @@
 {
   "schema_version": 1,
-  "goal_status": "active",
+  "goal_status": "paused",
   "completed_packages": 9,
   "total_packages": 19,
   "remaining_packages": 10,
   "candidate": {
-    "source_commit": "9cb437dbab3409b5ce6808daecdfc65cc7151545",
-    "asar_sha256": "4530efc56f7f64c67c9a23102b5066f976267c8a14449c17aa301cea925118f5",
-    "manifest": "artifacts/windows-candidate/manifest.json",
-    "development_manifest": "qa-artifacts/site-time-final-2026-11-29/live-health-9cb437dbab34/manifest.json",
+    "source_commit": "9c3df40cbc1f65c228c93456e92db602293c4812",
+    "asar_sha256": "75424a8f2104f5100eaf30e9d2dbf67899a020da0c12f92d8655fdeaa3206ba4",
+    "manifest": null,
+    "development_manifest": "qa-artifacts/site-time-final-2026-11-29/live-health-9c3df40cbc1f/manifest.json",
     "rollback_compatible": false,
-    "native_installed": "NOT RUN",
+    "native_installed": "Win.3 exact install/repeat/repair PASS before cleanup; Win.13 NOT RUN; joined Live NOT RUN",
     "unit": 743,
     "integration": 36,
     "fault": 22,
-    "authority": 39
+    "authority": 39,
+    "manifest_note": "Provisional transferred workspace not refreshed/qualified; development manifest below is authoritative for current payload"
   },
-  "release_decision": "CANDIDATE ONLY / NO-GO for full release:313 software/package and scoped paired patch pass; native LIVE continuity remains unresolved after automatic recovery observations. Handoff and external criteria remain independently open. Package count unchanged.",
+  "release_decision": "NO-GO: corrected candidate automated/package and scoped Win.3 patch/repair pass; native Live continuity and mandatory deployment/external acceptance remain open",
   "rows": [
     {
       "id": "root-contract",
@@ -309,6 +310,20 @@
       "assertions": "Additional actual Windows11 same-profile0229\u2192313 Verify/Apply/repeat/Repair;5 certificate/credential hashes,device/fingerprint/config/Run/environment/site-time configuration preserved. Exact installed default blue, standard-token foreground and3blue desktop pixels.",
       "remaining_gap": "No whole cache-byte comparison, physical monitor/acoustic/NTP/fleet/timed-idle qualification. Startup/capture timing incidents retained; native two-receiver313 recovery separately pending.",
       "source_scope": "313b40640572d5f055963749a0da6b603388cd91 / ASAR 15abffdc29d7dbbfbcd32d2824037de094265ceaad56e9f0ad75959f3802f8bf"
+    },
+    {
+      "id": "windows-3-pause-cleanup",
+      "status": "PASS",
+      "evidence_file": "pause-cleanup-and-release-integration-2026-11-29.json",
+      "assertions": "Win.3 uninstall/cleanup independently verified; zero owned tasks/processes/autostart; original Run/environment/policy preserved",
+      "remaining_gap": "Native Live, staging and external gates remain open; merge is not release qualification"
+    },
+    {
+      "id": "windows-13-pause-cleanup",
+      "status": "BLOCKED",
+      "evidence_file": "pause-cleanup-and-release-integration-2026-11-29.json",
+      "assertions": "Read-only identity/policy inventory: Restricted, nine retained QA tasks, zero player processes",
+      "remaining_gap": "Approved cleanup execution procedure required; policy not bypassed"
     }
   ],
   "previous_candidate_0229433": {

@@ -1,0 +1,54 @@
+{
+  "at_utc": "2026-11-29T15:23:42.565604+00:00",
+  "source_commit": "9c3df40cbc1f65c228c93456e92db602293c4812",
+  "runtime_change_commit": "5c9552769716382a985cc581b8fd2f77b5f14507",
+  "asar_sha256": "75424a8f2104f5100eaf30e9d2dbf67899a020da0c12f92d8655fdeaa3206ba4",
+  "release_id": "site-time-9c3df40cbc1f",
+  "compiled_dist_files_matched": 130,
+  "unpacked_files_matched": 3,
+  "unit": {
+    "pass": 743,
+    "exit": 0
+  },
+  "integration": {
+    "pass": 36,
+    "exit": 0
+  },
+  "fault": {
+    "pass": 22,
+    "exit": 0
+  },
+  "authority": {
+    "pass": 39,
+    "exit": 0
+  },
+  "focused_renderer": "SIMULATED44PASS",
+  "patch_branch_guard": "17 actual disposableGit testsPASS",
+  "installed_current_payload": "NOT RUN",
+  "native_live": "NOT RUN on correctedpayload; historical A2FAIL remains",
+  "OS_clock_changes": "NONE",
+  "release_decision": "NO-GO",
+  "production_deployment": "NOT AUTHORIZED",
+  "packaging": "PASS: unusedvendorfixture removed, strictunchangedscannerPASS; no runtime/native code/dependency-byte changes",
+  "payload_files_hashed": 14,
+  "handoff_scanner": "PASS_UNCHANGED",
+  "omitted_nonruntime_files": [
+    {
+      "path": "node_modules/livekit-client/src/room/token-source/test-tokens.ts",
+      "bytes": 4063,
+      "sha256": "5c1168560efe11b27f135f872e9475f02135051d1839c2e60cc05995b2e47cbd",
+      "package_name": "livekit-client",
+      "package_version": "2.23.0",
+      "reason": "Unused vendor unit-test fixture; all declared runtime exports remain in dist"
+    }
+  ],
+  "unchanged_payload_files": 6186,
+  "source_automated_gates": "743/36/22/39PASS at9cb437d; exactapp runtime source/scripts/locks andretainedruntimefiles unchanged",
+  "packaging_focused_tests": 32,
+  "previous_blocked_export": {
+    "source": "9cb437dbab3409b5ce6808daecdfc65cc7151545",
+    "asar_sha256": "4530efc56f7f64c67c9a23102b5066f976267c8a14449c17aa301cea925118f5",
+    "notice": "PRIVATE_MATERIAL_REFUSED:app.asar; not exported"
+  },
+  "native_installed": "NOT RUN"
+}
