@@ -159,5 +159,11 @@
     "Windows10 and larger physical receiver fleet",
     "Approved compatible rollback artifact and capacity/pilot/soak",
     "Original Linux certificate recovery authority"
-  ]
+  ],
+  "resumed_2026_11_29": {
+    "counts": "9/19complete;10open",
+    "cleanup": "deep-clean-resume-2026-11-29.json",
+    "focused_reporting_defect": "live-health-reporting-phase-alias-2026-11-29.json",
+    "qualification": "SIMULATED focused correction only; no package closed; native prerequisite and previous FAIL remain"
+  }
 }

@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "at_utc": "2026-11-29T14:08:44.251934+00:00",
+  "goal_status_confirmed": "active",
+  "branch": "codex/take-down-reliability",
+  "counts": {
+    "complete": 9,
+    "open": 10,
+    "total": 19
+  },
+  "scope": "Task-owned cleanup only; source/evidence/offline prerequisites and identities preserved",
+  "ubuntu": {
+    "status": "PARTIAL_RETAINED_EXCEPTIONS",
+    "stopped_owned_containers_removed": 29,
+    "remaining_owned_containers": 0,
+    "archived_temporary_bytes": 1578885120,
+    "protected_temporary_exception": "Root-owned fixture cache/logs directory retained; no sudo authentication",
+    "retained": [
+      "Source/worktree/dependencies",
+      "Staging workspace and current immutable artifacts",
+      "Private keys/identities/configuration/backups",
+      "Inactive protected QA site and current SSH masters",
+      "Unrelated Docker resources/images and user data"
+    ],
+    "additional_verified_files_removed": 6208,
+    "remaining_exception_scope": "Small root-owned fixture logs/cache-state leaves and their parent directories; protected QA site/keys retained inactive"
+  },
+  "windows": {
+    "192.168.1.13": {
+      "host_identity_verified": true,
+      "ssh": "PASS",
+      "backup": {
+        "status": "PASS",
+        "bytes": 110356992,
+        "sha256": "fb028f1154093240b4ff7e51838e7c2225205ca745ee7f504c9655eb137d060e",
+        "scope": "Private same-host identities/profile/evidence; excluded from public handoff"
+      },
+      "player_helpers": "Stopped for backup",
+      "cleanup": "BLOCKED_EXECUTION_POLICY",
+      "notice": "PowerShell .ps1 execution disabled; no workaround attempted",
+      "retained": "QA installation/tasks/temp resources remain pending approved local execution; SSH/unrelated apps preserved"
+    },
+    "192.168.1.3": {
+      "host_identity_verified": true,
+      "ssh": "PASS",
+      "backup": {
+        "status": "PASS",
+        "bytes": 110298624,
+        "sha256": "587340c3c57cb86a4abf0cb67b1feb43b0dbdd394241cc175bdc038b271426cb",
+        "scope": "Private same-host identities/profile/evidence; excluded from public handoff"
+      },
+      "player_helpers": "Stopped for backup",
+      "cleanup": "BLOCKED_EXECUTION_POLICY",
+      "notice": "PowerShell .ps1 execution disabled; no workaround attempted",
+      "retained": "QA installation/tasks/temp resources remain pending approved local execution; SSH/unrelated apps preserved"
+    }
+  },
+  "resumed_work": {
+    "native_live": "NOT RUN after cleanup; previous uninterrupted baseline FAIL remains",
+    "reporting_defect": "SIMULATED production-renderer/coordinator phase alias RED then GREEN; native causality not claimed",
+    "focused_tests": 44,
+    "build": "PASS",
+    "mandatory_player_gates": "Unit wrapper240s TIMEOUT recorded; child743 assertions complete but exit unavailable. Bounded v2 unit/integration/fault gate running; no duplicate live suite.",
+    "release": "NO-GO"
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "at_utc": "2026-11-29T14:11:45.706942+00:00",
+  "base_source_commit": "1b0717d5b645cb20a22de022f95517b0e876da4c",
+  "branch": "codex/take-down-reliability",
+  "classification": "SIMULATED_PRODUCTION_PATH",
+  "trigger": "100ms genuine native unmute intervals every2s fall between1s health polls; actual production coordinator transitions to CONNECTING despite valid leases",
+  "cause_proven": "Periodic-only renderer reporting drops healthy transitions; no corresponding media-healthy report reaches main before unchanged5s expiry",
+  "native_A2_cause": "UNRESOLVED; matching native conditions and installed correction have NOT yet been qualified",
+  "fix": "Observe native unmute and video playing events through current authority, current-track, decoded-frame and unchanged health predicate; detach/fence obsolete listeners",
+  "security_invariants": [
+    "Unchanged5s no-health cutoff",
+    "Unchanged media predicate including muted rejection",
+    "Monotonic lease/authority expiry and revocation remain effective",
+    "No old-track or post-disposal health acceptance"
+  ],
+  "red": {
+    "passed": 3,
+    "failed": 3,
+    "log_sha256": "d91c3cb2eb7ef6f60ebb5fa5baa6c93c154f871860cac355eb7cb2036f3a2d79"
+  },
+  "green_focused": {
+    "passed": 44,
+    "new_regressions": 7,
+    "failed": 0,
+    "log_sha256": "fce5c7de6d18c4c5f922ac914fd2adc3e253f922c7f151a21daf39f1771fcc83"
+  },
+  "review": "Independent narrow review found no blocking issue; no native qualification inferred",
+  "build": "PASS",
+  "mandatory_gates": {
+    "first_unit_wrapper": "TIMEOUT240s; original child retained until terminal743passing summary; exit status unavailable, not accepted as canonical gatePASS",
+    "current": "RUNNING v2 sequential unit/integration/fault with900s bound,1536MiB old-space and whole-process-group cleanup on timeout",
+    "build": "PASS; exact same runtime source"
+  },
+  "installed_native": "NOT RUN; Windows cleanup/execution-policy approval pending",
+  "source_input_sha256": {
+    "darshan-player/src/renderer/live-receiver.ts": "0a9cd89d8e4753a58171889baa03e4cce4e8a2d9f8672421fb1d891e875cd74b",
+    "darshan-player/test/unit/renderer/live-receiver-health-reporting.test.ts": "cbc20285f1a35bb96fc4d1221d0cf48d070e217992561a518759b0d210c298e5",
+    "darshan-player/package-lock.json": "eda7fb4c6b8d6e0f5c5573835c63ea710375e3a242d96b96242df857f51db1ed"
+  },
+  "release_decision": "NO-GO",
+  "next": "Collect final player gates; freeze exact source; create affected runtime patch; obtain approved Windows execution then verify actual baseline/isolation/emergency/TakeDown"
+}

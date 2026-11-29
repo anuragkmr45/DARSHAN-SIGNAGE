@@ -13,6 +13,7 @@ let disposed = false
 let activated = false
 let firstFrame = false
 let videoTrack: MediaStreamTrack | undefined
+let releaseVideoHealth: (() => void) | undefined
 let heartbeat: ReturnType<typeof setInterval> | undefined
 let leaseClock: LiveReceiverLeaseClock | undefined
 const tracks = new Set<RemoteTrack>()
@@ -22,6 +23,7 @@ function report(kind: LiveReceiverObservation['kind']): void { if (grant && !dis
 function cleanup(): void {
   if (disposed) return
   disposed = true
+  releaseVideoHealth?.(); releaseVideoHealth = undefined
   leaseClock?.stop()
   if (heartbeat) clearInterval(heartbeat)
   for (const element of audio.values()) if (element) { element.pause(); element.srcObject = null; element.remove() }
@@ -73,11 +75,27 @@ async function start(): Promise<void> {
     if (disposed || !allowed(publication, participant)) { publication.setSubscribed(false); track.detach(); return }
     tracks.add(track)
     if (track.kind === Track.Kind.Video && publication.source === Track.Source.ScreenShare) {
-      videoTrack = track.mediaStreamTrack
+      releaseVideoHealth?.()
+      const nativeTrack = track.mediaStreamTrack
+      videoTrack = nativeTrack
+      let decoded = false
+      const reportVideoHealth = (): void => {
+        if (decoded && firstFrame && current() && videoTrack === nativeTrack && tracks.has(track) && isLiveVideoHealthy(video, nativeTrack)) report('media-healthy')
+      }
+      // Native unmute can be brief between low-rate screen-share frames. A
+      // fixed1s poll alone may miss every healthy period and falsely expire
+      // the unchanged5s media deadline. Report the actual healthy transition.
+      nativeTrack.addEventListener('unmute', reportVideoHealth)
+      video.addEventListener('playing', reportVideoHealth)
+      releaseVideoHealth = () => {
+        nativeTrack.removeEventListener('unmute', reportVideoHealth)
+        video.removeEventListener('playing', reportVideoHealth)
+      }
       track.attach(video); video.muted = true; video.playsInline = true
       const confirmDecodedFrame = (): void => {
-        if (!current() || firstFrame || !tracks.has(track) || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || video.videoWidth <= 0 || video.videoHeight <= 0) return
-        firstFrame = true; report('first-frame')
+        if (!current() || videoTrack !== nativeTrack || !tracks.has(track) || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || video.videoWidth <= 0 || video.videoHeight <= 0) return
+        decoded = true
+        if (!firstFrame) { firstFrame = true; report('first-frame') }
       }
       // The receiver view stays hidden behind the fallback until a decoded
       // frame is ready. Chromium need not composite a hidden view, so a video
