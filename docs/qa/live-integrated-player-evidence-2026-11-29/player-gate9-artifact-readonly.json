@@ -1,0 +1,32 @@
+{
+    "WorkerPid":  14280,
+    "Time":  "2026-11-29T02:47:00.0200867Z",
+    "SourceFiles":  223,
+    "Artifacts":  [
+                      {
+                          "Path":  "C:\\Users\\Aayush Kumar\\AppData\\Local\\DARSHAN-TDQA-20261129-recheck\\source\\darshan-player\\build\\DARSHAN-Player Setup 1.0.0.exe",
+                          "SHA256":  "57bfd50e928368b64de968df42ed38ed0bc17af1107a449bb7610c63356e89e6",
+                          "LastWriteTimeUtc":  "2026-11-29T02:46:13.5577926Z",
+                          "Length":  105165208
+                      },
+                      {
+                          "Path":  "C:\\Users\\Aayush Kumar\\AppData\\Local\\DARSHAN-TDQA-20261129-recheck\\source\\darshan-player\\build\\win-unpacked\\resources\\app.asar",
+                          "SHA256":  "ad2c2a9251574a4164059f6113017193e1ea9c8d5b04449c36afa883bb249a8b",
+                          "LastWriteTimeUtc":  "2026-11-29T02:45:20.2355109Z",
+                          "Length":  85249008
+                      },
+                      {
+                          "Path":  "C:\\Users\\Aayush Kumar\\AppData\\Local\\DARSHAN-TDQA-20261129-recheck\\source\\darshan-player\\build\\win-unpacked\\DARSHAN-Player.exe",
+                          "SHA256":  "ecd589ae0ad392b29a2490ee05bae97d61ea5936a14cae1bd908585ee4d9d9d3",
+                          "LastWriteTimeUtc":  "2026-11-29T02:45:22.2418086Z",
+                          "Length":  188802048
+                      }
+                  ],
+    "Source":  "73d7b2be3eee3c8c860e164c48ef75a8864f2044",
+    "SourceManifestSHA256":  "281542a6efd257e920647982cbd7e6e7f6df984cc9d79b1aebd60652da3eed86",
+    "SourceMismatches":  [
+
+                         ],
+    "GateStatus":  "PASS"
+}
+

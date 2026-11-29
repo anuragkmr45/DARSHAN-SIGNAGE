@@ -1,0 +1,93 @@
+{
+    "Time":  "2026-11-29T02:45:44.0953889Z",
+    "Processes":  [
+                      {
+                          "Name":  "node.exe",
+                          "ProcessId":  3532,
+                          "ParentProcessId":  14280,
+                          "CreationDate":  "\/Date(1795920150994)\/",
+                          "KernelModeTime":  1250000,
+                          "UserModeTime":  4218750,
+                          "ReadTransferCount":  516554,
+                          "WriteTransferCount":  1242,
+                          "WorkingSetSize":  32022528
+                      },
+                      {
+                          "Name":  "conhost.exe",
+                          "ProcessId":  7216,
+                          "ParentProcessId":  3532,
+                          "CreationDate":  "\/Date(1795920151009)\/",
+                          "KernelModeTime":  156250,
+                          "UserModeTime":  156250,
+                          "ReadTransferCount":  108,
+                          "WriteTransferCount":  0,
+                          "WorkingSetSize":  8278016
+                      },
+                      {
+                          "Name":  "cmd.exe",
+                          "ProcessId":  2168,
+                          "ParentProcessId":  3532,
+                          "CreationDate":  "\/Date(1795920151668)\/",
+                          "KernelModeTime":  312500,
+                          "UserModeTime":  0,
+                          "ReadTransferCount":  10601,
+                          "WriteTransferCount":  66,
+                          "WorkingSetSize":  6447104
+                      },
+                      {
+                          "Name":  "node.exe",
+                          "ProcessId":  13956,
+                          "ParentProcessId":  2168,
+                          "CreationDate":  "\/Date(1795920151751)\/",
+                          "KernelModeTime":  114062500,
+                          "UserModeTime":  168125000,
+                          "ReadTransferCount":  450199598,
+                          "WriteTransferCount":  311928126,
+                          "WorkingSetSize":  656158720
+                      },
+                      {
+                          "Name":  "7za.exe",
+                          "ProcessId":  11828,
+                          "ParentProcessId":  13956,
+                          "CreationDate":  "\/Date(1795920322449)\/",
+                          "KernelModeTime":  9843750,
+                          "UserModeTime":  775156250,
+                          "ReadTransferCount":  178916962,
+                          "WriteTransferCount":  30181942,
+                          "WorkingSetSize":  96174080
+                      }
+                  ],
+    "Files":  [
+                  {
+                      "FullName":  "C:\\Users\\Aayush Kumar\\AppData\\Local\\DARSHAN-TDQA-20261129-recheck\\source\\darshan-player\\build\\builder-debug.yml",
+                      "Length":  7289,
+                      "LastWriteTimeUtc":  "\/Date(1795897469620)\/"
+                  },
+                  {
+                      "FullName":  "C:\\Users\\Aayush Kumar\\AppData\\Local\\DARSHAN-TDQA-20261129-recheck\\source\\darshan-player\\build\\DARSHAN-Player Setup 1.0.0.exe",
+                      "Length":  105161761,
+                      "LastWriteTimeUtc":  "\/Date(1795897466712)\/"
+                  },
+                  {
+                      "FullName":  "C:\\Users\\Aayush Kumar\\AppData\\Local\\DARSHAN-TDQA-20261129-recheck\\source\\darshan-player\\build\\DARSHAN-Player Setup 1.0.0.exe.blockmap",
+                      "Length":  106406,
+                      "LastWriteTimeUtc":  "\/Date(1795897469601)\/"
+                  },
+                  {
+                      "FullName":  "C:\\Users\\Aayush Kumar\\AppData\\Local\\DARSHAN-TDQA-20261129-recheck\\source\\darshan-player\\build\\darshan-player-1.0.0-x64.nsis.7z",
+                      "Length":  0,
+                      "LastWriteTimeUtc":  "\/Date(1795920322478)\/"
+                  },
+                  {
+                      "FullName":  "C:\\Users\\Aayush Kumar\\AppData\\Local\\DARSHAN-TDQA-20261129-recheck\\source\\darshan-player\\build\\win-unpacked\\resources\\app.asar",
+                      "Length":  85249008,
+                      "LastWriteTimeUtc":  "\/Date(1795920320235)\/"
+                  },
+                  {
+                      "FullName":  "C:\\Users\\Aayush Kumar\\AppData\\Local\\DARSHAN-TDQA-20261129-recheck\\source\\darshan-player\\build\\win-unpacked\\DARSHAN-Player.exe",
+                      "Length":  188802048,
+                      "LastWriteTimeUtc":  "\/Date(1795920322241)\/"
+                  }
+              ]
+}
+

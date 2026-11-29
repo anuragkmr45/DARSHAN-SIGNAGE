@@ -2348,8 +2348,54 @@
         "source": "73d7b2be3eee3c8c860e164c48ef75a8864f2044",
         "source_files": 223,
         "archive_sha256": "86961e4e9365a93278afab94860cdbbef94dd097e788dc875b0157e4a9480300",
-        "status": "RUNNING",
-        "build_exit": 0
+        "status": "PASS",
+        "build_exit": 0,
+        "unit_passing": 661,
+        "unit_pending": 9,
+        "integration_passing": 29,
+        "fault_packets_passing": [
+          22,
+          38
+        ],
+        "package_exit": 0,
+        "summary": "docs/qa/live-integrated-player-evidence-2026-11-29/gate9-summary.json",
+        "installer_sha256": "57bfd50e928368b64de968df42ed38ed0bc17af1107a449bb7610c63356e89e6"
+      },
+      "native73d": {
+        "upgrade": {
+          "ExitCode": 0,
+          "Source": "73d7b2be3eee3c8c860e164c48ef75a8864f2044",
+          "Executables": [
+            {
+              "Path": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe",
+              "Sha256": "ECD589AE0AD392B29A2490EE05BAE97D61EA5936A14CAE1BD908585EE4D9D9D3",
+              "AsarSha256": "AD2C2A9251574A4164059F6113017193E1EA9C8D5B04449C36AFA883BB249A8B",
+              "AsarPath": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\resources\\app.asar"
+            }
+          ],
+          "InstallerSha256": "57BFD50E928368B64DE968DF42ED38ED0BC17AF1107A449BB7610C63356E89E6",
+          "After": {
+            "AsarHash": "AD2C2A9251574A4164059F6113017193E1EA9C8D5B04449C36AFA883BB249A8B",
+            "KeyHash": "4952E883D33091904E6AE68ADFBAFCE4853A5B9B3F192CB632FDB1D023EA9480",
+            "ExeHash": "ECD589AE0AD392B29A2490EE05BAE97D61EA5936A14CAE1BD908585EE4D9D9D3",
+            "ConfigHash": "AC0DD8BC830CEA70EDC46BD260D48FFAAD0268E10ACA43A63F2E42D137060A96",
+            "DeviceId": "49c799ca-d1a4-4c95-a140-8311e684fef4"
+          },
+          "Before": {
+            "KeyHash": "4952E883D33091904E6AE68ADFBAFCE4853A5B9B3F192CB632FDB1D023EA9480",
+            "ExeHash": "CA981487B5C2912A0134CDFDA744334EC7B1AF887E7E3740D419B950B41B40A4",
+            "ConfigHash": "AC0DD8BC830CEA70EDC46BD260D48FFAAD0268E10ACA43A63F2E42D137060A96",
+            "DeviceId": "49c799ca-d1a4-4c95-a140-8311e684fef4"
+          },
+          "EndedUtc": "2026-11-29T02:47:29.1079532Z"
+        },
+        "startup_blue_without_admin_refresh": true,
+        "startup_observed_utc": "2026-11-29T02:47:38.7608853Z",
+        "scheduled_take_down_blue": true,
+        "operation_renderer_applied": "625d0026-b831-4a01-b5f9-34e3cd6b3e27",
+        "message_emergency_then_clear_blue": true,
+        "close_reopen": "FAIL: main stays alive without window after exact relaunch; minimal correction in progress",
+        "qualification": "Not final candidate; new correction requires own gates/package/install/native checks"
       }
     },
     "deployment_preflight": {
@@ -2366,7 +2412,7 @@
       "Real joined RTP, physical monitor/microphone/shared audio and fleet soak/pilot/OBS qualification",
       "Original Linux public certificate/CSR/CA/metadata recovery authority remains unavailable"
     ],
-    "cleanup": "PENDING integrated testing; task-owned infrastructure reused, no production deployment/pilot authorized",
+    "cleanup": "CMS and added backend/media owned resources cleaned with retained evidence; root native/Windows infrastructure retained until corrected final candidate verification",
     "pop_raw": {
       "pop-shutdown-red-v2.log": "e89470c50b8cd221bfc56b4edd74c072d63072c863271a63350370665aa8bd26",
       "pop-shutdown-red-v2-result.json": "200b4c1eb2946b9c8599d773d6dc18d58ce466d9d2b217f27b67f24866ffbe6d",
@@ -2408,6 +2454,10 @@
       "server-v2-build-production.stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "server-v2-typecheck-scripts.stdout.log": "fec6c3951640df21d7db7fd9d33c6ccbbfe8eadd471962b4b7d0da62e154598b",
       "server-v2-typecheck-scripts.stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "preserved_private_identity": {
+      "path": "/home/hexmon/.local/share/darshan-qa-preserved-20261129/windows-pairing-identity",
+      "scope": "Disposable Windows QA identity/config/certs,7 files, private0700; original Linux public certificate incident remains unresolved"
     }
   }
 }

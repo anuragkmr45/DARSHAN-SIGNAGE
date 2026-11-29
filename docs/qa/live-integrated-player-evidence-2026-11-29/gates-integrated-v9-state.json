@@ -1,0 +1,63 @@
+﻿{
+    "WorkerPid":  14280,
+    "EndedUtc":  "2026-11-29T02:46:16.5691724Z",
+    "ActivePid":  3532,
+    "InheritedPassedGates":  [
+                                 {
+                                     "StartedUtc":  "2026-11-28T19:39:22.6404093Z",
+                                     "Gate":  "ci",
+                                     "Stdout":  "C:\\Users\\Aayush Kumar\\AppData\\Local\\DARSHAN-TDQA-20261129-recheck\\ci.stdout.log",
+                                     "Stderr":  "C:\\Users\\Aayush Kumar\\AppData\\Local\\DARSHAN-TDQA-20261129-recheck\\ci.stderr.log",
+                                     "ExitCode":  0,
+                                     "EndedUtc":  "2026-11-28T19:46:14.9026089Z"
+                                 }
+                             ],
+    "Source":  "73d7b2be3eee3c8c860e164c48ef75a8864f2044",
+    "Purpose":  "darshan-current-windows-recheck",
+    "Status":  "PASS",
+    "Steps":  [
+                  {
+                      "StartedUtc":  "2026-11-29T02:35:57.6466856Z",
+                      "Gate":  "build",
+                      "Stdout":  "C:\\Users\\Aayush Kumar\\AppData\\Local\\DARSHAN-TDQA-20261129-recheck\\integrated-v9-build.stdout.log",
+                      "Stderr":  "C:\\Users\\Aayush Kumar\\AppData\\Local\\DARSHAN-TDQA-20261129-recheck\\integrated-v9-build.stderr.log",
+                      "ExitCode":  0,
+                      "EndedUtc":  "2026-11-29T02:36:18.2368590Z"
+                  },
+                  {
+                      "StartedUtc":  "2026-11-29T02:36:18.2517249Z",
+                      "Gate":  "test:unit",
+                      "Stdout":  "C:\\Users\\Aayush Kumar\\AppData\\Local\\DARSHAN-TDQA-20261129-recheck\\integrated-v9-test-unit.stdout.log",
+                      "Stderr":  "C:\\Users\\Aayush Kumar\\AppData\\Local\\DARSHAN-TDQA-20261129-recheck\\integrated-v9-test-unit.stderr.log",
+                      "ExitCode":  0,
+                      "EndedUtc":  "2026-11-29T02:40:56.3485789Z"
+                  },
+                  {
+                      "StartedUtc":  "2026-11-29T02:40:56.3679513Z",
+                      "Gate":  "test:integration",
+                      "Stdout":  "C:\\Users\\Aayush Kumar\\AppData\\Local\\DARSHAN-TDQA-20261129-recheck\\integrated-v9-test-integration.stdout.log",
+                      "Stderr":  "C:\\Users\\Aayush Kumar\\AppData\\Local\\DARSHAN-TDQA-20261129-recheck\\integrated-v9-test-integration.stderr.log",
+                      "ExitCode":  0,
+                      "EndedUtc":  "2026-11-29T02:41:41.1053374Z"
+                  },
+                  {
+                      "StartedUtc":  "2026-11-29T02:41:41.1083519Z",
+                      "Gate":  "test:fault",
+                      "Stdout":  "C:\\Users\\Aayush Kumar\\AppData\\Local\\DARSHAN-TDQA-20261129-recheck\\integrated-v9-test-fault.stdout.log",
+                      "Stderr":  "C:\\Users\\Aayush Kumar\\AppData\\Local\\DARSHAN-TDQA-20261129-recheck\\integrated-v9-test-fault.stderr.log",
+                      "ExitCode":  0,
+                      "EndedUtc":  "2026-11-29T02:42:30.9396550Z"
+                  },
+                  {
+                      "StartedUtc":  "2026-11-29T02:42:30.9535878Z",
+                      "Gate":  "package:win",
+                      "Stdout":  "C:\\Users\\Aayush Kumar\\AppData\\Local\\DARSHAN-TDQA-20261129-recheck\\integrated-v9-package-win.stdout.log",
+                      "Stderr":  "C:\\Users\\Aayush Kumar\\AppData\\Local\\DARSHAN-TDQA-20261129-recheck\\integrated-v9-package-win.stderr.log",
+                      "ExitCode":  0,
+                      "EndedUtc":  "2026-11-29T02:46:16.5515271Z"
+                  }
+              ],
+    "HarnessVersion":  9,
+    "ActiveGate":  "package:win",
+    "StartedUtc":  "2026-11-29T02:35:57.5120491Z"
+}

@@ -1,0 +1,34 @@
+{
+  "source": "73d7b2b",
+  "status": "FAIL",
+  "report": "/tmp/darshan-windows-recheck-rn0vvt1v/observe-20261129T024952673Z.json",
+  "report_sha256": "53c7cb504508f9e4b954202af7b07dd416662f8c7db1ba871fcb4707eb741e41",
+  "trigger": "CloseMainWindow then exact owned launch task",
+  "actual": "Main process remains, no window after reopen; no desktop capture available",
+  "processes": [
+    {
+      "Pid": 1788,
+      "Session": 1,
+      "Exe": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe",
+      "CommandLine": "\"C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\" ",
+      "WindowHandle": 0,
+      "WindowTitle": ""
+    },
+    {
+      "Pid": 15800,
+      "Session": 1,
+      "Exe": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe",
+      "CommandLine": "\"C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\" --type=gpu-process --user-data-dir=\"C:\\Users\\Aayush Kumar\\AppData\\Roaming\\darshan-player\" --gpu-preferences=UAAAAAAAAADgAAAEAAAAAAAAAAAAAAAAAABgAAEAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAEAAAAAAAAAAIAAAAAAAAAAgAAAAAAAAA --field-trial-handle=1948,i,5483717051766181291,4008691741450179880,262144 --disable-features=SpareRendererForSitePerProcess,WinDelaySpellcheckServiceInit,WinRetrieveSuggestionsOnlyOnDemand --variations-seed-version --mojo-platform-channel-handle=1940 /prefetch:2",
+      "WindowHandle": 0,
+      "WindowTitle": ""
+    },
+    {
+      "Pid": 13876,
+      "Session": 1,
+      "Exe": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe",
+      "CommandLine": "\"C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\" --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=none --user-data-dir=\"C:\\Users\\Aayush Kumar\\AppData\\Roaming\\darshan-player\" --field-trial-handle=2244,i,5483717051766181291,4008691741450179880,262144 --disable-features=SpareRendererForSitePerProcess,WinDelaySpellcheckServiceInit,WinRetrieveSuggestionsOnlyOnDemand --variations-seed-version --mojo-platform-channel-handle=2240 /prefetch:11",
+      "WindowHandle": 0,
+      "WindowTitle": ""
+    }
+  ]
+}

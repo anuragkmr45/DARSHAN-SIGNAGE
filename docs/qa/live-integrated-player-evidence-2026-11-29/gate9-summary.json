@@ -1,0 +1,47 @@
+{
+  "source": "73d7b2be3eee3c8c860e164c48ef75a8864f2044",
+  "worker_pid": 14280,
+  "status": "PASS",
+  "ended_utc": "2026-11-29T02:46:16.5691724Z",
+  "gates": [
+    {
+      "gate": "build",
+      "exit_code": 0
+    },
+    {
+      "gate": "test:unit",
+      "exit_code": 0
+    },
+    {
+      "gate": "test:integration",
+      "exit_code": 0
+    },
+    {
+      "gate": "test:fault",
+      "exit_code": 0
+    },
+    {
+      "gate": "package:win",
+      "exit_code": 0
+    }
+  ],
+  "unit": {
+    "passed": 661,
+    "pending": 9
+  },
+  "integration": {
+    "passed": 29
+  },
+  "fault": {
+    "passed": 22,
+    "authority_subset_passed": 38
+  },
+  "source_files_verified_post_gate": 223,
+  "source_mismatches": [],
+  "installer": {
+    "file": "DARSHAN-Player Setup 1.0.0.exe",
+    "bytes": 105165208,
+    "sha256": "57bfd50e928368b64de968df42ed38ed0bc17af1107a449bb7610c63356e89e6"
+  },
+  "scope": "Native Windows build, canonical automated tests and NSIS package; installed-output and SFU evidence are separate."
+}
