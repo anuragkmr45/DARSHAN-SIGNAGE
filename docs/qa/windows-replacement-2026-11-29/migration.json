@@ -1,0 +1,55 @@
+{
+  "goal": "existing Take Down reliability; not restarted",
+  "packages": {
+    "complete": 8,
+    "total": 15,
+    "remaining": 7
+  },
+  "old": {
+    "hostname": "LAPTOP-U0GRIOQL",
+    "ipv4": "192.168.1.3",
+    "retired": true,
+    "uninstall_exit": 0,
+    "removed": [
+      "task-owned installed player",
+      "initially absent Electron profile and updater cache",
+      "manual launcher and observer scheduled tasks",
+      "exact player Run entry",
+      "owned QA root including installer/scripts/CA/cache/certs"
+    ],
+    "restored": [
+      "recorded user environment selectors"
+    ],
+    "verified_absent": [
+      "program directory",
+      "QA roots",
+      "player processes",
+      "DARSHAN tasks",
+      "player Run entry"
+    ],
+    "retained": [
+      "unrelated applications/user data/shared SSH",
+      "private development-host archived test evidence"
+    ],
+    "exceptions": [],
+    "task_specific_ssh_master": "closed; shared SSH server unchanged"
+  },
+  "replacement": {
+    "hostname": "ANURAGKMR45",
+    "ipv4": "192.168.1.13",
+    "user": "anura_5ead20p",
+    "windows": "Windows 11 Home Single Language 10.0.26300",
+    "memory_gib": 5.9,
+    "free_gib": 200.4,
+    "initial_player_absent": true,
+    "initial_profile_absent": true,
+    "clock_issue": "Initial 51-day skew; authorized w32tm /resync reported no time data, subsequent observed UTC matched backend; source/timezone unchanged",
+    "installed_candidate": "19b52ac exact EXE/ASAR hashes verified; new-host visible playback pending"
+  },
+  "retained_candidate": {
+    "source": "19b52ac239318bab945dc01b50e8932b46d9ec7a",
+    "version": "1.0.0",
+    "sha256": "305bcf4d2f53aeb415f4cae9ec77a10495cfd6c6b43beb556f958be2f3aac1c5"
+  },
+  "hostname_issue": "Confirmed diagnostics IPC omits hostname; minimal patch prepared, not yet qualified/packaged"
+}

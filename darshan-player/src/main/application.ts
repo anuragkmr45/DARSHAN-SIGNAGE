@@ -817,6 +817,7 @@ function setupIPCHandlers(): void {
 
     return {
       deviceId: pairingService.getDeviceId() || 'Not paired',
+      hostname: diagnostics.hostname,
       ipAddress: diagnostics.ipAddresses.join(', '),
       wsState: 'disconnected',
       lastSync: playlist?.lastSnapshotAt,

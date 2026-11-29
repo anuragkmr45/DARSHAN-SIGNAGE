@@ -1,0 +1,37 @@
+{
+  "time": "2026-11-29T04:33:16.567355+00:00",
+  "node_version": "v20.20.2",
+  "node_options": "--max-old-space-size=512",
+  "source_unchanged": true,
+  "old_mapping": "one-field removal in memory only through process-local fs preload",
+  "results": [
+    {
+      "phase": "red",
+      "exit_code": 1,
+      "command": [
+        "/home/hexmon/.nvm/versions/node/v20.20.2/bin/node",
+        "--require",
+        "/tmp/darshan-replacement-qa-20261129/hostname-old-mapping.cjs",
+        "node_modules/mocha/bin/mocha.js",
+        "--config",
+        ".mocharc.json",
+        "--spec",
+        "test/unit/main/diagnostics-hostname.test.ts"
+      ],
+      "source_sha256": "f574c050c40ebf9a85e607bc55b77c55278d622cfa975e028d74e21af259ba8c"
+    },
+    {
+      "phase": "green",
+      "exit_code": 0,
+      "command": [
+        "/home/hexmon/.nvm/versions/node/v20.20.2/bin/node",
+        "node_modules/mocha/bin/mocha.js",
+        "--config",
+        ".mocharc.json",
+        "--spec",
+        "test/unit/main/diagnostics-hostname.test.ts"
+      ],
+      "source_sha256": "f574c050c40ebf9a85e607bc55b77c55278d622cfa975e028d74e21af259ba8c"
+    }
+  ]
+}

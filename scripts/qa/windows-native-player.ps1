@@ -213,7 +213,7 @@ Start-Sleep -Seconds 4
     if (Test-Path -LiteralPath $wrapper) { throw 'Existing launch wrapper preserved.' }
     [IO.File]::WriteAllText($wrapper,$body,$utf8)
     $principal = New-ScheduledTaskPrincipal -UserId $manifest.User -LogonType Interactive -RunLevel Limited
-    $taskAction = New-ScheduledTaskAction -Execute (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe') -Argument ('-NoProfile -NonInteractive -WindowStyle Hidden -File "'+$wrapper+'"') -WorkingDirectory $QaRoot
+    $taskAction = New-ScheduledTaskAction -Execute (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe') -Argument ('-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File "'+$wrapper+'"') -WorkingDirectory $QaRoot
     Register-ScheduledTask -TaskName $manifest.TaskName -Action $taskAction -Principal $principal -Description 'Task-owned MANUAL DARSHAN QA first launch; no logon trigger' | Out-Null
     Start-ScheduledTask -TaskName $manifest.TaskName
     [pscustomobject]@{Action='launch';Task=$manifest.TaskName;Trigger='MANUAL only';Requirement='User must already be interactively logged in';Evidence='observe output is written inside .tdqa-control'} | ConvertTo-Json

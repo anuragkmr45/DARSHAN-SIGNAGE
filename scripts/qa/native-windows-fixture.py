@@ -48,7 +48,7 @@ def load(root):
     if not root.name.startswith('darshan-native-windows-qa-') or m['fixture_dir']!=str(root) or not m['database'].startswith('darshan_native_') or not m['database'].endswith('_test'):raise RuntimeError('Refusing non-owned fixture')
     return root,m
 def docker_cli(root,env,action,*extra):
-    args=['docker','run','--rm','--network','host','-v',str(REPO)+':/app:ro','-v',str(root)+':/fixture:rw','-w','/app/darshan-server']
+    args=['docker','run','--rm','--memory','256m','--cpus','0.5','--pids-limit','128','--network','host','-v',str(REPO)+':/app:ro','-v',str(root)+':/fixture:rw','-w','/app/darshan-server']
     mapped={**env,'DARSHAN_PLAYBACK_AUTHORITY_FILE':'/fixture/authority/witness.json'}
     for key in ['NODE_ENV','DATABASE_URL','JWT_SECRET','MINIO_ACCESS_KEY','MINIO_SECRET_KEY']:args+=['-e',key+'='+mapped[key]]
     return run(args+['node:20-bookworm','node','--import','tsx','scripts/ordinary-authority-witness.ts','--action',action,'--file','/fixture/authority/witness.json',*extra])
