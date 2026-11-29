@@ -1,0 +1,33 @@
+{
+  "at_utc": "2026-11-29T14:46:26.337181+00:00",
+  "classification": "TEST_FIXTURE_DEFECT",
+  "trigger": "Test jumped30000ms after first POST while actual scheduled heartbeat was stillinFlight",
+  "cause": "First scheduled send awaits actualstate persistence and time-health IO after POST; next scheduledsend correctly coalesces with existing singleflight",
+  "controlled_red": "Held actualowned lastHeartbeatAt persistence, reproduced expected2actual1 contacts at30000ms",
+  "fix": "Join actualfirst scheduledheartbeat promise atclock0 before exact29999+1 boundary; join second completion before checking authenticatedfailure; isolate/restore allplayerenvironment prefixes and assertownedpaths before singletonconstruction",
+  "production_changes": "NONE",
+  "focused_file_tests": 4,
+  "sentinel_files_unchanged": 7,
+  "environment_restored": true,
+  "test_file_sha256": "7e3e2ad07d3c7d6330455059e77378f2bc9d5c6a8f9e261a3e718cb3f920592e",
+  "previous_fullgate": {
+    "status": "FAIL",
+    "passing": 742,
+    "failing": 1,
+    "exit": 1,
+    "run": "v3"
+  },
+  "unchanged_affected_gates": {
+    "integration": 36,
+    "fault": 22,
+    "authority": 39,
+    "status": "PASS_EXIT0; runtimecode unchanged by test-only correction"
+  },
+  "final_unit_gate": "PENDING v4; no repeat of unchanged integration/fault suite",
+  "evidence_sha256": {
+    "heartbeat-poll-isolated-red.log": "9bd963f79ccae4ba12757dfb541beba5bf4f802f01c5f46aa5bac0e9928c664a",
+    "heartbeat-poll-sentinel-green.log": "25412ab5eec0a65d30a832d74910932fafcfb5789d2bf216cec6468cbe3e5cb2",
+    "heartbeat-poll-sentinel-integrity.json": "f8221137a1a9e29743b630b077e289a548196db9829bcbc37721169253027148",
+    "heartbeat-poll-sentinel-environment.json": "afe03fe4eb55350a90185bd48577df5cee8dec952d581ee89d6e2a584c666f91"
+  }
+}

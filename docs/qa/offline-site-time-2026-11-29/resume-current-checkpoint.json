@@ -1,24 +1,24 @@
 {
-  "at_utc": "2026-11-29T14:27:50.559090+00:00",
+  "at_utc": "2026-11-29T14:46:26.337181+00:00",
   "goal_status_confirmed": "active",
   "branch": "codex/take-down-reliability",
   "completed_packages": 9,
   "total_packages": 19,
   "remaining_packages": 10,
-  "current_source": "5c9552769716382a985cc581b8fd2f77b5f14507",
+  "current_source": "ff930c6",
   "receiver_runtime_source": "313b40640572d5f055963749a0da6b603388cd91",
   "receiver_asar_sha256": "15abffdc29d7dbbfbcd32d2824037de094265ceaad56e9f0ad75959f3802f8bf",
   "implemented_verified_focused": "Optional Docker inspection isolated from pinned host loop;26 focused regressionsPASS; actualtwo-receiverqualificationspending",
   "original_failure_cause": "UNRESOLVED. Earlier mainreceiverchurn precedes finalwatchdogreadinessloss. Newblockedinspectionrepro proves separate productdefect only.",
   "jobs": {
-    "ubuntu": "v2unit terminal742PASS/1FAIL; controlled persistence confirmed existingfake-clock setup race. Focused realtime fixture fix/safety checks inprogress. No globalgate currentlyrunning.",
-    "win13": "SSH verified; owned app/helpers stopped; private backup verified; cleanup .ps1 blocked by execution policy",
-    "win3": "SSH verified; owned app/helpers stopped; private backup verified; cleanup .ps1 blocked by execution policy"
+    "ubuntu": "v3integration36/fault22/authority39PASS; unit742/1FAIL atHeartbeatFixture. ControlledcausalRED+focused4PASS withunchanged29999+1boundaries. v4unit-only queued, stagingpackagingbranch17PASS.",
+    "win13": "SSHverified, QA processesstopped; cleanupblocked byRestrictedPowerShell policy, ownedinstallation/tasks/resourcesretained pendingapprovedprocedure",
+    "win3": "CleanupPASS freshverified:0tasks/processes/autostart/firewall; QAroots/program/cache/archive/patchbackup removed;7Runentries/env/tools preserved; SSHretained"
   },
   "historical_deadline": "Previous50-minute sprint expired and was paused. User explicitly resumed with enough time; no new deadline was specified.",
   "release_decision": "NO-GO",
   "new_local_gap": "Harness missingnativeDB3D000 confirmed: archive restoredwrongunitDB. CorrectactualnativeDBcreatedanddump restored; actualTLSclockagreementPASS offset-11.7ms/bound15.2ms. Runtime896 nowfullreadinessPASS. Separate productpreDBtimewait regressionpending.",
-  "pending_code_work": "Renderer missed-health-report correction committed5c95527,44focused+buildPASS. Test-only realtime lifecycle synchronization/safety correction underfocused validation; mandatory finalgates and exactinstallednative remain.",
+  "pending_code_work": "Live renderer reporting correction is unchanged at5c95527. Realtimefixture fix819815d and stagingbranchguard ff930c6 committed. Heartbeatfixture controlledpersistence race fixed4focusedPASS; finalunit-only gate to run. No nativecause/continuity pass claimed.",
   "external_only_gaps": [
     "Actual six-role staging/Proxmox+chrony/W32Time and managedpolicyqualification",
     "Windows10 hardware/supportqualification",
@@ -55,7 +55,12 @@
     "live_renderer_reporting": {
       "focused": 44,
       "build": "PASS",
-      "mandatory": "v1wrapperTIMEOUT; v2fullunit742pass/1testfixturefailure; realpersistencecontrolledRED; fixedfocusedfile20PASS; standalonealiases hardeningpending",
+      "mandatory": {
+        "integration": 36,
+        "fault": 22,
+        "authority": 39,
+        "unit": "v3FAIL742/1heartbeatfixture; v4pending"
+      },
       "native": "NOT RUN"
     }
   },
@@ -67,7 +72,7 @@
     "actual_joined_baseline": "PENDING; no continuitypassclaimed"
   },
   "local_exit": "LOCAL_INCOMPLETE",
-  "next_action": "Collect fixture safety focused result; commit test/evidence only; run remaining mandatory player gates with preserved timeouts/failures; build exact affected patch. Approved Windows script execution still required for cleanup/native use.",
+  "next_action": "Collect finalunit-only gate, package exactchangedplayer payload afterPASS; await .13approvedWindows script execution and Linuxapprovedprivilegedfixture path. .3cleanupverifiedcomplete andSSHretained.",
   "final_sprint": {
     "t0_utc": "2026-11-29T12:30:51Z",
     "runtime_change_stop_utc": "2026-11-29T13:00:51Z",

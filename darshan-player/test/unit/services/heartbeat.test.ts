@@ -8,21 +8,23 @@ const { createTempDir, cleanupTempDir } = require('../../helpers/test-utils.ts')
 describe('Heartbeat Service', () => {
   let tempDir
   let sandbox
-  let originalDarshanPlayerConfigFile
-  let originalSignhexPlayerConfigFile
+  let inheritedPlayerEnvironment
+  const isPlayerEnvironment = key => /^(DARSHAN|HEXMON|SIGNHEX|SIGNAGE)_/i.test(key)
 
   beforeEach(() => {
     sandbox = sinon.createSandbox()
     tempDir = createTempDir('heartbeat-test-')
-    // The process running the tests can be a provisioned player host with a
-    // site profile configured. This fixture must exercise its own runtime
-    // configuration, not inherit that host-level selector.
-    originalDarshanPlayerConfigFile = process.env.DARSHAN_PLAYER_CONFIG_FILE
-    originalSignhexPlayerConfigFile = process.env.SIGNHEX_PLAYER_CONFIG_FILE
-    delete process.env.DARSHAN_PLAYER_CONFIG_FILE
-    delete process.env.SIGNHEX_PLAYER_CONFIG_FILE
-
-    process.env.HEXMON_CONFIG_PATH = path.join(tempDir, 'config.json')
+    // Native/login aliases may point at a real paired player. Isolate all
+    // selectors before importing singleton services or touching state.
+    inheritedPlayerEnvironment = Object.fromEntries(Object.entries(process.env).filter(([key]) => isPlayerEnvironment(key)))
+    for (const key of Object.keys(inheritedPlayerEnvironment)) delete process.env[key]
+    process.env.DARSHAN_RUNTIME_ROOT = tempDir
+    process.env.DARSHAN_CONFIG_PATH = process.env.HEXMON_CONFIG_PATH = path.join(tempDir, 'config.json')
+    process.env.DARSHAN_CACHE_PATH = path.join(tempDir, 'cache')
+    process.env.DARSHAN_MTLS_CERT_DIR = tempDir
+    process.env.DARSHAN_MTLS_CERT_PATH = path.join(tempDir, 'client.crt')
+    process.env.DARSHAN_MTLS_KEY_PATH = path.join(tempDir, 'client.key')
+    process.env.DARSHAN_MTLS_CA_PATH = path.join(tempDir, 'ca.crt')
     fs.writeFileSync(
       process.env.HEXMON_CONFIG_PATH,
       JSON.stringify(
@@ -59,28 +61,32 @@ describe('Heartbeat Service', () => {
         delete require.cache[key]
       }
     })
+    const paths = require('../../../src/common/platform-paths').resolveRuntimePaths()
+    const contained = candidate => {
+      const relative = path.relative(path.resolve(tempDir), path.resolve(candidate))
+      expect(relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative),
+        'heartbeat mutable paths must remain inside the owned fixture').to.equal(true)
+    }
+    for (const candidate of [paths.runtimeRoot, paths.configPath, paths.cachePath, paths.certDir]) contained(candidate)
+    const configManager = require('../../../src/common/config').getConfigManager()
+    const config = configManager.getConfig()
+    for (const candidate of [configManager.getConfigPath(), config.cache.path, config.mtls.certPath,
+      config.mtls.keyPath, config.mtls.caPath, path.join(path.dirname(configManager.getConfigPath()), 'device-state.json')]) contained(candidate)
   })
 
   afterEach(() => {
-    sandbox.restore()
-    cleanupTempDir(tempDir)
-    delete process.env.HEXMON_CONFIG_PATH
-    if (originalDarshanPlayerConfigFile === undefined) {
-      delete process.env.DARSHAN_PLAYER_CONFIG_FILE
-    } else {
-      process.env.DARSHAN_PLAYER_CONFIG_FILE = originalDarshanPlayerConfigFile
+    try {
+      sandbox.restore()
+      cleanupTempDir(tempDir)
+      Object.keys(require.cache).forEach((key) => {
+        if (normalizeModulePath(key).includes('src/main/services') || normalizeModulePath(key).includes('src/common')) {
+          delete require.cache[key]
+        }
+      })
+    } finally {
+      for (const key of Object.keys(process.env)) if (isPlayerEnvironment(key)) delete process.env[key]
+      Object.assign(process.env, inheritedPlayerEnvironment)
     }
-    if (originalSignhexPlayerConfigFile === undefined) {
-      delete process.env.SIGNHEX_PLAYER_CONFIG_FILE
-    } else {
-      process.env.SIGNHEX_PLAYER_CONFIG_FILE = originalSignhexPlayerConfigFile
-    }
-
-    Object.keys(require.cache).forEach((key) => {
-      if (normalizeModulePath(key).includes('src/main/services') || normalizeModulePath(key).includes('src/common')) {
-        delete require.cache[key]
-      }
-    })
   })
 
   it('keeps applied delivery identity across playback clears and repeated heartbeat payloads', () => {
@@ -325,7 +331,19 @@ describe('Heartbeat Service', () => {
       hostname: 'player-host',
       osVersion: 'linux',
     })
-    sandbox.stub(getDeviceStateStore(), 'update').resolves()
+    const store = getDeviceStateStore()
+    const persist = store.update.bind(store)
+    let releasePersistence, persistenceStarted
+    const persistenceGate = new Promise<void>(resolve => { releasePersistence = resolve })
+    const persistenceEntered = new Promise<void>(resolve => { persistenceStarted = resolve })
+    sandbox.stub(store, 'update').callsFake(async patch => {
+      if (Object.prototype.hasOwnProperty.call(patch, 'lastHeartbeatAt')) {
+        persistenceStarted()
+        await persistenceGate
+      }
+      return persist(patch)
+    })
+    const scheduledHeartbeat = sandbox.spy(heartbeatService, 'runScheduledHeartbeat')
     const guard = getSecurePlaybackGuard()
     sandbox.stub(guard, 'isPlaybackLocked').returns(false)
     sandbox.stub(guard, 'markBackendSuccess')
@@ -345,17 +363,27 @@ describe('Heartbeat Service', () => {
     try {
       heartbeatService.start()
       await clock.tickAsync(0)
+      await persistenceEntered
       expect(postStub.callCount).to.equal(1)
       expect(runtimeFailures).to.have.length(0)
+      // A successful POST is not completion of the scheduled single flight:
+      // persistence and protected time-health IO still run afterward. Join
+      // that actual lifecycle before testing the next ordinary timer edge.
+      releasePersistence()
+      await scheduledHeartbeat.firstCall.returnValue
+      expect(store.getState().lastHeartbeatAt).to.equal('2026-04-07T10:00:00.000Z')
 
       await clock.tickAsync(29_999)
       expect(postStub.callCount).to.equal(1)
       await clock.tickAsync(1)
       expect(postStub.callCount).to.equal(2)
+      await scheduledHeartbeat.secondCall.returnValue
       expect(runtimeFailures).to.have.length(1)
       expect(runtimeFailures[0]).to.deep.include({ source: 'heartbeat' })
       expect(authFailureStub.calledWith('heartbeat-auth-failure')).to.equal(true)
     } finally {
+      releasePersistence()
+      if (scheduledHeartbeat.firstCall) await scheduledHeartbeat.firstCall.returnValue
       getLifecycleEvents().off('runtime-auth-failure', listener)
       heartbeatService.stop()
     }
