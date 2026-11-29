@@ -1,0 +1,86 @@
+{
+  "observed_at": "2026-11-29T10:01:47.030Z",
+  "classification": "Read-only actual installed Windows renderer/RTP counters; no injected media or authority",
+  "receivers": [
+    {
+      "port": 49379,
+      "results": [
+        {
+          "target": "isolated-live-receiver",
+          "dom": {
+            "videos": [
+              {
+                "width": 1920,
+                "height": 960,
+                "currentTime": 2.85,
+                "paused": false,
+                "readyState": 4,
+                "frames": 14
+              }
+            ]
+          },
+          "inbound": [
+            [
+              {
+                "kind": "video",
+                "bytesReceived": 508584,
+                "packetsReceived": 446,
+                "framesDecoded": 16,
+                "framesReceived": 16,
+                "framesDropped": 0
+              }
+            ]
+          ]
+        },
+        {
+          "target": "main",
+          "dom": {
+            "state": "PAIRED_RUNTIME",
+            "videos": []
+          },
+          "inbound": []
+        }
+      ]
+    },
+    {
+      "port": 49380,
+      "results": [
+        {
+          "target": "isolated-live-receiver",
+          "dom": {
+            "videos": [
+              {
+                "width": 1920,
+                "height": 960,
+                "currentTime": 1.925,
+                "paused": false,
+                "readyState": 4,
+                "frames": 11
+              }
+            ]
+          },
+          "inbound": [
+            [
+              {
+                "kind": "video",
+                "bytesReceived": 246608,
+                "packetsReceived": 218,
+                "framesDecoded": 11,
+                "framesReceived": 11,
+                "framesDropped": 0
+              }
+            ]
+          ]
+        },
+        {
+          "target": "main",
+          "dom": {
+            "state": "PAIRED_RUNTIME",
+            "videos": []
+          },
+          "inbound": []
+        }
+      ]
+    }
+  ]
+}

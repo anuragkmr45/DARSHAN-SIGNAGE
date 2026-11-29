@@ -1,0 +1,16 @@
+{
+  "status": "PASS",
+  "artifact_source_commit": "313b40640572d5f055963749a0da6b603388cd91",
+  "counts": [
+    736,
+    36,
+    22,
+    39
+  ],
+  "exit_code": 0,
+  "docker_attach_exit_code": 0,
+  "source_snapshot_immutable": true,
+  "original_user_profile_mounted": false,
+  "log_sha256": "8cb534e5bfc83359d7b8dd1149329fe89fee4d9e8bd281465fd82546b4a774d1",
+  "asar_sha256": "15abffdc29d7dbbfbcd32d2824037de094265ceaad56e9f0ad75959f3802f8bf"
+}

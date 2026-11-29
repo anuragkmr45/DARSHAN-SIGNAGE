@@ -4,8 +4,13 @@
   "completed_packages": 9,
   "total_packages": 19,
   "remaining_packages": 10,
-  "candidate": "NOT FROZEN; 77441dd is historical base only",
-  "release_decision": "NO-GO",
+  "candidate": {
+    "source_commit": "313b40640572d5f055963749a0da6b603388cd91",
+    "asar_sha256": "15abffdc29d7dbbfbcd32d2824037de094265ceaad56e9f0ad75959f3802f8bf",
+    "manifest": "qa-artifacts/site-time-final-2026-11-29/live-recovery-313b40640572/manifest.json",
+    "rollback_compatible": false
+  },
+  "release_decision": "CANDIDATE ONLY / NO-GO for full release:313 software/package and scoped paired patch pass; native LIVE continuity remains unresolved after automatic recovery observations. Handoff and external criteria remain independently open. Package count unchanged.",
   "rows": [
     {
       "id": "root-contract",
@@ -114,8 +119,10 @@
       "evidence_sha256": "ce894f8a6f1ccd9d15517d579737dbd5c6156afa938eaa9600ed0f370f5c703e",
       "command": "focused production lifecycle/revocation validators",
       "assertions": "30 cases; negative Take Down fence, emergency preservation, restart highwater",
-      "remaining_gap": "new pairing delta requires final integrated gate",
-      "source_scope": "pre-freeze component checkpoint; exact source manifest frozen later"
+      "remaining_gap": "Superseded for software qualification by exact0229433 final canonical PASS; retain this historical scoped result/failure. Native physical/RTP/site-time criteria remain separate.",
+      "source_scope": "pre-freeze component checkpoint; exact source manifest frozen later",
+      "historical_remaining_gap": "new pairing delta requires final integrated gate",
+      "superseded_by": "player-final-canonical-0229433"
     },
     {
       "id": "player-full-unit-checkpoint",
@@ -124,8 +131,10 @@
       "evidence_sha256": "c925797398036b4bed0a00eb70ad2fa1bcc558dc5c4ad59966137f60e1d12cd0",
       "command": "npm run test:unit in isolated cached Node20 container",
       "assertions": "stopped confirmed microtask-starved TD-26 test barrier",
-      "remaining_gap": "fixture correction and final canonical run pending",
-      "source_scope": "pre-freeze component checkpoint; exact source manifest frozen later"
+      "remaining_gap": "Superseded for software qualification by exact0229433 final canonical PASS; retain this historical scoped result/failure. Native physical/RTP/site-time criteria remain separate.",
+      "source_scope": "pre-freeze component checkpoint; exact source manifest frozen later",
+      "historical_remaining_gap": "fixture correction and final canonical run pending",
+      "superseded_by": "player-final-canonical-0229433"
     },
     {
       "id": "root-provision-contract-final",
@@ -154,8 +163,162 @@
       "evidence_sha256": "8bd7030754f3151d998dce5dd02ec23e3981bd448063161ea2d276175e751c4e",
       "command": "mocha --config .mocharc.json --spec test/unit/services/snapshot-manager.test.ts",
       "assertions": "28 tests; explicit barrier fixes actual starvation; fencing preserved",
-      "remaining_gap": "canonical gates running",
-      "source_scope": "frozen component source at integration checkpoint"
+      "remaining_gap": "Superseded for software qualification by exact0229433 final canonical PASS; retain this historical scoped result/failure. Native physical/RTP/site-time criteria remain separate.",
+      "source_scope": "frozen component source at integration checkpoint",
+      "historical_remaining_gap": "canonical gates running",
+      "superseded_by": "player-final-canonical-0229433"
+    },
+    {
+      "id": "player-final-canonical-0229433",
+      "status": "PASS",
+      "evidence_file": "player-final-canonical-result.json",
+      "evidence_path": "docs/qa/offline-site-time-2026-11-29/player-final-canonical-result.json",
+      "evidence_sha256": "1bfbbd032a82bebdbad6e22f3b82514c5801e9bd904ad9c94f1ef190d4f09f70",
+      "command": "Canonical npm run test:unit; test:integration; test:fault in isolated offline cached Node20 container",
+      "assertions": "734 unit /36 integration /22 fault /39 authority; exit0; immutable source/runtime hashes matched; original user profile not mounted.",
+      "remaining_gap": "Final native/LIVE/platform/site/rollback/handoff criteria remain independently open.",
+      "source_scope": "0229433a3e1808aa897e387a9f4c0513803c1fd7 / ASAR 3dc2c5ee0ae49cb70ecac6e726d42f46c9b7ff9b9f9c1378ddd7e2c56a40f213"
+    },
+    {
+      "id": "native-interrupted-pairing-0229433",
+      "status": "PASS",
+      "evidence_file": "native-interrupted-pairing-result.json",
+      "evidence_path": "docs/qa/offline-site-time-2026-11-29/native-interrupted-pairing-result.json",
+      "evidence_sha256": "713e721878a0b058c671c1395359d817fba296ef5ab50a9b5cb97f565e6423b2",
+      "command": "Root-owned native CLI committed-response-cut and exact retry",
+      "assertions": "Installed native CLI +real PostgreSQL/API: committed201 socket cut; exact pending UUID/key/CSR/binder/consumed OTP retry gives same original certificate; one receipt/certificate/pairing.",
+      "remaining_gap": "CLI resume is not GUI/physical proof; protected time input SIMULATED_NOT_NTP; actual source synchronization not run.",
+      "source_scope": "0229433a3e1808aa897e387a9f4c0513803c1fd7 / ASAR 3dc2c5ee0ae49cb70ecac6e726d42f46c9b7ff9b9f9c1378ddd7e2c56a40f213"
+    },
+    {
+      "id": "native-paired-patch-0229433",
+      "status": "PASS",
+      "evidence_file": "native-paired-patch-result.json",
+      "evidence_path": "docs/qa/offline-site-time-2026-11-29/native-paired-patch-result.json",
+      "evidence_sha256": "c7e32d89fd88cf1aca5553a8847d8d6dbedfe2f97e866d28cfc895524d165f75",
+      "command": "Apply-PlayerPatch Apply/Repeat/Repair and guarded rollback refusal on owned Windows receiver",
+      "assertions": "Actual paired4c5\u21920229433 patch; repeat/repair ALREADY_APPLIED;18 profile files and autostart preserved; unsafe predecessor rollback refused.",
+      "remaining_gap": "No direct paired774 upgrade or successful compatible rollback claim; no machine-time changes.",
+      "source_scope": "0229433a3e1808aa897e387a9f4c0513803c1fd7 / ASAR 3dc2c5ee0ae49cb70ecac6e726d42f46c9b7ff9b9f9c1378ddd7e2c56a40f213"
+    },
+    {
+      "id": "native-flow-recovery-4c5-scoped-reuse",
+      "status": "PASS",
+      "evidence_file": "native-flow-4c5b265-result.json",
+      "evidence_path": "docs/qa/offline-site-time-2026-11-29/native-flow-4c5b265-result.json",
+      "evidence_sha256": "5c588f9ce86204f34d2d4e346b53a1c06f9b193ffa64ec5cb63e16ca1ce70df7",
+      "command": "Root-owned installed Windows journey with SIMULATED_NOT_NTP health input",
+      "assertions": "Actual installed4c5 renderer scheduled/emergency/clear/source-wait/negative TakeDown and automatic default return;1997ms withdrawal,23249ms return.",
+      "remaining_gap": "Unchanged Flow reuse only; not an0229433 execution, physical monitor/audio or NTP synchronization proof. Historical a939 automatic-return failure retained.",
+      "source_scope": "4c5b2657e64abcaef40544ccc9899adc95abfe81; Flow source unchanged at0229433"
+    },
+    {
+      "id": "native-binary-upgrade-chain-scoped",
+      "status": "PASS",
+      "evidence_file": "native-upgrade-chain-result.json",
+      "evidence_path": "docs/qa/offline-site-time-2026-11-29/native-upgrade-chain-result.json",
+      "evidence_sha256": "4e333d949618b153a82b292a033ed2fa4c18966afc16e19abdff0a43a542dcac",
+      "command": "Root-owned native chained approved-base/ASAR patches; preserved profile hashes and autostart",
+      "assertions": "774\u2192a939 restored isolated retained QA profile9files/cache sentinel/autostart; later profile-fresh a939\u21924c5\u21920229433 paired15/18files and repeat/repair.",
+      "remaining_gap": "Profile boundary explicit: not one unchanged774 identity authenticated end-to-end; no new downgrade or compatible rollback qualification.",
+      "source_scope": "Each chain step retains its named source; final binary0229433a3e1808aa897e387a9f4c0513803c1fd7"
+    },
+    {
+      "id": "native-additional-windows-0229433",
+      "status": "PASS",
+      "evidence_file": "native-additional-windows-result.json",
+      "evidence_path": "docs/qa/offline-site-time-2026-11-29/native-additional-windows-result.json",
+      "evidence_sha256": "5110f06d959b45bb837d56f944d881607dfdf5d59dda6eab69366b0555293de3",
+      "command": "Root/CMS-owned exact fresh Install-OfflinePlayerRelease and normal-user interactive observation; actual admin confirm API; actual close/reopen",
+      "assertions": "Exact0229433 ASAR/EXE/native set; one separate Windows11 receiver. Automatic unpaired time-wait\u2192own OTP\u2192admin approval\u2192paired foreground blue; paired valid-lease source-wait/healthy return. SamePID24476/newHWND in2451ms; blue captured subsequently after completion;5identity hashes/environment/seven existing Run values preserved.",
+      "remaining_gap": "No actual NTP, RTP/audio, physical monitor, Windows10, prolonged expired-lease fault, timed idle/soak or fleet qualification. CDP1920x1080 versus GDIlogical1536x864 is explicit; first observer/early capture failures retained.",
+      "source_scope": "0229433a3e1808aa897e387a9f4c0513803c1fd7 / ASAR3dc2c5ee0ae49cb70ecac6e726d42f46c9b7ff9b9f9c1378ddd7e2c56a40f213; dedicated fresh identity, no copied paired identity"
+    },
+    {
+      "id": "player-final-canonical-313b406",
+      "status": "PASS",
+      "evidence_file": "player-final-canonical-313b406-result.json",
+      "evidence_path": "docs/qa/offline-site-time-2026-11-29/player-final-canonical-313b406-result.json",
+      "evidence_sha256": "e0fcabdda786cfb19ce62c7c727388cb5374f9896aa9cb25a316969e42a4c615",
+      "assertions": "736 unit /36 integration /22 fault /39 authority; exit0; immutable offline Node20 source; original user profile not mounted. Exact source-bound ASAR build/checksums verified.",
+      "remaining_gap": "Current native LIVE recovery, site/fleet/rollback/handoff criteria remain independently open.",
+      "source_scope": "313b40640572d5f055963749a0da6b603388cd91 / ASAR 15abffdc29d7dbbfbcd32d2824037de094265ceaad56e9f0ad75959f3802f8bf"
+    },
+    {
+      "id": "native-paired-patch-313b406",
+      "status": "PASS",
+      "evidence_file": "native-paired-patch-313b406-result.json",
+      "evidence_path": "docs/qa/offline-site-time-2026-11-29/native-paired-patch-313b406-result.json",
+      "evidence_sha256": "ebf0cf10602b9ec527118b600c63986fcc8fb57861281d3d207f2c9fa0614f59",
+      "assertions": "Actual paired0229\u2192313 Apply PASS; repeat/Repair ALREADY_APPLIED;15 profile files/autostart and site-time configuration preserved; unsafe predecessor rollback refused.",
+      "remaining_gap": "Not direct historical774 identity continuity or successful compatible rollback; current LIVE lap separately pending.",
+      "source_scope": "313b40640572d5f055963749a0da6b603388cd91 / ASAR 15abffdc29d7dbbfbcd32d2824037de094265ceaad56e9f0ad75959f3802f8bf"
+    },
+    {
+      "id": "screens-real-services-313b406",
+      "status": "SIMULATED",
+      "evidence_file": "screens-dry-run-313b406-result.json",
+      "evidence_path": "docs/qa/offline-site-time-2026-11-29/screens-dry-run-313b406-result.json",
+      "evidence_sha256": "dd8b001fb2fa610b564330ee1e92cc29b46a5ee9e5e0f02b15d622bad4afc53a",
+      "assertions": "12 cases PASS6.973s; actual HTTP/WebSocket/PostgreSQL/S3; protected site clock simulated.",
+      "remaining_gap": "No NTP/six-role/fleet qualification.",
+      "source_scope": "313b40640572d5f055963749a0da6b603388cd91"
+    },
+    {
+      "id": "native-two-receiver-live-0229433",
+      "status": "FAIL",
+      "evidence_file": "native-two-receiver-live-result.json",
+      "evidence_path": "docs/qa/offline-site-time-2026-11-29/native-two-receiver-live-result.json",
+      "evidence_sha256": "847b46c523b5cf303040560906de073c4d83527075c5ae0a0b74080e65ab8c64",
+      "assertions": "Actual two-physical-receiver RTP baseline; isolated .3 recovered but .13 remained pending first-ticket/fallback. This confirmed release-blocking failure motivated313 correction.",
+      "remaining_gap": "313 software regression passed; exact current native recovery must be proved separately.",
+      "source_scope": "0229433; historical failure preserved"
+    },
+    {
+      "id": "s3-backup-restore-bounded",
+      "status": "PASS",
+      "evidence_file": "s3-backup-restore-result.json",
+      "evidence_path": "docs/qa/offline-site-time-2026-11-29/s3-backup-restore-result.json",
+      "evidence_sha256": "a25601da5b01382ce7b65f65e01fb3f58e4a474d0440c809807a5080a34e9f46",
+      "assertions": "StrictHTTPS3 owned A/B/default objects: bytes/SHA256/metadata/tags roundtrip; unique shadow objects/bucket removed; source unchanged.",
+      "remaining_gap": "Subset/current bytes only; no all-bucket/version history/catalog authority/policies/retention/encryption keys or deployed restore.",
+      "source_scope": "Owned isolated localS3 fixture; current manifest-bound subset"
+    },
+    {
+      "id": "windows-workspace-tools-functional",
+      "status": "PASS",
+      "evidence_file": "windows-workspace-tools-result.json",
+      "evidence_path": "docs/qa/offline-site-time-2026-11-29/windows-workspace-tools-result.json",
+      "evidence_sha256": "f9acbd11b0b0c6404f81842832c922140f61df857f4056127225f1c76ba04eec",
+      "assertions": "Actual WindowsPowerShell5.1/Git11 synthetic Unicode/space functional cases; confirmed helper traversal/root-extra/UTF8 protections; owned fixtures cleaned.",
+      "remaining_gap": "Not actual final staging workspace transfer/product/site-network qualification.",
+      "source_scope": "Separate staging tool payload hashes in linked result; no player runtime delta"
+    },
+    {
+      "id": "native-additional-patch-313b406",
+      "status": "PASS",
+      "evidence_file": "native-additional-patch-313b406-result.json",
+      "evidence_path": "docs/qa/offline-site-time-2026-11-29/native-additional-patch-313b406-result.json",
+      "evidence_sha256": "56e14a13662b77edd8b31d2aad15c083142ad465dd7e7c0e1f7c8c45a6a335d5",
+      "assertions": "Additional actual Windows11 same-profile0229\u2192313 Verify/Apply/repeat/Repair;5 certificate/credential hashes,device/fingerprint/config/Run/environment/site-time configuration preserved. Exact installed default blue, standard-token foreground and3blue desktop pixels.",
+      "remaining_gap": "No whole cache-byte comparison, physical monitor/acoustic/NTP/fleet/timed-idle qualification. Startup/capture timing incidents retained; native two-receiver313 recovery separately pending.",
+      "source_scope": "313b40640572d5f055963749a0da6b603388cd91 / ASAR 15abffdc29d7dbbfbcd32d2824037de094265ceaad56e9f0ad75959f3802f8bf"
     }
-  ]
+  ],
+  "previous_candidate_0229433": {
+    "source_commit": "0229433a3e1808aa897e387a9f4c0513803c1fd7",
+    "asar_sha256": "3dc2c5ee0ae49cb70ecac6e726d42f46c9b7ff9b9f9c1378ddd7e2c56a40f213",
+    "manifest": "qa-artifacts/site-time-final-2026-11-29/candidate/manifest.json"
+  },
+  "current_runtime_transport_observation": {
+    "source_commit": "313b40640572d5f055963749a0da6b603388cd91",
+    "evidence_path": "docs/qa/offline-site-time-2026-11-29/local-live-qualification.json",
+    "json_fields": [
+      "actual_fixed_313_runtime.all_pg_clients_tls",
+      "actual_fixed_313_runtime.terminal_real_tls_contract"
+    ],
+    "scope": "Actual21TCP PostgreSQL clients TLSv1.3 incl12PgBoss; zero observed plaintext (observer/Unix admin sockets excluded). Four production media-client realTLS contract cases PASS using SYNTHETIC terminal controller responses; no SFU/receiver authority mutation qualification.",
+    "native_313_recovery": "PARTIAL_AUTOMATIC_RECOVERY_OBSERVED_NATIVE_CONTINUITY_UNRESOLVED_NO_GO",
+    "pending_public_native_summary": "Root-owned exact native/backend summary pending; no broad PASS from preliminary frame/admission observations."
+  }
 }

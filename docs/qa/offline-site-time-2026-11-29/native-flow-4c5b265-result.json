@@ -1,0 +1,90 @@
+{
+  "source_commit": "4c5b2657e64abcaef40544ccc9899adc95abfe81",
+  "results": [
+    {
+      "name": "native-scheduled-red",
+      "status": "PASS",
+      "elapsed_ms": 2105,
+      "state": "PAIRED_RUNTIME",
+      "mode": "normal",
+      "time_health": "healthy",
+      "centre_pixel": [
+        220,
+        35,
+        45
+      ],
+      "classification": "Actual installed Windows renderer; SIMULATED time-health input, not OS synchronization"
+    },
+    {
+      "name": "native-emergency-visible",
+      "status": "PASS",
+      "elapsed_ms": 2134,
+      "state": "PAIRED_RUNTIME",
+      "mode": "emergency",
+      "time_health": "healthy",
+      "centre_pixel": [
+        100,
+        40,
+        32
+      ],
+      "classification": "Actual installed Windows renderer; SIMULATED time-health input, not OS synchronization"
+    },
+    {
+      "name": "native-emergency-restored-red",
+      "status": "PASS",
+      "elapsed_ms": 3944,
+      "state": "PAIRED_RUNTIME",
+      "mode": "normal",
+      "time_health": "healthy",
+      "centre_pixel": [
+        220,
+        35,
+        45
+      ],
+      "classification": "Actual installed Windows renderer; SIMULATED time-health input, not OS synchronization"
+    },
+    {
+      "name": "native-source-unavailable",
+      "status": "PASS",
+      "elapsed_ms": 6436,
+      "state": "PAIRED_RUNTIME",
+      "mode": "normal",
+      "time_health": "waiting",
+      "centre_pixel": [
+        220,
+        35,
+        45
+      ],
+      "classification": "Actual installed Windows renderer; SIMULATED time-health input, not OS synchronization"
+    },
+    {
+      "name": "native-withdrawn-not-red",
+      "status": "PASS",
+      "elapsed_ms": 1997,
+      "state": "PAIRED_RUNTIME",
+      "mode": "offline",
+      "time_health": "waiting",
+      "centre_pixel": [
+        40,
+        65,
+        49
+      ],
+      "classification": "Actual installed Windows renderer; SIMULATED time-health input, not OS synchronization"
+    },
+    {
+      "name": "native-time-recovery-blue",
+      "status": "PASS",
+      "elapsed_ms": 23249,
+      "state": "PAIRED_RUNTIME",
+      "mode": "default",
+      "time_health": "healthy",
+      "centre_pixel": [
+        30,
+        75,
+        220
+      ],
+      "classification": "Actual installed Windows renderer; SIMULATED time-health input, not OS synchronization"
+    }
+  ],
+  "reuse_scope": "4c5b265 Flow implementation unchanged at0229433; actual installed0229433 acceptance separately recorded; not a new0229433 execution"
+}

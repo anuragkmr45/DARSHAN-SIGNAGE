@@ -139,7 +139,33 @@ const gateway=https.createServer({cert:fs.readFileSync(process.env.TLS_CERT_PATH
   upstream.on('error',()=>{if(!reply.headersSent)reply.writeHead(502);reply.end();});request.pipe(upstream);
 });
 await new Promise<void>(resolve=>gateway.listen(manifest.media_port,manifest.host,resolve));
+// BEGIN owned native completion response-loss hook (fixture only)
+function interruptOwnedPairingCompletion(root: string, manifest: any, request: any, reply: any, payload: any): boolean {
+  if(request.method!=='POST'||request.routeOptions?.url!=='/api/v1/device-pairing/complete'||reply.statusCode!==201)return false;
+  const marker=path.join(root,'drop-completion-response-once'),consumed=marker+'.consumed';
+  try {
+    if(path.resolve(manifest.fixture_dir)!==path.resolve(root)||!path.basename(root).startsWith('darshan-native-windows-qa-')||!fs.existsSync(marker)||fs.existsSync(consumed))return false;
+    const current=JSON.parse(fs.readFileSync(path.join(root,'manifest.json'),'utf8'));
+    if(current.fixture_dir!==manifest.fixture_dir||current.fixture_id!==manifest.fixture_id||current.database!==manifest.database)return false;
+    const info=fs.lstatSync(marker);
+    if(!info.isFile()||info.isSymbolicLink()||info.nlink!==1||info.size>1024||(info.mode&0o077)!==0||typeof process.getuid==='function'&&info.uid!==process.getuid())return false;
+    const fd=fs.openSync(marker,fs.constants.O_RDONLY|fs.constants.O_NOFOLLOW);
+    let intent: any;
+    try { const held=fs.fstatSync(fd);if(held.ino!==info.ino||held.dev!==info.dev)return false;intent=JSON.parse(fs.readFileSync(fd,'utf8')); } finally {fs.closeSync(fd);}
+    if(!/^[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(intent.device_id)||intent.device_id===current.device_id||!Array.isArray(current.extra_owned_deviceids)||!current.extra_owned_deviceids.includes(intent.device_id))return false;
+    const response=typeof payload==='string'?JSON.parse(payload):Buffer.isBuffer(payload)?JSON.parse(payload.toString('utf8')):payload;
+    if(response?.success!==true||response.device_id!==intent.device_id||request.body?.device_id!==intent.device_id||typeof response.certificate!=='string'||typeof response.completion_request_id!=='string'||!reply.raw.socket||reply.raw.headersSent)return false;
+    const latest=fs.lstatSync(marker);if(latest.ino!==info.ino||latest.dev!==info.dev||latest.mtimeMs!==info.mtimeMs)return false;
+    // Exactly one successful committed response consumes this explicit device-owned marker.
+    fs.renameSync(marker,consumed);
+    const proof={schema_version:1,device_id:intent.device_id,completion_request_id:response.completion_request_id,certificate_sha256:createHash('sha256').update(response.certificate).digest('hex'),status_code:201,cut_at:new Date().toISOString(),classification:'Actual committed response lost before send; fixture-only single device'};
+    fs.writeFileSync(path.join(root,'native-interrupted-completion-cut.json'),JSON.stringify(proof),{flag:'wx',mode:0o600});
+    reply.hijack();reply.raw.socket.destroy();return true;
+  } catch { return false; }
+}
+// END owned native completion response-loss hook
 const server=await createServer({startOutboxDispatcher:true,startAuthorityReconciliation:true,startAvailabilityMonitor:true});
+server.addHook('onSend',async(request,reply,payload)=>{interruptOwnedPairingCompletion(root,manifest,request,reply,payload);return payload;});
 await server.listen({host:manifest.host,port:manifest.api_port});
 manifest.pid=process.pid;manifest.started_at=new Date().toISOString();manifest.admin_token_path=path.join(root,'admin-token');
 fs.writeFileSync(manifestPath,JSON.stringify(manifest,null,2),{mode:0o600});

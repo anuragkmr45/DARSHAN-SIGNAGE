@@ -1,0 +1,123 @@
+{
+  "schema_version": 1,
+  "status": "PASS",
+  "classification": "Actual owned S3 HTTPS backup/restore subset; not deployed six-role recovery",
+  "endpoint": "https://192.168.1.9:18787",
+  "tls": {
+    "rejectUnauthorized": true,
+    "minimum": "TLSv1.2",
+    "ca_sha256": "c4bf660ef5bb62faea156ddd85c2ca90d7e56422975a0bd38505d2bd86d4c756",
+    "upstream_scope": "Existing fixed gateway terminates TLS; final same-host127.0.0.1:32778 hop is plaintext in this isolated fixture"
+  },
+  "run_id": "6163a12f-08b9-42e4-9859-35dd3a277c9f",
+  "started_at": "2026-11-29T10:10:05.591Z",
+  "source_fixture_id": "799185dba76e",
+  "source_prefix": "native-qa/799185dba76e/",
+  "scope": "Explicit bounded A/B/default immutable fixture objects only; source buckets/objects never modified; no PostgreSQL rehearsal repeated",
+  "limits": {
+    "objects": 3,
+    "per_object_bytes": 4194304,
+    "total_bytes": 12582912,
+    "request_timeout_ms": 10000,
+    "max_attempts": 1,
+    "max_sockets": 1
+  },
+  "objects": [
+    {
+      "fixture_asset": "A",
+      "source_bucket": "media-ready",
+      "source_key": "native-qa/799185dba76e/A.png",
+      "source_object_id": "ccda4d85-460d-435b-ab91-7ed12b679812",
+      "bytes": 1485,
+      "sha256": "1f632b2832d5ca5cbbcc49a0b2201e7d4eda0fd22ae5fb7613cef4bb22c15166",
+      "metadata": {
+        "ContentType": "image/png",
+        "ContentEncoding": null,
+        "ContentDisposition": null,
+        "CacheControl": null,
+        "ContentLanguage": null,
+        "Expires": null,
+        "Metadata": {
+          "x-sha256": "1f632b2832d5ca5cbbcc49a0b2201e7d4eda0fd22ae5fb7613cef4bb22c15166"
+        }
+      },
+      "tags": [],
+      "source_version_id": null,
+      "restored_version_id": null,
+      "version_scope": "New shadow object IDs/version IDs, not preserved storage authority; current manifest-bound bytes only",
+      "bytes_equal": true,
+      "metadata_equal": true,
+      "tags_equal": true
+    },
+    {
+      "fixture_asset": "B",
+      "source_bucket": "media-ready",
+      "source_key": "native-qa/799185dba76e/B.png",
+      "source_object_id": "a7ad0c7e-3ca3-4ea4-a425-6c25daaff63c",
+      "bytes": 1484,
+      "sha256": "2c01e7029433ae5d212cbed3085ea61897b2537d1a6331836eb67e255c47685a",
+      "metadata": {
+        "ContentType": "image/png",
+        "ContentEncoding": null,
+        "ContentDisposition": null,
+        "CacheControl": null,
+        "ContentLanguage": null,
+        "Expires": null,
+        "Metadata": {
+          "x-sha256": "2c01e7029433ae5d212cbed3085ea61897b2537d1a6331836eb67e255c47685a"
+        }
+      },
+      "tags": [],
+      "source_version_id": null,
+      "restored_version_id": null,
+      "version_scope": "New shadow object IDs/version IDs, not preserved storage authority; current manifest-bound bytes only",
+      "bytes_equal": true,
+      "metadata_equal": true,
+      "tags_equal": true
+    },
+    {
+      "fixture_asset": "default",
+      "source_bucket": "media-ready",
+      "source_key": "native-qa/799185dba76e/default.png",
+      "source_object_id": "cd06be87-b466-4267-85a4-1f459907dbcd",
+      "bytes": 1485,
+      "sha256": "c70bf4e769ca942c22de67a3c4215a3b470c3fb8725866db6918ee947d90c43c",
+      "metadata": {
+        "ContentType": "image/png",
+        "ContentEncoding": null,
+        "ContentDisposition": null,
+        "CacheControl": null,
+        "ContentLanguage": null,
+        "Expires": null,
+        "Metadata": {
+          "x-sha256": "c70bf4e769ca942c22de67a3c4215a3b470c3fb8725866db6918ee947d90c43c"
+        }
+      },
+      "tags": [],
+      "source_version_id": null,
+      "restored_version_id": null,
+      "version_scope": "New shadow object IDs/version IDs, not preserved storage authority; current manifest-bound bytes only",
+      "bytes_equal": true,
+      "metadata_equal": true,
+      "tags_equal": true
+    }
+  ],
+  "cleanup": {
+    "status": "PASS",
+    "shadow_objects_removed": true,
+    "shadow_bucket_removed": true,
+    "source_objects_modified": false
+  },
+  "not_run": [
+    "All-bucket/object-version/delete-marker restoration",
+    "Storage-object DB authority/catalog restore or rewritten object IDs",
+    "Deployed six-role recovery, physical media playback or site NTP",
+    "Bucket policies/ACL/retention/object-lock/encryption-key restore"
+  ],
+  "baseline": {
+    "bucket_count": 11,
+    "bucket_names_sha256": "900e41ac24cb990f3430dfde7b37111f9cfabf9da1dfa84049a5bd1c8dc146a0",
+    "shadow_bucket_absent": true
+  },
+  "ended_at": "2026-11-29T10:10:06.248Z"
+}

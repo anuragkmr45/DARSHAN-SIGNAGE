@@ -57,22 +57,22 @@
       "id": "original-7",
       "name": "Compatibility and full regression",
       "status": "OPEN",
-      "implementation": "partial; exact candidate gates still pending",
-      "verification": "mixed versions, migration/backup restore"
+      "implementation": "Implemented local slices; exact qualification boundaries in case matrix and local-live-qualification.json",
+      "verification": "Source313 gates PASS; native LIVE continuity unresolved; full package acceptance remains OPEN"
     },
     {
       "id": "original-8",
       "name": "Packaged Windows and fleet",
       "status": "OPEN",
-      "implementation": "partial; exact candidate gates still pending",
-      "verification": "Windows10/physicalfleet/sixrole/capacity/soak plus finalnewcandidateWindows11"
+      "implementation": "Implemented local slices; exact qualification boundaries in case matrix and local-live-qualification.json",
+      "verification": "Source313 gates PASS; native LIVE continuity unresolved; full package acceptance remains OPEN"
     },
     {
       "id": "original-9",
       "name": "Final adversarial review and handoff",
       "status": "OPEN",
-      "implementation": "partial; exact candidate gates still pending",
-      "verification": "exact finalcandidate review and evidence reconciliation"
+      "implementation": "Implemented local slices; exact qualification boundaries in case matrix and local-live-qualification.json",
+      "verification": "Source313 gates PASS; native LIVE continuity unresolved; full package acceptance remains OPEN"
     },
     {
       "id": "live-1",
@@ -85,29 +85,29 @@
       "id": "live-2",
       "name": "Integrated joined-media recovery",
       "status": "OPEN",
-      "implementation": "implemented portions retained; qualification partial",
-      "verification": "actual joinedmedia healthyreceiver fault isolation"
+      "implementation": "Implemented local slices; exact qualification boundaries in case matrix and local-live-qualification.json",
+      "verification": "Source313 gates PASS; native LIVE continuity unresolved; full package acceptance remains OPEN"
     },
     {
       "id": "live-3",
       "name": "Actual RTP and user journeys",
       "status": "OPEN",
-      "implementation": "implemented portions retained; qualification partial",
-      "verification": "actual RTP1/9/10/25 receivers and journeys"
+      "implementation": "Implemented local slices; exact qualification boundaries in case matrix and local-live-qualification.json",
+      "verification": "Source313 gates PASS; native LIVE continuity unresolved; full package acceptance remains OPEN"
     },
     {
       "id": "live-4",
       "name": "Rollout rollback pilot and soak",
       "status": "OPEN",
-      "implementation": "implemented portions retained; qualification partial",
-      "verification": "authorized deployment rollout/rollback/pilot/soak"
+      "implementation": "Implemented local slices; exact qualification boundaries in case matrix and local-live-qualification.json",
+      "verification": "Source313 gates PASS; native LIVE continuity unresolved; full package acceptance remains OPEN"
     },
     {
       "id": "final-acceptance",
       "name": "Final acceptance evidence monitoring certificate recovery",
       "status": "OPEN",
-      "implementation": "documentation/evidence/cleanup pending finalcandidate",
-      "verification": "deployed monitoring and original Linux certificate authority disposition unavailable"
+      "implementation": "Implemented local slices; exact qualification boundaries in case matrix and local-live-qualification.json",
+      "verification": "Source313 gates PASS; native LIVE continuity unresolved; full package acceptance remains OPEN"
     },
     {
       "id": "time-1",
@@ -120,22 +120,47 @@
       "id": "time-2",
       "name": "Offline provisioning and patch migration",
       "status": "OPEN",
-      "implementation": "implemented; final integration/native evidence pending",
-      "verification": "available native patch/policy proof plus actual site sync/managedhierarchy unavailable"
+      "implementation": "Implemented local slices; exact qualification boundaries in case matrix and local-live-qualification.json",
+      "verification": "Source313 gates PASS; native LIVE continuity unresolved; full package acceptance remains OPEN"
     },
     {
       "id": "time-3",
       "name": "Pairing recovery and runtime",
       "status": "OPEN",
-      "implementation": "implemented; final integration/native evidence pending",
-      "verification": "final canonical gates/native journey; actual sourcequalification unavailable"
+      "implementation": "Implemented local slices; exact qualification boundaries in case matrix and local-live-qualification.json",
+      "verification": "Source313 gates PASS; native LIVE continuity unresolved; full package acceptance remains OPEN"
     },
     {
       "id": "time-4",
       "name": "Integrated candidate",
       "status": "OPEN",
-      "implementation": "implemented; final integration/native evidence pending",
-      "verification": "frozen build/package/exactWindows candidate/cleanup then external qualification"
+      "implementation": "Implemented local slices; exact qualification boundaries in case matrix and local-live-qualification.json",
+      "verification": "Source313 gates PASS; native LIVE continuity unresolved; full package acceptance remains OPEN"
     }
+  ],
+  "runtime_source_commit": "313b40640572d5f055963749a0da6b603388cd91",
+  "release_decision": "NO-GO",
+  "local_exit": "LOCAL INCOMPLETE",
+  "runtime_code": "Three confirmed fixes implemented; no further unverified runtime edits",
+  "latest_gates": {
+    "unit": 736,
+    "integration": 36,
+    "fault": 22,
+    "authority": 39,
+    "server_build": "PASS",
+    "server_production_build": "PASS",
+    "screens_dry_run": 12
+  },
+  "remaining_local": [
+    "Uninterrupted LIVE host/monitor stability not qualified; actual HOST_MONITOR_BOOTTIME_GAP stopped SFU",
+    "Emergency clear-to-Live same-window restoration not qualified",
+    "Final installed reboot/sign-in and physical idle-sleep prevention not newly qualified"
+  ],
+  "remaining_external": [
+    "Actual approved LAN Proxmox/time hierarchy/domain and clock faults",
+    "Six-role deployment/restart/upgrade/restore/monitoring",
+    "Windows10 and larger physical receiver fleet",
+    "Approved compatible rollback artifact and capacity/pilot/soak",
+    "Original Linux certificate recovery authority"
   ]
 }

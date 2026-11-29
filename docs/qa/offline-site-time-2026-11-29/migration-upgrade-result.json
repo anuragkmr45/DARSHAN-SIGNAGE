@@ -1,0 +1,475 @@
+{
+  "schema_version": 1,
+  "status": "PASS",
+  "source_commit": "4c5b2657e64abcaef40544ccc9899adc95abfe81",
+  "migration": "0075_pairing_completion_resume.sql",
+  "migration_sha256": "30080d63302d1d86761691b271c227d270bd888c46cd44ed161c0f9b0bd0564e",
+  "dump_sha256": "e16623ed1f0783740cffb54c5bded5ce4c67db84e90d31a4eefb80f4487f66c4",
+  "classification": "Actual isolated PostgreSQL16/actual production migration runner; SIMULATED pre0075 baseline reconstructed in one owned shadow DB",
+  "native_fixture_database_touched": false,
+  "database": "darshan_0075_upgrade_7f1b51ae6dc1_test",
+  "commands": [
+    {
+      "argv": [
+        "/home/hexmon/.nvm/versions/node/v20.20.2/bin/node",
+        "--import",
+        "tsx",
+        "scripts/migrate-production.ts",
+        "plan",
+        "--json"
+      ],
+      "database_url": "[PRIVATE SHADOW ENV]",
+      "exit_code": 0,
+      "log": "/tmp/darshan-site-time-qa-20261129/0075-upgrade-plan.log",
+      "log_sha256": "3c0d76fd5f66259b767a54298349d3ce4479e2a24dd6db38cbc4c751723c9c07"
+    },
+    {
+      "argv": [
+        "/home/hexmon/.nvm/versions/node/v20.20.2/bin/node",
+        "--import",
+        "tsx",
+        "scripts/migrate-production.ts",
+        "apply",
+        "--release-id",
+        "owned-0075-7f1b51ae6dc1",
+        "--json"
+      ],
+      "database_url": "[PRIVATE SHADOW ENV]",
+      "exit_code": 0,
+      "log": "/tmp/darshan-site-time-qa-20261129/0075-upgrade-first.log",
+      "log_sha256": "64a593cecaad4e64da3d90f782629dff810b5394d11bfe860f578a94f5180d80"
+    },
+    {
+      "argv": [
+        "/home/hexmon/.nvm/versions/node/v20.20.2/bin/node",
+        "--import",
+        "tsx",
+        "scripts/migrate-production.ts",
+        "apply",
+        "--release-id",
+        "owned-0075-7f1b51ae6dc1",
+        "--json"
+      ],
+      "database_url": "[PRIVATE SHADOW ENV]",
+      "exit_code": 0,
+      "log": "/tmp/darshan-site-time-qa-20261129/0075-upgrade-repeat.log",
+      "log_sha256": "64a593cecaad4e64da3d90f782629dff810b5394d11bfe860f578a94f5180d80"
+    }
+  ],
+  "restored_old_table_count": 94,
+  "preserved_old_table_count": 94,
+  "preserved_row_fingerprints": {
+    "playback_authority_epochs": {
+      "count": 1,
+      "rows_sha256": "79c0f5aa03b33c21fa8cb36018f627427a09278cf2bdd6f86a933a62752c83d6"
+    },
+    "emergencies": {
+      "count": 1,
+      "rows_sha256": "05ab1fa663bedd0c2c7c3f584ec083d4bf259647d563038d9f0082ee2dd6aeb0"
+    },
+    "users": {
+      "count": 2,
+      "rows_sha256": "62814bda7d656e9c4d875fae256c52b81f15fca6ea6843e0157f1589fe57bb65"
+    },
+    "emergency_transition_outbox": {
+      "count": 2,
+      "rows_sha256": "808ef91198f5e2e773258e6ebcfe857a2c6e419af802ed91e2c43c13b8c26d36"
+    },
+    "roles": {
+      "count": 4,
+      "rows_sha256": "901dda2c650e434e49bcd13c8250af72c25ddd2cb9e75f5cdc5f7970cb551abd"
+    },
+    "storage_objects": {
+      "count": 6,
+      "rows_sha256": "4bee34e5e87a2f4b68940b74fe56b2657d2a83cea2b78807b69e0ccf9f6c4184"
+    },
+    "media": {
+      "count": 7,
+      "rows_sha256": "0fb4b4562e2239d450e01d3bfa5ab8fad89b6f4dcc565f1a9586f1c6fb853e62"
+    },
+    "playback_transitions": {
+      "count": 9,
+      "rows_sha256": "963747b1ceb3a80829b6de1d662df78a6bb9bf293ac8b9771641f0e5cd1d4ae8"
+    },
+    "playback_transition_targets": {
+      "count": 9,
+      "rows_sha256": "19b93a8775d928a90a6c239e9c39ccd049325caa89368557e0c95807bcae0018"
+    },
+    "backend_readiness_checkpoints": {
+      "count": 9,
+      "rows_sha256": "7a2e7d79f5236615c6df43d9f16f7e69005e793c98407448105d733a65d658b5"
+    },
+    "publish_targets": {
+      "count": 10,
+      "rows_sha256": "733a09f1df5bdcf61e2c4fbd1c246ae75c685c4876e1ef889af229434f3dd2cf"
+    },
+    "audit_logs": {
+      "count": 10,
+      "rows_sha256": "be1951f2e3bedc60945cfe8cb3b4e543294e849ac7d1b42354133f166fdb1e06"
+    },
+    "schedules": {
+      "count": 11,
+      "rows_sha256": "cab7d41e30271c2df4d720bb5db2cfe81da1345813a9cf4dccc03a5f7e447a8c"
+    },
+    "schedule_snapshots": {
+      "count": 11,
+      "rows_sha256": "a68c36454cc30e312fc505fb0ba916927fce11d164b883da28451985a555fa17"
+    },
+    "publishes": {
+      "count": 11,
+      "rows_sha256": "552de3c0181270a2646ad6ed58fdffdd145a856e3c3d9b4c79d02ade30786435"
+    },
+    "screen_availability_intervals": {
+      "count": 13,
+      "rows_sha256": "95935fd8db214dff97168ba0326b48e0cd23ba27cdefba22c16b8cbf8732eea2"
+    },
+    "device_auth_rollout_observations": {
+      "count": 13,
+      "rows_sha256": "4c44f76f7d0ab47b28cf33b90e6121e50ba41b02f992c8a8e4e037d2f18973a2"
+    },
+    "sessions": {
+      "count": 17,
+      "rows_sha256": "5d10e05d48778076fa1d288ddfb5364486795df1e53db1d666910a9eb55457c6"
+    },
+    "device_command_status_history": {
+      "count": 47,
+      "rows_sha256": "909669d943b70ebe34462195aa5ee73ff638c13eed5e4a961628305fe0dd4851"
+    },
+    "device_desired_state": {
+      "count": 36,
+      "rows_sha256": "8a2fa520885bf07cdd29e2598288ea56f0323f723fbf284fa7e8432ae58742f5"
+    },
+    "device_desired_state_history": {
+      "count": 47,
+      "rows_sha256": "81c5c2deb4ced9dc763edee08ab8092f823cedd38fc5069325a868650e716363"
+    },
+    "device_commands": {
+      "count": 47,
+      "rows_sha256": "a3fdf7e6f76e90bac6c17ab85ce4a0bd01822a9931d461c34f13ab02da86ec8f"
+    },
+    "command_outbox": {
+      "count": 47,
+      "rows_sha256": "9f1aa5ed3a29cb3768bcb06b013f02bb704dc4e8ccf7532b44fcb1b937e6bd13"
+    },
+    "device_pairing_sessions": {
+      "count": 77,
+      "rows_sha256": "d4d3565d81e514b0073aae78c81002518d35fdf6da66c6f9fb1697606cf78383"
+    },
+    "screens": {
+      "count": 82,
+      "rows_sha256": "996a6d70edaf106ed6d6105f758b479480e54c6916019819ed8c19c8b4b3c323"
+    },
+    "playback_authority": {
+      "count": 83,
+      "rows_sha256": "3c61df887870831d8b2480acf081d759c052f536cf4dc033967e64667316820f"
+    },
+    "device_pairings": {
+      "count": 93,
+      "rows_sha256": "b0d2e80fbc5a0a3195c0fda2651dbfc4f3a785534012d47ab10113ba5c44cacc"
+    },
+    "user_notification_counters": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "screen_group_members": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "screenshots": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "user_additional_departments": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "conversations": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "request_status_history": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "presentation_items": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "chat_pins": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "chat_receipts": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "conversation_reads": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "emergency_status": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "chat_members": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "request_messages": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "chat_moderation": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "heartbeats": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "conversation_messages": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "system_logs": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "playback_transition_receipts": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "chat_messages": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "log_archives": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "chat_message_revisions": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "playback_applied_reports": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "chat_reactions": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "chat_attachments": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "schedule_items": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "live_media_nodes": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "schedule_reservations": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "backup_runs": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "live_media_death_witnesses": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "playback_transition_repairs": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "schedule_requests": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "live_authoring_drafts": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "live_runtime_receipts": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "departments": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "live_admission_observations": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "production_bootstrap_states": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "screen_groups": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "settings": {
+      "count": 1,
+      "rows_sha256": "6e528fc07cc167bfc030687db35af621539a5c23264fe20eb4a444e3dce39ee9"
+    },
+    "live_fallback_preparations": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "emergency_types": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "live_schedule_occurrences": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "live_sessions": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "login_attempts": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "notifications": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "presentation_slot_items": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "presentations": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "requests": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "chat_bookmarks": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "layouts": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "live_media_operations": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "proof_of_play": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "live_runs": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "media_cache_reports": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "screen_display_states": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "chat_conversations": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "darshan_deployment_runs": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "api_keys": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "worker_runtime_heartbeats": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "live_admissions": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "live_fallback_preparation_assets": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "live_occurrence_assets": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "webhook_subscriptions": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "sso_configs": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "media_upload_sessions": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "request_attachments": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "live_occurrence_controls": {
+      "count": 0,
+      "rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "device_certificates": {
+      "count": 83,
+      "rows_sha256": "57e9e919167007e655e8c4ad9cc2e81031a3a671377448a697ab1779cf57968d"
+    }
+  },
+  "required_nonempty_tables": {
+    "screens": 82,
+    "device_certificates": 83,
+    "device_pairings": 93,
+    "settings": 1,
+    "playback_authority": 83
+  },
+  "added_shadow_canaries": {
+    "screens": 1,
+    "device_certificates": 1,
+    "device_pairings": 1,
+    "settings": 1,
+    "playback_authority": "actual screen-insert trigger created row"
+  },
+  "baseline_ledger_count": 76,
+  "after_ledger_count": 77,
+  "migration_ledger_entry_count": 1,
+  "completion_table_fresh_empty": true,
+  "repeat_noop_ledger_exact": true,
+  "limits": [
+    "Reconstructed prior schema from actual dump, not a genuine historical release dump",
+    "Shadow certificate canary is opaque simulated migration data, never authenticated",
+    "No injected DDL failure in this scoped actual migration run; existing generic DDL rollback proof remains separate",
+    "Not deployed mixed-version, all-role/object-store restore or compatible rollback qualification"
+  ],
+  "cleanup": {
+    "shadow_database_removed": true,
+    "owned_container_preserved": true,
+    "native_fixture_preserved": true,
+    "independent_shadow_absence_verified": true
+  },
+  "baseline_count_source": "Actual production CLI plan.applied array before upgrade, not inferred subtraction",
+  "baseline_pending_migrations": [
+    "0075_pairing_completion_resume.sql"
+  ],
+  "all_old_row_json_fingerprints_preserved": true
+}

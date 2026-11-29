@@ -1,0 +1,16 @@
+{
+  "status": "PASS",
+  "artifact_source_commit": "0229433a3e1808aa897e387a9f4c0513803c1fd7",
+  "asar_sha256": "3dc2c5ee0ae49cb70ecac6e726d42f46c9b7ff9b9f9c1378ddd7e2c56a40f213",
+  "counts": {
+    "unit": 734,
+    "integration": 36,
+    "fault": 22,
+    "authority_fault": 39
+  },
+  "exit_code": 0,
+  "source_snapshot_immutable": true,
+  "runtime_source_hashes_match": true,
+  "original_user_profile_mounted": false,
+  "log_sha256": "63358fcb47092ba169d130d58d89741dc4fdb09c11f289dab23c06da4e0fecb7"
+}

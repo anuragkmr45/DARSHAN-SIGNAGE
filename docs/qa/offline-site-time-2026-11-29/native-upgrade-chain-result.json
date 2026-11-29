@@ -1,0 +1,33 @@
+{
+  "status": "PASS",
+  "scope": "Actual Windows chained binary migration and scoped profile preservation, not a claim of one unchanged legacy identity authenticated through entire chain",
+  "final_source_commit": "0229433a3e1808aa897e387a9f4c0513803c1fd7",
+  "steps": [
+    {
+      "from": "77441dd",
+      "to": "a9390f1",
+      "profile": "Restored isolated same-host retained QA profile",
+      "files_preserved": 9,
+      "cache": "Synthetic sentinel file preserved",
+      "autostart_preserved": true
+    },
+    {
+      "from": "a9390f1",
+      "to": "4c5b265",
+      "profile": "Fresh legitimately paired QA profile",
+      "files_preserved": 15
+    },
+    {
+      "from": "4c5b265",
+      "to": "0229433",
+      "profile": "Same fresh legitimately paired QA profile",
+      "files_preserved": 18,
+      "repeat": "ALREADY_APPLIED",
+      "repair": "ALREADY_APPLIED",
+      "autostart_preserved": true
+    }
+  ],
+  "profile_boundary": "Native launcher deliberately selected new profile-fresh after retained-profile preservation. Functional authentication of historical retained identity is not established by the file/hash checks.",
+  "predecessor_a939": "Confirmed defective default recovery; not an approved rollback target",
+  "unsupported_rollback_refused": true
+}

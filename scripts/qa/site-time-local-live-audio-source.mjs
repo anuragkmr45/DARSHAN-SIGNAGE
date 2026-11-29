@@ -1,0 +1,18 @@
+#!/usr/bin/env node
+// Explicit future-policy edit only; current immutable publication must not change.
+import https from 'node:https';import {readFile,writeFile,stat} from 'node:fs/promises';import {resolve,dirname} from 'node:path';import {fileURLToPath} from 'node:url';import {createRequire} from 'node:module';import {createHash} from 'node:crypto';
+if(process.argv[2]!=='--enable-owned-future-tab-audio')throw Error('Explicit future audio source policy guard required');
+const fixture=resolve(process.argv[3]??'');if(fixture!=='/tmp/darshan-native-windows-qa-iwh7n1i3')throw Error('Exact owned fixture required');
+const own=JSON.parse(await readFile(fixture+'/owned-live-publication.json','utf8')),env=JSON.parse(await readFile(fixture+'/environment.json','utf8'));
+if(own.owner!=='site-time-local-live-publication.mjs'||!own.source_id||!own.publication?.publish_id)throw Error('Exact owned source/publication required');
+const tokenFile=fixture+'/admin-token';if((await stat(tokenFile)).mode&0o077)throw Error('Private token required');const token=(await readFile(tokenFile,'utf8')).trim(),ca=await readFile(env.CA_CERT_PATH);
+async function request(path,method='GET',body){return new Promise((ok,bad)=>{const req=https.request('https://192.168.1.9:34443/api/v1'+path,{method,ca,rejectUnauthorized:true,headers:{authorization:`Bearer ${token}`,'content-type':'application/json'}},res=>{let data='';res.on('data',b=>data+=b);res.on('end',()=>{const p=JSON.parse(data);if(res.statusCode<200||res.statusCode>=300){bad(Error(`Owned audio policy ${res.statusCode} ${p?.error?.code??'UNKNOWN'}`));return;}ok(p?.success===true&&p.data!==undefined?p.data:p);});});req.on('error',bad);req.setTimeout(15000,()=>req.destroy(Error('Owned audio policy deadline')));if(body!==undefined)req.write(JSON.stringify(body));req.end();});}
+const require=createRequire(resolve(dirname(fileURLToPath(import.meta.url)),'../../darshan-server/package.json')),{Client}=require('pg'),client=new Client({connectionString:env.DATABASE_URL,ssl:{ca,rejectUnauthorized:true}});await client.connect();
+const snapshotHash=async()=>createHash('sha256').update(JSON.stringify((await client.query('SELECT s.payload FROM publishes p JOIN schedule_snapshots s ON s.id=p.snapshot_id WHERE p.id=$1',[own.publication.publish_id])).rows[0]?.payload)).digest('hex');
+try{
+ const current=await request('/live-sessions/'+own.source_id);if(current.id!==own.source_id||current.description!==own.owner||current.presenter_user_id!==own.actor_id||!Number.isSafeInteger(current.revision))throw Error('Owned source current identity mismatch');
+ const before=await snapshotHash();const result=current.screen_share_audio===true?current:await request('/live-sessions/'+own.source_id,'PATCH',{expected_revision:current.revision,screen_share_audio:true});
+ const after=await snapshotHash();if(before!==after||result.screen_share_audio!==true)throw Error('Existing immutable publication changed or future audio policy not confirmed');
+ const evidence={at:new Date().toISOString(),source_id:own.source_id,previous_revision:current.revision,current_revision:result.revision,screen_share_audio:true,microphone:result.microphone,existing_publish_id:own.publication.publish_id,existing_snapshot_sha256_before:before,existing_snapshot_sha256_after:after,existing_snapshot_unchanged:true,scope:'Normal revision-checked source PATCH permits generated tab audio only for a NEW frozen publication; no existing authority extended'};
+ await writeFile(fixture+'/owned-live-future-audio-policy.json',JSON.stringify(evidence,null,2)+'\n',{mode:0o600});console.log(JSON.stringify(evidence));
+}finally{await client.end();}

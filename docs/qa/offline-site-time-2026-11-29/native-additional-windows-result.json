@@ -1,0 +1,151 @@
+{
+  "schema_version": 1,
+  "status": "PASS",
+  "scope": "One additional separate Windows11 laptop: exact fresh offline base+patch installation, normal-user foreground blue, simulated time wait/automatic fresh pairing/default recovery and actual close/reopen identity persistence. Not RTP/NTP/physical-display/fleet qualification.",
+  "source_commit": "0229433a3e1808aa897e387a9f4c0513803c1fd7",
+  "asar_sha256": "3dc2c5ee0ae49cb70ecac6e726d42f46c9b7ff9b9f9c1378ddd7e2c56a40f213",
+  "exe_sha256": "d359941549ce6f9bd1aca2de1e70d4f42bf5b749e531ee1828aa5bc6bb2e8f3d",
+  "release_id": "site-time-0229433a3e18",
+  "host_label": "additional-windows11-physical-receiver",
+  "hostname_sha256": "8fa9be9eabbd53fd059a49f70177dabd0f66680a5c4a29fede4d0a33b55fe176",
+  "windows": "Windows11 Home Single Language10.0.26300x64; WORKGROUP/non-domain",
+  "physical_receiver_count_in_this_packet": 1,
+  "paired_identity_copied": false,
+  "normal_user_token": true,
+  "interactive_session": 1,
+  "main_pid": 24476,
+  "fresh_install": {
+    "status": "PASS",
+    "wrapper": "Install-OfflinePlayerRelease.ps1",
+    "base_installer_sha256": "3f69f91ad6a51546e8e3ce89b94ba331a33de4baac7432efd1d3262dd5f911da",
+    "native_unpacked_files_verified": 3,
+    "preexisting_run_entries_preserved": 7,
+    "completed_utc": "2026-11-29T09:39:43.0864630Z"
+  },
+  "fresh_automatic_pairing": {
+    "status": "PASS",
+    "initial_waiting_at": "2026-11-29T09:41:23.784Z",
+    "automatic_otp_at": "2026-11-29T09:42:23.536Z",
+    "approval": "Actual authorized admin confirm API used by CMS, privateJWT; not a mountedCMSbrowser claim",
+    "paired_default_at": "2026-11-29T09:43:38.706Z",
+    "no_restart_or_refresh": true
+  },
+  "foreground_desktop": {
+    "status": "PASS",
+    "actual_foreground_exact_executable": true,
+    "three_assigned_blue_pixels": true,
+    "native_cdp_render_dimensions": [
+      1920,
+      1080
+    ],
+    "gdi_client_dimensions_logical": [
+      1536,
+      864
+    ],
+    "gdi_dpi_virtualization": "1536x864 logical coordinates on1920x1080 display; no physical geometry claim",
+    "captured_utc": "2026-11-29T09:45:54.1416534Z"
+  },
+  "paired_source_loss_return": {
+    "status": "PASS_SCOPED",
+    "input": "Protected SIMULATED_NOT_NTP source mode only; no OS clock/service policy changes",
+    "waiting_observed_at": "2026-11-29T09:49:01.860Z",
+    "paired_waiting_state": "PAIRED_RUNTIME",
+    "existing_default_retained_as_permitted": true,
+    "sampled_security_lock": {
+      "enabled": true,
+      "locked": false,
+      "inGrace": false,
+      "lastBackendSuccessAt": "2026-11-29T09:48:09.356Z",
+      "lockAt": "2026-11-29T09:50:09.356Z",
+      "purgeCacheAfterOfflineMs": 0,
+      "purgeDue": false,
+      "recoveryPhase": "READY"
+    },
+    "healthy_default_return_at": "2026-11-29T09:50:21.832Z",
+    "no_manual_refresh_restart_repair": true,
+    "limits": "No claim of prolonged expired-lease fault or actual NTP convergence"
+  },
+  "close_reopen": {
+    "status": "PASS",
+    "actual_close_observed": true,
+    "retained_main_pid": 24476,
+    "old_window": 3016554,
+    "new_window": 4457774,
+    "new_window_elapsed_ms": 2451.1276000000003,
+    "window_complete_at": "2026-11-29T09:51:14.8819914Z",
+    "subsequent_default_capture_at": "2026-11-29T09:52:35.860Z",
+    "render_pixels_rgb": [
+      [
+        30,
+        75,
+        220
+      ],
+      [
+        30,
+        75,
+        220
+      ],
+      [
+        30,
+        75,
+        220
+      ]
+    ],
+    "identity_file_hashes_preserved_count": 5,
+    "device_and_certificate_identity_preserved": true,
+    "user_environment_preserved": true,
+    "seven_run_values_preserved": true
+  },
+  "resource_and_access": {
+    "ssh": "Strict current additional-host authenticated master; no prior host socket/PID/profile reused",
+    "free_memory_bytes_latest": 873115648,
+    "disk_free_bytes_latest": 316795965440,
+    "observed_at": "2026-11-29T09:51:48.5597861Z",
+    "heavy_builds_or_tests_on_host": false,
+    "unrelated_tools_processes_or_caches_mutated": false
+  },
+  "evidence": [
+    {
+      "file": "waiting.png",
+      "sha256": "2f497e5e95486e6b69200b32748df3e90e505576d82ff1c1aae63bd0df9892e7",
+      "scope": "Actual native renderer screenshot; no physical-monitor observation"
+    },
+    {
+      "file": "paired-default.png",
+      "sha256": "294e5c8f10e3e8b3d2df196ec1b166a1e8aa3a20c6d8ae54985585bd02c63731",
+      "scope": "Actual native renderer screenshot; no physical-monitor observation"
+    },
+    {
+      "file": "close-reopen-complete.png",
+      "sha256": "294e5c8f10e3e8b3d2df196ec1b166a1e8aa3a20c6d8ae54985585bd02c63731",
+      "scope": "Actual native renderer screenshot; no physical-monitor observation"
+    }
+  ],
+  "harness_incidents_retained": [
+    {
+      "status": "HARNESS_ERROR_BEFORE_EXECUTION",
+      "reason": "Oversized SSH EncodedCommand rejected before installation; uploaded file invocation fixed; no installer product failure"
+    },
+    {
+      "status": "FAIL",
+      "reason": "First observer was not hidden and production readiness correctly rejected PLAYER_NOT_FOREGROUND; hidden observer explicitly focuses exact owned window then unchanged three-pixel check passed"
+    },
+    {
+      "status": "INVALID_PREDICATE_NOT_PRODUCT_FAILURE",
+      "reason": "Paired waiting retains valid monotonic lease; unpaired TIME_SYNC_WAITING was not required. Actual health-waiting observation retained."
+    },
+    {
+      "status": "EARLY_CAPTURE_EXCLUDED",
+      "reason": "First post-dispatch screenshot preceded close task completion; excluded and recaptured after actual new-window completion barrier"
+    }
+  ],
+  "not_run": [
+    "Actual NTP/OS synchronization or clock changes",
+    "RTP/OBS/microphone/audio",
+    "Windows10",
+    "Additional fleet counts or fullsoak",
+    "Physical monitor output observation"
+  ],
+  "cleanup": "PENDING; retain task-owned fixture/profile/cache until root final release; private identities/OTP/logs remain separate from general handoff",
+  "whole_goal_complete": false
+}

@@ -1,0 +1,19 @@
+{
+  "status": "PASS",
+  "phase": "verify-retry",
+  "source_commit": "0229433a3e1808aa897e387a9f4c0513803c1fd7",
+  "receipt_count": 1,
+  "certificate_count": 1,
+  "pairing_count": 1,
+  "main_receiver_preserved": true,
+  "classification": "Actual installed nativeCLI/real PostgreSQL/API committed-response cut; protected time SIMULATED_NOT_NTP",
+  "exact_same_certificate_receipt": true,
+  "candidate": "site-time-0229433a3e18",
+  "asar_sha256": "3dc2c5ee0ae49cb70ecac6e726d42f46c9b7ff9b9f9c1378ddd7e2c56a40f213",
+  "interruption": "Actual committed completion201 response socket destroyed before delivery",
+  "retry": "Same pending request, key, CSR, credential and consumed OTP; same original certificate; no duplicate issuance",
+  "harness_failures_preserved": [
+    "PowerShell CLI alias collision fixed in test helper",
+    "OpenSSL LF versus production node-forge CRLF PEM digest corrected independently from actual certificate"
+  ]
+}

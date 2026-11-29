@@ -1,0 +1,9 @@
+{
+  "exit_code": 0,
+  "duration_seconds": 6.973,
+  "log": "/tmp/darshan-site-time-qa-20261129/screens-dry-run-ef750542b53e.log",
+  "log_sha256": "6fa69d7e65d7950d2180877ce92acd17c75695ebbf69ac501a512e3a235a03c4",
+  "ownership": "/tmp/darshan-site-time-qa-20261129/dryrun-clock-ownership-ef750542b53e.json",
+  "qualification": "Real HTTP/WebSocket/PostgreSQL/S3 fixture; simulated protected site clock, no NTP/all-role qualification",
+  "source_commit": "313b40640572d5f055963749a0da6b603388cd91"
+}

@@ -1,0 +1,112 @@
+{
+  "status": "FAIL",
+  "source_commit": "0229433a3e1808aa897e387a9f4c0513803c1fd7",
+  "asar_sha256": "3dc2c5ee0ae49cb70ecac6e726d42f46c9b7ff9b9f9c1378ddd7e2c56a40f213",
+  "environment": "Owned partial-role production-configured API/worker/media/SFU and two actual Windows11 receivers. Main PostgreSQL pools TLS, but pg-boss connections were confirmed plaintext on this tested0229433source; Valkey/HTTPS media verified. Site-time inputs SIMULATED_NOT_NTP.",
+  "results": [
+    {
+      "case": "Two distinct receivers actual RTP/decoded playback",
+      "status": "PASS",
+      "evidence": "native-live-rtp-first-baseline.json",
+      "receiver_decoded_frames": [
+        16,
+        11
+      ]
+    },
+    {
+      "case": "Healthy receiver progresses while other disconnected",
+      "status": "PASS",
+      "fault_armed_at": "2026-11-29T10:02:36.655Z",
+      "observation_at": "2026-11-29T10:02:53.179Z",
+      "healthy_decoded_frames_before": 209,
+      "healthy_decoded_frames_during": 370,
+      "faulted_live_view_absent": true,
+      "evidence": "native-live-rtp-first-isolation.json"
+    },
+    {
+      "case": "Actual foreground interactive desktop Live content",
+      "status": "PASS",
+      "host": "ANURAGKMR45",
+      "desktop": "SAME_ACCESSIBLE_DEFAULT_DESKTOP",
+      "foreground": true,
+      "resolution": [
+        1920,
+        1080
+      ],
+      "screenshot_sha256": "7d401e042f0713116d414b5504fcc99bac2df38cf48615ee8cc7cb3427f2b12b",
+      "observation": "Inspected generated DARSHAN OWNED LIVE QA pattern; read-only native desktop capture plus actual RTP counters"
+    },
+    {
+      "case": "Take Down before expiry while other receiver offline",
+      "status": "PASS",
+      "committed_at": "2026-11-29T10:03:05.083Z",
+      "expiry": "2026-11-29T10:03:06.805Z",
+      "teardown_confirmed_at": "2026-11-29T10:03:05.675Z",
+      "committed_before_expiry_ms": 1722,
+      "old_sfu_participants_remaining": 0
+    },
+    {
+      "case": "Offline receiver returns after withdrawal without old Live view",
+      "status": "PASS",
+      "restoration_completed_at": "2026-11-29T10:03:26.241Z",
+      "observation_at": "2026-11-29T10:03:37.321Z",
+      "both_live_views_absent": true,
+      "evidence": "native-live-after-withdrawal.json"
+    },
+    {
+      "case": "Active-window disconnected receiver rejoins with fresh admission",
+      "status": "NOT RUN",
+      "next": "Second bounded network fault after separate one-shot restorer proof"
+    },
+    {
+      "case": "Actual Live static/low-FPS, emergency and tab audio",
+      "status": "NOT RUN",
+      "next": "Available Windows/native journeys pending coordinated execution"
+    },
+    {
+      "case": "Actual Live tab-audio transport and playback readiness",
+      "status": "PASS",
+      "scope": "Real generated tab audio via native Edge chooser, no microphone/desktop, both positive audio RTP plus signedAUDIO_READY; physical audibility not automatically established",
+      "at": "2026-11-29T10:13:39.579Z",
+      "audio_packets": [
+        473,
+        471
+      ]
+    },
+    {
+      "case": "Faulted receiver fresh admission after old teardown",
+      "status": "PASS",
+      "scope": "Additional physical receiver only, same device/runtime; other receiver continuity separately FAILED",
+      "old_teardown_at": "2026-11-29T10:14:51.818Z",
+      "new_admission_at": "2026-11-29T10:14:52.453Z",
+      "first_new_frame_at": "2026-11-29T10:14:55.439Z"
+    },
+    {
+      "case": "Healthy peer remains Live throughout third fault and recovery",
+      "status": "FAIL",
+      "reason": "Main receiver lost authority around10:14:15 and remainedFALLBACK; controllerREVOKED whileDBACTIVE; repeatedticket503 obscuredexpiredadmission; first-ticketpreparationunbounded",
+      "fix_source": "313b40640572d5f055963749a0da6b603388cd91",
+      "fixed_native_verification": "NOT RUN"
+    },
+    {
+      "case": "Static generated source",
+      "status": "PASS",
+      "scope": "Ten seconds actualconstantframecount; onlyadditionalreceiver remainedqualifiedLive; not bothreceivers"
+    },
+    {
+      "case": "Second fault active-window recovery",
+      "status": "NOT RUN",
+      "classification": "ExecutedbutNOTQUALIFIED:15minQApublisherexpired before networkrestoration completed; retainedattemptnot productpass/fail"
+    }
+  ],
+  "limits": [
+    "Not six-role deployment qualification",
+    "Not actual site time/NTP/UTC accuracy",
+    "Not Windows10",
+    "Not 9+/25 physical fleet or long soak",
+    "Job-queue TLS gap fixed313but nativeall-connectionTLSqualification pending",
+    "Main first-ticketrecovery defect fixed313but installedcandidate qualification pending",
+    "Actual Liveemergency andlowfps stillpending exactfixedcandidate"
+  ],
+  "release_decision_for_tested_source": "NO-GO"
+}

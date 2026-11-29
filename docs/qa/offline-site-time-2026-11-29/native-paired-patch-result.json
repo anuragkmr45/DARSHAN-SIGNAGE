@@ -1,0 +1,43 @@
+{
+  "applied": {
+    "action": "Apply",
+    "schema_version": 1,
+    "from_sha256": "00704d7e69bf522bfb139c92c4117fa397b2e339dbfe06916154e9e8a00e6470",
+    "status": "PASS",
+    "release_id": "site-time-0229433a3e18",
+    "to_sha256": "3dc2c5ee0ae49cb70ecac6e726d42f46c9b7ff9b9f9c1378ddd7e2c56a40f213",
+    "profile_cache_settings_identity": "untouched",
+    "rollback_compatible": false,
+    "orphaned_staging_removed": 0,
+    "site_time_configuration": "untouched"
+  },
+  "repair": {
+    "action": "Repair",
+    "schema_version": 1,
+    "from_sha256": "3dc2c5ee0ae49cb70ecac6e726d42f46c9b7ff9b9f9c1378ddd7e2c56a40f213",
+    "status": "ALREADY_APPLIED",
+    "release_id": "site-time-0229433a3e18",
+    "to_sha256": "3dc2c5ee0ae49cb70ecac6e726d42f46c9b7ff9b9f9c1378ddd7e2c56a40f213",
+    "profile_cache_settings_identity": "untouched",
+    "orphaned_staging_removed": 0,
+    "site_time_configuration": "untouched"
+  },
+  "autostart_preserved": true,
+  "scope": "Actual paired native QA profile; no reset or machine time changes",
+  "unsafe_predecessor_rollback_refused": true,
+  "source_commit": "0229433a3e1808aa897e387a9f4c0513803c1fd7",
+  "profile_files_preserved": 18,
+  "installed_asar_sha256": "3dc2c5ee0ae49cb70ecac6e726d42f46c9b7ff9b9f9c1378ddd7e2c56a40f213",
+  "repeat": {
+    "action": "Apply",
+    "schema_version": 1,
+    "from_sha256": "3dc2c5ee0ae49cb70ecac6e726d42f46c9b7ff9b9f9c1378ddd7e2c56a40f213",
+    "status": "ALREADY_APPLIED",
+    "release_id": "site-time-0229433a3e18",
+    "to_sha256": "3dc2c5ee0ae49cb70ecac6e726d42f46c9b7ff9b9f9c1378ddd7e2c56a40f213",
+    "profile_cache_settings_identity": "untouched",
+    "orphaned_staging_removed": 0,
+    "site_time_configuration": "untouched"
+  },
+  "status": "PASS"
+}

@@ -1,0 +1,1907 @@
+{
+  "schema_version": 1,
+  "audit_date": "2026-11-29",
+  "scope": "Existing19-packagegoal; case-level execution-location draft, not acceptance waiver or staging request",
+  "package_count": {
+    "complete": 9,
+    "total": 19,
+    "remaining": 10
+  },
+  "observed_head": "313b40640572d5f055963749a0da6b603388cd91",
+  "current_release_decision": "CANDIDATE ONLY / NO-GO for full release:313 software/package and scoped paired patch pass; native LIVE continuity remains unresolved after automatic recovery observations. Handoff and external criteria remain independently open. Package count unchanged.",
+  "snapshot_precedence": {
+    "authoritative_newer": {
+      "path": "docs/qa/offline-site-time-2026-11-29/player-final-canonical-313b406-result.json",
+      "exists_at_audit": true,
+      "sha256": "e0fcabdda786cfb19ce62c7c727388cb5374f9896aa9cb25a316969e42a4c615"
+    },
+    "candidate": {
+      "manifest": "qa-artifacts/site-time-final-2026-11-29/live-recovery-313b40640572/manifest.json",
+      "source_commit": "313b40640572d5f055963749a0da6b603388cd91",
+      "asar_sha256": "15abffdc29d7dbbfbcd32d2824037de094265ceaad56e9f0ad75959f3802f8bf",
+      "rollback_compatible": false
+    },
+    "native_exact": [
+      {
+        "path": "docs/qa/offline-site-time-2026-11-29/native-interrupted-pairing-result.json",
+        "exists_at_audit": true,
+        "sha256": "713e721878a0b058c671c1395359d817fba296ef5ab50a9b5cb97f565e6423b2"
+      },
+      {
+        "path": "docs/qa/offline-site-time-2026-11-29/native-paired-patch-result.json",
+        "exists_at_audit": true,
+        "sha256": "c7e32d89fd88cf1aca5553a8847d8d6dbedfe2f97e866d28cfc895524d165f75"
+      },
+      {
+        "path": "docs/qa/offline-site-time-2026-11-29/native-additional-windows-result.json",
+        "exists_at_audit": true,
+        "sha256": "5110f06d959b45bb837d56f944d881607dfdf5d59dda6eab69366b0555293de3"
+      }
+    ],
+    "scoped_unchanged_flow_reuse": {
+      "path": "docs/qa/offline-site-time-2026-11-29/native-flow-4c5b265-result.json",
+      "exists_at_audit": true,
+      "sha256": "5c588f9ce86204f34d2d4e346b53a1c06f9b193ffa64ec5cb63e16ca1ce70df7"
+    },
+    "historical_only": [
+      "a939734/34/22/39 software PASS remains source-bound; automatic-default native failure is retained, not promoted.",
+      "Earlier confirmed TD-26 starvation and731pass/3fail run remain historical failed checkpoints.",
+      "4c5b265 installed Flow source-wait/TakeDown/automatic-default result is reused only for unchanged Flow code; it is not an0229433 execution.",
+      "0229433 canonical734/36/22/39 passed, but actual two-receiver native LIVE isolation failed: one receiver remained pending first-ticket indefinitely. Preserve failure;313 corrects this path and requires its own native proof."
+    ],
+    "historical_0229433": {
+      "path": "docs/qa/offline-site-time-2026-11-29/player-final-canonical-result.json",
+      "exists_at_audit": true,
+      "sha256": "1bfbbd032a82bebdbad6e22f3b82514c5801e9bd904ad9c94f1ef190d4f09f70"
+    },
+    "historical_0229433_candidate": {
+      "manifest": "qa-artifacts/site-time-final-2026-11-29/candidate/manifest.json",
+      "source_commit": "0229433a3e1808aa897e387a9f4c0513803c1fd7",
+      "asar_sha256": "3dc2c5ee0ae49cb70ecac6e726d42f46c9b7ff9b9f9c1378ddd7e2c56a40f213"
+    },
+    "native_exact_313": [
+      {
+        "path": "docs/qa/offline-site-time-2026-11-29/native-paired-patch-313b406-result.json",
+        "exists_at_audit": true,
+        "sha256": "ebf0cf10602b9ec527118b600c63986fcc8fb57861281d3d207f2c9fa0614f59"
+      },
+      {
+        "path": "docs/qa/offline-site-time-2026-11-29/native-additional-patch-313b406-result.json",
+        "exists_at_audit": true,
+        "sha256": "56e14a13662b77edd8b31d2aad15c083142ad465dd7e7c0e1f7c8c45a6a335d5"
+      }
+    ]
+  },
+  "classifications": [
+    "LOCAL_LINUX",
+    "LOCAL_WINDOWS",
+    "NEEDS_STAGE",
+    "NEEDS_MORE_RECEIVERS",
+    "NEEDS_WINDOWS10",
+    "NEEDS_IDENTITY_AUTHORITY",
+    "MISSING_OFFLINE_DEPENDENCY"
+  ],
+  "execution_rules": [
+    "Do not request staging while independent local implementation/verification/handoff work remains.",
+    "Execution groups coalesce duplicated package requirements into one source-bound journey.",
+    "No rerun of unchanged passing evidence; local packages retain scopedcomplete count.",
+    "Commands containing $PRIVATE/$SITE/$RELEASE/$HANDOFF variables require actual inventory and approved paths; not permission to mutate.",
+    "Existing scripts with hardcoded historical devices/ports must be adapted before execution, never aimed at an arbitrary supplied host.",
+    "No developmentclock changes, internetdownloads, publicNTP, newVMs or productionauthority.",
+    "OneOPS is onephysicalreceiver; managementlaptop is notcountedwithoutverifiedpermission+runtime."
+  ],
+  "rows": [
+    {
+      "id": "RETAIN-original-0",
+      "package": "original-0",
+      "requirement": "Reproduction and contracts",
+      "classification": "LOCAL_LINUX",
+      "implementation_status": "IMPLEMENTED_SCOPED_PACKAGE_COMPLETE",
+      "verification_status": "PASS_SCOPED_RETAINED",
+      "verification_evidence": [
+        {
+          "path": "docs/implementation/take-down-reliability-plan-2026-11-28.md",
+          "exists_at_audit": true
+        },
+        {
+          "path": "docs/qa/offline-site-time-2026-11-29/evidence-matrix.json",
+          "exists_at_audit": true
+        }
+      ],
+      "exact_source_or_artifact": {
+        "observed_source_commit": "a9390f160f9671f6d8927c4883a3dc37141f6ebe",
+        "scope": "a939 evidence retained only where unchanged; recovery correction requires newly frozen source/artifact",
+        "candidate_manifest": "qa-artifacts/site-time-final-2026-11-29/candidate/manifest.json",
+        "tested_source_binding": "Historical source/artifact belongs to the linked evidence packet; observed HEAD is not asserted as its tested commit. Reuse only unchanged source."
+      },
+      "next_action": "Retain original scoped evidence; only rerun affected tests if the new recovery correction touches this path.",
+      "commands": [],
+      "pass_criteria": [
+        "No package reopening or fleet/native claim inferred from retained software evidence."
+      ],
+      "required_environment_or_authority": "Existing authorized development fixtures; no new execution",
+      "execution_group": "retained",
+      "rerun_passing_evidence": false,
+      "time_requirement_ids": []
+    },
+    {
+      "id": "RETAIN-original-1",
+      "package": "original-1",
+      "requirement": "Atomic withdrawal and recoverable audience",
+      "classification": "LOCAL_LINUX",
+      "implementation_status": "IMPLEMENTED_SCOPED_PACKAGE_COMPLETE",
+      "verification_status": "PASS_SCOPED_RETAINED",
+      "verification_evidence": [
+        {
+          "path": "docs/qa/take-down-developer-evidence-2026-11-28.json",
+          "exists_at_audit": true
+        },
+        {
+          "path": "docs/qa/offline-site-time-2026-11-29/evidence-matrix.json",
+          "exists_at_audit": true
+        }
+      ],
+      "exact_source_or_artifact": {
+        "observed_source_commit": "a9390f160f9671f6d8927c4883a3dc37141f6ebe",
+        "scope": "a939 evidence retained only where unchanged; recovery correction requires newly frozen source/artifact",
+        "candidate_manifest": "qa-artifacts/site-time-final-2026-11-29/candidate/manifest.json",
+        "tested_source_binding": "Historical source/artifact belongs to the linked evidence packet; observed HEAD is not asserted as its tested commit. Reuse only unchanged source."
+      },
+      "next_action": "Retain original scoped evidence; only rerun affected tests if the new recovery correction touches this path.",
+      "commands": [],
+      "pass_criteria": [
+        "No package reopening or fleet/native claim inferred from retained software evidence."
+      ],
+      "required_environment_or_authority": "Existing authorized development fixtures; no new execution",
+      "execution_group": "retained",
+      "rerun_passing_evidence": false,
+      "time_requirement_ids": []
+    },
+    {
+      "id": "RETAIN-original-2",
+      "package": "original-2",
+      "requirement": "Lifecycle repair/deletion/recovery",
+      "classification": "LOCAL_LINUX",
+      "implementation_status": "IMPLEMENTED_SCOPED_PACKAGE_COMPLETE",
+      "verification_status": "PASS_SCOPED_RETAINED",
+      "verification_evidence": [
+        {
+          "path": "docs/qa/take-down-developer-evidence-2026-11-28.json",
+          "exists_at_audit": true
+        },
+        {
+          "path": "docs/qa/offline-site-time-2026-11-29/evidence-matrix.json",
+          "exists_at_audit": true
+        }
+      ],
+      "exact_source_or_artifact": {
+        "observed_source_commit": "a9390f160f9671f6d8927c4883a3dc37141f6ebe",
+        "scope": "a939 evidence retained only where unchanged; recovery correction requires newly frozen source/artifact",
+        "candidate_manifest": "qa-artifacts/site-time-final-2026-11-29/candidate/manifest.json",
+        "tested_source_binding": "Historical source/artifact belongs to the linked evidence packet; observed HEAD is not asserted as its tested commit. Reuse only unchanged source."
+      },
+      "next_action": "Retain original scoped evidence; only rerun affected tests if the new recovery correction touches this path.",
+      "commands": [],
+      "pass_criteria": [
+        "No package reopening or fleet/native claim inferred from retained software evidence."
+      ],
+      "required_environment_or_authority": "Existing authorized development fixtures; no new execution",
+      "execution_group": "retained",
+      "rerun_passing_evidence": false,
+      "time_requirement_ids": []
+    },
+    {
+      "id": "RETAIN-original-3",
+      "package": "original-3",
+      "requirement": "Authority and monotonic fail-closed playback",
+      "classification": "LOCAL_LINUX",
+      "implementation_status": "IMPLEMENTED_SCOPED_PACKAGE_COMPLETE",
+      "verification_status": "PASS_SCOPED_RETAINED",
+      "verification_evidence": [
+        {
+          "path": "/tmp/darshan-site-time-qa-20261129/player-final-canonical-result.json",
+          "exists_at_audit": true
+        },
+        {
+          "path": "docs/qa/offline-site-time-2026-11-29/evidence-matrix.json",
+          "exists_at_audit": true
+        }
+      ],
+      "exact_source_or_artifact": {
+        "observed_source_commit": "a9390f160f9671f6d8927c4883a3dc37141f6ebe",
+        "scope": "a939 evidence retained only where unchanged; recovery correction requires newly frozen source/artifact",
+        "candidate_manifest": "qa-artifacts/site-time-final-2026-11-29/candidate/manifest.json",
+        "tested_source_binding": "Historical source/artifact belongs to the linked evidence packet; observed HEAD is not asserted as its tested commit. Reuse only unchanged source."
+      },
+      "next_action": "Retain original scoped evidence; only rerun affected tests if the new recovery correction touches this path.",
+      "commands": [],
+      "pass_criteria": [
+        "No package reopening or fleet/native claim inferred from retained software evidence."
+      ],
+      "required_environment_or_authority": "Existing authorized development fixtures; no new execution",
+      "execution_group": "retained",
+      "rerun_passing_evidence": false,
+      "time_requirement_ids": []
+    },
+    {
+      "id": "RETAIN-original-4",
+      "package": "original-4",
+      "requirement": "Command/resource lifecycle",
+      "classification": "LOCAL_LINUX",
+      "implementation_status": "IMPLEMENTED_SCOPED_PACKAGE_COMPLETE",
+      "verification_status": "PASS_SCOPED_RETAINED",
+      "verification_evidence": [
+        {
+          "path": "/tmp/darshan-site-time-qa-20261129/player-final-canonical-result.json",
+          "exists_at_audit": true
+        },
+        {
+          "path": "docs/qa/offline-site-time-2026-11-29/evidence-matrix.json",
+          "exists_at_audit": true
+        }
+      ],
+      "exact_source_or_artifact": {
+        "observed_source_commit": "a9390f160f9671f6d8927c4883a3dc37141f6ebe",
+        "scope": "a939 evidence retained only where unchanged; recovery correction requires newly frozen source/artifact",
+        "candidate_manifest": "qa-artifacts/site-time-final-2026-11-29/candidate/manifest.json",
+        "tested_source_binding": "Historical source/artifact belongs to the linked evidence packet; observed HEAD is not asserted as its tested commit. Reuse only unchanged source."
+      },
+      "next_action": "Retain original scoped evidence; only rerun affected tests if the new recovery correction touches this path.",
+      "commands": [],
+      "pass_criteria": [
+        "No package reopening or fleet/native claim inferred from retained software evidence."
+      ],
+      "required_environment_or_authority": "Existing authorized development fixtures; no new execution",
+      "execution_group": "retained",
+      "rerun_passing_evidence": false,
+      "time_requirement_ids": []
+    },
+    {
+      "id": "RETAIN-original-5",
+      "package": "original-5",
+      "requirement": "Fanout and emergency isolation",
+      "classification": "LOCAL_LINUX",
+      "implementation_status": "IMPLEMENTED_SCOPED_PACKAGE_COMPLETE",
+      "verification_status": "PASS_SCOPED_RETAINED",
+      "verification_evidence": [
+        {
+          "path": "docs/qa/take-down-completion-audit-2026-11-28.md",
+          "exists_at_audit": true
+        },
+        {
+          "path": "docs/qa/offline-site-time-2026-11-29/evidence-matrix.json",
+          "exists_at_audit": true
+        }
+      ],
+      "exact_source_or_artifact": {
+        "observed_source_commit": "a9390f160f9671f6d8927c4883a3dc37141f6ebe",
+        "scope": "a939 evidence retained only where unchanged; recovery correction requires newly frozen source/artifact",
+        "candidate_manifest": "qa-artifacts/site-time-final-2026-11-29/candidate/manifest.json",
+        "tested_source_binding": "Historical source/artifact belongs to the linked evidence packet; observed HEAD is not asserted as its tested commit. Reuse only unchanged source."
+      },
+      "next_action": "Retain original scoped evidence; only rerun affected tests if the new recovery correction touches this path.",
+      "commands": [],
+      "pass_criteria": [
+        "No package reopening or fleet/native claim inferred from retained software evidence."
+      ],
+      "required_environment_or_authority": "Existing authorized development fixtures; no new execution",
+      "execution_group": "retained",
+      "rerun_passing_evidence": false,
+      "time_requirement_ids": []
+    },
+    {
+      "id": "RETAIN-original-6",
+      "package": "original-6",
+      "requirement": "CMS freshness/durable operation UX",
+      "classification": "LOCAL_LINUX",
+      "implementation_status": "IMPLEMENTED_SCOPED_PACKAGE_COMPLETE",
+      "verification_status": "PASS_SCOPED_RETAINED",
+      "verification_evidence": [
+        {
+          "path": "darshan-cms/docs/site-time-progress.md",
+          "exists_at_audit": true
+        },
+        {
+          "path": "docs/qa/offline-site-time-2026-11-29/evidence-matrix.json",
+          "exists_at_audit": true
+        }
+      ],
+      "exact_source_or_artifact": {
+        "observed_source_commit": "a9390f160f9671f6d8927c4883a3dc37141f6ebe",
+        "scope": "a939 evidence retained only where unchanged; recovery correction requires newly frozen source/artifact",
+        "candidate_manifest": "qa-artifacts/site-time-final-2026-11-29/candidate/manifest.json",
+        "tested_source_binding": "Historical source/artifact belongs to the linked evidence packet; observed HEAD is not asserted as its tested commit. Reuse only unchanged source."
+      },
+      "next_action": "Retain original scoped evidence; only rerun affected tests if the new recovery correction touches this path.",
+      "commands": [],
+      "pass_criteria": [
+        "No package reopening or fleet/native claim inferred from retained software evidence."
+      ],
+      "required_environment_or_authority": "Existing authorized development fixtures; no new execution",
+      "execution_group": "retained",
+      "rerun_passing_evidence": false,
+      "time_requirement_ids": []
+    },
+    {
+      "id": "RETAIN-live-1",
+      "package": "live-1",
+      "requirement": "Twelve independent LIVE fixes",
+      "classification": "LOCAL_LINUX",
+      "implementation_status": "IMPLEMENTED_SCOPED_PACKAGE_COMPLETE",
+      "verification_status": "PASS_SCOPED_RETAINED",
+      "verification_evidence": [
+        {
+          "path": "docs/implementation/live-added-issue-ledger-2026-11-29.md",
+          "exists_at_audit": true
+        },
+        {
+          "path": "docs/qa/offline-site-time-2026-11-29/evidence-matrix.json",
+          "exists_at_audit": true
+        }
+      ],
+      "exact_source_or_artifact": {
+        "observed_source_commit": "a9390f160f9671f6d8927c4883a3dc37141f6ebe",
+        "scope": "a939 evidence retained only where unchanged; recovery correction requires newly frozen source/artifact",
+        "candidate_manifest": "qa-artifacts/site-time-final-2026-11-29/candidate/manifest.json",
+        "tested_source_binding": "Historical source/artifact belongs to the linked evidence packet; observed HEAD is not asserted as its tested commit. Reuse only unchanged source."
+      },
+      "next_action": "Retain original scoped evidence; only rerun affected tests if the new recovery correction touches this path.",
+      "commands": [],
+      "pass_criteria": [
+        "No package reopening or fleet/native claim inferred from retained software evidence."
+      ],
+      "required_environment_or_authority": "Existing authorized development fixtures; no new execution",
+      "execution_group": "retained",
+      "rerun_passing_evidence": false,
+      "time_requirement_ids": []
+    },
+    {
+      "id": "RETAIN-time-1",
+      "package": "time-1",
+      "requirement": "Reproductions and shared site-time contract",
+      "classification": "LOCAL_LINUX",
+      "implementation_status": "IMPLEMENTED_SCOPED_PACKAGE_COMPLETE",
+      "verification_status": "PASS_SCOPED_RETAINED",
+      "verification_evidence": [
+        {
+          "path": "docs/implementation/site-time-contract-v1.md",
+          "exists_at_audit": true
+        },
+        {
+          "path": "docs/qa/offline-site-time-2026-11-29/evidence-matrix.json",
+          "exists_at_audit": true
+        }
+      ],
+      "exact_source_or_artifact": {
+        "observed_source_commit": "a9390f160f9671f6d8927c4883a3dc37141f6ebe",
+        "scope": "a939 evidence retained only where unchanged; recovery correction requires newly frozen source/artifact",
+        "candidate_manifest": "qa-artifacts/site-time-final-2026-11-29/candidate/manifest.json",
+        "tested_source_binding": "Historical source/artifact belongs to the linked evidence packet; observed HEAD is not asserted as its tested commit. Reuse only unchanged source."
+      },
+      "next_action": "Retain original scoped evidence; only rerun affected tests if the new recovery correction touches this path.",
+      "commands": [],
+      "pass_criteria": [
+        "No package reopening or fleet/native claim inferred from retained software evidence."
+      ],
+      "required_environment_or_authority": "Existing authorized development fixtures; no new execution",
+      "execution_group": "retained",
+      "rerun_passing_evidence": false,
+      "time_requirement_ids": []
+    },
+    {
+      "id": "COMPAT-UPGRADE-0075",
+      "package": "original-7",
+      "requirement": "Populated prior-schema upgrade through pairing completion resume migration0075; repeat and injected DDL rollback",
+      "classification": "LOCAL_LINUX",
+      "implementation_status": "IMPLEMENTED; actual production migration runner upgrade and repeat verified",
+      "verification_status": "PASS_LOCAL_POPULATED_RECONSTRUCTED_BASELINE",
+      "verification_evidence": [
+        {
+          "path": "docs/qa/offline-site-time-2026-11-29/migration-upgrade-result.json",
+          "exists_at_audit": true
+        },
+        {
+          "path": "/tmp/darshan-site-time-qa-20261129/0075-upgrade-ownership.json",
+          "exists_at_audit": true
+        },
+        {
+          "path": "darshan-server/drizzle/migrations/0075_pairing_completion_resume.sql",
+          "exists_at_audit": true
+        }
+      ],
+      "exact_source_or_artifact": {
+        "tested_source_commit": "4c5b2657e64abcaef40544ccc9899adc95abfe81",
+        "migration_sha256": "30080d63302d1d86761691b271c227d270bd888c46cd44ed161c0f9b0bd0564e",
+        "source_dump_sha256": "e16623ed1f0783740cffb54c5bded5ce4c67db84e90d31a4eefb80f4487f66c4",
+        "actual_production_runner": "darshan-server/scripts/migrate-production.ts",
+        "source_binding": "Source4c5b265; does not qualify a new player artifact or native journey"
+      },
+      "next_action": "Retain actual one-shadow-DB proof. No repeat unless SQL/runner changes. Reconstructed0074 baseline is explicit; deployed supported old artifacts remain separate staging qualification.",
+      "commands": [
+        "python3 /tmp/darshan-site-time-qa-20261129/0075-upgrade-helper.py"
+      ],
+      "pass_criteria": [
+        "PASS: actual restored shadow baseline ledger76\u219277; sole0075 checksum; completion table created empty; repeat retains exact whole ledger; canonical row-JSON SHA256 unchanged across94 old tables including nonempty device/certificate/pairing/settings/authority families.",
+        "Source dump rows preserved; explicitly labelled additional canaries exist only in the one shadowDB. No original/native DB mutation; shadow removed and absence independently verified.",
+        "This scoped run did not inject DDL failure; prior unchanged generic migration rollback evidence remains distinct."
+      ],
+      "required_environment_or_authority": "Owned random *_test DB only; private backend env; no shared/site reset",
+      "execution_group": "local-db-upgrade-restore",
+      "rerun_passing_evidence": false,
+      "time_requirement_ids": [],
+      "execution_already_completed": true
+    },
+    {
+      "id": "COMPAT-LOCAL-DUMP-RESTORE",
+      "package": "original-7",
+      "requirement": "Current schema database/object/witness restore rehearsal",
+      "classification": "LOCAL_LINUX",
+      "implementation_status": "IMPLEMENTED; actual custom-format dump/restore96-table set and row counts verified",
+      "verification_status": "PASS_LOCAL_POSTGRESQL_AND_BOUNDED_S3_SUBSET",
+      "verification_evidence": [
+        {
+          "path": "/tmp/darshan-site-time-qa-20261129/pg-offline-backup-restore-result.json",
+          "exists_at_audit": true
+        },
+        {
+          "path": "/tmp/darshan-site-time-qa-20261129/pg-restore-ownership.json",
+          "exists_at_audit": true
+        },
+        {
+          "path": "docs/qa/take-down-developer-evidence-2026-11-28.json",
+          "exists_at_audit": true
+        },
+        {
+          "path": "docs/qa/offline-site-time-2026-11-29/s3-backup-restore-result.json",
+          "exists_at_audit": true,
+          "sha256": "a25601da5b01382ce7b65f65e01fb3f58e4a474d0440c809807a5080a34e9f46"
+        }
+      ],
+      "exact_source_or_artifact": {
+        "observed_source_commit": "313b40640572d5f055963749a0da6b603388cd91",
+        "candidate_manifest": "qa-artifacts/site-time-final-2026-11-29/live-recovery-313b40640572/manifest.json",
+        "asar_sha256": "15abffdc29d7dbbfbcd32d2824037de094265ceaad56e9f0ad75959f3802f8bf",
+        "tested_source_binding": "Each evidence item retains its own source/scope; prior source-bound native results are not relabeled313."
+      },
+      "next_action": "Retain96-table PG shadow restore and strictHTTPS3-object A/B/default byte/hash/metadata/tag roundtrip with owned shadow cleanup. No version history/policies/keys/catalog authority or deployed six-role restore claim.",
+      "commands": [],
+      "pass_criteria": [
+        "PASS scoped: actual PostgreSQL16 custom-format offline dump restored with exit-on-error to a separate owned DB; identical96 public table names/all row counts; completion receipt schema retained.",
+        "Not all-role/object-store consistency, deployed authority distribution, compatible rollback or physical player restore qualification."
+      ],
+      "required_environment_or_authority": "Owned random *_test DB; protected disposable witness; selected pg-env; bounded sequential job",
+      "execution_group": "local-db-upgrade-restore",
+      "rerun_passing_evidence": false,
+      "time_requirement_ids": []
+    },
+    {
+      "id": "COMPAT-BASE-TO-CANDIDATE",
+      "package": "original-7",
+      "requirement": "Existing paired approved77441dd base \u2192 final time-aware ASAR preserves identity/config/cache/autostart",
+      "classification": "LOCAL_WINDOWS",
+      "implementation_status": "Actual774\u2192a939\u21924c5\u21920229433 binary migration; scoped retained-profile9files/autostart and subsequently fresh-paired15/18files/repeat/repair preserved. Separately, exact0229433 fresh approved-base+patch installation and new legitimate pairing passed on one additional Windows11 host.",
+      "verification_status": "PASS_SCOPED_CHAIN_EXTENDED_TO313_PROFILE_BOUNDARY_RETAINED",
+      "verification_evidence": [
+        {
+          "path": "docs/qa/offline-site-time-2026-11-29/native-upgrade-chain-result.json",
+          "exists_at_audit": true,
+          "sha256": "4e333d949618b153a82b292a033ed2fa4c18966afc16e19abdff0a43a542dcac"
+        },
+        {
+          "path": "docs/qa/offline-site-time-2026-11-29/native-paired-patch-result.json",
+          "exists_at_audit": true,
+          "sha256": "c7e32d89fd88cf1aca5553a8847d8d6dbedfe2f97e866d28cfc895524d165f75"
+        },
+        {
+          "path": "qa-artifacts/site-time-final-2026-11-29/candidate/manifest.json",
+          "exists_at_audit": true
+        },
+        {
+          "path": "docs/qa/offline-site-time-2026-11-29/native-additional-windows-result.json",
+          "exists_at_audit": true,
+          "sha256": "5110f06d959b45bb837d56f944d881607dfdf5d59dda6eab69366b0555293de3"
+        },
+        {
+          "path": "docs/qa/offline-site-time-2026-11-29/native-paired-patch-313b406-result.json",
+          "exists_at_audit": true,
+          "sha256": "ebf0cf10602b9ec527118b600c63986fcc8fb57861281d3d207f2c9fa0614f59"
+        },
+        {
+          "path": "docs/qa/offline-site-time-2026-11-29/native-additional-patch-313b406-result.json",
+          "exists_at_audit": true,
+          "sha256": "56e14a13662b77edd8b31d2aad15c083142ad465dd7e7c0e1f7c8c45a6a335d5"
+        }
+      ],
+      "exact_source_or_artifact": {
+        "observed_source_commit": "313b40640572d5f055963749a0da6b603388cd91",
+        "candidate_manifest": "qa-artifacts/site-time-final-2026-11-29/live-recovery-313b40640572/manifest.json",
+        "asar_sha256": "15abffdc29d7dbbfbcd32d2824037de094265ceaad56e9f0ad75959f3802f8bf",
+        "tested_source_binding": "Each evidence item retains its own source/scope; prior source-bound native results are not relabeled313."
+      },
+      "next_action": "Retain historical774\u2192a939\u21924c5\u21920229 chain and actual paired0229\u2192313 preservation. Earlier fresh-profile boundary remains: not one unchanged774 identity authenticated end-to-end.",
+      "commands": [
+        "powershell.exe -NoProfile -NonInteractive -File \"$RELEASE/Install-OfflinePlayerRelease.ps1\" -ReleaseDirectory \"$RELEASE\" -BaseInstaller \"$BASE_INSTALLER\" -ClosePlayer"
+      ],
+      "pass_criteria": [
+        "Verified complete base+patch workflow; installed EXE and ASAR match manifest; preexisting identity/settings/cache/Run retained; actual foreground assigned content after fresh authority."
+      ],
+      "required_environment_or_authority": "Connected Windows11 signed-in standard user, owned profile and permitted install; reuse independent native observer",
+      "execution_group": "combined-final-windows",
+      "rerun_passing_evidence": false,
+      "time_requirement_ids": [
+        3,
+        8,
+        9
+      ],
+      "historical_verification": [
+        {
+          "verification_status": "NOT RUN_FINAL_CANDIDATE",
+          "observed_source_commit": "a9390f160f9671f6d8927c4883a3dc37141f6ebe",
+          "scope": "a939 evidence retained only where unchanged; recovery correction requires newly frozen source/artifact"
+        }
+      ],
+      "profile_boundary": "Launcher selected profile-fresh after restored retained-profile preservation; exact0229433 paired patch qualifies the fresh legitimate identity, not an uninterrupted774 identity lap."
+    },
+    {
+      "id": "COMPAT-SUPPORTED-MIX",
+      "package": "original-7",
+      "requirement": "Supported prior/current API, worker, media, CMS and player combinations",
+      "classification": "NEEDS_STAGE",
+      "implementation_status": "IMPLEMENTED_COMPATIBLE_PATHS; supported site version inventory required",
+      "verification_status": "NOT RUN_DEPLOYED_COMBINATIONS",
+      "verification_evidence": [
+        {
+          "path": "docs/qa/take-down-reliability-test-plan-2026-11-28.md",
+          "exists_at_audit": true
+        },
+        {
+          "path": "docs/environments/player-windows-compatibility-audit.md",
+          "exists_at_audit": true
+        }
+      ],
+      "exact_source_or_artifact": {
+        "observed_source_commit": "a9390f160f9671f6d8927c4883a3dc37141f6ebe",
+        "scope": "a939 evidence retained only where unchanged; recovery correction requires newly frozen source/artifact",
+        "candidate_manifest": "qa-artifacts/site-time-final-2026-11-29/candidate/manifest.json"
+      },
+      "next_action": "Supply actual supported hashes/version set; run read/withdraw/repair and legacy unknown evidence on each supported combination without permitting unsafe old writers.",
+      "commands": [
+        "python3 scripts/site-time/site_acceptance.py --inventory \"$SITE_PRIVATE_INVENTORY\" --output \"$EVIDENCE/mixed-version-readiness.json\""
+      ],
+      "pass_criteria": [
+        "Per-combination artifacts/config recorded; no authority downgrade, no OTP reuse, compatible current migrations retained, legacy evidence remains unknown rather than renderer-confirmed."
+      ],
+      "required_environment_or_authority": "Six staging roles and approved old artifacts/version policy; deployment/rollback authority",
+      "execution_group": null,
+      "rerun_passing_evidence": false,
+      "time_requirement_ids": []
+    },
+    {
+      "id": "WIN-FINAL-COMBINED",
+      "package": "original-8",
+      "requirement": "Exact installed corrected candidate automatic recovery/default/Take Down/reopen/restart",
+      "classification": "LOCAL_WINDOWS",
+      "implementation_status": "Exact0229433 fresh offline install, automatic time-wait\u2192OTP\u2192admin API approval\u2192paired foreground blue, normal-user source-wait valid-lease preservation/healthy return, close/reopen samePID/newHWND and5identity hashes passed; separate native CLI response-cut and paired patch pass.",
+      "verification_status": "PARTIAL_EXACT313_PAIRED_PATCH_PLUS_PRIOR_SCOPED_NATIVE_JOURNEYS",
+      "verification_evidence": [
+        {
+          "path": "docs/qa/offline-site-time-2026-11-29/native-paired-patch-result.json",
+          "exists_at_audit": true,
+          "sha256": "c7e32d89fd88cf1aca5553a8847d8d6dbedfe2f97e866d28cfc895524d165f75"
+        },
+        {
+          "path": "docs/qa/offline-site-time-2026-11-29/native-interrupted-pairing-result.json",
+          "exists_at_audit": true,
+          "sha256": "713e721878a0b058c671c1395359d817fba296ef5ab50a9b5cb97f565e6423b2"
+        },
+        {
+          "path": "docs/qa/offline-site-time-2026-11-29/native-flow-4c5b265-result.json",
+          "exists_at_audit": true,
+          "sha256": "5c588f9ce86204f34d2d4e346b53a1c06f9b193ffa64ec5cb63e16ca1ce70df7"
+        },
+        {
+          "path": "docs/qa/offline-site-time-2026-11-29/native-additional-windows-result.json",
+          "exists_at_audit": true,
+          "sha256": "5110f06d959b45bb837d56f944d881607dfdf5d59dda6eab69366b0555293de3"
+        },
+        {
+          "path": "docs/qa/offline-site-time-2026-11-29/native-paired-patch-313b406-result.json",
+          "exists_at_audit": true,
+          "sha256": "ebf0cf10602b9ec527118b600c63986fcc8fb57861281d3d207f2c9fa0614f59"
+        },
+        {
+          "path": "docs/qa/offline-site-time-2026-11-29/native-additional-patch-313b406-result.json",
+          "exists_at_audit": true,
+          "sha256": "56e14a13662b77edd8b31d2aad15c083142ad465dd7e7c0e1f7c8c45a6a335d5"
+        }
+      ],
+      "exact_source_or_artifact": {
+        "observed_source_commit": "313b40640572d5f055963749a0da6b603388cd91",
+        "candidate_manifest": "qa-artifacts/site-time-final-2026-11-29/live-recovery-313b40640572/manifest.json",
+        "asar_sha256": "15abffdc29d7dbbfbcd32d2824037de094265ceaad56e9f0ad75959f3802f8bf",
+        "tested_source_binding": "Each evidence item retains its own source/scope; prior source-bound native results are not relabeled313."
+      },
+      "next_action": "313 paired patch/default observations are scoped separately from retained0229 freshpair/reopen and4c5 unchangedFlow. Root current native LIVE lap pending; do not infer restart/idle/physical/fleet qualification.",
+      "commands": [
+        "node /tmp/darshan-site-time-qa-20261129/native-journeys.cjs",
+        "powershell.exe -NoProfile -NonInteractive -File scripts/site-time/Test-PlayerReadiness.ps1 -ProfilePath \"$PRIVATE_RECEIVER_PROFILE\""
+      ],
+      "pass_criteria": [
+        "Rebind existing driver to final source/hash/owned receiver; source loss\u2192time wait\u2192return automatically reaches assigned blue without admin refresh, re-pairing or restart; old A clears during Take Down; exact receipts and foreground pixels; close/reopen and authorized restart/resume retain identity."
+      ],
+      "required_environment_or_authority": "Existing Windows11 receiver and local real API/PG/MinIO; simulated time stays explicitly labelled; no host clock change",
+      "execution_group": "combined-final-windows",
+      "rerun_passing_evidence": false,
+      "time_requirement_ids": [],
+      "historical_verification": [
+        {
+          "verification_status": "FAIL_CURRENT_NATIVE",
+          "observed_source_commit": "a9390f160f9671f6d8927c4883a3dc37141f6ebe",
+          "scope": "a939 evidence retained only where unchanged; recovery correction requires newly frozen source/artifact"
+        }
+      ]
+    },
+    {
+      "id": "WIN-NORMAL-USER-IDLE",
+      "package": "original-8",
+      "requirement": "Paired corrected candidate standard-user idle/display-awake and bounded resource observation",
+      "classification": "LOCAL_WINDOWS",
+      "implementation_status": "Exact0229433 standard-user interactive foreground assigned blue and point-in-time free memory/disk observation passed on one additional Windows11 receiver.",
+      "verification_status": "PARTIAL_EXACT313_STANDARD_TOKEN_FOREGROUND_PASS_TIMED_IDLE_PENDING",
+      "verification_evidence": [
+        {
+          "path": "docs/qa/windows-idle-sleep-2026-11-29",
+          "exists_at_audit": true
+        },
+        {
+          "path": "darshan-player/src/main/services/power-manager.ts",
+          "exists_at_audit": true
+        },
+        {
+          "path": "docs/qa/offline-site-time-2026-11-29/native-additional-windows-result.json",
+          "exists_at_audit": true,
+          "sha256": "5110f06d959b45bb837d56f944d881607dfdf5d59dda6eab69366b0555293de3"
+        },
+        {
+          "path": "docs/qa/offline-site-time-2026-11-29/native-additional-patch-313b406-result.json",
+          "exists_at_audit": true,
+          "sha256": "56e14a13662b77edd8b31d2aad15c083142ad465dd7e7c0e1f7c8c45a6a335d5"
+        }
+      ],
+      "exact_source_or_artifact": {
+        "observed_source_commit": "0229433a3e1808aa897e387a9f4c0513803c1fd7",
+        "asar_sha256": "3dc2c5ee0ae49cb70ecac6e726d42f46c9b7ff9b9f9c1378ddd7e2c56a40f213",
+        "candidate_manifest": "qa-artifacts/site-time-final-2026-11-29/candidate/manifest.json",
+        "scope": "Exact additional-host standard-user observation only; no timed idle/soak qualification."
+      },
+      "next_action": "Retain exact313 additional Windows11 foreground/default blue and standard-token observation;5 certificate/credential hashes plus device/fingerprint/config/autostart/time-config preserved. Complete only agreed timed idle/display-awake/resource observation; point capture is not sustained/physical qualification.",
+      "commands": [
+        "powershell.exe -NoProfile -Command \"powercfg /requests\""
+      ],
+      "pass_criteria": [
+        "Record exact token/session, idle interval/input tick, power requests and policy restoration; paired assigned content remains healthy; bounded process/handle/memory evidence; no competing helper power request."
+      ],
+      "required_environment_or_authority": "Connected Windows11 signed-in user; existing recorded policy; changing policies only within existing explicit authority",
+      "execution_group": "combined-final-windows",
+      "rerun_passing_evidence": false,
+      "time_requirement_ids": []
+    },
+    {
+      "id": "WIN10-EXACT-CANDIDATE",
+      "package": "original-8",
+      "requirement": "Windows10 supported installed candidate acceptance",
+      "classification": "NEEDS_WINDOWS10",
+      "implementation_status": "IMPLEMENTED; environment qualification unavailable",
+      "verification_status": "NOT RUN",
+      "verification_evidence": [
+        {
+          "path": "docs/environments/player-windows-feature-validation-matrix.md",
+          "exists_at_audit": true
+        },
+        {
+          "path": "qa-artifacts/site-time-final-2026-11-29/candidate/manifest.json",
+          "exists_at_audit": true
+        }
+      ],
+      "exact_source_or_artifact": {
+        "observed_source_commit": "a9390f160f9671f6d8927c4883a3dc37141f6ebe",
+        "scope": "a939 evidence retained only where unchanged; recovery correction requires newly frozen source/artifact",
+        "candidate_manifest": "qa-artifacts/site-time-final-2026-11-29/candidate/manifest.json"
+      },
+      "next_action": "Run same frozen combined native workflow on actual supported Windows10 after transferring verified offline payload.",
+      "commands": [
+        "powershell.exe -NoProfile -NonInteractive -File \"$RELEASE/Install-OfflinePlayerRelease.ps1\" -ReleaseDirectory \"$RELEASE\" -BaseInstaller \"$BASE_INSTALLER\" -ClosePlayer",
+        "powershell.exe -NoProfile -NonInteractive -File \"$RELEASE/Test-PlayerReadiness.ps1\" -ProfilePath \"$PRIVATE_RECEIVER_PROFILE\""
+      ],
+      "pass_criteria": [
+        "Actual Windows10 OS/build/token recorded; install/paired patch/recovery/Take Down/reopen/reboot/sleep/display and exact pixels/receipt evidence; no Windows11 substitution."
+      ],
+      "required_environment_or_authority": "Actual Windows10 machine and authorized profile/install/restart",
+      "execution_group": null,
+      "rerun_passing_evidence": false,
+      "time_requirement_ids": []
+    },
+    {
+      "id": "FLEET-MIXED-COUNTS",
+      "package": "original-8",
+      "requirement": "Physical mixed-condition1/8/9/10/12/20 targets and required25 LIVE receivers",
+      "classification": "NEEDS_MORE_RECEIVERS",
+      "implementation_status": "IMPLEMENTED; SQL/protocol cardinality proof retained",
+      "verification_status": "NOT RUN_PHYSICAL_FLEET",
+      "verification_evidence": [
+        {
+          "path": "docs/qa/take-down-reliability-test-plan-2026-11-28.md",
+          "exists_at_audit": true
+        },
+        {
+          "path": "docs/implementation/live-added-scope-2026-11-29.md",
+          "exists_at_audit": true
+        }
+      ],
+      "exact_source_or_artifact": {
+        "observed_source_commit": "a9390f160f9671f6d8927c4883a3dc37141f6ebe",
+        "scope": "a939 evidence retained only where unchanged; recovery correction requires newly frozen source/artifact",
+        "candidate_manifest": "qa-artifacts/site-time-final-2026-11-29/candidate/manifest.json"
+      },
+      "next_action": "One OPS counts as one; count management laptop only after permitted actual player+display verification. Execute per-target failures/expiry/emergency/stop/readiness at supported counts.",
+      "commands": [
+        "python3 scripts/site-time/site_acceptance.py --inventory \"$SITE_PRIVATE_INVENTORY\" --output \"$EVIDENCE/fleet-readiness.json\""
+      ],
+      "pass_criteria": [
+        "Distinct actual receiver identities/displays; per-target authority/renderer/replacement timing and visible output, mixed offline/restricted/legacy retained as unresolved; SQL rows/virtual clients cannot establish physical fleet."
+      ],
+      "required_environment_or_authority": "Additional approved physical receivers beyond offered single OPS; private inventory, operator/maintenance authority",
+      "execution_group": null,
+      "rerun_passing_evidence": false,
+      "time_requirement_ids": []
+    },
+    {
+      "id": "FLEET-CAPACITY-SOAK",
+      "package": "original-8",
+      "requirement": "Approved capacity, retained history contention and duration-based soak",
+      "classification": "NEEDS_STAGE",
+      "implementation_status": "BOUNDED_LOCAL_COSTS_PROVEN; site limits/duration absent",
+      "verification_status": "NOT RUN_APPROVED_PROFILE",
+      "verification_evidence": [
+        {
+          "path": "docs/qa/take-down-reliability-test-plan-2026-11-28.md",
+          "exists_at_audit": true
+        },
+        {
+          "path": "docs/qa/take-down-developer-evidence-2026-11-28.json",
+          "exists_at_audit": true
+        }
+      ],
+      "exact_source_or_artifact": {
+        "observed_source_commit": "a9390f160f9671f6d8927c4883a3dc37141f6ebe",
+        "scope": "a939 evidence retained only where unchanged; recovery correction requires newly frozen source/artifact",
+        "candidate_manifest": "qa-artifacts/site-time-final-2026-11-29/candidate/manifest.json"
+      },
+      "next_action": "Supply per-role capacity limits/retention/soak duration and observe sustained actual workload, not an invented pass threshold.",
+      "commands": [
+        "python3 scripts/site-time/site_acceptance.py --inventory \"$SITE_PRIVATE_INVENTORY\" --output \"$EVIDENCE/soak-start.json\""
+      ],
+      "pass_criteria": [
+        "Approved profile limits for API/pool/locks/memory/stop/readiness/scrapes; retained operation lookup and pending work survive archival; no starvation across approved duration."
+      ],
+      "required_environment_or_authority": "Representative six-role deployment plus adequate receiver count and approved capacity/retention/soak policy",
+      "execution_group": null,
+      "rerun_passing_evidence": false,
+      "time_requirement_ids": []
+    },
+    {
+      "id": "REVIEW-FINAL-SOURCE",
+      "package": "original-9",
+      "requirement": "Final adversarial review bound to actual corrected code and installed artifact",
+      "classification": "LOCAL_LINUX",
+      "implementation_status": "Independent read-only player/protocol review found no new confirmed blocker; exact0229433 canonical gates pass.",
+      "verification_status": "SCOPED313_DIFF_SECURITY_REVIEW_PASS_NATIVE_HANDOFF_PENDING",
+      "verification_evidence": [
+        {
+          "path": "docs/qa/offline-site-time-2026-11-29/player-final-canonical-result.json",
+          "exists_at_audit": true,
+          "sha256": "1bfbbd032a82bebdbad6e22f3b82514c5801e9bd904ad9c94f1ef190d4f09f70"
+        },
+        {
+          "path": "docs/qa/offline-site-time-2026-11-29/native-interrupted-pairing-result.json",
+          "exists_at_audit": true,
+          "sha256": "713e721878a0b058c671c1395359d817fba296ef5ab50a9b5cb97f565e6423b2"
+        },
+        {
+          "path": "darshan-server/src/routes/device-pairing-time-replay.test.ts",
+          "exists_at_audit": true
+        },
+        {
+          "path": "docs/qa/offline-site-time-2026-11-29/player-final-canonical-313b406-result.json",
+          "exists_at_audit": true,
+          "sha256": "e0fcabdda786cfb19ce62c7c727388cb5374f9896aa9cb25a316969e42a4c615"
+        },
+        {
+          "path": "docs/qa/offline-site-time-2026-11-29/native-paired-patch-313b406-result.json",
+          "exists_at_audit": true,
+          "sha256": "ebf0cf10602b9ec527118b600c63986fcc8fb57861281d3d207f2c9fa0614f59"
+        }
+      ],
+      "exact_source_or_artifact": {
+        "observed_source_commit": "313b40640572d5f055963749a0da6b603388cd91",
+        "candidate_manifest": "qa-artifacts/site-time-final-2026-11-29/live-recovery-313b40640572/manifest.json",
+        "asar_sha256": "15abffdc29d7dbbfbcd32d2824037de094265ceaad56e9f0ad75959f3802f8bf",
+        "tested_source_binding": "Each evidence item retains its own source/scope; prior source-bound native results are not relabeled313."
+      },
+      "next_action": "No confirmed blocker found in pending-ticket monotonic retirement, exact terminal controller fence, canonical failclosed PgBoss TLS and rollback refusal. Review does not substitute for current native recovery/handoff or deployed combinations.",
+      "commands": [
+        "git diff --check",
+        "git status --short",
+        "git rev-parse HEAD"
+      ],
+      "pass_criteria": [
+        "No known confirmed defect; final commit+dirty patch inventory matches source manifest, gates, installed ASAR and evidence; no unreviewed runtime delta; preserve all failed historical results."
+      ],
+      "required_environment_or_authority": "Current worktree read-only review and final root-owned source manifests",
+      "execution_group": "final-handoff",
+      "rerun_passing_evidence": false,
+      "time_requirement_ids": [],
+      "historical_verification": [
+        {
+          "verification_status": "PENDING_FINAL_FREEZE",
+          "observed_source_commit": "a9390f160f9671f6d8927c4883a3dc37141f6ebe",
+          "scope": "a939 evidence retained only where unchanged; recovery correction requires newly frozen source/artifact"
+        }
+      ]
+    },
+    {
+      "id": "HANDOFF-COMPLETE-EXPORT",
+      "package": "original-9",
+      "requirement": "Versioned complete offline handoff with hashes, payloads, evidence and continuation prompt",
+      "classification": "LOCAL_LINUX",
+      "implementation_status": "DRAFT_ARTIFACTS_EXIST; final corrected release must replace candidate",
+      "verification_status": "NOT RUN_FINAL_HANDOFF_VALIDATION",
+      "verification_evidence": [
+        {
+          "path": "docs/qa/offline-site-time-2026-11-29/offline-artifact-manifest.json",
+          "exists_at_audit": true
+        },
+        {
+          "path": "qa-artifacts/site-time-final-2026-11-29/candidate/SHA256SUMS",
+          "exists_at_audit": true
+        },
+        {
+          "path": "qa-artifacts/site-time-final-2026-11-29/candidate/INSTALL.txt",
+          "exists_at_audit": true
+        }
+      ],
+      "exact_source_or_artifact": {
+        "observed_source_commit": "a9390f160f9671f6d8927c4883a3dc37141f6ebe",
+        "scope": "a939 evidence retained only where unchanged; recovery correction requires newly frozen source/artifact",
+        "candidate_manifest": "qa-artifacts/site-time-final-2026-11-29/candidate/manifest.json"
+      },
+      "next_action": "Assemble final directory using existing artifacts/hardlinks; archive cached offline runtime/image requirements or enumerate exact missing; scan general handoff for private material; validate hashes after staging copy simulation.",
+      "commands": [
+        "cd \"$HANDOFF\" && sha256sum -c SHA256SUMS"
+      ],
+      "pass_criteria": [
+        "Contains HANDOFF.md/STAGING_REQUIRED.md/continuation prompt/source+patch/artifacts/signatures/public pins/templates/commands/evidence; no private keys/tokens/device identity; base774 alone not represented as new scope; final native release status honest."
+      ],
+      "required_environment_or_authority": "Local filesystem and existing offline caches/artifacts; no internet/new dependency fetching",
+      "execution_group": "final-handoff",
+      "rerun_passing_evidence": false,
+      "time_requirement_ids": [],
+      "helper_delta": "Python workspace verify now validates inside() before allow_repo_changes exception. Permanent repo/../../outside regression: RED13tests/1failure then GREEN13PASS. Exact external workspace tool hashes recorded with root; final export/checksum validation still required."
+    },
+    {
+      "id": "LIVE-ONE-LOCAL-JOINED",
+      "package": "live-2",
+      "requirement": "One actual presenter+joined Windows receiver RTP and isolated reconnect recovery",
+      "classification": "LOCAL_WINDOWS",
+      "implementation_status": "IMPLEMENTED; existing media33 probe had zero joined participants",
+      "verification_status": "PARTIAL_ACTUAL_RTP_RECOVERY_OBSERVED_313_CONTINUITY_UNRESOLVED",
+      "verification_evidence": [
+        {
+          "path": "docs/implementation/live-added-backend-progress.md",
+          "exists_at_audit": true
+        },
+        {
+          "path": "docs/implementation/live-added-cms-progress.md",
+          "exists_at_audit": true
+        },
+        {
+          "path": "darshan-media/package.json",
+          "exists_at_audit": true
+        },
+        {
+          "path": "docs/qa/offline-site-time-2026-11-29/native-live-rtp-first-baseline.json",
+          "exists_at_audit": true,
+          "sha256": "67c9b84499323d91a9d042ee28f1cb56d3e5b645ecc06551def1e5981074a85f"
+        },
+        {
+          "path": "docs/qa/offline-site-time-2026-11-29/native-two-receiver-live-result.json",
+          "exists_at_audit": true,
+          "sha256": "847b46c523b5cf303040560906de073c4d83527075c5ae0a0b74080e65ab8c64"
+        }
+      ],
+      "exact_source_or_artifact": {
+        "observed_source_commit": "313b40640572d5f055963749a0da6b603388cd91",
+        "candidate_manifest": "qa-artifacts/site-time-final-2026-11-29/live-recovery-313b40640572/manifest.json",
+        "asar_sha256": "15abffdc29d7dbbfbcd32d2824037de094265ceaad56e9f0ad75959f3802f8bf",
+        "tested_source_binding": "Each evidence item retains its own source/scope; prior source-bound native results are not relabeled313."
+      },
+      "next_action": "Retain actual joined/decoded-frame proof separately from recovery/continuity. Automatic313 recovery observations do not close subsequent unexplained receiver losses; no full native LIVE PASS.",
+      "commands": [
+        "node scripts/site-time/site-check.cjs --kind application_readiness --profile \"$PRIVATE_APP_PROFILE\"",
+        "powershell.exe -NoProfile -NonInteractive -File scripts/site-time/Test-PlayerReadiness.ps1 -ProfilePath \"$PRIVATE_RECEIVER_PROFILE\""
+      ],
+      "pass_criteria": [
+        "Current production opt-in HTTPS/WSS/signed capability and backend eligibility; actual joined transport, incoming RTP/frame observations and assigned display; controlled receiver loss resumes without new admission/interrupting healthy receiver; readiness command alone is not RTP proof."
+      ],
+      "required_environment_or_authority": "Current Linux+Windows plus approved cached SFU/OBS/media packages and source-configured actual media endpoints; must verify availability before claiming local execution blocked",
+      "execution_group": "local-single-receiver-live",
+      "rerun_passing_evidence": false,
+      "time_requirement_ids": [],
+      "command_prerequisite": "Listed probes are supporting readiness/media assertions. No existing generic complete RTP scenario command was identified; bind the actual CMS presenter/receiver automation to owned endpoints locally before execution."
+    },
+    {
+      "id": "LIVE-JOINED-MULTI-ISOLATION",
+      "package": "live-2",
+      "requirement": "Partial joined-receiver loss/recovery while other receivers continue",
+      "classification": "LOCAL_WINDOWS",
+      "implementation_status": "IMPLEMENTED; zero-participant RPC tests do not qualify",
+      "verification_status": "UNRESOLVED_NATIVE313_CONTINUITY_AFTER_RECOVERY_OBSERVATIONS",
+      "verification_evidence": [
+        {
+          "path": "docs/implementation/live-added-rollback-readiness-2026-11-29.md",
+          "exists_at_audit": true
+        },
+        {
+          "path": "docs/qa/offline-site-time-2026-11-29/native-two-receiver-live-result.json",
+          "exists_at_audit": true,
+          "sha256": "847b46c523b5cf303040560906de073c4d83527075c5ae0a0b74080e65ab8c64"
+        },
+        {
+          "path": "docs/qa/offline-site-time-2026-11-29/native-additional-network-faults-result.json",
+          "exists_at_audit": true,
+          "sha256": "b3bebda52d47b514d7c99dc2cb4e9059a92b20582b8a51f4c86b8a79bd039c24"
+        }
+      ],
+      "exact_source_or_artifact": {
+        "observed_source_commit": "313b40640572d5f055963749a0da6b603388cd91",
+        "candidate_manifest": "qa-artifacts/site-time-final-2026-11-29/live-recovery-313b40640572/manifest.json",
+        "asar_sha256": "15abffdc29d7dbbfbcd32d2824037de094265ceaad56e9f0ad75959f3802f8bf",
+        "tested_source_binding": "Each evidence item retains its own source/scope; prior source-bound native results are not relabeled313."
+      },
+      "next_action": "Preserve0229 sibling-stall FAIL. Current313 first-ticket/terminal-loss automatic fresh-admission recovery was observed, but subsequent unplanned direct-path receiver losses leave continuity unresolved. Require exact cause/evidence and uninterrupted peer/current-run proof before qualification; no full native LIVE PASS.",
+      "commands": [
+        "python3 scripts/site-time/site_acceptance.py --inventory \"$SITE_PRIVATE_INVENTORY\" --output \"$EVIDENCE/joined-multi-ready.json\""
+      ],
+      "pass_criteria": [
+        "Independent per-receiver RTP/frames and admission IDs; no duplicate capacity/grant, no teardown of healthy receiver, exact ordinary fallback after expiry."
+      ],
+      "required_environment_or_authority": "At least2 actual receivers; offered OPS alone insufficient; second laptop only after permission/runtime verification",
+      "execution_group": null,
+      "rerun_passing_evidence": false,
+      "time_requirement_ids": []
+    },
+    {
+      "id": "LIVE-RTP-ONE-SOURCES",
+      "package": "live-3",
+      "requirement": "One receiver static/low-rate video/OBS/microphone/shared-audio user journeys",
+      "classification": "LOCAL_WINDOWS",
+      "implementation_status": "IMPLEMENTED; source/device qualification missing",
+      "verification_status": "PARTIAL_ACTUAL_0229_VIDEO_FRAME_BASELINE_SOURCE_MATRIX_OPEN",
+      "verification_evidence": [
+        {
+          "path": "docs/implementation/live-added-scope-2026-11-29.md",
+          "exists_at_audit": true
+        },
+        {
+          "path": "docs/implementation/live-added-rollback-readiness-2026-11-29.md",
+          "exists_at_audit": true
+        },
+        {
+          "path": "docs/qa/offline-site-time-2026-11-29/native-live-rtp-first-baseline.json",
+          "exists_at_audit": true,
+          "sha256": "67c9b84499323d91a9d042ee28f1cb56d3e5b645ecc06551def1e5981074a85f"
+        }
+      ],
+      "exact_source_or_artifact": {
+        "observed_source_commit": "313b40640572d5f055963749a0da6b603388cd91",
+        "candidate_manifest": "qa-artifacts/site-time-final-2026-11-29/live-recovery-313b40640572/manifest.json",
+        "asar_sha256": "15abffdc29d7dbbfbcd32d2824037de094265ceaad56e9f0ad75959f3802f8bf",
+        "tested_source_binding": "Each evidence item retains its own source/scope; prior source-bound native results are not relabeled313."
+      },
+      "next_action": "Actual joined video/decoded-frame evidence exists. Current313 native lap and required static/low-rate/OBS/microphone/shared-audio source-specific criteria remain separately executable; do not equate generic RTP counters with all source/audio acceptance.",
+      "commands": [
+        "node scripts/site-time/site-check.cjs --kind signed_media_transfer --profile \"$PRIVATE_RECIPIENT_PROFILE\""
+      ],
+      "pass_criteria": [
+        "Actual RTP packets/frames and audio source/output observations; Start/Stop/Take Down/emergency and fallback exact; signed media hash does not prove live RTP or physical audio."
+      ],
+      "required_environment_or_authority": "Current Windows/Linux with permission to use test microphone/audio/OBS; approved cached dependencies",
+      "execution_group": "local-single-receiver-live",
+      "rerun_passing_evidence": false,
+      "time_requirement_ids": [],
+      "command_prerequisite": "Listed probes are supporting readiness/media assertions. No existing generic complete RTP scenario command was identified; bind the actual CMS presenter/receiver automation to owned endpoints locally before execution."
+    },
+    {
+      "id": "LIVE-RTP-9-10-25",
+      "package": "live-3",
+      "requirement": "Actual joined RTP1/9/10/25 and over25 rejection",
+      "classification": "NEEDS_MORE_RECEIVERS",
+      "implementation_status": "IMPLEMENTED; real API audience cardinality tests retained",
+      "verification_status": "PARTIAL_SOFTWARE_ADMISSION_ONLY",
+      "verification_evidence": [
+        {
+          "path": "docs/implementation/live-added-scope-2026-11-29.md",
+          "exists_at_audit": true
+        },
+        {
+          "path": "docs/qa/take-down-completion-audit-2026-11-28.md",
+          "exists_at_audit": true
+        }
+      ],
+      "exact_source_or_artifact": {
+        "observed_source_commit": "a9390f160f9671f6d8927c4883a3dc37141f6ebe",
+        "scope": "a939 evidence retained only where unchanged; recovery correction requires newly frozen source/artifact",
+        "candidate_manifest": "qa-artifacts/site-time-final-2026-11-29/candidate/manifest.json"
+      },
+      "next_action": "Retain5 audience preflight cases; run physical joined counts with resources and recordconfigured rejection above25 without intent writes.",
+      "commands": [
+        "python3 scripts/site-time/site_acceptance.py --inventory \"$SITE_PRIVATE_INVENTORY\" --output \"$EVIDENCE/live-fleet-ready.json\""
+      ],
+      "pass_criteria": [
+        "All real intended recipients joined/eligible; no fake targets; per-recipient RTP/frames/audio where required; capacity rejection abovelimit and no leaked admissions."
+      ],
+      "required_environment_or_authority": "Additional physical receivers and representative SFU/network/role capacity",
+      "execution_group": null,
+      "rerun_passing_evidence": false,
+      "time_requirement_ids": []
+    },
+    {
+      "id": "ROLLBACK-PATCH-REFUSAL",
+      "package": "live-4",
+      "requirement": "Reject incompatible pre-time rollback and validate repeat/repair on exact installed payload",
+      "classification": "LOCAL_WINDOWS",
+      "implementation_status": "Actual paired native patch/repeat/repair and unsafe predecessor rollback refusal passed; no successful compatible rollback is implied.",
+      "verification_status": "PASS_EXACT313_REPEAT_REPAIR_AND_UNSAFE_ROLLBACK_REFUSAL",
+      "verification_evidence": [
+        {
+          "path": "docs/qa/offline-site-time-2026-11-29/native-paired-patch-result.json",
+          "exists_at_audit": true,
+          "sha256": "c7e32d89fd88cf1aca5553a8847d8d6dbedfe2f97e866d28cfc895524d165f75"
+        },
+        {
+          "path": "docs/qa/offline-site-time-2026-11-29/native-paired-patch-313b406-result.json",
+          "exists_at_audit": true,
+          "sha256": "ebf0cf10602b9ec527118b600c63986fcc8fb57861281d3d207f2c9fa0614f59"
+        },
+        {
+          "path": "docs/qa/offline-site-time-2026-11-29/native-additional-patch-313b406-result.json",
+          "exists_at_audit": true,
+          "sha256": "56e14a13662b77edd8b31d2aad15c083142ad465dd7e7c0e1f7c8c45a6a335d5"
+        }
+      ],
+      "exact_source_or_artifact": {
+        "observed_source_commit": "313b40640572d5f055963749a0da6b603388cd91",
+        "candidate_manifest": "qa-artifacts/site-time-final-2026-11-29/live-recovery-313b40640572/manifest.json",
+        "asar_sha256": "15abffdc29d7dbbfbcd32d2824037de094265ceaad56e9f0ad75959f3802f8bf",
+        "tested_source_binding": "Each evidence item retains its own source/scope; prior source-bound native results are not relabeled313."
+      },
+      "next_action": "Retain native0229\u2192313 paired patch/repeat/repair,15 profile files and autostart preserved;313 rollback compatibility false. Successful compatible rollback remains separately NOT RUN.",
+      "commands": [
+        "powershell.exe -NoProfile -NonInteractive -File \"$RELEASE/Apply-PlayerPatch.ps1\" -ManifestPath \"$RELEASE/manifest.json\" -Action Verify",
+        "powershell.exe -NoProfile -NonInteractive -File \"$RELEASE/Apply-PlayerPatch.ps1\" -ManifestPath \"$RELEASE/manifest.json\" -Action Repair -ClosePlayer",
+        "powershell.exe -NoProfile -NonInteractive -File \"$RELEASE/Apply-PlayerPatch.ps1\" -ManifestPath \"$RELEASE/manifest.json\" -Action Rollback -RollbackState \"$PRIVATE_PATCH_STATE\" -ClosePlayer"
+      ],
+      "pass_criteria": [
+        "Repeat/repair idempotent with exact installed hash; empty approved compatibility set refuses rollback before modifying ASAR/profile; interrupted journal retained for exact transaction repair."
+      ],
+      "required_environment_or_authority": "Existing owned Windows11 installed release/profile; actual compatible predecessor is a separate prerequisite",
+      "execution_group": "combined-final-windows",
+      "rerun_passing_evidence": false,
+      "time_requirement_ids": [
+        3,
+        5
+      ],
+      "historical_verification": [
+        {
+          "verification_status": "NOT RUN_FINAL_PAYLOAD; fixture9 retained",
+          "observed_source_commit": "a9390f160f9671f6d8927c4883a3dc37141f6ebe",
+          "scope": "a939 evidence retained only where unchanged; recovery correction requires newly frozen source/artifact"
+        }
+      ]
+    },
+    {
+      "id": "ROLLBACK-COMPATIBLE-ARTIFACT",
+      "package": "live-4",
+      "requirement": "Successful supported time-aware predecessor rollback preserving authority/schema",
+      "classification": "MISSING_OFFLINE_DEPENDENCY",
+      "implementation_status": "IMPLEMENTED_GUARD; candidate compatible_rollback_asar_sha256 empty",
+      "verification_status": "NOT RUN; NO_APPROVED_PREDECESSOR",
+      "verification_evidence": [
+        {
+          "path": "qa-artifacts/site-time-final-2026-11-29/candidate/manifest.json",
+          "exists_at_audit": true
+        },
+        {
+          "path": "docs/implementation/live-added-rollback-readiness-2026-11-29.md",
+          "exists_at_audit": true
+        }
+      ],
+      "exact_source_or_artifact": {
+        "observed_source_commit": "a9390f160f9671f6d8927c4883a3dc37141f6ebe",
+        "scope": "a939 evidence retained only where unchanged; recovery correction requires newly frozen source/artifact",
+        "candidate_manifest": "qa-artifacts/site-time-final-2026-11-29/candidate/manifest.json"
+      },
+      "next_action": "Supply or build/review an approved time-aware predecessor locally from existing offline sources, then verify it understands current pairing/authority/tombstones and add only qualified hash to release metadata.",
+      "commands": [
+        "powershell.exe -NoProfile -NonInteractive -File \"$RELEASE/Apply-PlayerPatch.ps1\" -ManifestPath \"$RELEASE/manifest.json\" -Action Rollback -RollbackState \"$PRIVATE_PATCH_STATE\" -ClosePlayer"
+      ],
+      "pass_criteria": [
+        "Exact explicitly approved predecessor only; retained state/new-protocol watermark cannot downgrade; no schema drop/OTP reuse/identity wipe. If no safe predecessor exists record refusal; not a successful rollback pass."
+      ],
+      "required_environment_or_authority": "Compatible time-aware predecessor bytes+approval; current base774 is explicitly not eligible; can be prepared locally if supported source available",
+      "execution_group": null,
+      "rerun_passing_evidence": false,
+      "time_requirement_ids": [
+        3,
+        12
+      ]
+    },
+    {
+      "id": "ROLLBACK-SIXROLE-LIVE-DISABLE",
+      "package": "live-4",
+      "requirement": "Take Down\u2192exact confirmed ordinary/default\u2192disable LIVE and compatible role rollback",
+      "classification": "NEEDS_STAGE",
+      "implementation_status": "IMPLEMENTED; both-role preflight ordering tests retained",
+      "verification_status": "NOT RUN_DEPLOYED",
+      "verification_evidence": [
+        {
+          "path": "docs/implementation/live-added-rollback-readiness-2026-11-29.md",
+          "exists_at_audit": true
+        },
+        {
+          "path": "deploy/production/media/backend-live-runtime.sh",
+          "exists_at_audit": true
+        }
+      ],
+      "exact_source_or_artifact": {
+        "observed_source_commit": "a9390f160f9671f6d8927c4883a3dc37141f6ebe",
+        "scope": "a939 evidence retained only where unchanged; recovery correction requires newly frozen source/artifact",
+        "candidate_manifest": "qa-artifacts/site-time-final-2026-11-29/candidate/manifest.json"
+      },
+      "next_action": "Use generated signed Backend live-runtime.sh; confirm exact all target withdrawal/replacement before disable and both API/worker restarts. Preserve compatible migrations/history/tombstones.",
+      "commands": [
+        "cd \"$SIGNED_BACKEND_ROLE\" && sudo ./live-runtime.sh disable"
+      ],
+      "pass_criteria": [
+        "Both API+worker configuration preflights precede either restart; reachable targets have exact renderer/replacement evidence and visible ordinary/default; no disable used to hide pending teardown; source history retained."
+      ],
+      "required_environment_or_authority": "Authorized staging six-role install, private signed deployment artifacts, current schema and external witness; no production authority",
+      "execution_group": null,
+      "rerun_passing_evidence": false,
+      "time_requirement_ids": []
+    },
+    {
+      "id": "PILOT-ROLLOUT-SOAK",
+      "package": "live-4",
+      "requirement": "Authorized1\u2192small\u21929/10\u219225 pilot/soak",
+      "classification": "NEEDS_STAGE",
+      "implementation_status": "PREPARED_RUNBOOK; no pilot execution authority inferred",
+      "verification_status": "NOT RUN_NOT_AUTHORIZED",
+      "verification_evidence": [
+        {
+          "path": "docs/implementation/live-added-rollback-readiness-2026-11-29.md",
+          "exists_at_audit": true
+        }
+      ],
+      "exact_source_or_artifact": {
+        "observed_source_commit": "a9390f160f9671f6d8927c4883a3dc37141f6ebe",
+        "scope": "a939 evidence retained only where unchanged; recovery correction requires newly frozen source/artifact",
+        "candidate_manifest": "qa-artifacts/site-time-final-2026-11-29/candidate/manifest.json"
+      },
+      "next_action": "Obtain staging maintenance/rollback and explicit pilot scope; expand only after earlier correctness and measured resource gates; do not call this production pilot.",
+      "commands": [
+        "python3 scripts/site-time/site_acceptance.py --inventory \"$SITE_PRIVATE_INVENTORY\" --output \"$EVIDENCE/pilot-preflight.json\""
+      ],
+      "pass_criteria": [
+        "Authorized stage scope, capacity/duration selected, stop-onfailure and rollback evidence; physical counts beyond1 require separate hardware."
+      ],
+      "required_environment_or_authority": "Stage deployment/maintenance permission plus required receiver counts; offered infrastructure is not implicit production permission",
+      "execution_group": null,
+      "rerun_passing_evidence": false,
+      "time_requirement_ids": []
+    },
+    {
+      "id": "MONITOR-LOCAL-RETAIN",
+      "package": "final-acceptance",
+      "requirement": "Local Prometheus rule/scrape/template/synthetic route proof",
+      "classification": "LOCAL_LINUX",
+      "implementation_status": "IMPLEMENTED; unchanged vs77441dd verified by read-only diff",
+      "verification_status": "PASS_RETAINED_UNCHANGED_SOURCE",
+      "verification_evidence": [
+        {
+          "path": "docs/qa/take-down-developer-evidence-2026-11-28.json",
+          "exists_at_audit": true
+        },
+        {
+          "path": "scripts/verify/validate-observability-assets.sh",
+          "exists_at_audit": true
+        },
+        {
+          "path": "scripts/qa/take-down-notification-route.py",
+          "exists_at_audit": true
+        }
+      ],
+      "exact_source_or_artifact": {
+        "observed_source_commit": "a9390f160f9671f6d8927c4883a3dc37141f6ebe",
+        "scope": "a939 evidence retained only where unchanged; recovery correction requires newly frozen source/artifact",
+        "candidate_manifest": "qa-artifacts/site-time-final-2026-11-29/candidate/manifest.json",
+        "tested_source_binding": "Historical source/artifact belongs to the linked evidence packet; observed HEAD is not asserted as its tested commit. Reuse only unchanged source."
+      },
+      "next_action": "Retain hashed historical local proofs; include unchanged assets in handoff. Do not repeat passing synthetic route simply because package remains open.",
+      "commands": [],
+      "pass_criteria": [
+        "Retained local proof scoped to templates/local receiver, not actual site targets/operator receiver."
+      ],
+      "required_environment_or_authority": "Local read-only artifact/source reconciliation",
+      "execution_group": "retained",
+      "rerun_passing_evidence": false,
+      "time_requirement_ids": []
+    },
+    {
+      "id": "MONITOR-DEPLOYED-DELIVERY",
+      "package": "final-acceptance",
+      "requirement": "Actual site metrics scrape, unavailable collectors and notification delivery/resolve",
+      "classification": "NEEDS_STAGE",
+      "implementation_status": "IMPLEMENTED; local synthetic proof retained",
+      "verification_status": "NOT RUN_DEPLOYED",
+      "verification_evidence": [
+        {
+          "path": "docs/runbooks/observability-backup-and-restore.md",
+          "exists_at_audit": true
+        },
+        {
+          "path": "deploy/shared/observability/prometheus/tests/rules.test.yml",
+          "exists_at_audit": true
+        }
+      ],
+      "exact_source_or_artifact": {
+        "observed_source_commit": "a9390f160f9671f6d8927c4883a3dc37141f6ebe",
+        "scope": "a939 evidence retained only where unchanged; recovery correction requires newly frozen source/artifact",
+        "candidate_manifest": "qa-artifacts/site-time-final-2026-11-29/candidate/manifest.json"
+      },
+      "next_action": "Load actual rendered player/role inventory; verify selected notification sink with one owned synthetic alert and resolution; preserve failed collector as unavailable rather than zero.",
+      "commands": [
+        "curl --fail --silent --show-error --cacert \"$SITE_CA\" --config \"$PRIVATE_MONITOR_CURL_CONFIG\" \"$PROMETHEUS_BASE/api/v1/targets\"",
+        "curl --fail --silent --show-error --cacert \"$SITE_CA\" --config \"$PRIVATE_MONITOR_CURL_CONFIG\" --header \"Content-Type: application/json\" --data-binary \"@$PRIVATE_SYNTHETIC_ALERT\" \"$ALERTMANAGER_BASE/api/v2/alerts\""
+      ],
+      "pass_criteria": [
+        "All intended role/player targets fresh with correctlabels; real operator sink gets exact owned firing+resolved alert; stale/denied metrics fail unavailable; actual latency and rulefor windows recorded."
+      ],
+      "required_environment_or_authority": "Six-role OBS/Prometheus/Alertmanager and approved chosen receiver/private auth; permission for owned synthetic notification",
+      "execution_group": null,
+      "rerun_passing_evidence": false,
+      "time_requirement_ids": []
+    },
+    {
+      "id": "RESTORE-DEPLOYED-ALLROLES",
+      "package": "final-acceptance",
+      "requirement": "Full matched release/data/object/Valkey/observability/external-witness restore",
+      "classification": "NEEDS_STAGE",
+      "implementation_status": "IMPLEMENTED_LOCAL_PARTS; site restore qualification pending",
+      "verification_status": "NOT RUN_DEPLOYED",
+      "verification_evidence": [
+        {
+          "path": "scripts/qa/take-down-authority-restore.py",
+          "exists_at_audit": true
+        },
+        {
+          "path": "docs/runbooks/observability-backup-and-restore.md",
+          "exists_at_audit": true
+        },
+        {
+          "path": "docs/implementation/take-down-reliability-plan-2026-11-28.md",
+          "exists_at_audit": true
+        }
+      ],
+      "exact_source_or_artifact": {
+        "observed_source_commit": "a9390f160f9671f6d8927c4883a3dc37141f6ebe",
+        "scope": "a939 evidence retained only where unchanged; recovery correction requires newly frozen source/artifact",
+        "candidate_manifest": "qa-artifacts/site-time-final-2026-11-29/candidate/manifest.json"
+      },
+      "next_action": "Take approved backups before fault; restore isolated staging volumes only; retain external witness outside DB; replay clock-health and receiver readiness after restore.",
+      "commands": [
+        "python3 scripts/site-time/site_acceptance.py --inventory \"$SITE_PRIVATE_INVENTORY\" --output \"$EVIDENCE/postrestore.json\""
+      ],
+      "pass_criteria": [
+        "Consistent matching release/data/object identity; restored stale DB cannot revive withdrawn content/authority; receipts/audit remain queryable; renderer revalidates; actual OBS config restored beforeoptionalhistory."
+      ],
+      "required_environment_or_authority": "Isolated six-role stage backup/restore/volume authority and independently protected witness distribution",
+      "execution_group": null,
+      "rerun_passing_evidence": false,
+      "time_requirement_ids": []
+    },
+    {
+      "id": "IDENTITY-ORIGINAL-LINUX",
+      "package": "final-acceptance",
+      "requirement": "Original Linux certificate incident disposition",
+      "classification": "NEEDS_IDENTITY_AUTHORITY",
+      "implementation_status": "TEST_ISOLATION_FIXED; original public cert content unavailable",
+      "verification_status": "NOT RUN_UNAVAILABLE_AUTHORITY",
+      "verification_evidence": [
+        {
+          "path": "docs/implementation/take-down-current-checkpoint.md",
+          "exists_at_audit": true
+        }
+      ],
+      "exact_source_or_artifact": {
+        "observed_source_commit": "a9390f160f9671f6d8927c4883a3dc37141f6ebe",
+        "scope": "a939 evidence retained only where unchanged; recovery correction requires newly frozen source/artifact",
+        "candidate_manifest": "qa-artifacts/site-time-final-2026-11-29/candidate/manifest.json"
+      },
+      "next_action": "Provide original backup location or explicitly identified approved backend/device for renewal; preserve private key and unknown identity files. No more speculative searches or unauthorized renewal.",
+      "commands": [],
+      "pass_criteria": [
+        "Original identity disposition explicitly approved and documented; original key/unknown files preserved; no QA device reused as original identity."
+      ],
+      "required_environment_or_authority": "Original backup or named authoritative backend/device with renewal permission; neither six VMs nor OPS substitutes",
+      "execution_group": null,
+      "rerun_passing_evidence": false,
+      "time_requirement_ids": []
+    },
+    {
+      "id": "FINAL-CLEANUP-EVIDENCE",
+      "package": "final-acceptance",
+      "requirement": "Final available-host evidence archive and owned cleanup",
+      "classification": "LOCAL_LINUX",
+      "implementation_status": "OWNERSHIP_MANIFESTS_EXIST",
+      "verification_status": "PENDING_FINAL_NATIVE_AND_HANDOFF",
+      "verification_evidence": [
+        {
+          "path": "docs/qa/windows-replacement-2026-11-29/final-77441dd/cleanup-manifest.json",
+          "exists_at_audit": true
+        },
+        {
+          "path": "/tmp/darshan-site-time-qa-20261129",
+          "exists_at_audit": true
+        }
+      ],
+      "exact_source_or_artifact": {
+        "observed_source_commit": "a9390f160f9671f6d8927c4883a3dc37141f6ebe",
+        "scope": "a939 evidence retained only where unchanged; recovery correction requires newly frozen source/artifact",
+        "candidate_manifest": "qa-artifacts/site-time-final-2026-11-29/candidate/manifest.json"
+      },
+      "next_action": "Retain caches/fixtures until final source native lap and offline export verified; then archive sanitized results and remove only exact recorded task resources on both machines.",
+      "commands": [
+        "git status --short"
+      ],
+      "pass_criteria": [
+        "Raw failures/successes hash-bound; private evidence archived separately; no general-handoff credentials/identities; owned process/task/fixture/container removal and unrelated data preservation independently checked."
+      ],
+      "required_environment_or_authority": "Current root-owned ownership records and Windows access; coordinate cleanup after useful work complete",
+      "execution_group": "final-handoff",
+      "rerun_passing_evidence": false,
+      "time_requirement_ids": []
+    },
+    {
+      "id": "TIME-PROVISION-LOCAL",
+      "package": "time-2",
+      "requirement": "Protected policy/ACL/atomic provisioning/patch transactions",
+      "classification": "LOCAL_LINUX",
+      "implementation_status": "IMPLEMENTED; platform paths/ownership simulated where labelled",
+      "verification_status": "SIMULATED_PASS_RETAINED",
+      "verification_evidence": [
+        {
+          "path": "docs/qa/offline-site-time-2026-11-29/evidence-matrix.json",
+          "exists_at_audit": true
+        },
+        {
+          "path": "scripts/site-time/test_site_time_provision.py",
+          "exists_at_audit": true
+        },
+        {
+          "path": "/tmp/darshan-site-time-qa-20261129/windows-policy-native-final.json",
+          "exists_at_audit": true
+        }
+      ],
+      "exact_source_or_artifact": {
+        "observed_source_commit": "a9390f160f9671f6d8927c4883a3dc37141f6ebe",
+        "scope": "a939 evidence retained only where unchanged; recovery correction requires newly frozen source/artifact",
+        "candidate_manifest": "qa-artifacts/site-time-final-2026-11-29/candidate/manifest.json",
+        "tested_source_binding": "Historical source/artifact belongs to the linked evidence packet; observed HEAD is not asserted as its tested commit. Reuse only unchanged source."
+      },
+      "next_action": "Retain44 stdlib and native Windows27 ACL/policy+9 transaction proofs; only run affected provisioning cases if implementation changes.",
+      "commands": [],
+      "pass_criteria": [
+        "Root/normal-user separation, no GPO override, bounded explicit step only, boot/source/age/offset checks and interrupted backup manifest remain required."
+      ],
+      "required_environment_or_authority": "No actual development-host provisioning/clock change",
+      "execution_group": "retained",
+      "rerun_passing_evidence": false,
+      "time_requirement_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "id": "TIME-PROVISION-ACTUAL-SITE",
+      "package": "time-2",
+      "requirement": "Actual Proxmox reference and six Linux/Windows roles converge offline",
+      "classification": "NEEDS_STAGE",
+      "implementation_status": "IMPLEMENTED; simulated source proof only",
+      "verification_status": "NOT RUN_ACTUAL_SYNCHRONIZATION",
+      "verification_evidence": [
+        {
+          "path": "scripts/site-time/README.md",
+          "exists_at_audit": true
+        },
+        {
+          "path": "docs/implementation/site-time-contract-v1.md",
+          "exists_at_audit": true
+        }
+      ],
+      "exact_source_or_artifact": {
+        "observed_source_commit": "a9390f160f9671f6d8927c4883a3dc37141f6ebe",
+        "scope": "a939 evidence retained only where unchanged; recovery correction requires newly frozen source/artifact",
+        "candidate_manifest": "qa-artifacts/site-time-final-2026-11-29/candidate/manifest.json"
+      },
+      "next_action": "Provide explicit source/CIDR/site revision/domain hierarchy; run dryruns then authorized provisioning; measure each recipient directly and aggregate.",
+      "commands": [
+        "python3 scripts/site-time/site_time.py provision-linux --config \"$PRIVATE_SITE_CONFIG\" --role reference --allow-cidr \"$SITE_LAN_CIDR\"",
+        "sudo python3 scripts/site-time/site_time.py provision-linux --config \"$PRIVATE_SITE_CONFIG\" --role reference --allow-cidr \"$SITE_LAN_CIDR\" --apply",
+        "python3 scripts/site-time/site_time.py preflight --config /etc/darshan/site-time.json",
+        "powershell.exe -NoProfile -NonInteractive -File scripts/site-time/Test-SiteTime.ps1 -ConfigPath C:/ProgramData/DARSHAN/site-time/config.json"
+      ],
+      "pass_criteria": [
+        "Fresh real boot-bound measuredhealth on every host; expectedactual source and combined uncertainty satisfy policy; observed pairwise bound<approved target; site-relative never presented as UTCverified."
+      ],
+      "required_environment_or_authority": "Offered staging hosts+actual approved reference LAN facts/offline chrony/OpenSSL/Python packages+admin policy authority",
+      "execution_group": null,
+      "rerun_passing_evidence": false,
+      "time_requirement_ids": [
+        1,
+        2,
+        6,
+        7
+      ]
+    },
+    {
+      "id": "TIME-DOMAIN-FAILOVER",
+      "package": "time-2",
+      "requirement": "Managed domain/GPO effective source and approved DC failover",
+      "classification": "NEEDS_STAGE",
+      "implementation_status": "IMPLEMENTED_ALLOWLIST; native policy input cases simulated",
+      "verification_status": "NOT RUN_ACTUAL_DOMAIN",
+      "verification_evidence": [
+        {
+          "path": "scripts/site-time/Provision-SiteTime.ps1",
+          "exists_at_audit": true
+        },
+        {
+          "path": "scripts/site-time/Collect-SiteTime.ps1",
+          "exists_at_audit": true
+        },
+        {
+          "path": "docs/implementation/site-time-contract-v1.md",
+          "exists_at_audit": true
+        }
+      ],
+      "exact_source_or_artifact": {
+        "observed_source_commit": "a9390f160f9671f6d8927c4883a3dc37141f6ebe",
+        "scope": "a939 evidence retained only where unchanged; recovery correction requires newly frozen source/artifact",
+        "candidate_manifest": "qa-artifacts/site-time-final-2026-11-29/candidate/manifest.json"
+      },
+      "next_action": "Provision only approved managed hierarchy; observe listed DC failover and unlisted source refusal without changing organisation GPO.",
+      "commands": [
+        "powershell.exe -NoProfile -NonInteractive -File scripts/site-time/Provision-SiteTime.ps1 -ConfigPath \"$PRIVATE_SITE_CONFIG\" -ManagedHierarchy",
+        "powershell.exe -NoProfile -NonInteractive -File scripts/site-time/Provision-SiteTime.ps1 -ConfigPath \"$PRIVATE_SITE_CONFIG\" -ManagedHierarchy -Apply"
+      ],
+      "pass_criteria": [
+        "Actual domain matches approved config; NT5DS/GPO preserved; effective OS source listed DC while measured reference recorded separately; wrong source waits, no override loop."
+      ],
+      "required_environment_or_authority": "Actual domain-joined staging Windows and approved DC source chain/time-admin authority; standaloneOPS alone cannot prove this",
+      "execution_group": null,
+      "rerun_passing_evidence": false,
+      "time_requirement_ids": [
+        4,
+        5,
+        7
+      ]
+    },
+    {
+      "id": "TIME-OFFLINE-PREREQUISITES",
+      "package": "time-2",
+      "requirement": "Approved OS packages/public pins/runtimes/images before activation",
+      "classification": "MISSING_OFFLINE_DEPENDENCY",
+      "implementation_status": "MANIFEST_IMPLEMENTED; site assets must be supplied",
+      "verification_status": "INVENTORY_PARTIAL",
+      "verification_evidence": [
+        {
+          "path": "docs/qa/offline-site-time-2026-11-29/offline-artifact-manifest.json",
+          "exists_at_audit": true
+        }
+      ],
+      "exact_source_or_artifact": {
+        "observed_source_commit": "a9390f160f9671f6d8927c4883a3dc37141f6ebe",
+        "scope": "a939 evidence retained only where unchanged; recovery correction requires newly frozen source/artifact",
+        "candidate_manifest": "qa-artifacts/site-time-final-2026-11-29/candidate/manifest.json"
+      },
+      "next_action": "Inventory and export locally cached bytes first; identify exact site-required missing package/image digest and obtain approved offline delivery only.",
+      "commands": [
+        "docker image inspect \"$APPROVED_IMAGE\"",
+        "python3 --version",
+        "openssl version",
+        "chronyc --version"
+      ],
+      "pass_criteria": [
+        "No internetpull/install fallback; correct target OS/architecture packages, Python/OpenSSL/chrony/systemd and Node; public peer pins carried generally, private keys provisioned separately. Unified NSIS absence is not blocker if verified complete base+ASAR workflow chosen."
+      ],
+      "required_environment_or_authority": "Approved offline sources/target OS inventory; no inferred package availability from developer host",
+      "execution_group": null,
+      "rerun_passing_evidence": false,
+      "time_requirement_ids": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "TIME-PAIRING-LOCAL-EXACT-RESUME",
+      "package": "time-3",
+      "requirement": "OTP privacy/binder/approval/CSR exact lost-response resume",
+      "classification": "LOCAL_LINUX",
+      "implementation_status": "IMPLEMENTED; actualPG/API13passes with injected time",
+      "verification_status": "SIMULATED_PASS_RETAINED",
+      "verification_evidence": [
+        {
+          "path": "/tmp/darshan-site-time-qa-20261129/pairing-approval-protected-final.log",
+          "exists_at_audit": true
+        },
+        {
+          "path": "darshan-server/src/routes/device-pairing-time-replay.test.ts",
+          "exists_at_audit": true
+        },
+        {
+          "path": "darshan-cms/docs/site-time-progress.md",
+          "exists_at_audit": true
+        }
+      ],
+      "exact_source_or_artifact": {
+        "observed_source_commit": "a9390f160f9671f6d8927c4883a3dc37141f6ebe",
+        "scope": "a939 evidence retained only where unchanged; recovery correction requires newly frozen source/artifact",
+        "candidate_manifest": "qa-artifacts/site-time-final-2026-11-29/candidate/manifest.json",
+        "tested_source_binding": "Historical source/artifact belongs to the linked evidence packet; observed HEAD is not asserted as its tested commit. Reuse only unchanged source."
+      },
+      "next_action": "Retain actual 13 PG/API assertions and CMS 3 mounted cases; only renew affected checks if correction touches pairing. Native interruptedcompletion flows below remain distinct.",
+      "commands": [],
+      "pass_criteria": [
+        "No public binder disclosure, no metadata self-approval, key+CSR+request bound exact receipt only, revoked/replaced identities denied; time unhealthy before consumption."
+      ],
+      "required_environment_or_authority": "Actual ownedPG/API and controlledtime; not physical NTP",
+      "execution_group": "retained",
+      "rerun_passing_evidence": false,
+      "time_requirement_ids": [
+        8,
+        9
+      ]
+    },
+    {
+      "id": "TIME-NATIVE-INTERRUPTED-PAIRING",
+      "package": "time-3",
+      "requirement": "Installed player interruption/lost completion response automatically resumes exact credentials",
+      "classification": "LOCAL_WINDOWS",
+      "implementation_status": "Actual installed native CLI/real PostgreSQL/API exact-resume journey passed with one receipt/certificate/pairing and unchanged main receiver.",
+      "verification_status": "PASS_EXACT0229433_NATIVE_CLI_COMMITTED_RESPONSE_CUT",
+      "verification_evidence": [
+        {
+          "path": "docs/qa/offline-site-time-2026-11-29/native-interrupted-pairing-result.json",
+          "exists_at_audit": true,
+          "sha256": "713e721878a0b058c671c1395359d817fba296ef5ab50a9b5cb97f565e6423b2"
+        }
+      ],
+      "exact_source_or_artifact": {
+        "observed_source_commit": "0229433a3e1808aa897e387a9f4c0513803c1fd7",
+        "asar_sha256": "3dc2c5ee0ae49cb70ecac6e726d42f46c9b7ff9b9f9c1378ddd7e2c56a40f213",
+        "candidate_manifest": "qa-artifacts/site-time-final-2026-11-29/candidate/manifest.json",
+        "scope": "Only explicitly source-bound results qualify0229433; historical/unchanged-code evidence retains its own source and limitations."
+      },
+      "next_action": "Retain exact native CLI response-cut proof. Do not expand it into GUI automatic retry, physical output or actual OS synchronization proof; time health was SIMULATED_NOT_NTP.",
+      "commands": [
+        "powershell.exe -NoProfile -NonInteractive -File scripts/site-time/Test-PlayerReadiness.ps1 -ProfilePath \"$PRIVATE_RECEIVER_PROFILE\""
+      ],
+      "pass_criteria": [
+        "Server exact receipt/cert count and client state/pixels match; no duplicate credential/new pairing; network/time restoration auto-completes via existing owner; strict TLS remains; dedicated response-loss driver must be bound to actual client."
+      ],
+      "required_environment_or_authority": "Existing owned Windows+API fixture; scoped local response fault only; no host clock edits",
+      "execution_group": "combined-final-windows",
+      "rerun_passing_evidence": false,
+      "time_requirement_ids": [
+        8,
+        9,
+        13
+      ],
+      "historical_verification": [
+        {
+          "verification_status": "NOT RUN_FINAL_NATIVE_FULL_JOURNEY",
+          "observed_source_commit": "a9390f160f9671f6d8927c4883a3dc37141f6ebe",
+          "scope": "a939 evidence retained only where unchanged; recovery correction requires newly frozen source/artifact"
+        }
+      ]
+    },
+    {
+      "id": "TIME-FAULT-TAKEDOWN-LOCAL",
+      "package": "time-3",
+      "requirement": "Injected source loss during playback; Take Down/revocation remains effective; returnautoeligible",
+      "classification": "LOCAL_WINDOWS",
+      "implementation_status": "Installed4c5b265 source-wait retained A, TakeDown stopped A in1997ms and healthy return restored default in23249ms; Flow implementation unchanged at0229433. Exact0229433 additional-host paired source-wait retained permitted default and recovered healthy default without manual action; prolonged expired-lease and withdrawal were not repeated in that packet.",
+      "verification_status": "PASS_4C5_UNCHANGED_FLOW_REUSE_PLUS_EXACT0229433_VALID_LEASE_SOURCE_RETURN",
+      "verification_evidence": [
+        {
+          "path": "docs/qa/offline-site-time-2026-11-29/native-flow-4c5b265-result.json",
+          "exists_at_audit": true,
+          "sha256": "5c588f9ce86204f34d2d4e346b53a1c06f9b193ffa64ec5cb63e16ca1ce70df7"
+        },
+        {
+          "path": "docs/qa/offline-site-time-2026-11-29/native-additional-windows-result.json",
+          "exists_at_audit": true,
+          "sha256": "5110f06d959b45bb837d56f944d881607dfdf5d59dda6eab69366b0555293de3"
+        }
+      ],
+      "exact_source_or_artifact": {
+        "observed_source_commit": "0229433a3e1808aa897e387a9f4c0513803c1fd7",
+        "asar_sha256": "3dc2c5ee0ae49cb70ecac6e726d42f46c9b7ff9b9f9c1378ddd7e2c56a40f213",
+        "candidate_manifest": "qa-artifacts/site-time-final-2026-11-29/candidate/manifest.json",
+        "scope": "Only explicitly source-bound results qualify0229433; historical/unchanged-code evidence retains its own source and limitations."
+      },
+      "next_action": "Preserve failed a939 native record. This is unchanged-Flow reuse, not a new0229433 time-fault execution or NTP measurement; collect any exact-current lap separately.",
+      "commands": [
+        "node /tmp/darshan-site-time-qa-20261129/native-journeys.cjs"
+      ],
+      "pass_criteria": [
+        "Oldcontent withdrawn during wait; no health renewal of authority; source healthy automatically selects actual current default; no admin refresh/start/reset and no false physical/NTP claim."
+      ],
+      "required_environment_or_authority": "Existing actual installed Windows/local backend with explicit SIMULATED health input",
+      "execution_group": "combined-final-windows",
+      "rerun_passing_evidence": false,
+      "time_requirement_ids": [
+        9,
+        11,
+        12,
+        13
+      ],
+      "historical_verification": [
+        {
+          "verification_status": "FAIL_AUTOMATIC_DEFAULT_RETURN_A939",
+          "observed_source_commit": "a9390f160f9671f6d8927c4883a3dc37141f6ebe",
+          "scope": "a939 evidence retained only where unchanged; recovery correction requires newly frozen source/artifact"
+        }
+      ]
+    },
+    {
+      "id": "TIME-REAL-CLOCK-FAULT",
+      "package": "time-3",
+      "requirement": "Actual independent VM clocks/source loss/jumps and current-time restoration",
+      "classification": "NEEDS_STAGE",
+      "implementation_status": "IMPLEMENTED_SIMULATED_CONTRACTS; actualenvironmentpending",
+      "verification_status": "NOT RUN_ACTUAL_OS_CLOCK_FAULT",
+      "verification_evidence": [
+        {
+          "path": "scripts/site-time/README.md",
+          "exists_at_audit": true
+        },
+        {
+          "path": "docs/implementation/site-time-contract-v1.md",
+          "exists_at_audit": true
+        }
+      ],
+      "exact_source_or_artifact": {
+        "observed_source_commit": "a9390f160f9671f6d8927c4883a3dc37141f6ebe",
+        "scope": "a939 evidence retained only where unchanged; recovery correction requires newly frozen source/artifact",
+        "candidate_manifest": "qa-artifacts/site-time-final-2026-11-29/candidate/manifest.json"
+      },
+      "next_action": "Establish independently functioning current-time restorer before any authorized fault. Change only isolated VM/OPS clockswithin explicit bound; run waiting\u2192sync\u2192auth\u2192eligible playback, retainnegativeTake Downcontrol.",
+      "commands": [
+        "python3 scripts/site-time/site_acceptance.py --inventory \"$SITE_PRIVATE_INVENTORY\" --output \"$EVIDENCE/before-clock-fault.json\"",
+        "python3 scripts/site-time/site_acceptance.py --inventory \"$SITE_PRIVATE_INVENTORY\" --output \"$EVIDENCE/after-clock-restore.json\""
+      ],
+      "pass_criteria": [
+        "Independent actual clocks include ahead/behind/source loss/restart and jumps; automatic recovery without identity loss, no stale OTP/URL/authority extension; restore CURRENT source time, not a saved snapshot; actual signed media recipient hash and renderer proof."
+      ],
+      "required_environment_or_authority": "Isolated staging clocks, approved reference, explicit fault authority and independent current-time restoration; development clock forbidden",
+      "execution_group": null,
+      "rerun_passing_evidence": false,
+      "time_requirement_ids": [
+        7,
+        8,
+        9,
+        11,
+        12,
+        13
+      ]
+    },
+    {
+      "id": "TIME-SIXROLE-COLD-RESTART",
+      "package": "time-3",
+      "requirement": "Actual role/container cold start and dependency loss/return",
+      "classification": "NEEDS_STAGE",
+      "implementation_status": "IMPLEMENTED; injecteddependency and startupgate tests retained",
+      "verification_status": "NOT RUN_DEPLOYED",
+      "verification_evidence": [
+        {
+          "path": "scripts/site-time/site_acceptance.py",
+          "exists_at_audit": true
+        },
+        {
+          "path": "scripts/site-time/site_time_peer.py",
+          "exists_at_audit": true
+        }
+      ],
+      "exact_source_or_artifact": {
+        "observed_source_commit": "a9390f160f9671f6d8927c4883a3dc37141f6ebe",
+        "scope": "a939 evidence retained only where unchanged; recovery correction requires newly frozen source/artifact",
+        "candidate_manifest": "qa-artifacts/site-time-final-2026-11-29/candidate/manifest.json"
+      },
+      "next_action": "Run stage acceptance then authorized per-role restart; repeat every required time/TLS/auth/media/readiness check afterchanged instance, preserve independent local reports to avoid cycles.",
+      "commands": [
+        "python3 scripts/site-time/site_acceptance.py --inventory \"$SITE_PRIVATE_INVENTORY\" --output \"$EVIDENCE/six-role-start.json\"",
+        "python3 scripts/site-time/site_acceptance.py --inventory \"$SITE_PRIVATE_INVENTORY\" --output \"$EVIDENCE/six-role-restart.json\" --allow-restart"
+      ],
+      "pass_criteria": [
+        "All six roles+OPS reported; healthy fresh signed nonce peers; unavailable peer blocks positive grant not negative withdrawal; changed instance+reconnected andpost-restart pairwise/readiness; no mutual aggregation deadlock."
+      ],
+      "required_environment_or_authority": "Six actual roles with strict trust/private inventory, bounded known-host SSH, explicit restart authority",
+      "execution_group": null,
+      "rerun_passing_evidence": false,
+      "time_requirement_ids": [
+        6,
+        10,
+        11,
+        13
+      ]
+    },
+    {
+      "id": "TIME-INTEGRATED-GATES",
+      "package": "time-4",
+      "requirement": "Final corrected candidate affected tests/build/artifactbinding",
+      "classification": "LOCAL_LINUX",
+      "implementation_status": "734 unit /36 integration /22 fault /39 authority passed, exit0, immutable source snapshot and matching runtime hashes; original profile not mounted.",
+      "verification_status": "PASS_EXACT313B406_CANONICAL",
+      "verification_evidence": [
+        {
+          "path": "docs/qa/offline-site-time-2026-11-29/player-final-canonical-result.json",
+          "exists_at_audit": true,
+          "sha256": "1bfbbd032a82bebdbad6e22f3b82514c5801e9bd904ad9c94f1ef190d4f09f70"
+        },
+        {
+          "path": "qa-artifacts/site-time-final-2026-11-29/candidate/manifest.json",
+          "exists_at_audit": true
+        },
+        {
+          "path": "docs/qa/offline-site-time-2026-11-29/player-final-canonical-313b406-result.json",
+          "exists_at_audit": true,
+          "sha256": "e0fcabdda786cfb19ce62c7c727388cb5374f9896aa9cb25a316969e42a4c615"
+        }
+      ],
+      "exact_source_or_artifact": {
+        "observed_source_commit": "313b40640572d5f055963749a0da6b603388cd91",
+        "candidate_manifest": "qa-artifacts/site-time-final-2026-11-29/live-recovery-313b40640572/manifest.json",
+        "asar_sha256": "15abffdc29d7dbbfbcd32d2824037de094265ceaad56e9f0ad75959f3802f8bf",
+        "tested_source_binding": "Each evidence item retains its own source/scope; prior source-bound native results are not relabeled313."
+      },
+      "next_action": "Retain exact313 terminal736 unit/36 integration/22 fault/39 authority exit0 and source/runtime inventory. No duplicate passing suites.",
+      "commands": [
+        "cd darshan-player && npm run test:unit",
+        "cd darshan-player && npm run test:integration",
+        "cd darshan-player && npm run test:fault"
+      ],
+      "pass_criteria": [
+        "Actual canonical commands/source isolation and terminalexit captured; source unchanged between matching gates+ASAR build; existing unrelated CMS340/build andserverbuild proofs retained where hashes unchanged."
+      ],
+      "required_environment_or_authority": "Serialized available host resource caps; existing offline cached dependencies; commands remaincanonical and no duplicatejobs",
+      "execution_group": "final-source-gates",
+      "rerun_passing_evidence": false,
+      "time_requirement_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13
+      ],
+      "historical_verification": [
+        {
+          "verification_status": "A939_SOFTWARE_PASS; NEXT_CORRECTION_PENDING",
+          "observed_source_commit": "a9390f160f9671f6d8927c4883a3dc37141f6ebe",
+          "scope": "a939 evidence retained only where unchanged; recovery correction requires newly frozen source/artifact"
+        }
+      ]
+    },
+    {
+      "id": "TIME-OFFLINE-PACKAGE-CHECK",
+      "package": "time-4",
+      "requirement": "Verify complete approvedbase+newASAR release and offlinecontinuation",
+      "classification": "LOCAL_LINUX",
+      "implementation_status": "Exact0229433 ASAR3dc2c5ee built offline against approved retained774 installer/Windows runtime/native dependencies.",
+      "verification_status": "PASS_EXACT313_SOURCE_BOUND_ASAR_BUILD_FINAL_HANDOFF_PENDING",
+      "verification_evidence": [
+        {
+          "path": "qa-artifacts/site-time-final-2026-11-29/candidate/manifest.json",
+          "exists_at_audit": true
+        },
+        {
+          "path": "docs/qa/offline-site-time-2026-11-29/player-final-canonical-result.json",
+          "exists_at_audit": true,
+          "sha256": "1bfbbd032a82bebdbad6e22f3b82514c5801e9bd904ad9c94f1ef190d4f09f70"
+        },
+        {
+          "path": "docs/qa/offline-site-time-2026-11-29/native-paired-patch-result.json",
+          "exists_at_audit": true,
+          "sha256": "c7e32d89fd88cf1aca5553a8847d8d6dbedfe2f97e866d28cfc895524d165f75"
+        },
+        {
+          "path": "docs/qa/offline-site-time-2026-11-29/player-final-canonical-313b406-result.json",
+          "exists_at_audit": true,
+          "sha256": "e0fcabdda786cfb19ce62c7c727388cb5374f9896aa9cb25a316969e42a4c615"
+        },
+        {
+          "path": "docs/qa/offline-site-time-2026-11-29/native-paired-patch-313b406-result.json",
+          "exists_at_audit": true,
+          "sha256": "ebf0cf10602b9ec527118b600c63986fcc8fb57861281d3d207f2c9fa0614f59"
+        }
+      ],
+      "exact_source_or_artifact": {
+        "observed_source_commit": "313b40640572d5f055963749a0da6b603388cd91",
+        "candidate_manifest": "qa-artifacts/site-time-final-2026-11-29/live-recovery-313b40640572/manifest.json",
+        "asar_sha256": "15abffdc29d7dbbfbcd32d2824037de094265ceaad56e9f0ad75959f3802f8bf",
+        "tested_source_binding": "Each evidence item retains its own source/scope; prior source-bound native results are not relabeled313."
+      },
+      "next_action": "313 ASAR and11-member checksums verified; retained774 installer is not a new NSIS. Preserve0229 artifact separately; finish actual complete handoff/hash/private-material validation. No approved compatible rollback predecessor.",
+      "commands": [
+        "cd \"$RELEASE\" && sha256sum -c SHA256SUMS"
+      ],
+      "pass_criteria": [
+        "Exact new release commit/ASAR/native unpacked hashes, base installer hash3f69f91ad6a51546e8e3ce89b94ba331a33de4baac7432efd1d3262dd5f911da; no claimbase contains new features; public artifacts/metadata only in handoff."
+      ],
+      "required_environment_or_authority": "Current local offline artifact cache andversioned output; no onlineNSIS/tool fetching",
+      "execution_group": "final-handoff",
+      "rerun_passing_evidence": false,
+      "time_requirement_ids": [
+        3
+      ],
+      "historical_verification": [
+        {
+          "verification_status": "A939_ARTIFACT_EXISTS; CORRECTION4C5B265_NOT_YET_BUILT_OR_PROMOTED",
+          "observed_source_commit": "a9390f160f9671f6d8927c4883a3dc37141f6ebe",
+          "scope": "a939 evidence retained only where unchanged; recovery correction requires newly frozen source/artifact"
+        }
+      ]
+    }
+  ],
+  "open_criteria_by_location": {
+    "currently_executable_local": [
+      "Resolve current313 unplanned native LIVE continuity losses; retain observed automatic recovery separately from uninterrupted peer/source-specific acceptance",
+      "Remaining actual source-specific LIVE video/OBS/microphone/shared-audio acceptance",
+      "Agreed timed idle/display-awake/resource observation",
+      "Final complete offline export, hash/private-material validation and owned cleanup"
+    ],
+    "requires_external_environment_or_authority": [
+      "Windows10 installed workflow",
+      "Physical fleet1/8/9/10/12/20 and25 joined LIVE receivers/capacity soak",
+      "Approved site NTP/Proxmox/domain source and independently restored OS-clock faults",
+      "Deployed supported six-role version combinations/cold restart/rollback/restore/notification delivery",
+      "Original Linux identity incident disposition by identity authority"
+    ],
+    "missing_approved_artifact": [
+      "Successful time-aware compatible rollback predecessor; current predecessor known defective and not approved"
+    ]
+  }
+}

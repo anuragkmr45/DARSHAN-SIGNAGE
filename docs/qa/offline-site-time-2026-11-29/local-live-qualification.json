@@ -1,0 +1,2945 @@
+{
+  "schema_version": 1,
+  "status": "OWNED_LIVE_PUBLICATION_TAKEN_DOWN_UNEXPECTED_HOST_READINESS_FAIL_CLOSED_PROVEN_DELAY_CAUSE_UNRESOLVED_NO_GO",
+  "prepared_at": "2026-11-29T09:49:35.491305+00:00",
+  "scope": "Actual isolated Linux strict-production runtime with two physical Windows production receivers and generated-tab video/audio; site time SIMULATED_NOT_NTP. No fleet, six-role deployment, production NTP or long-run reliability qualification.",
+  "runtime_gate": "STOPPED_EVIDENCE_RETAINED; Linux heavy slot released",
+  "plans": {
+    "loopback": {
+      "command": "node scripts/qa/site-time-local-live-rtp.mjs --run-owned-loopback-rtp",
+      "scope": "Two joined local browsers, generated canvas, real SFU RTP inbound packets/bytes and decoded frames",
+      "budget": {
+        "sfu_cpu": 0.75,
+        "sfu_memory_mib": 256,
+        "browser_pages": 2,
+        "receiver_deadline_seconds": 20
+      }
+    },
+    "one_windows": {
+      "recipe": "scripts/qa/site-time-local-live-production-plan.md",
+      "production_modules": [
+        "darshan-cms/src/lib/livePresenterController.ts",
+        "darshan-cms/src/lib/livePresenterMedia.ts",
+        "darshan-cms/src/api/apiClient.ts"
+      ],
+      "runtime_dependencies": [
+        "frozen candidate media src mounted into cached exact SDK image",
+        "production backend worker against owned native fixture",
+        "actual target-only production Live authority provisioning",
+        "strict trusted media TLS",
+        "actual host watchdog and physical-death witness plus read-only tmpfs host lease",
+        "isolated Windows Edge capturing generated QA tab with real chooser",
+        "existing one actual Windows player",
+        "actual owned PostgreSQL TLS enabled/reloaded with before-state preserved",
+        "actual TLS-only authenticated Valkey and protected file-backed secrets",
+        "ordinary production API replaces incompatible native fixture entry; root stops/restarts exact fixture",
+        "strict owned HTTPS S3 gateway; final local loopback fixture segment explicitly plaintext"
+      ],
+      "backend_node_env": "production"
+    }
+  },
+  "prepared_files": {
+    "scripts/qa/site-time-local-live-pattern.js": "46fd78d1817eace42ac63efb9efd72066897ea6ab1bd691e51287b0eb1291c8b",
+    "scripts/qa/site-time-local-live-production-plan.md": "d825aaa6222f3f97fe8063892e29294d605107c4c66ec833aad805252922aec7",
+    "scripts/qa/site-time-local-live-runtime.py": "e19e9c1754ed4be28d100e13fe936831a04e35de221af142a5581015926e2930",
+    "scripts/qa/site-time-local-live-observe.mjs": "970c6fb729aac096ff5f936bbd4d0d845c3339e0e89d040e3f60d5124f263fb3",
+    "scripts/qa/site-time-local-live-shell.mjs": "f993ee1397850815b5bd18ffa10711839bc444c0ad86fb14c58b4b55b7a9ec2c",
+    "scripts/qa/site-time-local-live-rtp.mjs": "bfae903c6ebc4779bd76409a9f77c7ef066fd0e44eba9f4be2c0528b28a1245d",
+    "scripts/qa/site-time-local-live-terminal-tls-contract.ts": "b3e23f0350ec677ca6446065a0dce85d0fb84073e8c5ce8b9f9a497a7f708056",
+    "scripts/qa/site-time-local-live-audio-source.mjs": "3ff72865329458b3a59c5e366bd4a14c47e1fd21e46bdc072afae239750563b3",
+    "scripts/qa/site-time-local-live-publication.mjs": "8965b5d123eb5b4b06b2795ca5b7e9e95e5707dbc0d0fab8f1a57c475bcd22d7",
+    "scripts/qa/site-time-local-live-transports.py": "f8e20f96ac451f315ae6c0b3837f9a607962be38c6d01aa31ac0126c72782be6",
+    "scripts/qa/site-time-local-live-pg-transports.mjs": "c949cd9ed51e2767b003cad1253151db96b559bbc61db8f72f46b44cc3189c40",
+    "scripts/qa/site-time-local-live-first-ticket-proxy.mjs": "63f83aca1b206dc461b33c7d414b5fb069b9d1e08bef7cd9ccf11618ab31391f",
+    "scripts/qa/site-time-local-live-publisher.ts": "c377c3a9315d4459ea00ef8145fb8b078dd3a9cdc7b244339daaf3f47aad9962",
+    "scripts/qa/site-time-local-live-s3-gateway.mjs": "cc6a8ce7a5ea764ab8d178fd566feef6adecf21f1118ac8d77c57154be845077"
+  },
+  "claims": {
+    "joined_participants": 0,
+    "actual_rtp_pass": false,
+    "actual_windows_live_pass": false,
+    "multi_receiver_qualification": false,
+    "protected_ntp_qualification": false,
+    "actual_backend_joined_two_receivers_pass": true
+  },
+  "cleanup": "Only exact owned container/PIDs, normal API stop/takedown, remove only newly imported exact public CA; preserve existing trust and fixture resources",
+  "actual_preparation": {
+    "root_helper_container_id": "cc8f8f986c91d6aa61e44e2e285f4930339c00def16a9961f2098716693b3300",
+    "root_helper_name": "darshan-owned-live-root-helper-20261129",
+    "helper_runtime": "cached node20-bookworm Node20.20.2; Python/git/tar/OpenSSL available; DockerCLI29.9 compatible",
+    "helper_budget": {
+      "memory_mib": 384,
+      "cpus": 0.3,
+      "finite_lifetime_seconds": 3600
+    },
+    "source_commit": "0229433a3e1808aa897e387a9f4c0513803c1fd7",
+    "frozen_files": 647,
+    "production_config_preflight": {
+      "api": "PASS_ACTUAL_FROZEN_CONFIG_ONLY",
+      "worker": "PASS_ACTUAL_FROZEN_CONFIG_ONLY"
+    },
+    "preflight_scope": "Actual frozen production config CLI with real protected *_FILE values; no network/listener/database writes",
+    "transport_status": "PREPARED_NOT_ACTIVATED",
+    "pg_uid": 999,
+    "pg_gid": 999,
+    "owned_provision_root": "/etc/darshan/sites/owned-local-live-20261129",
+    "failed_prepare_retained_at": "/etc/darshan/sites/owned-local-live-20261129-prepare-attempt1",
+    "failures_corrected": [
+      "Read-only common Git metadata mount required by worktree",
+      "Production provisioner media key retained and own generated CSR signed",
+      "Empty frozen node_modules mountpoint created before RO nested bind"
+    ],
+    "production_service_containers_started": 0,
+    "pg_tls_changed": false,
+    "native_api_stopped": false
+  },
+  "updated_at": "2026-11-29T10:59:16.350047+00:00",
+  "actual_transports": {
+    "status": "TLS_TRANSPORTS_READY",
+    "pg_authenticated_tls": {
+      "ssl": true,
+      "version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384"
+    },
+    "pg_plaintext_query_preserved": true,
+    "valkey_certificate_verified": true,
+    "valkey_unauthenticated_denied": true,
+    "valkey_authenticated_ping": true,
+    "valkey_container_id": "bdfec38fcc2da42957ce12773f944ad08a7d19890d0b787deac9c968bb0f2dba",
+    "existing_native_api_reachable": true,
+    "existing_native_readiness": {
+      "status": 503,
+      "database": "ok",
+      "migrations": "ok",
+      "bootstrap": "failed_fixture_before_legitimate_adoption",
+      "minio": "ok",
+      "worker": "failed_fixture_without_production_worker",
+      "playback_authority": "ok",
+      "site_time": "ok"
+    }
+  },
+  "actual_production_bootstrap": {
+    "ordinary_create_admin_cli": "PASS",
+    "ordinary_adopt_existing_cli": "PASS",
+    "bootstrap_code": "PRODUCTION_BOOTSTRAP_ADOPTED",
+    "owned_account_id": "213354c9-48cb-4473-87b9-8d6abdf0707a",
+    "release_id": "owned-local-live-0229433",
+    "original_admin_and_token_preserved": true,
+    "credentials": "Private owned backend files only; never exported",
+    "cleanup": "Drop owned disposable fixture DB at final goal cleanup; preserve evidence"
+  },
+  "receiver_scope_preparation": {
+    "main_screen_id_sha256": "f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36",
+    "additional_screen_id_sha256": "d09a413279dadbdaa7473455ada2f105a040789403bad7fbe42e2b8709900343",
+    "separate_physical_receiver": "192.168.1.3",
+    "metadata_validation": "Exact fixture/host/address/source, private mode, distinct UUID, actualAPIidentity, frozenpreflightaudience",
+    "actual_live_two_receiver_pass": false
+  },
+  "actual_runtime": {
+    "status": "PRODUCTION_TLS_API_MEDIA_AND_WORKER_READY",
+    "source_commit": "0229433a3e1808aa897e387a9f4c0513803c1fd7",
+    "instance_id": "1be59b5a-2d73-4af5-8df1-4ed978c6a466",
+    "api_container_id": "345f347649a25339df3468cf737a8bceaa9e132cc2cee3da7eeaec07ac564080",
+    "worker_container_id": "aa64fed20039c1d38acb2fa885e6afd36d0318c7446ea29e45428ff84c585412",
+    "media_container_id": "480f5bfa44945b32ad953213a975caa2d6545e533ce10f6b9b337aa8af352d90",
+    "production_readiness": {
+      "ready": true,
+      "timestamp": "2026-11-29T09:57:48.506Z",
+      "checks": {
+        "database": "ok",
+        "migrations": "ok",
+        "bootstrap": "ok",
+        "minio": "ok",
+        "valkey": "ok",
+        "worker": "ok",
+        "playback_authority": "ok",
+        "site_time": "ok"
+      }
+    },
+    "closed_attempts": [
+      {
+        "instance_id": "3057bb62-f0c3-4e25-85b2-5d64e58753f7",
+        "containers": [
+          "af96e220c7377017729a41bf8532dc9f58226d13adbd85b64f8d0acf10b79786",
+          "7722965b40bd91323fa8c0e6032809fcd59117f6dab5554ef6574ac586cefa8a",
+          "15378cdf764a1c9d973cc00e220186324d332116e4a18784f30c1d5ef6f93ba3"
+        ],
+        "host_processes": [
+          {
+            "name": "s3-gateway",
+            "pid": 781691,
+            "start_ticks": "14888166"
+          },
+          {
+            "name": "watchdog",
+            "pid": 782003,
+            "start_ticks": "14888346"
+          },
+          {
+            "name": "witness",
+            "pid": 782004,
+            "start_ticks": "14888346"
+          }
+        ],
+        "api_container_id": "af96e220c7377017729a41bf8532dc9f58226d13adbd85b64f8d0acf10b79786",
+        "worker_container_id": "7722965b40bd91323fa8c0e6032809fcd59117f6dab5554ef6574ac586cefa8a",
+        "media_container_id": "15378cdf764a1c9d973cc00e220186324d332116e4a18784f30c1d5ef6f93ba3",
+        "witness_death_acknowledged": false
+      },
+      {
+        "instance_id": "d1c8026c-6f58-463e-8e31-a6d947e48558",
+        "containers": [
+          "87ffba6899ca146e6f795077928759ebbb3096660ec622cc53f23f334f726c24",
+          "0fdba4f85d1560dc4500c51259912322a520b1b9e802a447361069d29bcf2115",
+          "40554eb0a14153aeec92d8939f443799c9f9dc5adcd2eeb768c54d01dca90703"
+        ],
+        "host_processes": [
+          {
+            "name": "s3-gateway",
+            "pid": 783621,
+            "start_ticks": "14898873"
+          },
+          {
+            "name": "watchdog",
+            "pid": 783931,
+            "start_ticks": "14898999"
+          },
+          {
+            "name": "witness",
+            "pid": 783932,
+            "start_ticks": "14899000"
+          }
+        ],
+        "api_container_id": "87ffba6899ca146e6f795077928759ebbb3096660ec622cc53f23f334f726c24",
+        "worker_container_id": "0fdba4f85d1560dc4500c51259912322a520b1b9e802a447361069d29bcf2115",
+        "media_container_id": "40554eb0a14153aeec92d8939f443799c9f9dc5adcd2eeb768c54d01dca90703",
+        "witness_death_acknowledged": false
+      }
+    ],
+    "lease_parent_existed": true,
+    "lease_directory": "/run/darshan-media-host-lease/1be59b5a-2d73-4af5-8df1-4ed978c6a466",
+    "heartbeat_directory": "/run/darshan-owned-local-live-20261129/heartbeat-1be59b5a-2d73-4af5-8df1-4ed978c6a466",
+    "production_bootstrap_adoption": {
+      "status": "created",
+      "code": "PRODUCTION_BOOTSTRAP_ADOPTED",
+      "release_id": "owned-local-live-0229433",
+      "ordinary_cli": true
+    },
+    "owned_production_super_admin": {
+      "account_id": "213354c9-48cb-4473-87b9-8d6abdf0707a",
+      "ordinary_cli": true,
+      "private_metadata": "/etc/darshan/sites/owned-local-live-20261129/private/backend/owned-bootstrap-account.json"
+    },
+    "root_helper_container_id": "42d74c571878400fd2756e7169ab170c9c3eeae7ea7698cd905afce275ba9603",
+    "helper_added_capabilities": [
+      "DAC_READ_SEARCH",
+      "SYS_PTRACE"
+    ],
+    "production_monitor_code_unchanged": true,
+    "actual_watchdog_ready": true,
+    "actual_host_witness_armed": true
+  },
+  "actual_publication": {
+    "status": "PUBLISHED",
+    "schedule_id": "cb2e68e1-eaad-49c7-8e8b-7b775c1d82c3",
+    "source_id": "ecd28232-bcd0-4171-8572-bc28c9ba2b2e",
+    "schedule_item_id": "5087330f-bea1-453c-bd9b-182ab1a35461",
+    "preparation_id": "d06303f0-c5e8-44a1-be1e-847fb6308e28",
+    "preparation_status": "READY",
+    "fallback_asset_set_sha256": null,
+    "fallback_source_fingerprint": "a6f38d99478728817e55db0be2772d2bf5b1a4e90e25c521d6274cd949ae9f07",
+    "fallback_asset_count": 1,
+    "fallback_downloads": [
+      {
+        "asset_id": "aafa1d1f-7bff-466f-ac5e-9f6c96bdb19d",
+        "origin": "https://192.168.1.9:18787",
+        "sha256": "c70bf4e769ca942c22de67a3c4215a3b470c3fb8725866db6918ee947d90c43c",
+        "size": 1485,
+        "verified_tls": true,
+        "descriptor_match": true
+      }
+    ],
+    "publication": {
+      "message": "Schedule published successfully",
+      "schedule_id": "cb2e68e1-eaad-49c7-8e8b-7b775c1d82c3",
+      "publish_id": "4a852ffb-526a-4eea-b7cd-c09bd62a58ee",
+      "snapshot_id": "5b89f1e5-8fab-45a0-ad3d-c6626e482d1d",
+      "targets": 2,
+      "resolved_screen_ids": [
+        "QA_ID_SHA256_d09a413279dadbdaa7473455ada2f105a040789403bad7fbe42e2b8709900343",
+        "QA_ID_SHA256_f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36"
+      ]
+    },
+    "occurrence_id": "cf53d4dc-2bdb-4ef2-a49a-ecec2189d6b4",
+    "actor_id": "00000000-0000-0000-0000-000000000001",
+    "screen_ids": [
+      "QA_ID_SHA256_f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36",
+      "QA_ID_SHA256_d09a413279dadbdaa7473455ada2f105a040789403bad7fbe42e2b8709900343"
+    ]
+  },
+  "actual_live_observations": [
+    {
+      "at": "2026-11-29T10:04:59.534Z",
+      "scope": "Actual dedicated SFU joined inventory plus signed production admission observations; renderer screenshots/decode counters are separate physical evidence",
+      "publication": {
+        "id": "96f301af-4bf0-4e06-abfe-6cf5c1bfffa8",
+        "status": "ACTIVE"
+      },
+      "occurrence_id": "b8fbdc26-abcf-49ad-8ec3-3a3a1ba96cf6",
+      "runs": [
+        {
+          "id": "b66e1c87-dc94-48d7-9a04-2c144735b366",
+          "occurrence_id": "b8fbdc26-abcf-49ad-8ec3-3a3a1ba96cf6",
+          "generation": 1,
+          "authority_epoch": "3a1ec53c-4208-4a43-9c2a-868f7c651ef1",
+          "node_instance_id": "8a348fba-ef8b-40fa-affc-836309d5523f",
+          "state": "RUNNING",
+          "operation_revision": "1",
+          "stop_reason": null,
+          "started_at": "2026-11-29T10:04:28.631Z",
+          "stopped_at": null,
+          "teardown_confirmed_at": null
+        }
+      ],
+      "admissions": [
+        {
+          "id": "4fa504ed-b5ee-466a-ab26-8a8366f26199",
+          "run_id": "b66e1c87-dc94-48d7-9a04-2c144735b366",
+          "generation": 1,
+          "role": "presenter",
+          "participant_id": "presenter_b66e1c87-dc94-48d7-9a04-2c144735b366",
+          "screen_id": null,
+          "state": "ACTIVE",
+          "operation_revision": "10",
+          "last_authorized_at": "2026-11-29T10:04:57.748Z",
+          "created_at": "2026-11-29T10:04:27.520Z",
+          "revoked_at": null,
+          "teardown_confirmed_at": null,
+          "connection": "CONNECTED",
+          "subscription": "NONE",
+          "frame": "READY",
+          "audio": "MUTED",
+          "fallback_ready": false,
+          "fallback_reason": null,
+          "received_at": "2026-11-29T10:04:57.852Z"
+        },
+        {
+          "id": "a960b838-37a6-4d8c-85ca-4ee525768082",
+          "run_id": "b66e1c87-dc94-48d7-9a04-2c144735b366",
+          "generation": 1,
+          "role": "receiver",
+          "participant_id": "receiver_QA_ID_SHA256_f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36_35daffb6-44b7-4238-bf93-82e080c685ab_a960b838-37a6-4d8c-85ca-4ee525768082",
+          "screen_id_sha256": "f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36",
+          "state": "ACTIVE",
+          "operation_revision": "10",
+          "last_authorized_at": "2026-11-29T10:04:56.927Z",
+          "created_at": "2026-11-29T10:04:28.936Z",
+          "revoked_at": null,
+          "teardown_confirmed_at": null,
+          "connection": "CONNECTED",
+          "subscription": "SUBSCRIBED",
+          "frame": "READY",
+          "audio": "MUTED",
+          "fallback_ready": true,
+          "fallback_reason": null,
+          "received_at": "2026-11-29T10:04:53.313Z"
+        },
+        {
+          "id": "b08a1b28-92aa-40c9-9c01-79f2a4c8c901",
+          "run_id": "b66e1c87-dc94-48d7-9a04-2c144735b366",
+          "generation": 1,
+          "role": "receiver",
+          "participant_id": "receiver_QA_ID_SHA256_d09a413279dadbdaa7473455ada2f105a040789403bad7fbe42e2b8709900343_5da45ce8-2675-47f7-a406-dcff9d640a81_b08a1b28-92aa-40c9-9c01-79f2a4c8c901",
+          "screen_id_sha256": "d09a413279dadbdaa7473455ada2f105a040789403bad7fbe42e2b8709900343",
+          "state": "ACTIVE",
+          "operation_revision": "10",
+          "last_authorized_at": "2026-11-29T10:04:55.489Z",
+          "created_at": "2026-11-29T10:04:29.359Z",
+          "revoked_at": null,
+          "teardown_confirmed_at": null,
+          "connection": "CONNECTED",
+          "subscription": "SUBSCRIBED",
+          "frame": "READY",
+          "audio": "MUTED",
+          "fallback_ready": true,
+          "fallback_reason": null,
+          "received_at": "2026-11-29T10:04:53.297Z"
+        }
+      ],
+      "operations": [
+        {
+          "kind": "CREATE",
+          "state": "ACKED",
+          "attempts": 1,
+          "last_error_code": null,
+          "count": 3
+        }
+      ],
+      "rooms": [
+        {
+          "room": "darshan-78a935199c79c9f06f66c0c0645cc665f44dd745",
+          "participants": [
+            {
+              "identity": "presenter_b66e1c87-dc94-48d7-9a04-2c144735b366",
+              "tracks": [
+                {
+                  "type": 1,
+                  "source": 3,
+                  "width": 1920,
+                  "height": 960,
+                  "muted": false
+                }
+              ]
+            },
+            {
+              "identity": "receiver_QA_ID_SHA256_f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36_35daffb6-44b7-4238-bf93-82e080c685ab_a960b838-37a6-4d8c-85ca-4ee525768082",
+              "tracks": []
+            },
+            {
+              "identity": "receiver_QA_ID_SHA256_d09a413279dadbdaa7473455ada2f105a040789403bad7fbe42e2b8709900343_5da45ce8-2675-47f7-a406-dcff9d640a81_b08a1b28-92aa-40c9-9c01-79f2a4c8c901",
+              "tracks": []
+            }
+          ]
+        }
+      ],
+      "previous_window_fences": [
+        {
+          "run_id": "e6326225-8b7d-49c5-a81d-9cf05a21e1cb",
+          "generation": 1,
+          "run_state": "STOPPED",
+          "run_teardown_confirmed_at": "2026-11-29T10:03:05.675Z",
+          "admission_id": "79f15ab2-c284-4619-b7f4-34eaa498f0a8",
+          "screen_id": null,
+          "participant_id": "presenter_e6326225-8b7d-49c5-a81d-9cf05a21e1cb",
+          "admission_state": "REVOKED",
+          "admission_teardown_confirmed_at": "2026-11-29T10:03:05.675Z"
+        },
+        {
+          "run_id": "e6326225-8b7d-49c5-a81d-9cf05a21e1cb",
+          "generation": 1,
+          "run_state": "STOPPED",
+          "run_teardown_confirmed_at": "2026-11-29T10:03:05.675Z",
+          "admission_id": "4fc07461-3cbe-4149-926b-211953a8ff0e",
+          "screen_id_sha256": "d09a413279dadbdaa7473455ada2f105a040789403bad7fbe42e2b8709900343",
+          "participant_id": "receiver_QA_ID_SHA256_d09a413279dadbdaa7473455ada2f105a040789403bad7fbe42e2b8709900343_5da45ce8-2675-47f7-a406-dcff9d640a81_4fc07461-3cbe-4149-926b-211953a8ff0e",
+          "admission_state": "REVOKED",
+          "admission_teardown_confirmed_at": "2026-11-29T10:03:05.675Z"
+        },
+        {
+          "run_id": "e6326225-8b7d-49c5-a81d-9cf05a21e1cb",
+          "generation": 1,
+          "run_state": "STOPPED",
+          "run_teardown_confirmed_at": "2026-11-29T10:03:05.675Z",
+          "admission_id": "18ed2d52-03b4-4a3f-a61f-98e3936d5145",
+          "screen_id_sha256": "f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36",
+          "participant_id": "receiver_QA_ID_SHA256_f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36_35daffb6-44b7-4238-bf93-82e080c685ab_18ed2d52-03b4-4a3f-a61f-98e3936d5145",
+          "admission_state": "REVOKED",
+          "admission_teardown_confirmed_at": "2026-11-29T10:03:05.675Z"
+        }
+      ],
+      "previous_window_all_teardown_confirmed": true,
+      "previous_window_participants_absent": true,
+      "joined_presenter_count": 1,
+      "joined_receiver_count": 2,
+      "authorized_audience_exact": true
+    },
+    {
+      "at": "2026-11-29T10:10:21.305Z",
+      "scope": "Actual dedicated SFU joined inventory plus signed production admission observations; renderer screenshots/decode counters are separate physical evidence",
+      "publication": {
+        "id": "96f301af-4bf0-4e06-abfe-6cf5c1bfffa8",
+        "status": "ACTIVE"
+      },
+      "occurrence_id": "b8fbdc26-abcf-49ad-8ec3-3a3a1ba96cf6",
+      "runs": [
+        {
+          "id": "b66e1c87-dc94-48d7-9a04-2c144735b366",
+          "occurrence_id": "b8fbdc26-abcf-49ad-8ec3-3a3a1ba96cf6",
+          "generation": 1,
+          "authority_epoch": "3a1ec53c-4208-4a43-9c2a-868f7c651ef1",
+          "node_instance_id": "8a348fba-ef8b-40fa-affc-836309d5523f",
+          "state": "STOPPED",
+          "operation_revision": "2",
+          "stop_reason": "PRESENTER_AUTHORITY_EXPIRED",
+          "started_at": "2026-11-29T10:04:28.631Z",
+          "stopped_at": "2026-11-29T10:08:54.944Z",
+          "teardown_confirmed_at": "2026-11-29T10:08:54.944Z"
+        }
+      ],
+      "admissions": [
+        {
+          "id": "4fa504ed-b5ee-466a-ab26-8a8366f26199",
+          "run_id": "b66e1c87-dc94-48d7-9a04-2c144735b366",
+          "generation": 1,
+          "role": "presenter",
+          "participant_id": "presenter_b66e1c87-dc94-48d7-9a04-2c144735b366",
+          "screen_id": null,
+          "state": "REVOKED",
+          "operation_revision": "70",
+          "last_authorized_at": "2026-11-29T10:08:44.727Z",
+          "created_at": "2026-11-29T10:04:27.520Z",
+          "revoked_at": "2026-11-29T10:08:54.944Z",
+          "teardown_confirmed_at": "2026-11-29T10:08:54.944Z",
+          "connection": "CONNECTED",
+          "subscription": "NONE",
+          "frame": "READY",
+          "audio": "MUTED",
+          "fallback_ready": false,
+          "fallback_reason": null,
+          "received_at": "2026-11-29T10:08:44.949Z"
+        },
+        {
+          "id": "a960b838-37a6-4d8c-85ca-4ee525768082",
+          "run_id": "b66e1c87-dc94-48d7-9a04-2c144735b366",
+          "generation": 1,
+          "role": "receiver",
+          "participant_id": "receiver_QA_ID_SHA256_f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36_35daffb6-44b7-4238-bf93-82e080c685ab_a960b838-37a6-4d8c-85ca-4ee525768082",
+          "screen_id_sha256": "f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36",
+          "state": "REVOKED",
+          "operation_revision": "79",
+          "last_authorized_at": "2026-11-29T10:08:45.935Z",
+          "created_at": "2026-11-29T10:04:28.936Z",
+          "revoked_at": "2026-11-29T10:08:54.944Z",
+          "teardown_confirmed_at": "2026-11-29T10:08:54.944Z",
+          "connection": "CONNECTED",
+          "subscription": "SUBSCRIBED",
+          "frame": "READY",
+          "audio": "MUTED",
+          "fallback_ready": true,
+          "fallback_reason": null,
+          "received_at": "2026-11-29T10:08:43.279Z"
+        },
+        {
+          "id": "b08a1b28-92aa-40c9-9c01-79f2a4c8c901",
+          "run_id": "b66e1c87-dc94-48d7-9a04-2c144735b366",
+          "generation": 1,
+          "role": "receiver",
+          "participant_id": "receiver_QA_ID_SHA256_d09a413279dadbdaa7473455ada2f105a040789403bad7fbe42e2b8709900343_5da45ce8-2675-47f7-a406-dcff9d640a81_b08a1b28-92aa-40c9-9c01-79f2a4c8c901",
+          "screen_id_sha256": "d09a413279dadbdaa7473455ada2f105a040789403bad7fbe42e2b8709900343",
+          "state": "REVOKED",
+          "operation_revision": "70",
+          "last_authorized_at": "2026-11-29T10:08:15.752Z",
+          "created_at": "2026-11-29T10:04:29.359Z",
+          "revoked_at": "2026-11-29T10:08:54.944Z",
+          "teardown_confirmed_at": "2026-11-29T10:08:54.944Z",
+          "connection": "CONNECTED",
+          "subscription": "SUBSCRIBED",
+          "frame": "READY",
+          "audio": "MUTED",
+          "fallback_ready": true,
+          "fallback_reason": null,
+          "received_at": "2026-11-29T10:08:16.292Z"
+        }
+      ],
+      "controller_admissions": [
+        {
+          "admission_id": "4fa504ed-b5ee-466a-ab26-8a8366f26199",
+          "run_id": "b66e1c87-dc94-48d7-9a04-2c144735b366",
+          "generation": 1,
+          "state": "REVOKED",
+          "lease_ms": 0,
+          "window_remaining_ms": 202278,
+          "requested_lease_ms": 10000,
+          "cleanup_budget_ms": 3000,
+          "enforcement_starts_in_ms": 0,
+          "teardown_confirmed": true,
+          "protocol_version": 1,
+          "node_instance_id": "8a348fba-ef8b-40fa-affc-836309d5523f",
+          "authority_epoch": "3a1ec53c-4208-4a43-9c2a-868f7c651ef1",
+          "managed_instance_id": "1be59b5a-2d73-4af5-8df1-4ed978c6a466"
+        },
+        {
+          "admission_id": "a960b838-37a6-4d8c-85ca-4ee525768082",
+          "run_id": "b66e1c87-dc94-48d7-9a04-2c144735b366",
+          "generation": 1,
+          "state": "REVOKED",
+          "lease_ms": 0,
+          "window_remaining_ms": 202263,
+          "requested_lease_ms": 10000,
+          "cleanup_budget_ms": 3000,
+          "enforcement_starts_in_ms": 0,
+          "teardown_confirmed": true,
+          "protocol_version": 1,
+          "node_instance_id": "8a348fba-ef8b-40fa-affc-836309d5523f",
+          "authority_epoch": "3a1ec53c-4208-4a43-9c2a-868f7c651ef1",
+          "managed_instance_id": "1be59b5a-2d73-4af5-8df1-4ed978c6a466"
+        },
+        {
+          "admission_id": "b08a1b28-92aa-40c9-9c01-79f2a4c8c901",
+          "run_id": "b66e1c87-dc94-48d7-9a04-2c144735b366",
+          "generation": 1,
+          "state": "REVOKED",
+          "lease_ms": 0,
+          "window_remaining_ms": 202359,
+          "requested_lease_ms": 10000,
+          "cleanup_budget_ms": 3000,
+          "enforcement_starts_in_ms": 0,
+          "teardown_confirmed": true,
+          "protocol_version": 1,
+          "node_instance_id": "8a348fba-ef8b-40fa-affc-836309d5523f",
+          "authority_epoch": "3a1ec53c-4208-4a43-9c2a-868f7c651ef1",
+          "managed_instance_id": "1be59b5a-2d73-4af5-8df1-4ed978c6a466"
+        }
+      ],
+      "operations": [
+        {
+          "kind": "CREATE",
+          "state": "ACKED",
+          "attempts": 1,
+          "last_error_code": null,
+          "count": 3
+        },
+        {
+          "kind": "REVOKE_RUN",
+          "state": "ACKED",
+          "attempts": 1,
+          "last_error_code": null,
+          "count": 1
+        }
+      ],
+      "rooms": [],
+      "previous_window_fences": [
+        {
+          "run_id": "e6326225-8b7d-49c5-a81d-9cf05a21e1cb",
+          "generation": 1,
+          "run_state": "STOPPED",
+          "run_teardown_confirmed_at": "2026-11-29T10:03:05.675Z",
+          "admission_id": "79f15ab2-c284-4619-b7f4-34eaa498f0a8",
+          "screen_id": null,
+          "participant_id": "presenter_e6326225-8b7d-49c5-a81d-9cf05a21e1cb",
+          "admission_state": "REVOKED",
+          "admission_teardown_confirmed_at": "2026-11-29T10:03:05.675Z"
+        },
+        {
+          "run_id": "e6326225-8b7d-49c5-a81d-9cf05a21e1cb",
+          "generation": 1,
+          "run_state": "STOPPED",
+          "run_teardown_confirmed_at": "2026-11-29T10:03:05.675Z",
+          "admission_id": "4fc07461-3cbe-4149-926b-211953a8ff0e",
+          "screen_id_sha256": "d09a413279dadbdaa7473455ada2f105a040789403bad7fbe42e2b8709900343",
+          "participant_id": "receiver_QA_ID_SHA256_d09a413279dadbdaa7473455ada2f105a040789403bad7fbe42e2b8709900343_5da45ce8-2675-47f7-a406-dcff9d640a81_4fc07461-3cbe-4149-926b-211953a8ff0e",
+          "admission_state": "REVOKED",
+          "admission_teardown_confirmed_at": "2026-11-29T10:03:05.675Z"
+        },
+        {
+          "run_id": "e6326225-8b7d-49c5-a81d-9cf05a21e1cb",
+          "generation": 1,
+          "run_state": "STOPPED",
+          "run_teardown_confirmed_at": "2026-11-29T10:03:05.675Z",
+          "admission_id": "18ed2d52-03b4-4a3f-a61f-98e3936d5145",
+          "screen_id_sha256": "f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36",
+          "participant_id": "receiver_QA_ID_SHA256_f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36_35daffb6-44b7-4238-bf93-82e080c685ab_18ed2d52-03b4-4a3f-a61f-98e3936d5145",
+          "admission_state": "REVOKED",
+          "admission_teardown_confirmed_at": "2026-11-29T10:03:05.675Z"
+        }
+      ],
+      "previous_window_all_teardown_confirmed": true,
+      "previous_window_participants_absent": true,
+      "joined_presenter_count": 0,
+      "joined_receiver_count": 0,
+      "authorized_audience_exact": true
+    },
+    {
+      "at": "2026-11-29T10:08:46.434Z",
+      "scope": "Actual dedicated SFU joined inventory plus signed production admission observations; renderer screenshots/decode counters are separate physical evidence",
+      "publication": {
+        "id": "96f301af-4bf0-4e06-abfe-6cf5c1bfffa8",
+        "status": "ACTIVE"
+      },
+      "occurrence_id": "b8fbdc26-abcf-49ad-8ec3-3a3a1ba96cf6",
+      "runs": [
+        {
+          "id": "b66e1c87-dc94-48d7-9a04-2c144735b366",
+          "occurrence_id": "b8fbdc26-abcf-49ad-8ec3-3a3a1ba96cf6",
+          "generation": 1,
+          "authority_epoch": "3a1ec53c-4208-4a43-9c2a-868f7c651ef1",
+          "node_instance_id": "8a348fba-ef8b-40fa-affc-836309d5523f",
+          "state": "RUNNING",
+          "operation_revision": "1",
+          "stop_reason": null,
+          "started_at": "2026-11-29T10:04:28.631Z",
+          "stopped_at": null,
+          "teardown_confirmed_at": null
+        }
+      ],
+      "admissions": [
+        {
+          "id": "4fa504ed-b5ee-466a-ab26-8a8366f26199",
+          "run_id": "b66e1c87-dc94-48d7-9a04-2c144735b366",
+          "generation": 1,
+          "role": "presenter",
+          "participant_id": "presenter_b66e1c87-dc94-48d7-9a04-2c144735b366",
+          "screen_id": null,
+          "state": "ACTIVE",
+          "operation_revision": "70",
+          "last_authorized_at": "2026-11-29T10:08:44.727Z",
+          "created_at": "2026-11-29T10:04:27.520Z",
+          "revoked_at": null,
+          "teardown_confirmed_at": null,
+          "connection": "CONNECTED",
+          "subscription": "NONE",
+          "frame": "READY",
+          "audio": "MUTED",
+          "fallback_ready": false,
+          "fallback_reason": null,
+          "received_at": "2026-11-29T10:08:44.949Z"
+        },
+        {
+          "id": "a960b838-37a6-4d8c-85ca-4ee525768082",
+          "run_id": "b66e1c87-dc94-48d7-9a04-2c144735b366",
+          "generation": 1,
+          "role": "receiver",
+          "participant_id": "receiver_QA_ID_SHA256_f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36_35daffb6-44b7-4238-bf93-82e080c685ab_a960b838-37a6-4d8c-85ca-4ee525768082",
+          "screen_id_sha256": "f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36",
+          "state": "ACTIVE",
+          "operation_revision": "78",
+          "last_authorized_at": "2026-11-29T10:08:42.606Z",
+          "created_at": "2026-11-29T10:04:28.936Z",
+          "revoked_at": null,
+          "teardown_confirmed_at": null,
+          "connection": "CONNECTED",
+          "subscription": "SUBSCRIBED",
+          "frame": "READY",
+          "audio": "MUTED",
+          "fallback_ready": true,
+          "fallback_reason": null,
+          "received_at": "2026-11-29T10:08:43.279Z"
+        },
+        {
+          "id": "b08a1b28-92aa-40c9-9c01-79f2a4c8c901",
+          "run_id": "b66e1c87-dc94-48d7-9a04-2c144735b366",
+          "generation": 1,
+          "role": "receiver",
+          "participant_id": "receiver_QA_ID_SHA256_d09a413279dadbdaa7473455ada2f105a040789403bad7fbe42e2b8709900343_5da45ce8-2675-47f7-a406-dcff9d640a81_b08a1b28-92aa-40c9-9c01-79f2a4c8c901",
+          "screen_id_sha256": "d09a413279dadbdaa7473455ada2f105a040789403bad7fbe42e2b8709900343",
+          "state": "ACTIVE",
+          "operation_revision": "70",
+          "last_authorized_at": "2026-11-29T10:08:15.752Z",
+          "created_at": "2026-11-29T10:04:29.359Z",
+          "revoked_at": null,
+          "teardown_confirmed_at": null,
+          "connection": "CONNECTED",
+          "subscription": "SUBSCRIBED",
+          "frame": "READY",
+          "audio": "MUTED",
+          "fallback_ready": true,
+          "fallback_reason": null,
+          "received_at": "2026-11-29T10:08:16.292Z"
+        }
+      ],
+      "operations": [
+        {
+          "kind": "CREATE",
+          "state": "ACKED",
+          "attempts": 1,
+          "last_error_code": null,
+          "count": 3
+        }
+      ],
+      "rooms": [
+        {
+          "room": "darshan-78a935199c79c9f06f66c0c0645cc665f44dd745",
+          "participants": [
+            {
+              "identity": "presenter_b66e1c87-dc94-48d7-9a04-2c144735b366",
+              "tracks": [
+                {
+                  "type": 1,
+                  "source": 3,
+                  "width": 1920,
+                  "height": 960,
+                  "muted": false
+                }
+              ]
+            },
+            {
+              "identity": "receiver_QA_ID_SHA256_f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36_35daffb6-44b7-4238-bf93-82e080c685ab_a960b838-37a6-4d8c-85ca-4ee525768082",
+              "tracks": []
+            }
+          ]
+        }
+      ],
+      "previous_window_fences": [
+        {
+          "run_id": "e6326225-8b7d-49c5-a81d-9cf05a21e1cb",
+          "generation": 1,
+          "run_state": "STOPPED",
+          "run_teardown_confirmed_at": "2026-11-29T10:03:05.675Z",
+          "admission_id": "79f15ab2-c284-4619-b7f4-34eaa498f0a8",
+          "screen_id": null,
+          "participant_id": "presenter_e6326225-8b7d-49c5-a81d-9cf05a21e1cb",
+          "admission_state": "REVOKED",
+          "admission_teardown_confirmed_at": "2026-11-29T10:03:05.675Z"
+        },
+        {
+          "run_id": "e6326225-8b7d-49c5-a81d-9cf05a21e1cb",
+          "generation": 1,
+          "run_state": "STOPPED",
+          "run_teardown_confirmed_at": "2026-11-29T10:03:05.675Z",
+          "admission_id": "4fc07461-3cbe-4149-926b-211953a8ff0e",
+          "screen_id_sha256": "d09a413279dadbdaa7473455ada2f105a040789403bad7fbe42e2b8709900343",
+          "participant_id": "receiver_QA_ID_SHA256_d09a413279dadbdaa7473455ada2f105a040789403bad7fbe42e2b8709900343_5da45ce8-2675-47f7-a406-dcff9d640a81_4fc07461-3cbe-4149-926b-211953a8ff0e",
+          "admission_state": "REVOKED",
+          "admission_teardown_confirmed_at": "2026-11-29T10:03:05.675Z"
+        },
+        {
+          "run_id": "e6326225-8b7d-49c5-a81d-9cf05a21e1cb",
+          "generation": 1,
+          "run_state": "STOPPED",
+          "run_teardown_confirmed_at": "2026-11-29T10:03:05.675Z",
+          "admission_id": "18ed2d52-03b4-4a3f-a61f-98e3936d5145",
+          "screen_id_sha256": "f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36",
+          "participant_id": "receiver_QA_ID_SHA256_f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36_35daffb6-44b7-4238-bf93-82e080c685ab_18ed2d52-03b4-4a3f-a61f-98e3936d5145",
+          "admission_state": "REVOKED",
+          "admission_teardown_confirmed_at": "2026-11-29T10:03:05.675Z"
+        }
+      ],
+      "previous_window_all_teardown_confirmed": true,
+      "previous_window_participants_absent": true,
+      "joined_presenter_count": 1,
+      "joined_receiver_count": 1,
+      "authorized_audience_exact": true
+    },
+    {
+      "at": "2026-11-29T10:16:04.192Z",
+      "scope": "Actual dedicated SFU joined inventory plus signed production admission observations; renderer screenshots/decode counters are separate physical evidence",
+      "publication": {
+        "id": "8dfbea6f-c09c-402e-ad49-2863568bb102",
+        "status": "ACTIVE"
+      },
+      "occurrence_id": "5387a6f2-be72-4a08-8690-a0f46bd1bc00",
+      "runs": [
+        {
+          "id": "9a71e73f-c1ac-478f-ac9a-697d35d2c4f5",
+          "occurrence_id": "5387a6f2-be72-4a08-8690-a0f46bd1bc00",
+          "generation": 1,
+          "authority_epoch": "3a1ec53c-4208-4a43-9c2a-868f7c651ef1",
+          "node_instance_id": "8a348fba-ef8b-40fa-affc-836309d5523f",
+          "state": "RUNNING",
+          "operation_revision": "1",
+          "stop_reason": null,
+          "started_at": "2026-11-29T10:13:27.571Z",
+          "stopped_at": null,
+          "teardown_confirmed_at": null
+        }
+      ],
+      "admissions": [
+        {
+          "id": "4ea7eae7-0a2a-4d5f-bc34-b762d7647fcb",
+          "run_id": "9a71e73f-c1ac-478f-ac9a-697d35d2c4f5",
+          "generation": 1,
+          "role": "presenter",
+          "participant_id": "presenter_9a71e73f-c1ac-478f-ac9a-697d35d2c4f5",
+          "screen_id": null,
+          "state": "ACTIVE",
+          "operation_revision": "54",
+          "last_authorized_at": "2026-11-29T10:16:03.022Z",
+          "created_at": "2026-11-29T10:13:27.091Z",
+          "revoked_at": null,
+          "teardown_confirmed_at": null,
+          "connection": "CONNECTED",
+          "subscription": "NONE",
+          "frame": "READY",
+          "audio": "READY",
+          "fallback_ready": false,
+          "fallback_reason": null,
+          "received_at": "2026-11-29T10:16:03.114Z"
+        },
+        {
+          "id": "e37a512b-e88f-49c1-903b-7e7aa57dafdf",
+          "run_id": "9a71e73f-c1ac-478f-ac9a-697d35d2c4f5",
+          "generation": 1,
+          "role": "receiver",
+          "participant_id": "receiver_QA_ID_SHA256_d09a413279dadbdaa7473455ada2f105a040789403bad7fbe42e2b8709900343_5da45ce8-2675-47f7-a406-dcff9d640a81_e37a512b-e88f-49c1-903b-7e7aa57dafdf",
+          "screen_id_sha256": "d09a413279dadbdaa7473455ada2f105a040789403bad7fbe42e2b8709900343",
+          "state": "REVOKED",
+          "operation_revision": "17",
+          "last_authorized_at": "2026-11-29T10:14:07.904Z",
+          "created_at": "2026-11-29T10:13:28.219Z",
+          "revoked_at": "2026-11-29T10:14:51.818Z",
+          "teardown_confirmed_at": "2026-11-29T10:14:51.818Z",
+          "connection": "CONNECTED",
+          "subscription": "SUBSCRIBED",
+          "frame": "READY",
+          "audio": "READY",
+          "fallback_ready": true,
+          "fallback_reason": null,
+          "received_at": "2026-11-29T10:14:05.370Z"
+        },
+        {
+          "id": "264daa10-906a-4272-85bc-8045d38df96e",
+          "run_id": "9a71e73f-c1ac-478f-ac9a-697d35d2c4f5",
+          "generation": 1,
+          "role": "receiver",
+          "participant_id": "receiver_QA_ID_SHA256_f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36_35daffb6-44b7-4238-bf93-82e080c685ab_264daa10-906a-4272-85bc-8045d38df96e",
+          "screen_id_sha256": "f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36",
+          "state": "ACTIVE",
+          "operation_revision": "95",
+          "last_authorized_at": "2026-11-29T10:14:15.067Z",
+          "created_at": "2026-11-29T10:13:28.254Z",
+          "revoked_at": null,
+          "teardown_confirmed_at": null,
+          "connection": "CONNECTED",
+          "subscription": "SUBSCRIBED",
+          "frame": "READY",
+          "audio": "READY",
+          "fallback_ready": true,
+          "fallback_reason": null,
+          "received_at": "2026-11-29T10:14:16.699Z"
+        },
+        {
+          "id": "70ff2601-7cea-4a84-9b29-452352fa1331",
+          "run_id": "9a71e73f-c1ac-478f-ac9a-697d35d2c4f5",
+          "generation": 1,
+          "role": "receiver",
+          "participant_id": "receiver_QA_ID_SHA256_d09a413279dadbdaa7473455ada2f105a040789403bad7fbe42e2b8709900343_5da45ce8-2675-47f7-a406-dcff9d640a81_70ff2601-7cea-4a84-9b29-452352fa1331",
+          "screen_id_sha256": "d09a413279dadbdaa7473455ada2f105a040789403bad7fbe42e2b8709900343",
+          "state": "ACTIVE",
+          "operation_revision": "27",
+          "last_authorized_at": "2026-11-29T10:16:02.211Z",
+          "created_at": "2026-11-29T10:14:52.453Z",
+          "revoked_at": null,
+          "teardown_confirmed_at": null,
+          "connection": "CONNECTED",
+          "subscription": "SUBSCRIBED",
+          "frame": "READY",
+          "audio": "READY",
+          "fallback_ready": true,
+          "fallback_reason": null,
+          "received_at": "2026-11-29T10:16:02.064Z"
+        }
+      ],
+      "controller_admissions": [
+        {
+          "admission_id": "4ea7eae7-0a2a-4d5f-bc34-b762d7647fcb",
+          "run_id": "9a71e73f-c1ac-478f-ac9a-697d35d2c4f5",
+          "generation": 1,
+          "state": "CONNECTED",
+          "lease_ms": 9432,
+          "window_remaining_ms": 346543,
+          "requested_lease_ms": 10000,
+          "cleanup_budget_ms": 3000,
+          "enforcement_starts_in_ms": 6432,
+          "teardown_confirmed": false,
+          "protocol_version": 1,
+          "node_instance_id": "8a348fba-ef8b-40fa-affc-836309d5523f",
+          "authority_epoch": "3a1ec53c-4208-4a43-9c2a-868f7c651ef1",
+          "managed_instance_id": "1be59b5a-2d73-4af5-8df1-4ed978c6a466"
+        },
+        {
+          "admission_id": "e37a512b-e88f-49c1-903b-7e7aa57dafdf",
+          "run_id": "9a71e73f-c1ac-478f-ac9a-697d35d2c4f5",
+          "generation": 1,
+          "state": "REVOKED",
+          "lease_ms": 0,
+          "window_remaining_ms": 346541,
+          "requested_lease_ms": 10000,
+          "cleanup_budget_ms": 3000,
+          "enforcement_starts_in_ms": 0,
+          "teardown_confirmed": true,
+          "protocol_version": 1,
+          "node_instance_id": "8a348fba-ef8b-40fa-affc-836309d5523f",
+          "authority_epoch": "3a1ec53c-4208-4a43-9c2a-868f7c651ef1",
+          "managed_instance_id": "1be59b5a-2d73-4af5-8df1-4ed978c6a466"
+        },
+        {
+          "admission_id": "264daa10-906a-4272-85bc-8045d38df96e",
+          "run_id": "9a71e73f-c1ac-478f-ac9a-697d35d2c4f5",
+          "generation": 1,
+          "state": "REVOKED",
+          "lease_ms": 0,
+          "window_remaining_ms": 346564,
+          "requested_lease_ms": 10000,
+          "cleanup_budget_ms": 3000,
+          "enforcement_starts_in_ms": 0,
+          "teardown_confirmed": true,
+          "protocol_version": 1,
+          "node_instance_id": "8a348fba-ef8b-40fa-affc-836309d5523f",
+          "authority_epoch": "3a1ec53c-4208-4a43-9c2a-868f7c651ef1",
+          "managed_instance_id": "1be59b5a-2d73-4af5-8df1-4ed978c6a466"
+        },
+        {
+          "admission_id": "70ff2601-7cea-4a84-9b29-452352fa1331",
+          "run_id": "9a71e73f-c1ac-478f-ac9a-697d35d2c4f5",
+          "generation": 1,
+          "state": "CONNECTED",
+          "lease_ms": 8597,
+          "window_remaining_ms": 346661,
+          "requested_lease_ms": 10000,
+          "cleanup_budget_ms": 3000,
+          "enforcement_starts_in_ms": 5597,
+          "teardown_confirmed": false,
+          "protocol_version": 1,
+          "node_instance_id": "8a348fba-ef8b-40fa-affc-836309d5523f",
+          "authority_epoch": "3a1ec53c-4208-4a43-9c2a-868f7c651ef1",
+          "managed_instance_id": "1be59b5a-2d73-4af5-8df1-4ed978c6a466"
+        }
+      ],
+      "operations": [
+        {
+          "kind": "CREATE",
+          "state": "ACKED",
+          "attempts": 1,
+          "last_error_code": null,
+          "count": 4
+        },
+        {
+          "kind": "REVOKE_ADMISSION",
+          "state": "ACKED",
+          "attempts": 1,
+          "last_error_code": null,
+          "count": 1
+        }
+      ],
+      "rooms": [
+        {
+          "room": "darshan-a97590532dec42c2076a923736953b018d2e98e4",
+          "participants": [
+            {
+              "identity": "presenter_9a71e73f-c1ac-478f-ac9a-697d35d2c4f5",
+              "tracks": [
+                {
+                  "type": 1,
+                  "source": 3,
+                  "width": 1920,
+                  "height": 960,
+                  "muted": false
+                },
+                {
+                  "type": 0,
+                  "source": 4,
+                  "width": 0,
+                  "height": 0,
+                  "muted": false
+                }
+              ]
+            },
+            {
+              "identity": "receiver_QA_ID_SHA256_d09a413279dadbdaa7473455ada2f105a040789403bad7fbe42e2b8709900343_5da45ce8-2675-47f7-a406-dcff9d640a81_70ff2601-7cea-4a84-9b29-452352fa1331",
+              "tracks": []
+            }
+          ]
+        }
+      ],
+      "previous_window_fences": [
+        {
+          "run_id": "b66e1c87-dc94-48d7-9a04-2c144735b366",
+          "generation": 1,
+          "run_state": "STOPPED",
+          "run_teardown_confirmed_at": "2026-11-29T10:08:54.944Z",
+          "admission_id": "4fa504ed-b5ee-466a-ab26-8a8366f26199",
+          "screen_id": null,
+          "participant_id": "presenter_b66e1c87-dc94-48d7-9a04-2c144735b366",
+          "admission_state": "REVOKED",
+          "admission_teardown_confirmed_at": "2026-11-29T10:08:54.944Z"
+        },
+        {
+          "run_id": "b66e1c87-dc94-48d7-9a04-2c144735b366",
+          "generation": 1,
+          "run_state": "STOPPED",
+          "run_teardown_confirmed_at": "2026-11-29T10:08:54.944Z",
+          "admission_id": "a960b838-37a6-4d8c-85ca-4ee525768082",
+          "screen_id_sha256": "f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36",
+          "participant_id": "receiver_QA_ID_SHA256_f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36_35daffb6-44b7-4238-bf93-82e080c685ab_a960b838-37a6-4d8c-85ca-4ee525768082",
+          "admission_state": "REVOKED",
+          "admission_teardown_confirmed_at": "2026-11-29T10:08:54.944Z"
+        },
+        {
+          "run_id": "b66e1c87-dc94-48d7-9a04-2c144735b366",
+          "generation": 1,
+          "run_state": "STOPPED",
+          "run_teardown_confirmed_at": "2026-11-29T10:08:54.944Z",
+          "admission_id": "b08a1b28-92aa-40c9-9c01-79f2a4c8c901",
+          "screen_id_sha256": "d09a413279dadbdaa7473455ada2f105a040789403bad7fbe42e2b8709900343",
+          "participant_id": "receiver_QA_ID_SHA256_d09a413279dadbdaa7473455ada2f105a040789403bad7fbe42e2b8709900343_5da45ce8-2675-47f7-a406-dcff9d640a81_b08a1b28-92aa-40c9-9c01-79f2a4c8c901",
+          "admission_state": "REVOKED",
+          "admission_teardown_confirmed_at": "2026-11-29T10:08:54.944Z"
+        }
+      ],
+      "previous_window_all_teardown_confirmed": true,
+      "previous_window_participants_absent": true,
+      "joined_presenter_count": 1,
+      "joined_receiver_count": 1,
+      "authorized_audience_exact": true
+    },
+    {
+      "at": "2026-11-29T10:49:02.369Z",
+      "scope": "Actual dedicated SFU joined inventory plus signed production admission observations; renderer screenshots/decode counters are separate physical evidence",
+      "publication": {
+        "id": "8ec08f7e-4b41-4018-b183-599d5d3c7293",
+        "status": "ACTIVE"
+      },
+      "occurrence_id": "c25c510a-56be-4280-a8a5-7e1cdfdca6a9",
+      "runs": [
+        {
+          "id": "ebf8db4a-e6b9-4c81-8b1e-451da0b73ad8",
+          "occurrence_id": "c25c510a-56be-4280-a8a5-7e1cdfdca6a9",
+          "generation": 1,
+          "authority_epoch": "3a1ec53c-4208-4a43-9c2a-868f7c651ef1",
+          "node_instance_id": "d93f8f43-b41e-4134-be61-5d7044247a60",
+          "state": "RUNNING",
+          "operation_revision": "1",
+          "stop_reason": null,
+          "started_at": "2026-11-29T10:47:01.522Z",
+          "stopped_at": null,
+          "teardown_confirmed_at": null
+        }
+      ],
+      "admissions": [
+        {
+          "id": "1a9b1250-78b4-4992-9848-cf12a7a3ece3",
+          "run_id": "ebf8db4a-e6b9-4c81-8b1e-451da0b73ad8",
+          "generation": 1,
+          "role": "presenter",
+          "participant_id": "presenter_ebf8db4a-e6b9-4c81-8b1e-451da0b73ad8",
+          "screen_id": null,
+          "state": "ACTIVE",
+          "operation_revision": "43",
+          "last_authorized_at": "2026-11-29T10:48:59.856Z",
+          "created_at": "2026-11-29T10:47:00.838Z",
+          "revoked_at": null,
+          "teardown_confirmed_at": null,
+          "connection": "CONNECTED",
+          "subscription": "NONE",
+          "frame": "READY",
+          "audio": "READY",
+          "fallback_ready": false,
+          "fallback_reason": null,
+          "received_at": "2026-11-29T10:48:59.981Z"
+        },
+        {
+          "id": "c5093b83-2ae3-4e61-beab-cb0fca32b1d3",
+          "run_id": "ebf8db4a-e6b9-4c81-8b1e-451da0b73ad8",
+          "generation": 1,
+          "role": "receiver",
+          "participant_id": "receiver_QA_ID_SHA256_f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36_2b23d3dc-85d2-4bbe-9da8-61dce77643f2_c5093b83-2ae3-4e61-beab-cb0fca32b1d3",
+          "screen_id_sha256": "f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36",
+          "state": "REVOKED",
+          "operation_revision": "3",
+          "last_authorized_at": "2026-11-29T10:47:03.157Z",
+          "created_at": "2026-11-29T10:47:02.125Z",
+          "revoked_at": "2026-11-29T10:47:24.329Z",
+          "teardown_confirmed_at": "2026-11-29T10:47:24.329Z",
+          "connection": null,
+          "subscription": null,
+          "frame": null,
+          "audio": null,
+          "fallback_ready": null,
+          "fallback_reason": null,
+          "received_at": null
+        },
+        {
+          "id": "ce561387-3836-48f3-b83a-d508b6912755",
+          "run_id": "ebf8db4a-e6b9-4c81-8b1e-451da0b73ad8",
+          "generation": 1,
+          "role": "receiver",
+          "participant_id": "receiver_QA_ID_SHA256_d09a413279dadbdaa7473455ada2f105a040789403bad7fbe42e2b8709900343_1e06283f-195d-4df3-a6af-e4d31e65d4d2_ce561387-3836-48f3-b83a-d508b6912755",
+          "screen_id_sha256": "d09a413279dadbdaa7473455ada2f105a040789403bad7fbe42e2b8709900343",
+          "state": "ACTIVE",
+          "operation_revision": "37",
+          "last_authorized_at": "2026-11-29T10:49:01.394Z",
+          "created_at": "2026-11-29T10:47:03.052Z",
+          "revoked_at": null,
+          "teardown_confirmed_at": null,
+          "connection": "CONNECTED",
+          "subscription": "SUBSCRIBED",
+          "frame": "READY",
+          "audio": "READY",
+          "fallback_ready": true,
+          "fallback_reason": null,
+          "received_at": "2026-11-29T10:49:00.427Z"
+        },
+        {
+          "id": "21756891-6707-4315-8346-f128577d4ac0",
+          "run_id": "ebf8db4a-e6b9-4c81-8b1e-451da0b73ad8",
+          "generation": 1,
+          "role": "receiver",
+          "participant_id": "receiver_QA_ID_SHA256_f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36_2b23d3dc-85d2-4bbe-9da8-61dce77643f2_21756891-6707-4315-8346-f128577d4ac0",
+          "screen_id_sha256": "f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36",
+          "state": "REVOKED",
+          "operation_revision": "10",
+          "last_authorized_at": "2026-11-29T10:47:40.161Z",
+          "created_at": "2026-11-29T10:47:25.069Z",
+          "revoked_at": "2026-11-29T10:47:51.665Z",
+          "teardown_confirmed_at": "2026-11-29T10:47:51.665Z",
+          "connection": "CONNECTED",
+          "subscription": "SUBSCRIBED",
+          "frame": "READY",
+          "audio": "READY",
+          "fallback_ready": true,
+          "fallback_reason": null,
+          "received_at": "2026-11-29T10:47:38.162Z"
+        },
+        {
+          "id": "fcca851a-bc73-45b1-9f1c-d893d1cf9c9a",
+          "run_id": "ebf8db4a-e6b9-4c81-8b1e-451da0b73ad8",
+          "generation": 1,
+          "role": "receiver",
+          "participant_id": "receiver_QA_ID_SHA256_f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36_2b23d3dc-85d2-4bbe-9da8-61dce77643f2_fcca851a-bc73-45b1-9f1c-d893d1cf9c9a",
+          "screen_id_sha256": "f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36",
+          "state": "REVOKED",
+          "operation_revision": "3",
+          "last_authorized_at": "2026-11-29T10:47:53.889Z",
+          "created_at": "2026-11-29T10:47:52.822Z",
+          "revoked_at": "2026-11-29T10:48:24.473Z",
+          "teardown_confirmed_at": "2026-11-29T10:48:24.473Z",
+          "connection": "CONNECTED",
+          "subscription": "SUBSCRIBED",
+          "frame": "READY",
+          "audio": "READY",
+          "fallback_ready": true,
+          "fallback_reason": null,
+          "received_at": "2026-11-29T10:48:03.271Z"
+        },
+        {
+          "id": "6d2cc96a-0396-4917-94c5-ed7db9372274",
+          "run_id": "ebf8db4a-e6b9-4c81-8b1e-451da0b73ad8",
+          "generation": 1,
+          "role": "receiver",
+          "participant_id": "receiver_QA_ID_SHA256_f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36_2b23d3dc-85d2-4bbe-9da8-61dce77643f2_6d2cc96a-0396-4917-94c5-ed7db9372274",
+          "screen_id_sha256": "f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36",
+          "state": "REVOKED",
+          "operation_revision": "10",
+          "last_authorized_at": "2026-11-29T10:48:46.890Z",
+          "created_at": "2026-11-29T10:48:25.956Z",
+          "revoked_at": "2026-11-29T10:48:59.237Z",
+          "teardown_confirmed_at": "2026-11-29T10:48:59.237Z",
+          "connection": "CONNECTED",
+          "subscription": "SUBSCRIBED",
+          "frame": "READY",
+          "audio": "READY",
+          "fallback_ready": true,
+          "fallback_reason": null,
+          "received_at": "2026-11-29T10:48:49.732Z"
+        },
+        {
+          "id": "5fbd9b98-64d5-4589-b630-17687f47bb9a",
+          "run_id": "ebf8db4a-e6b9-4c81-8b1e-451da0b73ad8",
+          "generation": 1,
+          "role": "receiver",
+          "participant_id": "receiver_QA_ID_SHA256_f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36_2b23d3dc-85d2-4bbe-9da8-61dce77643f2_5fbd9b98-64d5-4589-b630-17687f47bb9a",
+          "screen_id_sha256": "f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36",
+          "state": "ACTIVE",
+          "operation_revision": "2",
+          "last_authorized_at": "2026-11-29T10:49:01.001Z",
+          "created_at": "2026-11-29T10:49:00.110Z",
+          "revoked_at": null,
+          "teardown_confirmed_at": null,
+          "connection": null,
+          "subscription": null,
+          "frame": null,
+          "audio": null,
+          "fallback_ready": null,
+          "fallback_reason": null,
+          "received_at": null
+        }
+      ],
+      "controller_admissions": [
+        {
+          "admission_id": "1a9b1250-78b4-4992-9848-cf12a7a3ece3",
+          "run_id": "ebf8db4a-e6b9-4c81-8b1e-451da0b73ad8",
+          "generation": 1,
+          "state": "CONNECTED",
+          "lease_ms": 8110,
+          "window_remaining_ms": 424470,
+          "requested_lease_ms": 10000,
+          "cleanup_budget_ms": 3000,
+          "enforcement_starts_in_ms": 5110,
+          "teardown_confirmed": false,
+          "protocol_version": 1,
+          "node_instance_id": "d93f8f43-b41e-4134-be61-5d7044247a60",
+          "authority_epoch": "3a1ec53c-4208-4a43-9c2a-868f7c651ef1",
+          "managed_instance_id": "73706b09-d943-4f3f-bf5e-9e3f00797715"
+        },
+        {
+          "admission_id": "c5093b83-2ae3-4e61-beab-cb0fca32b1d3",
+          "run_id": "ebf8db4a-e6b9-4c81-8b1e-451da0b73ad8",
+          "generation": 1,
+          "state": "REVOKED",
+          "lease_ms": 0,
+          "window_remaining_ms": 424346,
+          "requested_lease_ms": 10000,
+          "cleanup_budget_ms": 3000,
+          "enforcement_starts_in_ms": 0,
+          "teardown_confirmed": true,
+          "protocol_version": 1,
+          "node_instance_id": "d93f8f43-b41e-4134-be61-5d7044247a60",
+          "authority_epoch": "3a1ec53c-4208-4a43-9c2a-868f7c651ef1",
+          "managed_instance_id": "73706b09-d943-4f3f-bf5e-9e3f00797715"
+        },
+        {
+          "admission_id": "ce561387-3836-48f3-b83a-d508b6912755",
+          "run_id": "ebf8db4a-e6b9-4c81-8b1e-451da0b73ad8",
+          "generation": 1,
+          "state": "CONNECTED",
+          "lease_ms": 9644,
+          "window_remaining_ms": 424466,
+          "requested_lease_ms": 10000,
+          "cleanup_budget_ms": 3000,
+          "enforcement_starts_in_ms": 6644,
+          "teardown_confirmed": false,
+          "protocol_version": 1,
+          "node_instance_id": "d93f8f43-b41e-4134-be61-5d7044247a60",
+          "authority_epoch": "3a1ec53c-4208-4a43-9c2a-868f7c651ef1",
+          "managed_instance_id": "73706b09-d943-4f3f-bf5e-9e3f00797715"
+        },
+        {
+          "admission_id": "21756891-6707-4315-8346-f128577d4ac0",
+          "run_id": "ebf8db4a-e6b9-4c81-8b1e-451da0b73ad8",
+          "generation": 1,
+          "state": "REVOKED",
+          "lease_ms": 0,
+          "window_remaining_ms": 424414,
+          "requested_lease_ms": 10000,
+          "cleanup_budget_ms": 3000,
+          "enforcement_starts_in_ms": 0,
+          "teardown_confirmed": true,
+          "protocol_version": 1,
+          "node_instance_id": "d93f8f43-b41e-4134-be61-5d7044247a60",
+          "authority_epoch": "3a1ec53c-4208-4a43-9c2a-868f7c651ef1",
+          "managed_instance_id": "73706b09-d943-4f3f-bf5e-9e3f00797715"
+        },
+        {
+          "admission_id": "fcca851a-bc73-45b1-9f1c-d893d1cf9c9a",
+          "run_id": "ebf8db4a-e6b9-4c81-8b1e-451da0b73ad8",
+          "generation": 1,
+          "state": "REVOKED",
+          "lease_ms": 0,
+          "window_remaining_ms": 424657,
+          "requested_lease_ms": 10000,
+          "cleanup_budget_ms": 3000,
+          "enforcement_starts_in_ms": 0,
+          "teardown_confirmed": true,
+          "protocol_version": 1,
+          "node_instance_id": "d93f8f43-b41e-4134-be61-5d7044247a60",
+          "authority_epoch": "3a1ec53c-4208-4a43-9c2a-868f7c651ef1",
+          "managed_instance_id": "73706b09-d943-4f3f-bf5e-9e3f00797715"
+        },
+        {
+          "admission_id": "6d2cc96a-0396-4917-94c5-ed7db9372274",
+          "run_id": "ebf8db4a-e6b9-4c81-8b1e-451da0b73ad8",
+          "generation": 1,
+          "state": "REVOKED",
+          "lease_ms": 0,
+          "window_remaining_ms": 424602,
+          "requested_lease_ms": 10000,
+          "cleanup_budget_ms": 3000,
+          "enforcement_starts_in_ms": 0,
+          "teardown_confirmed": true,
+          "protocol_version": 1,
+          "node_instance_id": "d93f8f43-b41e-4134-be61-5d7044247a60",
+          "authority_epoch": "3a1ec53c-4208-4a43-9c2a-868f7c651ef1",
+          "managed_instance_id": "73706b09-d943-4f3f-bf5e-9e3f00797715"
+        },
+        {
+          "admission_id": "5fbd9b98-64d5-4589-b630-17687f47bb9a",
+          "run_id": "ebf8db4a-e6b9-4c81-8b1e-451da0b73ad8",
+          "generation": 1,
+          "state": "CONNECTED",
+          "lease_ms": 9251,
+          "window_remaining_ms": 424650,
+          "requested_lease_ms": 10000,
+          "cleanup_budget_ms": 3000,
+          "enforcement_starts_in_ms": 6251,
+          "teardown_confirmed": false,
+          "protocol_version": 1,
+          "node_instance_id": "d93f8f43-b41e-4134-be61-5d7044247a60",
+          "authority_epoch": "3a1ec53c-4208-4a43-9c2a-868f7c651ef1",
+          "managed_instance_id": "73706b09-d943-4f3f-bf5e-9e3f00797715"
+        }
+      ],
+      "operations": [
+        {
+          "kind": "CREATE",
+          "state": "ACKED",
+          "attempts": 1,
+          "last_error_code": null,
+          "count": 7
+        },
+        {
+          "kind": "REVOKE_ADMISSION",
+          "state": "ACKED",
+          "attempts": 1,
+          "last_error_code": null,
+          "count": 4
+        }
+      ],
+      "rooms": [
+        {
+          "room": "darshan-c290398153e742b7d1b4464a9064341fee441cd3",
+          "participants": [
+            {
+              "identity": "presenter_ebf8db4a-e6b9-4c81-8b1e-451da0b73ad8",
+              "tracks": [
+                {
+                  "type": 1,
+                  "source": 3,
+                  "width": 1920,
+                  "height": 960,
+                  "muted": false
+                },
+                {
+                  "type": 0,
+                  "source": 4,
+                  "width": 0,
+                  "height": 0,
+                  "muted": false
+                }
+              ]
+            },
+            {
+              "identity": "receiver_QA_ID_SHA256_d09a413279dadbdaa7473455ada2f105a040789403bad7fbe42e2b8709900343_1e06283f-195d-4df3-a6af-e4d31e65d4d2_ce561387-3836-48f3-b83a-d508b6912755",
+              "tracks": []
+            },
+            {
+              "identity": "receiver_QA_ID_SHA256_f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36_2b23d3dc-85d2-4bbe-9da8-61dce77643f2_5fbd9b98-64d5-4589-b630-17687f47bb9a",
+              "tracks": []
+            }
+          ]
+        }
+      ],
+      "previous_window_fences": [
+        {
+          "run_id": "9a71e73f-c1ac-478f-ac9a-697d35d2c4f5",
+          "generation": 1,
+          "run_state": "STOPPED",
+          "run_teardown_confirmed_at": "2026-11-29T10:18:58.894Z",
+          "admission_id": "4ea7eae7-0a2a-4d5f-bc34-b762d7647fcb",
+          "screen_id": null,
+          "participant_id": "presenter_9a71e73f-c1ac-478f-ac9a-697d35d2c4f5",
+          "admission_state": "REVOKED",
+          "admission_teardown_confirmed_at": "2026-11-29T10:18:58.894Z"
+        },
+        {
+          "run_id": "9a71e73f-c1ac-478f-ac9a-697d35d2c4f5",
+          "generation": 1,
+          "run_state": "STOPPED",
+          "run_teardown_confirmed_at": "2026-11-29T10:18:58.894Z",
+          "admission_id": "e37a512b-e88f-49c1-903b-7e7aa57dafdf",
+          "screen_id_sha256": "d09a413279dadbdaa7473455ada2f105a040789403bad7fbe42e2b8709900343",
+          "participant_id": "receiver_QA_ID_SHA256_d09a413279dadbdaa7473455ada2f105a040789403bad7fbe42e2b8709900343_5da45ce8-2675-47f7-a406-dcff9d640a81_e37a512b-e88f-49c1-903b-7e7aa57dafdf",
+          "admission_state": "REVOKED",
+          "admission_teardown_confirmed_at": "2026-11-29T10:18:58.894Z"
+        },
+        {
+          "run_id": "9a71e73f-c1ac-478f-ac9a-697d35d2c4f5",
+          "generation": 1,
+          "run_state": "STOPPED",
+          "run_teardown_confirmed_at": "2026-11-29T10:18:58.894Z",
+          "admission_id": "264daa10-906a-4272-85bc-8045d38df96e",
+          "screen_id_sha256": "f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36",
+          "participant_id": "receiver_QA_ID_SHA256_f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36_35daffb6-44b7-4238-bf93-82e080c685ab_264daa10-906a-4272-85bc-8045d38df96e",
+          "admission_state": "REVOKED",
+          "admission_teardown_confirmed_at": "2026-11-29T10:18:58.894Z"
+        },
+        {
+          "run_id": "9a71e73f-c1ac-478f-ac9a-697d35d2c4f5",
+          "generation": 1,
+          "run_state": "STOPPED",
+          "run_teardown_confirmed_at": "2026-11-29T10:18:58.894Z",
+          "admission_id": "70ff2601-7cea-4a84-9b29-452352fa1331",
+          "screen_id_sha256": "d09a413279dadbdaa7473455ada2f105a040789403bad7fbe42e2b8709900343",
+          "participant_id": "receiver_QA_ID_SHA256_d09a413279dadbdaa7473455ada2f105a040789403bad7fbe42e2b8709900343_5da45ce8-2675-47f7-a406-dcff9d640a81_70ff2601-7cea-4a84-9b29-452352fa1331",
+          "admission_state": "REVOKED",
+          "admission_teardown_confirmed_at": "2026-11-29T10:18:58.894Z"
+        }
+      ],
+      "previous_window_all_teardown_confirmed": true,
+      "previous_window_participants_absent": true,
+      "joined_presenter_count": 1,
+      "joined_receiver_count": 2,
+      "authorized_audience_exact": true
+    },
+    {
+      "at": "2026-11-29T10:52:38.251Z",
+      "scope": "Actual dedicated SFU joined inventory plus signed production admission observations; renderer screenshots/decode counters are separate physical evidence",
+      "publication": {
+        "id": "8ec08f7e-4b41-4018-b183-599d5d3c7293",
+        "status": "ACTIVE"
+      },
+      "occurrence_id": "c25c510a-56be-4280-a8a5-7e1cdfdca6a9",
+      "runs": [
+        {
+          "id": "ebf8db4a-e6b9-4c81-8b1e-451da0b73ad8",
+          "occurrence_id": "c25c510a-56be-4280-a8a5-7e1cdfdca6a9",
+          "generation": 1,
+          "authority_epoch": "3a1ec53c-4208-4a43-9c2a-868f7c651ef1",
+          "node_instance_id": "d93f8f43-b41e-4134-be61-5d7044247a60",
+          "state": "RUNNING",
+          "operation_revision": "1",
+          "stop_reason": null,
+          "started_at": "2026-11-29T10:47:01.522Z",
+          "stopped_at": null,
+          "teardown_confirmed_at": null
+        }
+      ],
+      "admissions": [
+        {
+          "id": "1a9b1250-78b4-4992-9848-cf12a7a3ece3",
+          "run_id": "ebf8db4a-e6b9-4c81-8b1e-451da0b73ad8",
+          "generation": 1,
+          "role": "presenter",
+          "participant_id": "presenter_ebf8db4a-e6b9-4c81-8b1e-451da0b73ad8",
+          "screen_id": null,
+          "state": "ACTIVE",
+          "operation_revision": "117",
+          "last_authorized_at": "2026-11-29T10:52:36.987Z",
+          "created_at": "2026-11-29T10:47:00.838Z",
+          "revoked_at": null,
+          "teardown_confirmed_at": null,
+          "connection": "CONNECTED",
+          "subscription": "NONE",
+          "frame": "READY",
+          "audio": "READY",
+          "fallback_ready": false,
+          "fallback_reason": null,
+          "received_at": "2026-11-29T10:52:37.227Z"
+        },
+        {
+          "id": "c5093b83-2ae3-4e61-beab-cb0fca32b1d3",
+          "run_id": "ebf8db4a-e6b9-4c81-8b1e-451da0b73ad8",
+          "generation": 1,
+          "role": "receiver",
+          "participant_id": "receiver_QA_ID_SHA256_f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36_2b23d3dc-85d2-4bbe-9da8-61dce77643f2_c5093b83-2ae3-4e61-beab-cb0fca32b1d3",
+          "screen_id_sha256": "f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36",
+          "state": "REVOKED",
+          "operation_revision": "3",
+          "last_authorized_at": "2026-11-29T10:47:03.157Z",
+          "created_at": "2026-11-29T10:47:02.125Z",
+          "revoked_at": "2026-11-29T10:47:24.329Z",
+          "teardown_confirmed_at": "2026-11-29T10:47:24.329Z",
+          "connection": null,
+          "subscription": null,
+          "frame": null,
+          "audio": null,
+          "fallback_ready": null,
+          "fallback_reason": null,
+          "received_at": null
+        },
+        {
+          "id": "ce561387-3836-48f3-b83a-d508b6912755",
+          "run_id": "ebf8db4a-e6b9-4c81-8b1e-451da0b73ad8",
+          "generation": 1,
+          "role": "receiver",
+          "participant_id": "receiver_QA_ID_SHA256_d09a413279dadbdaa7473455ada2f105a040789403bad7fbe42e2b8709900343_1e06283f-195d-4df3-a6af-e4d31e65d4d2_ce561387-3836-48f3-b83a-d508b6912755",
+          "screen_id_sha256": "d09a413279dadbdaa7473455ada2f105a040789403bad7fbe42e2b8709900343",
+          "state": "REVOKED",
+          "operation_revision": "39",
+          "last_authorized_at": "2026-11-29T10:49:04.832Z",
+          "created_at": "2026-11-29T10:47:03.052Z",
+          "revoked_at": "2026-11-29T10:49:50.851Z",
+          "teardown_confirmed_at": "2026-11-29T10:49:50.851Z",
+          "connection": "CONNECTED",
+          "subscription": "SUBSCRIBED",
+          "frame": "READY",
+          "audio": "READY",
+          "fallback_ready": true,
+          "fallback_reason": null,
+          "received_at": "2026-11-29T10:49:05.443Z"
+        },
+        {
+          "id": "21756891-6707-4315-8346-f128577d4ac0",
+          "run_id": "ebf8db4a-e6b9-4c81-8b1e-451da0b73ad8",
+          "generation": 1,
+          "role": "receiver",
+          "participant_id": "receiver_QA_ID_SHA256_f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36_2b23d3dc-85d2-4bbe-9da8-61dce77643f2_21756891-6707-4315-8346-f128577d4ac0",
+          "screen_id_sha256": "f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36",
+          "state": "REVOKED",
+          "operation_revision": "10",
+          "last_authorized_at": "2026-11-29T10:47:40.161Z",
+          "created_at": "2026-11-29T10:47:25.069Z",
+          "revoked_at": "2026-11-29T10:47:51.665Z",
+          "teardown_confirmed_at": "2026-11-29T10:47:51.665Z",
+          "connection": "CONNECTED",
+          "subscription": "SUBSCRIBED",
+          "frame": "READY",
+          "audio": "READY",
+          "fallback_ready": true,
+          "fallback_reason": null,
+          "received_at": "2026-11-29T10:47:38.162Z"
+        },
+        {
+          "id": "fcca851a-bc73-45b1-9f1c-d893d1cf9c9a",
+          "run_id": "ebf8db4a-e6b9-4c81-8b1e-451da0b73ad8",
+          "generation": 1,
+          "role": "receiver",
+          "participant_id": "receiver_QA_ID_SHA256_f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36_2b23d3dc-85d2-4bbe-9da8-61dce77643f2_fcca851a-bc73-45b1-9f1c-d893d1cf9c9a",
+          "screen_id_sha256": "f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36",
+          "state": "REVOKED",
+          "operation_revision": "3",
+          "last_authorized_at": "2026-11-29T10:47:53.889Z",
+          "created_at": "2026-11-29T10:47:52.822Z",
+          "revoked_at": "2026-11-29T10:48:24.473Z",
+          "teardown_confirmed_at": "2026-11-29T10:48:24.473Z",
+          "connection": "CONNECTED",
+          "subscription": "SUBSCRIBED",
+          "frame": "READY",
+          "audio": "READY",
+          "fallback_ready": true,
+          "fallback_reason": null,
+          "received_at": "2026-11-29T10:48:03.271Z"
+        },
+        {
+          "id": "6d2cc96a-0396-4917-94c5-ed7db9372274",
+          "run_id": "ebf8db4a-e6b9-4c81-8b1e-451da0b73ad8",
+          "generation": 1,
+          "role": "receiver",
+          "participant_id": "receiver_QA_ID_SHA256_f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36_2b23d3dc-85d2-4bbe-9da8-61dce77643f2_6d2cc96a-0396-4917-94c5-ed7db9372274",
+          "screen_id_sha256": "f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36",
+          "state": "REVOKED",
+          "operation_revision": "10",
+          "last_authorized_at": "2026-11-29T10:48:46.890Z",
+          "created_at": "2026-11-29T10:48:25.956Z",
+          "revoked_at": "2026-11-29T10:48:59.237Z",
+          "teardown_confirmed_at": "2026-11-29T10:48:59.237Z",
+          "connection": "CONNECTED",
+          "subscription": "SUBSCRIBED",
+          "frame": "READY",
+          "audio": "READY",
+          "fallback_ready": true,
+          "fallback_reason": null,
+          "received_at": "2026-11-29T10:48:49.732Z"
+        },
+        {
+          "id": "5fbd9b98-64d5-4589-b630-17687f47bb9a",
+          "run_id": "ebf8db4a-e6b9-4c81-8b1e-451da0b73ad8",
+          "generation": 1,
+          "role": "receiver",
+          "participant_id": "receiver_QA_ID_SHA256_f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36_2b23d3dc-85d2-4bbe-9da8-61dce77643f2_5fbd9b98-64d5-4589-b630-17687f47bb9a",
+          "screen_id_sha256": "f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36",
+          "state": "REVOKED",
+          "operation_revision": "27",
+          "last_authorized_at": "2026-11-29T10:50:36.766Z",
+          "created_at": "2026-11-29T10:49:00.110Z",
+          "revoked_at": "2026-11-29T10:50:48.925Z",
+          "teardown_confirmed_at": "2026-11-29T10:50:48.925Z",
+          "connection": "CONNECTED",
+          "subscription": "SUBSCRIBED",
+          "frame": "READY",
+          "audio": "READY",
+          "fallback_ready": true,
+          "fallback_reason": null,
+          "received_at": "2026-11-29T10:50:36.181Z"
+        },
+        {
+          "id": "b5606cfb-5ce6-4dee-8e3c-eb939704a82b",
+          "run_id": "ebf8db4a-e6b9-4c81-8b1e-451da0b73ad8",
+          "generation": 1,
+          "role": "receiver",
+          "participant_id": "receiver_QA_ID_SHA256_d09a413279dadbdaa7473455ada2f105a040789403bad7fbe42e2b8709900343_1e06283f-195d-4df3-a6af-e4d31e65d4d2_b5606cfb-5ce6-4dee-8e3c-eb939704a82b",
+          "screen_id_sha256": "d09a413279dadbdaa7473455ada2f105a040789403bad7fbe42e2b8709900343",
+          "state": "ACTIVE",
+          "operation_revision": "54",
+          "last_authorized_at": "2026-11-29T10:52:36.130Z",
+          "created_at": "2026-11-29T10:49:52.102Z",
+          "revoked_at": null,
+          "teardown_confirmed_at": null,
+          "connection": "CONNECTED",
+          "subscription": "SUBSCRIBED",
+          "frame": "READY",
+          "audio": "READY",
+          "fallback_ready": true,
+          "fallback_reason": null,
+          "received_at": "2026-11-29T10:52:36.854Z"
+        },
+        {
+          "id": "581ff7d2-c7f1-41d8-bce1-b2f8d07f877d",
+          "run_id": "ebf8db4a-e6b9-4c81-8b1e-451da0b73ad8",
+          "generation": 1,
+          "role": "receiver",
+          "participant_id": "receiver_QA_ID_SHA256_f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36_2b23d3dc-85d2-4bbe-9da8-61dce77643f2_581ff7d2-c7f1-41d8-bce1-b2f8d07f877d",
+          "screen_id_sha256": "f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36",
+          "state": "REVOKED",
+          "operation_revision": "21",
+          "last_authorized_at": "2026-11-29T10:51:47.901Z",
+          "created_at": "2026-11-29T10:50:49.678Z",
+          "revoked_at": "2026-11-29T10:51:59.785Z",
+          "teardown_confirmed_at": "2026-11-29T10:51:59.785Z",
+          "connection": "CONNECTED",
+          "subscription": "SUBSCRIBED",
+          "frame": "READY",
+          "audio": "READY",
+          "fallback_ready": true,
+          "fallback_reason": null,
+          "received_at": "2026-11-29T10:51:45.412Z"
+        },
+        {
+          "id": "3df494df-6f2f-48ba-ae83-39331031d52b",
+          "run_id": "ebf8db4a-e6b9-4c81-8b1e-451da0b73ad8",
+          "generation": 1,
+          "role": "receiver",
+          "participant_id": "receiver_QA_ID_SHA256_f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36_2b23d3dc-85d2-4bbe-9da8-61dce77643f2_3df494df-6f2f-48ba-ae83-39331031d52b",
+          "screen_id_sha256": "f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36",
+          "state": "ACTIVE",
+          "operation_revision": "10",
+          "last_authorized_at": "2026-11-29T10:52:35.560Z",
+          "created_at": "2026-11-29T10:52:00.657Z",
+          "revoked_at": null,
+          "teardown_confirmed_at": null,
+          "connection": "CONNECTED",
+          "subscription": "SUBSCRIBED",
+          "frame": "READY",
+          "audio": "READY",
+          "fallback_ready": true,
+          "fallback_reason": null,
+          "received_at": "2026-11-29T10:52:27.264Z"
+        }
+      ],
+      "controller_admissions": [],
+      "controller_status_scope": "Not queried during lightweight direct baseline",
+      "operations": [
+        {
+          "kind": "CREATE",
+          "state": "ACKED",
+          "attempts": 1,
+          "last_error_code": null,
+          "count": 10
+        },
+        {
+          "kind": "REVOKE_ADMISSION",
+          "state": "ACKED",
+          "attempts": 1,
+          "last_error_code": null,
+          "count": 7
+        }
+      ],
+      "rooms": [
+        {
+          "room": "darshan-c290398153e742b7d1b4464a9064341fee441cd3",
+          "participants": [
+            {
+              "identity": "presenter_ebf8db4a-e6b9-4c81-8b1e-451da0b73ad8",
+              "tracks": [
+                {
+                  "type": 1,
+                  "source": 3,
+                  "width": 1920,
+                  "height": 960,
+                  "muted": false
+                },
+                {
+                  "type": 0,
+                  "source": 4,
+                  "width": 0,
+                  "height": 0,
+                  "muted": false
+                }
+              ]
+            },
+            {
+              "identity": "receiver_QA_ID_SHA256_d09a413279dadbdaa7473455ada2f105a040789403bad7fbe42e2b8709900343_1e06283f-195d-4df3-a6af-e4d31e65d4d2_b5606cfb-5ce6-4dee-8e3c-eb939704a82b",
+              "tracks": []
+            },
+            {
+              "identity": "receiver_QA_ID_SHA256_f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36_2b23d3dc-85d2-4bbe-9da8-61dce77643f2_3df494df-6f2f-48ba-ae83-39331031d52b",
+              "tracks": []
+            }
+          ]
+        }
+      ],
+      "previous_window_fences": [
+        {
+          "run_id": "9a71e73f-c1ac-478f-ac9a-697d35d2c4f5",
+          "generation": 1,
+          "run_state": "STOPPED",
+          "run_teardown_confirmed_at": "2026-11-29T10:18:58.894Z",
+          "admission_id": "4ea7eae7-0a2a-4d5f-bc34-b762d7647fcb",
+          "screen_id": null,
+          "participant_id": "presenter_9a71e73f-c1ac-478f-ac9a-697d35d2c4f5",
+          "admission_state": "REVOKED",
+          "admission_teardown_confirmed_at": "2026-11-29T10:18:58.894Z"
+        },
+        {
+          "run_id": "9a71e73f-c1ac-478f-ac9a-697d35d2c4f5",
+          "generation": 1,
+          "run_state": "STOPPED",
+          "run_teardown_confirmed_at": "2026-11-29T10:18:58.894Z",
+          "admission_id": "e37a512b-e88f-49c1-903b-7e7aa57dafdf",
+          "screen_id_sha256": "d09a413279dadbdaa7473455ada2f105a040789403bad7fbe42e2b8709900343",
+          "participant_id": "receiver_QA_ID_SHA256_d09a413279dadbdaa7473455ada2f105a040789403bad7fbe42e2b8709900343_5da45ce8-2675-47f7-a406-dcff9d640a81_e37a512b-e88f-49c1-903b-7e7aa57dafdf",
+          "admission_state": "REVOKED",
+          "admission_teardown_confirmed_at": "2026-11-29T10:18:58.894Z"
+        },
+        {
+          "run_id": "9a71e73f-c1ac-478f-ac9a-697d35d2c4f5",
+          "generation": 1,
+          "run_state": "STOPPED",
+          "run_teardown_confirmed_at": "2026-11-29T10:18:58.894Z",
+          "admission_id": "264daa10-906a-4272-85bc-8045d38df96e",
+          "screen_id_sha256": "f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36",
+          "participant_id": "receiver_QA_ID_SHA256_f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36_35daffb6-44b7-4238-bf93-82e080c685ab_264daa10-906a-4272-85bc-8045d38df96e",
+          "admission_state": "REVOKED",
+          "admission_teardown_confirmed_at": "2026-11-29T10:18:58.894Z"
+        },
+        {
+          "run_id": "9a71e73f-c1ac-478f-ac9a-697d35d2c4f5",
+          "generation": 1,
+          "run_state": "STOPPED",
+          "run_teardown_confirmed_at": "2026-11-29T10:18:58.894Z",
+          "admission_id": "70ff2601-7cea-4a84-9b29-452352fa1331",
+          "screen_id_sha256": "d09a413279dadbdaa7473455ada2f105a040789403bad7fbe42e2b8709900343",
+          "participant_id": "receiver_QA_ID_SHA256_d09a413279dadbdaa7473455ada2f105a040789403bad7fbe42e2b8709900343_5da45ce8-2675-47f7-a406-dcff9d640a81_70ff2601-7cea-4a84-9b29-452352fa1331",
+          "admission_state": "REVOKED",
+          "admission_teardown_confirmed_at": "2026-11-29T10:18:58.894Z"
+        }
+      ],
+      "previous_window_all_teardown_confirmed": true,
+      "previous_window_participants_absent": true,
+      "joined_presenter_count": 1,
+      "joined_receiver_count": 2,
+      "authorized_audience_exact": true
+    },
+    {
+      "at": "2026-11-29T10:58:34.287Z",
+      "scope": "Actual dedicated SFU joined inventory plus signed production admission observations; renderer screenshots/decode counters are separate physical evidence",
+      "publication": {
+        "id": "8ec08f7e-4b41-4018-b183-599d5d3c7293",
+        "status": "TAKEN_DOWN"
+      },
+      "occurrence_id": "c25c510a-56be-4280-a8a5-7e1cdfdca6a9",
+      "runs": [
+        {
+          "id": "ebf8db4a-e6b9-4c81-8b1e-451da0b73ad8",
+          "occurrence_id": "c25c510a-56be-4280-a8a5-7e1cdfdca6a9",
+          "generation": 1,
+          "authority_epoch": "3a1ec53c-4208-4a43-9c2a-868f7c651ef1",
+          "node_instance_id": "d93f8f43-b41e-4134-be61-5d7044247a60",
+          "state": "STOPPED",
+          "operation_revision": "1",
+          "stop_reason": null,
+          "started_at": "2026-11-29T10:47:01.522Z",
+          "stopped_at": "2026-11-29T10:54:15.425Z",
+          "teardown_confirmed_at": "2026-11-29T10:54:15.425Z"
+        }
+      ],
+      "admissions": [
+        {
+          "id": "1a9b1250-78b4-4992-9848-cf12a7a3ece3",
+          "run_id": "ebf8db4a-e6b9-4c81-8b1e-451da0b73ad8",
+          "generation": 1,
+          "role": "presenter",
+          "participant_id": "presenter_ebf8db4a-e6b9-4c81-8b1e-451da0b73ad8",
+          "screen_id": null,
+          "state": "REVOKED",
+          "operation_revision": "151",
+          "last_authorized_at": "2026-11-29T10:54:11.128Z",
+          "created_at": "2026-11-29T10:47:00.838Z",
+          "revoked_at": "2026-11-29T10:54:15.425Z",
+          "teardown_confirmed_at": "2026-11-29T10:54:15.425Z",
+          "connection": "CONNECTED",
+          "subscription": "NONE",
+          "frame": "READY",
+          "audio": "READY",
+          "fallback_ready": false,
+          "fallback_reason": null,
+          "received_at": "2026-11-29T10:54:11.390Z"
+        },
+        {
+          "id": "c5093b83-2ae3-4e61-beab-cb0fca32b1d3",
+          "run_id": "ebf8db4a-e6b9-4c81-8b1e-451da0b73ad8",
+          "generation": 1,
+          "role": "receiver",
+          "participant_id": "receiver_QA_ID_SHA256_f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36_2b23d3dc-85d2-4bbe-9da8-61dce77643f2_c5093b83-2ae3-4e61-beab-cb0fca32b1d3",
+          "screen_id_sha256": "f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36",
+          "state": "REVOKED",
+          "operation_revision": "3",
+          "last_authorized_at": "2026-11-29T10:47:03.157Z",
+          "created_at": "2026-11-29T10:47:02.125Z",
+          "revoked_at": "2026-11-29T10:54:15.425Z",
+          "teardown_confirmed_at": "2026-11-29T10:54:15.425Z",
+          "connection": null,
+          "subscription": null,
+          "frame": null,
+          "audio": null,
+          "fallback_ready": null,
+          "fallback_reason": null,
+          "received_at": null
+        },
+        {
+          "id": "ce561387-3836-48f3-b83a-d508b6912755",
+          "run_id": "ebf8db4a-e6b9-4c81-8b1e-451da0b73ad8",
+          "generation": 1,
+          "role": "receiver",
+          "participant_id": "receiver_QA_ID_SHA256_d09a413279dadbdaa7473455ada2f105a040789403bad7fbe42e2b8709900343_1e06283f-195d-4df3-a6af-e4d31e65d4d2_ce561387-3836-48f3-b83a-d508b6912755",
+          "screen_id_sha256": "d09a413279dadbdaa7473455ada2f105a040789403bad7fbe42e2b8709900343",
+          "state": "REVOKED",
+          "operation_revision": "39",
+          "last_authorized_at": "2026-11-29T10:49:04.832Z",
+          "created_at": "2026-11-29T10:47:03.052Z",
+          "revoked_at": "2026-11-29T10:54:15.425Z",
+          "teardown_confirmed_at": "2026-11-29T10:54:15.425Z",
+          "connection": "CONNECTED",
+          "subscription": "SUBSCRIBED",
+          "frame": "READY",
+          "audio": "READY",
+          "fallback_ready": true,
+          "fallback_reason": null,
+          "received_at": "2026-11-29T10:49:05.443Z"
+        },
+        {
+          "id": "21756891-6707-4315-8346-f128577d4ac0",
+          "run_id": "ebf8db4a-e6b9-4c81-8b1e-451da0b73ad8",
+          "generation": 1,
+          "role": "receiver",
+          "participant_id": "receiver_QA_ID_SHA256_f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36_2b23d3dc-85d2-4bbe-9da8-61dce77643f2_21756891-6707-4315-8346-f128577d4ac0",
+          "screen_id_sha256": "f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36",
+          "state": "REVOKED",
+          "operation_revision": "10",
+          "last_authorized_at": "2026-11-29T10:47:40.161Z",
+          "created_at": "2026-11-29T10:47:25.069Z",
+          "revoked_at": "2026-11-29T10:54:15.425Z",
+          "teardown_confirmed_at": "2026-11-29T10:54:15.425Z",
+          "connection": "CONNECTED",
+          "subscription": "SUBSCRIBED",
+          "frame": "READY",
+          "audio": "READY",
+          "fallback_ready": true,
+          "fallback_reason": null,
+          "received_at": "2026-11-29T10:47:38.162Z"
+        },
+        {
+          "id": "fcca851a-bc73-45b1-9f1c-d893d1cf9c9a",
+          "run_id": "ebf8db4a-e6b9-4c81-8b1e-451da0b73ad8",
+          "generation": 1,
+          "role": "receiver",
+          "participant_id": "receiver_QA_ID_SHA256_f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36_2b23d3dc-85d2-4bbe-9da8-61dce77643f2_fcca851a-bc73-45b1-9f1c-d893d1cf9c9a",
+          "screen_id_sha256": "f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36",
+          "state": "REVOKED",
+          "operation_revision": "3",
+          "last_authorized_at": "2026-11-29T10:47:53.889Z",
+          "created_at": "2026-11-29T10:47:52.822Z",
+          "revoked_at": "2026-11-29T10:54:15.425Z",
+          "teardown_confirmed_at": "2026-11-29T10:54:15.425Z",
+          "connection": "CONNECTED",
+          "subscription": "SUBSCRIBED",
+          "frame": "READY",
+          "audio": "READY",
+          "fallback_ready": true,
+          "fallback_reason": null,
+          "received_at": "2026-11-29T10:48:03.271Z"
+        },
+        {
+          "id": "6d2cc96a-0396-4917-94c5-ed7db9372274",
+          "run_id": "ebf8db4a-e6b9-4c81-8b1e-451da0b73ad8",
+          "generation": 1,
+          "role": "receiver",
+          "participant_id": "receiver_QA_ID_SHA256_f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36_2b23d3dc-85d2-4bbe-9da8-61dce77643f2_6d2cc96a-0396-4917-94c5-ed7db9372274",
+          "screen_id_sha256": "f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36",
+          "state": "REVOKED",
+          "operation_revision": "10",
+          "last_authorized_at": "2026-11-29T10:48:46.890Z",
+          "created_at": "2026-11-29T10:48:25.956Z",
+          "revoked_at": "2026-11-29T10:54:15.425Z",
+          "teardown_confirmed_at": "2026-11-29T10:54:15.425Z",
+          "connection": "CONNECTED",
+          "subscription": "SUBSCRIBED",
+          "frame": "READY",
+          "audio": "READY",
+          "fallback_ready": true,
+          "fallback_reason": null,
+          "received_at": "2026-11-29T10:48:49.732Z"
+        },
+        {
+          "id": "5fbd9b98-64d5-4589-b630-17687f47bb9a",
+          "run_id": "ebf8db4a-e6b9-4c81-8b1e-451da0b73ad8",
+          "generation": 1,
+          "role": "receiver",
+          "participant_id": "receiver_QA_ID_SHA256_f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36_2b23d3dc-85d2-4bbe-9da8-61dce77643f2_5fbd9b98-64d5-4589-b630-17687f47bb9a",
+          "screen_id_sha256": "f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36",
+          "state": "REVOKED",
+          "operation_revision": "27",
+          "last_authorized_at": "2026-11-29T10:50:36.766Z",
+          "created_at": "2026-11-29T10:49:00.110Z",
+          "revoked_at": "2026-11-29T10:54:15.425Z",
+          "teardown_confirmed_at": "2026-11-29T10:54:15.425Z",
+          "connection": "CONNECTED",
+          "subscription": "SUBSCRIBED",
+          "frame": "READY",
+          "audio": "READY",
+          "fallback_ready": true,
+          "fallback_reason": null,
+          "received_at": "2026-11-29T10:50:36.181Z"
+        },
+        {
+          "id": "b5606cfb-5ce6-4dee-8e3c-eb939704a82b",
+          "run_id": "ebf8db4a-e6b9-4c81-8b1e-451da0b73ad8",
+          "generation": 1,
+          "role": "receiver",
+          "participant_id": "receiver_QA_ID_SHA256_d09a413279dadbdaa7473455ada2f105a040789403bad7fbe42e2b8709900343_1e06283f-195d-4df3-a6af-e4d31e65d4d2_b5606cfb-5ce6-4dee-8e3c-eb939704a82b",
+          "screen_id_sha256": "d09a413279dadbdaa7473455ada2f105a040789403bad7fbe42e2b8709900343",
+          "state": "REVOKED",
+          "operation_revision": "55",
+          "last_authorized_at": "2026-11-29T10:52:36.130Z",
+          "created_at": "2026-11-29T10:49:52.102Z",
+          "revoked_at": "2026-11-29T10:54:15.425Z",
+          "teardown_confirmed_at": "2026-11-29T10:54:15.425Z",
+          "connection": "CONNECTED",
+          "subscription": "SUBSCRIBED",
+          "frame": "READY",
+          "audio": "READY",
+          "fallback_ready": true,
+          "fallback_reason": null,
+          "received_at": "2026-11-29T10:52:36.854Z"
+        },
+        {
+          "id": "581ff7d2-c7f1-41d8-bce1-b2f8d07f877d",
+          "run_id": "ebf8db4a-e6b9-4c81-8b1e-451da0b73ad8",
+          "generation": 1,
+          "role": "receiver",
+          "participant_id": "receiver_QA_ID_SHA256_f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36_2b23d3dc-85d2-4bbe-9da8-61dce77643f2_581ff7d2-c7f1-41d8-bce1-b2f8d07f877d",
+          "screen_id_sha256": "f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36",
+          "state": "REVOKED",
+          "operation_revision": "21",
+          "last_authorized_at": "2026-11-29T10:51:47.901Z",
+          "created_at": "2026-11-29T10:50:49.678Z",
+          "revoked_at": "2026-11-29T10:54:15.425Z",
+          "teardown_confirmed_at": "2026-11-29T10:54:15.425Z",
+          "connection": "CONNECTED",
+          "subscription": "SUBSCRIBED",
+          "frame": "READY",
+          "audio": "READY",
+          "fallback_ready": true,
+          "fallback_reason": null,
+          "received_at": "2026-11-29T10:51:45.412Z"
+        },
+        {
+          "id": "3df494df-6f2f-48ba-ae83-39331031d52b",
+          "run_id": "ebf8db4a-e6b9-4c81-8b1e-451da0b73ad8",
+          "generation": 1,
+          "role": "receiver",
+          "participant_id": "receiver_QA_ID_SHA256_f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36_2b23d3dc-85d2-4bbe-9da8-61dce77643f2_3df494df-6f2f-48ba-ae83-39331031d52b",
+          "screen_id_sha256": "f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36",
+          "state": "REVOKED",
+          "operation_revision": "16",
+          "last_authorized_at": "2026-11-29T10:52:43.913Z",
+          "created_at": "2026-11-29T10:52:00.657Z",
+          "revoked_at": "2026-11-29T10:54:15.425Z",
+          "teardown_confirmed_at": "2026-11-29T10:54:15.425Z",
+          "connection": "CONNECTED",
+          "subscription": "SUBSCRIBED",
+          "frame": "READY",
+          "audio": "READY",
+          "fallback_ready": true,
+          "fallback_reason": null,
+          "received_at": "2026-11-29T10:52:50.880Z"
+        },
+        {
+          "id": "118e5de1-1672-4900-bacc-665536ca8f0f",
+          "run_id": "ebf8db4a-e6b9-4c81-8b1e-451da0b73ad8",
+          "generation": 1,
+          "role": "receiver",
+          "participant_id": "receiver_QA_ID_SHA256_f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36_2b23d3dc-85d2-4bbe-9da8-61dce77643f2_118e5de1-1672-4900-bacc-665536ca8f0f",
+          "screen_id_sha256": "f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36",
+          "state": "REVOKED",
+          "operation_revision": "6",
+          "last_authorized_at": "2026-11-29T10:53:04.829Z",
+          "created_at": "2026-11-29T10:53:00.359Z",
+          "revoked_at": "2026-11-29T10:54:15.425Z",
+          "teardown_confirmed_at": "2026-11-29T10:54:15.425Z",
+          "connection": "CONNECTED",
+          "subscription": "SUBSCRIBED",
+          "frame": "READY",
+          "audio": "READY",
+          "fallback_ready": true,
+          "fallback_reason": null,
+          "received_at": "2026-11-29T10:53:11.405Z"
+        },
+        {
+          "id": "2973a631-8640-4784-926a-7c8e866394c6",
+          "run_id": "ebf8db4a-e6b9-4c81-8b1e-451da0b73ad8",
+          "generation": 1,
+          "role": "receiver",
+          "participant_id": "receiver_QA_ID_SHA256_f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36_2b23d3dc-85d2-4bbe-9da8-61dce77643f2_2973a631-8640-4784-926a-7c8e866394c6",
+          "screen_id_sha256": "f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36",
+          "state": "REVOKED",
+          "operation_revision": "10",
+          "last_authorized_at": "2026-11-29T10:53:34.257Z",
+          "created_at": "2026-11-29T10:53:16.855Z",
+          "revoked_at": "2026-11-29T10:54:15.425Z",
+          "teardown_confirmed_at": "2026-11-29T10:54:15.425Z",
+          "connection": "CONNECTED",
+          "subscription": "SUBSCRIBED",
+          "frame": "READY",
+          "audio": "READY",
+          "fallback_ready": true,
+          "fallback_reason": null,
+          "received_at": "2026-11-29T10:53:33.658Z"
+        },
+        {
+          "id": "35bd1fbc-9b4c-410e-a9f7-0aad5aa97590",
+          "run_id": "ebf8db4a-e6b9-4c81-8b1e-451da0b73ad8",
+          "generation": 1,
+          "role": "receiver",
+          "participant_id": "receiver_QA_ID_SHA256_d09a413279dadbdaa7473455ada2f105a040789403bad7fbe42e2b8709900343_1e06283f-195d-4df3-a6af-e4d31e65d4d2_35bd1fbc-9b4c-410e-a9f7-0aad5aa97590",
+          "screen_id_sha256": "d09a413279dadbdaa7473455ada2f105a040789403bad7fbe42e2b8709900343",
+          "state": "REVOKED",
+          "operation_revision": "21",
+          "last_authorized_at": "2026-11-29T10:54:11.692Z",
+          "created_at": "2026-11-29T10:53:23.443Z",
+          "revoked_at": "2026-11-29T10:54:15.425Z",
+          "teardown_confirmed_at": "2026-11-29T10:54:15.425Z",
+          "connection": "CONNECTED",
+          "subscription": "SUBSCRIBED",
+          "frame": "READY",
+          "audio": "DEGRADED",
+          "fallback_ready": true,
+          "fallback_reason": null,
+          "received_at": "2026-11-29T10:54:15.304Z"
+        },
+        {
+          "id": "e92bd345-8044-421f-9e02-b05024e34789",
+          "run_id": "ebf8db4a-e6b9-4c81-8b1e-451da0b73ad8",
+          "generation": 1,
+          "role": "receiver",
+          "participant_id": "receiver_QA_ID_SHA256_f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36_2b23d3dc-85d2-4bbe-9da8-61dce77643f2_e92bd345-8044-421f-9e02-b05024e34789",
+          "screen_id_sha256": "f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36",
+          "state": "REVOKED",
+          "operation_revision": "7",
+          "last_authorized_at": "2026-11-29T10:54:09.052Z",
+          "created_at": "2026-11-29T10:53:49.936Z",
+          "revoked_at": "2026-11-29T10:54:15.425Z",
+          "teardown_confirmed_at": "2026-11-29T10:54:15.425Z",
+          "connection": "CONNECTED",
+          "subscription": "SUBSCRIBED",
+          "frame": "READY",
+          "audio": "READY",
+          "fallback_ready": true,
+          "fallback_reason": null,
+          "received_at": "2026-11-29T10:54:09.476Z"
+        }
+      ],
+      "controller_admissions": [],
+      "controller_status_scope": "Not queried during lightweight direct baseline",
+      "operations": [
+        {
+          "kind": "CREATE",
+          "state": "ACKED",
+          "attempts": 1,
+          "last_error_code": null,
+          "count": 14
+        },
+        {
+          "kind": "REVOKE_ADMISSION",
+          "state": "ACKED",
+          "attempts": 1,
+          "last_error_code": null,
+          "count": 11
+        }
+      ],
+      "rooms": null,
+      "sfu_status": {
+        "available": false,
+        "container_running": false,
+        "exit_code": 1,
+        "oom_killed": false,
+        "finished_at": "2026-11-29T10:54:15.24159764Z"
+      },
+      "previous_window_fences": [
+        {
+          "run_id": "9a71e73f-c1ac-478f-ac9a-697d35d2c4f5",
+          "generation": 1,
+          "run_state": "STOPPED",
+          "run_teardown_confirmed_at": "2026-11-29T10:18:58.894Z",
+          "admission_id": "4ea7eae7-0a2a-4d5f-bc34-b762d7647fcb",
+          "screen_id": null,
+          "participant_id": "presenter_9a71e73f-c1ac-478f-ac9a-697d35d2c4f5",
+          "admission_state": "REVOKED",
+          "admission_teardown_confirmed_at": "2026-11-29T10:18:58.894Z"
+        },
+        {
+          "run_id": "9a71e73f-c1ac-478f-ac9a-697d35d2c4f5",
+          "generation": 1,
+          "run_state": "STOPPED",
+          "run_teardown_confirmed_at": "2026-11-29T10:18:58.894Z",
+          "admission_id": "e37a512b-e88f-49c1-903b-7e7aa57dafdf",
+          "screen_id_sha256": "d09a413279dadbdaa7473455ada2f105a040789403bad7fbe42e2b8709900343",
+          "participant_id": "receiver_QA_ID_SHA256_d09a413279dadbdaa7473455ada2f105a040789403bad7fbe42e2b8709900343_5da45ce8-2675-47f7-a406-dcff9d640a81_e37a512b-e88f-49c1-903b-7e7aa57dafdf",
+          "admission_state": "REVOKED",
+          "admission_teardown_confirmed_at": "2026-11-29T10:18:58.894Z"
+        },
+        {
+          "run_id": "9a71e73f-c1ac-478f-ac9a-697d35d2c4f5",
+          "generation": 1,
+          "run_state": "STOPPED",
+          "run_teardown_confirmed_at": "2026-11-29T10:18:58.894Z",
+          "admission_id": "264daa10-906a-4272-85bc-8045d38df96e",
+          "screen_id_sha256": "f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36",
+          "participant_id": "receiver_QA_ID_SHA256_f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36_35daffb6-44b7-4238-bf93-82e080c685ab_264daa10-906a-4272-85bc-8045d38df96e",
+          "admission_state": "REVOKED",
+          "admission_teardown_confirmed_at": "2026-11-29T10:18:58.894Z"
+        },
+        {
+          "run_id": "9a71e73f-c1ac-478f-ac9a-697d35d2c4f5",
+          "generation": 1,
+          "run_state": "STOPPED",
+          "run_teardown_confirmed_at": "2026-11-29T10:18:58.894Z",
+          "admission_id": "70ff2601-7cea-4a84-9b29-452352fa1331",
+          "screen_id_sha256": "d09a413279dadbdaa7473455ada2f105a040789403bad7fbe42e2b8709900343",
+          "participant_id": "receiver_QA_ID_SHA256_d09a413279dadbdaa7473455ada2f105a040789403bad7fbe42e2b8709900343_5da45ce8-2675-47f7-a406-dcff9d640a81_70ff2601-7cea-4a84-9b29-452352fa1331",
+          "admission_state": "REVOKED",
+          "admission_teardown_confirmed_at": "2026-11-29T10:18:58.894Z"
+        }
+      ],
+      "previous_window_all_teardown_confirmed": true,
+      "previous_window_participants_absent": null,
+      "joined_presenter_count": null,
+      "joined_receiver_count": null,
+      "authorized_audience_exact": true
+    }
+  ],
+  "first_operator_take_down": {
+    "publish_id": "4a852ffb-526a-4eea-b7cd-c09bd62a58ee",
+    "normal_api_http_status": 200,
+    "committed_at": "2026-11-29T10:03:05.083Z",
+    "response_at": "2026-11-29T10:03:05.146Z",
+    "window_end": "2026-11-29T10:03:06.805Z",
+    "committed_before_expiry_ms": 1722,
+    "run_stopped_and_all_admissions_teardown_confirmed_at": "2026-11-29T10:03:05.675Z",
+    "revoke_run_operation": "ACKED_first_attempt",
+    "actual_sfu_participants_after": 0
+  },
+  "second_independent_publication": {
+    "schedule_id": "6768bcae-6789-4a3a-a995-9d1762cf1d0b",
+    "source_id": "ecd28232-bcd0-4171-8572-bc28c9ba2b2e",
+    "preparation_id": "d06303f0-c5e8-44a1-be1e-847fb6308e28",
+    "reused_source_from_run": "66475034-3703-4691-9590-1eb61d8ec6f0",
+    "previous_schedule_id": "cb2e68e1-eaad-49c7-8e8b-7b775c1d82c3",
+    "previous_publish_id": "4a852ffb-526a-4eea-b7cd-c09bd62a58ee",
+    "window_start_at": "2026-11-29T10:03:43.361Z",
+    "window_end_at": "2026-11-29T10:13:43.361Z",
+    "fallback_downloads": [
+      {
+        "asset_id": "aafa1d1f-7bff-466f-ac5e-9f6c96bdb19d",
+        "origin": "https://192.168.1.9:18787",
+        "sha256": "c70bf4e769ca942c22de67a3c4215a3b470c3fb8725866db6918ee947d90c43c",
+        "size": 1485,
+        "verified_tls": true,
+        "descriptor_match": true
+      }
+    ],
+    "publication": {
+      "message": "Schedule published successfully",
+      "schedule_id": "6768bcae-6789-4a3a-a995-9d1762cf1d0b",
+      "publish_id": "96f301af-4bf0-4e06-abfe-6cf5c1bfffa8",
+      "snapshot_id": "1346ebb4-dec5-4ed7-8445-b8499c02a5fa",
+      "targets": 2,
+      "resolved_screen_ids": [
+        "QA_ID_SHA256_d09a413279dadbdaa7473455ada2f105a040789403bad7fbe42e2b8709900343",
+        "QA_ID_SHA256_f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36"
+      ]
+    },
+    "occurrence_id": "b8fbdc26-abcf-49ad-8ec3-3a3a1ba96cf6",
+    "actor_id": "00000000-0000-0000-0000-000000000001",
+    "screen_ids": [
+      "QA_ID_SHA256_f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36",
+      "QA_ID_SHA256_d09a413279dadbdaa7473455ada2f105a040789403bad7fbe42e2b8709900343"
+    ]
+  },
+  "second_fault": {
+    "target": "192.168.1.3",
+    "actual_blocked_at": "2026-11-29T10:08:17.9467528Z",
+    "restorer_original_deadline": "2026-11-29T10:08:53.8507Z",
+    "recovery_not_qualified_reason": "Original fifteen-minute QA HTTPS publisher shell deadline overlapped recovery; no fresh receiver admission created before presenter authority expired",
+    "backend_stop_reason": "PRESENTER_AUTHORITY_EXPIRED",
+    "presenter_last_authorized_at": "2026-11-29T10:08:44.727Z",
+    "run_teardown_confirmed_at": "2026-11-29T10:08:54.944Z",
+    "all_three_admissions_revoke_teardown_confirmed": true,
+    "actual_sfu_empty_after": true,
+    "isolation_backend_observation": "At10:08:46 exact old .3 participant absent while same presenter and healthy .13 participant remained; .13 signed frame-ready renewed while .3 authority stopped",
+    "separate_root_physical_observation": "At10:08:32 main .13 actual frame2335 and RTP advancing; blocked .3 Live view gone",
+    "product_defect_claim": false
+  },
+  "second_publication_cleanup": {
+    "publish_id": "96f301af-4bf0-4e06-abfe-6cf5c1bfffa8",
+    "normal_operator_take_down_http_status": 200,
+    "committed_at": "2026-11-29T10:10:44.899Z",
+    "classification": "Operator cleanup after independently observed presenter authority expiry"
+  },
+  "qa_shell_revision": {
+    "deadline_minutes": 30,
+    "on_deadline_and_signals": "closeAllConnections + close + bounded1sexit",
+    "new_generated_pattern_controls": [
+      "dynamic",
+      "static",
+      "one_fps",
+      "quiet_generated_440Hz_tone"
+    ],
+    "production_source_unchanged": true
+  },
+  "future_audio_policy_change": {
+    "at": "2026-11-29T10:11:34.930Z",
+    "source_id": "ecd28232-bcd0-4171-8572-bc28c9ba2b2e",
+    "previous_revision": 1,
+    "current_revision": 2,
+    "screen_share_audio": true,
+    "microphone": false,
+    "existing_publish_id": "96f301af-4bf0-4e06-abfe-6cf5c1bfffa8",
+    "existing_snapshot_sha256_before": "b603986d3a71edf10b7d2feb2a15fbe2c8a7e8518009607c8c4325771a96725e",
+    "existing_snapshot_sha256_after": "b603986d3a71edf10b7d2feb2a15fbe2c8a7e8518009607c8c4325771a96725e",
+    "existing_snapshot_unchanged": true,
+    "scope": "Normal revision-checked source PATCH permits generated tab audio only for a NEW frozen publication; no existing authority extended"
+  },
+  "third_independent_audio_publication": {
+    "schedule_id": "d318eaf4-f077-444a-ad2a-1d28c7613b08",
+    "source_id": "ecd28232-bcd0-4171-8572-bc28c9ba2b2e",
+    "preparation_id": "d06303f0-c5e8-44a1-be1e-847fb6308e28",
+    "reused_source_from_run": "55461105-e5e6-435a-8a98-b0d150e3c67e",
+    "previous_schedule_id": "6768bcae-6789-4a3a-a995-9d1762cf1d0b",
+    "previous_publish_id": "96f301af-4bf0-4e06-abfe-6cf5c1bfffa8",
+    "window_start_at": "2026-11-29T10:11:50.345Z",
+    "window_end_at": "2026-11-29T10:21:50.345Z",
+    "fallback_downloads": [
+      {
+        "asset_id": "aafa1d1f-7bff-466f-ac5e-9f6c96bdb19d",
+        "origin": "https://192.168.1.9:18787",
+        "sha256": "c70bf4e769ca942c22de67a3c4215a3b470c3fb8725866db6918ee947d90c43c",
+        "size": 1485,
+        "verified_tls": true,
+        "descriptor_match": true
+      }
+    ],
+    "publication": {
+      "message": "Schedule published successfully",
+      "schedule_id": "d318eaf4-f077-444a-ad2a-1d28c7613b08",
+      "publish_id": "8dfbea6f-c09c-402e-ad49-2863568bb102",
+      "snapshot_id": "c9d210ee-2c9c-4101-8495-c7063a6d6316",
+      "targets": 2,
+      "resolved_screen_ids": [
+        "QA_ID_SHA256_d09a413279dadbdaa7473455ada2f105a040789403bad7fbe42e2b8709900343",
+        "QA_ID_SHA256_f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36"
+      ]
+    },
+    "occurrence_id": "5387a6f2-be72-4a08-8690-a0f46bd1bc00",
+    "actor_id": "00000000-0000-0000-0000-000000000001",
+    "screen_ids": [
+      "QA_ID_SHA256_f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36",
+      "QA_ID_SHA256_d09a413279dadbdaa7473455ada2f105a040789403bad7fbe42e2b8709900343"
+    ]
+  },
+  "third_fault_recovery": {
+    "old_receiver_admission": "e37a512b-e88f-49c1-903b-7e7aa57dafdf",
+    "old_teardown_confirmed_at": "2026-11-29T10:14:51.818Z",
+    "new_receiver_admission": "70ff2601-7cea-4a84-9b29-452352fa1331",
+    "new_created_at": "2026-11-29T10:14:52.453Z",
+    "after_old_teardown_ms": 635,
+    "same_runtime_session": true,
+    "fresh_exact_participant": true,
+    "actual_sfu_rejoined": true,
+    "signed_frame_and_audio_ready": true,
+    "root_physical_frames": "75\u2192167 at10:15:02\u219210:15:11",
+    "main_peer_continuity_not_qualified": true
+  },
+  "acceptance_blockers": {
+    "pgboss_plaintext_transport": {
+      "actual_pg_stat_ssl": {
+        "pgboss_plaintext_tcp_connections": 5,
+        "other_task_db_tls_connections": 12,
+        "tls_version": "TLSv1.3"
+      },
+      "source": "darshan-server/src/jobs/index.ts initializeJobs passes connectionString without canonical ssl/CA options",
+      "runtime_workaround_applied": false,
+      "owner": "Root backend source fix pending",
+      "code_fix_status": "Root sharedSSL constructor option fix focused3PASS reported; actual TLS requalification pending",
+      "actual_fixed_candidate_result": "RESOLVED313: all21TCPconnections verifiedTLSv1.3, including12pgboss; zero plaintext"
+    },
+    "main_stale_expired_ticket_recovery": {
+      "admission_id": "264daa10-906a-4272-85bc-8045d38df96e",
+      "controller_state": "REVOKED",
+      "controller_teardown_confirmed": true,
+      "controller_lease_ms": 0,
+      "backend_state": "ACTIVE_stale",
+      "last_authorized_at": "2026-11-29T10:14:15.067Z",
+      "first_actual_ticket_error_at": "2026-11-29T10:14:23.202Z",
+      "actual_ticket_status": 503,
+      "actual_error_code": "LIVE_MEDIA_UNAVAILABLE",
+      "repeated_ticket_errors_recorded": 168,
+      "no_phantom_authorized_renewal_observed": true,
+      "production_log_extract": "Owned private site/main-admission-errors.sanitized.json",
+      "source_edits_by_live_qa": false,
+      "owner": "Root/player/backend narrow recovery fix pending",
+      "code_fix_status": "Backend17focusedtestsPASS plus separate player pending-ticket deadline fix; integrated runtime qualification still pending",
+      "actual_fixed_candidate_result": "RealTLSproductiontransport4contractcasesPASS; actualnative20sfirstticketfault stillpending"
+    }
+  },
+  "old_runtime_shutdown": {
+    "status": "STOPPED_EVIDENCE_RETAINED",
+    "cleanup_complete": true,
+    "witness_death_acknowledged": true,
+    "api_container_id": "345f347649a25339df3468cf737a8bceaa9e132cc2cee3da7eeaec07ac564080",
+    "worker_container_id": "aa64fed20039c1d38acb2fa885e6afd36d0318c7446ea29e45428ff84c585412",
+    "media_container_id": "480f5bfa44945b32ad953213a975caa2d6545e533ce10f6b9b337aa8af352d90"
+  },
+  "terminal_recovery_backend_fix": {
+    "source_file": "darshan-server/src/services/live-media-client.ts",
+    "test_file": "darshan-server/src/services/live-media-client.unit.test.ts",
+    "red_first": {
+      "failed": 7,
+      "passed": 7,
+      "total": 14
+    },
+    "red_404_followup": {
+      "failed": 2,
+      "passed": 14,
+      "total": 16
+    },
+    "green_final": {
+      "passed": 17,
+      "total": 17,
+      "test_elapsed_ms": 35
+    },
+    "behavior": "RENEW/TICKET404/410 only trigger strict TLS exact assigned-admission status query; require all node/epoch/run/generation/admission fences, REVOKED, confirmed teardown and zero lease. Unknown/unconfirmed stays503. Terminal view strips response-only credentials. No raw error body parsed/forwarded.",
+    "runtime_requalification": "Pending root integrated candidate build and actual fresh-ticket retry",
+    "unit_transport_scope": "SIMULATED HTTPS request callbacks; real isolated TLS contract prepared separately"
+  },
+  "prepared_fixed_candidate": {
+    "source_commit": "313b40640572d5f055963749a0da6b603388cd91",
+    "frozen_root": "/etc/darshan/sites/owned-local-live-20261129/frozen-current-313b40640572",
+    "release_id": "owned-local-live-313b406",
+    "instance_id": "73706b09-d943-4f3f-bf5e-9e3f00797715",
+    "production_config_preflight": {
+      "api": "PASS_ACTUAL_FROZEN_CONFIG_ONLY",
+      "worker": "PASS_ACTUAL_FROZEN_CONFIG_ONLY"
+    },
+    "source_refresh_preserved_identity_inputs": {
+      "authority_epoch": "3a1ec53c-4208-4a43-9c2a-868f7c651ef1",
+      "backend_and_media_authority_match": true,
+      "jwt_matches_original_fixture": true,
+      "database_url_matches_original_fixture": true,
+      "state_service_credentials_match_original_fixture": true,
+      "source_refresh_mutated_database": false
+    },
+    "supplemental_site_time_source": {
+      "source_commit": "313b40640572d5f055963749a0da6b603388cd91",
+      "root": "/etc/darshan/sites/owned-local-live-20261129/frozen-site-time-313b40640572",
+      "sha256": {
+        "scripts/site-time/Apply-PlayerPatch.ps1": "9a53b1a6c52986358a88b644f9f8106b12272cb3ea8413b749f46b9343befbbb",
+        "scripts/site-time/AGENTS.md": "410a80e8c2e4b10365eea74268fab9d678ebbf194053417500fa7a014575f031",
+        "scripts/site-time/site-time.example.json": "3050e6ba41d3acdc559d82c8bd75178aac174f0f161c7a86b2976cb302bfeba4",
+        "scripts/site-time/build-offline-player-patch.cjs": "70a10e0755c7a9b1f48344fb3aba8bec6b714f0f76555aeb3b9ed53d9a6c08b3",
+        "scripts/site-time/site_acceptance.py": "da5cd47d78ffd3670b6fa392c3ee9b5e803bfffcd077e90ccd640986e934579e",
+        "scripts/site-time/README.md": "51db53b14beaafd6e3e60f11422fca555ee13b49e4e1d1fd346d5c2027325149",
+        "scripts/site-time/test_site_time.py": "fde980862a831b5333a81dec4eb3328fbc7ade33cb2733d3eb3360ed67bf128d",
+        "scripts/site-time/Collect-SiteTime.ps1": "1da4a6ad377f3a0e59ce7ed2ec29bf92b59adf8efe8021cd01da43b6e03e49d9",
+        "scripts/site-time/test_site_time_peer.py": "60abb7fe4a1365f825f3e6f3e75fcac58f56d71647a067ffb3975079a2d769ed",
+        "scripts/site-time/Provision-SiteTime.ps1": "2e7a87d78cf6612d3e7aff5b4e4a7d4f596c4fa75f2dee3bb7dae50c15b7fee7",
+        "scripts/site-time/site-check.test.cjs": "59233db560334b1461dfba8525c7b835e55e4baa19afe8f98ca143181a5a84f9",
+        "scripts/site-time/test_site_time_provision.py": "2acc8f4735b2a282f9836b9cd9547837a557cae5ad536510dc032fd00ce948ce",
+        "scripts/site-time/Test-SiteTime.ps1": "776b71b8ca11a13682099aa52d423a8ea8e99f6e856fd2a0c90d2b957ec309c0",
+        "scripts/site-time/site_time.py": "0b6a8fed2fcc52927c0752f5ae0e3aaf193e4770c501941bb79d8b53be9b4c76",
+        "scripts/site-time/site_time_peer.py": "94a87dbe761a8a6ff832c90c5720493bf192fcbc982cc8c310825a2c31e69a2a",
+        "scripts/site-time/.gitignore": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+        "scripts/site-time/Install-OfflinePlayerRelease.ps1": "6a7bb0dd6a6af27f3b6340a1df1f2525ba7382b75b65c7c4928237a9d6e3e89d",
+        "scripts/site-time/Test-PlayerReadiness.ps1": "7c99c4d47aee3e25aa1491602e5036b3c3954ca5212ecc4a3e07ec6642ce8881",
+        "scripts/site-time/test_site_acceptance.py": "d1ccbb0aeda08a4b0dcf76086046dbdfe5419608cb5acfa9ae906438fad5dc42",
+        "scripts/site-time/site-check.cjs": "572914a501b449af786a7723e561861d4e2a24c09c6dbece9faf738b9f765359"
+      }
+    },
+    "runtime_services_started": false
+  },
+  "first_ticket_native_fault_proxy": {
+    "status": "STOPPED_EXACT_PID_AFTER_NORMAL_REST_CONFIGURATION_RESTORED",
+    "fixed_origin": "https://192.168.1.9:18788",
+    "fixed_upstream": "https://192.168.1.9:34443",
+    "peer": "192.168.1.13",
+    "target_screen_id_sha256": "f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36",
+    "fault_ms": 20000,
+    "proxy_lifetime_ms": 900000,
+    "first_response": "Real upstream signed ticket response drained and discarded without raw logging or forged grant",
+    "same_old_ticket_retries": "Suppressed forwarding during bounded fault; fresh admission IDs pass normally",
+    "coverage": "Native pending-first-ticket deadline + exact old teardown/fresh identity; not inferred backend terminal probe coverage",
+    "started_at": "2026-11-29T10:44:29.684Z",
+    "host_pid": 859310,
+    "host_start_ticks": "15186598",
+    "proof_file": "/etc/darshan/sites/owned-local-live-20261129/first-ticket-network-fault-64ec58da-c356-411f-a311-064ae81a7cce.json",
+    "ordinary_bootstrap": "Traced actual313source; exact own pairing-status/snapshot/control/telemetry forwarded; pairing-status?device_id exact own allowed; production upstream validates all signatures/credentials; proxy does not invent credential failures",
+    "native_configuration": "Root normalIPC apiBase18788 with originaldirect ws34443 preserved, actualPAIRED_RUNTIMEblue and deviceID/strictTLS/production unchanged before publication",
+    "metadata_candidate": "313 actual separate receiver installed metadata validated before normal publication",
+    "stopped_pid": 859310,
+    "stopped_start_ticks": "15186598"
+  },
+  "isolated_terminal_real_tls_contract": {
+    "status": "PASS",
+    "scope": "Actual isolated HTTPS/TLS production media-client protocol contract; responses synthetic, no joined SFU/physical-media/authority qualification",
+    "cases": [
+      {
+        "case": "actual_https_410_exact_fenced_teardown",
+        "result": "PASS"
+      },
+      {
+        "case": "actual_https_404_exact_fenced_teardown",
+        "result": "PASS"
+      },
+      {
+        "case": "actual_https_unconfirmed_fails_closed",
+        "result": "PASS",
+        "error_code": "LIVE_MEDIA_UNAVAILABLE"
+      },
+      {
+        "case": "actual_https_mismatch_fails_closed",
+        "result": "PASS",
+        "error_code": "LIVE_MEDIA_FENCE_MISMATCH"
+      }
+    ],
+    "requests": [
+      {
+        "method": "POST",
+        "path": "/internal/admissions/db491804-2eef-44fd-a8ca-b62a2ddac10e/ticket",
+        "status": 410,
+        "tls": "TLSv1.3"
+      },
+      {
+        "method": "GET",
+        "path": "/internal/admissions/db491804-2eef-44fd-a8ca-b62a2ddac10e",
+        "status": 200,
+        "tls": "TLSv1.3"
+      },
+      {
+        "method": "POST",
+        "path": "/internal/admissions/db491804-2eef-44fd-a8ca-b62a2ddac10e/ticket",
+        "status": 404,
+        "tls": "TLSv1.3"
+      },
+      {
+        "method": "GET",
+        "path": "/internal/admissions/db491804-2eef-44fd-a8ca-b62a2ddac10e",
+        "status": 200,
+        "tls": "TLSv1.3"
+      },
+      {
+        "method": "POST",
+        "path": "/internal/admissions/db491804-2eef-44fd-a8ca-b62a2ddac10e/ticket",
+        "status": 410,
+        "tls": "TLSv1.3"
+      },
+      {
+        "method": "GET",
+        "path": "/internal/admissions/db491804-2eef-44fd-a8ca-b62a2ddac10e",
+        "status": 200,
+        "tls": "TLSv1.3"
+      },
+      {
+        "method": "POST",
+        "path": "/internal/admissions/db491804-2eef-44fd-a8ca-b62a2ddac10e/ticket",
+        "status": 410,
+        "tls": "TLSv1.3"
+      },
+      {
+        "method": "GET",
+        "path": "/internal/admissions/db491804-2eef-44fd-a8ca-b62a2ddac10e",
+        "status": 200,
+        "tls": "TLSv1.3"
+      }
+    ],
+    "all_tls": true
+  },
+  "actual_fixed_313_runtime": {
+    "status": "PRODUCTION_TLS_API_MEDIA_AND_WORKER_READY",
+    "source_commit": "313b40640572d5f055963749a0da6b603388cd91",
+    "frozen_root": "/etc/darshan/sites/owned-local-live-20261129/frozen-current-313b40640572",
+    "release_id": "owned-local-live-313b406",
+    "instance_id": "73706b09-d943-4f3f-bf5e-9e3f00797715",
+    "api_container_id": "c11362e667a28332a2bf0000310efe43e526b9a760248b7ff84e39f5b82f3b2f",
+    "worker_container_id": "dff0f97337c9b76bc51cb932e4e4926f7d5e9f3abb2bc1d1cdaa6e4b7223f981",
+    "media_container_id": "d91b0336aeac5b8b2375591f17472a1f9164f3de34f30a8d283c12c0a9c02c02",
+    "production_readiness": {
+      "ready": true,
+      "timestamp": "2026-11-29T10:38:56.153Z",
+      "checks": {
+        "database": "ok",
+        "migrations": "ok",
+        "bootstrap": "ok",
+        "minio": "ok",
+        "valkey": "ok",
+        "worker": "ok",
+        "playback_authority": "ok",
+        "site_time": "ok"
+      }
+    },
+    "all_pg_clients_tls": {
+      "at": "2026-11-29T10:38:56.349Z",
+      "scope": "Actual current owned database TCP clients excluding this verified TLS observer; local Unix socket administrative sessions excluded",
+      "all_tcp_connections_tls": true,
+      "pgboss_connections": 12,
+      "rows": [
+        {
+          "ssl": true,
+          "version": "TLSv1.3",
+          "cipher": "TLS_AES_256_GCM_SHA384",
+          "application_name": "",
+          "connections": 9
+        },
+        {
+          "ssl": true,
+          "version": "TLSv1.3",
+          "cipher": "TLS_AES_256_GCM_SHA384",
+          "application_name": "pgboss",
+          "connections": 12
+        }
+      ],
+      "status": "PASS"
+    },
+    "terminal_real_tls_contract": {
+      "status": "PASS",
+      "source_commit": "313b40640572d5f055963749a0da6b603388cd91",
+      "private_proof": "/etc/darshan/sites/owned-local-live-20261129/terminal-real-tls-contract-313b40640572.json",
+      "scope": "Actual isolated HTTPS/TLS production media-client protocol contract; responses synthetic, no joined SFU/physical-media/authority qualification"
+    },
+    "root_helper_container_id": "dcb469a75e5a957eba17e4473edbf39ff4a9cef76f67fbd0d41f34a1d8d88797"
+  },
+  "fixed_313_native_publication": {
+    "schedule_id": "6aa40dfb-ce7f-4ef1-8360-7b6b5f14efe0",
+    "source_id": "ecd28232-bcd0-4171-8572-bc28c9ba2b2e",
+    "preparation_id": "d06303f0-c5e8-44a1-be1e-847fb6308e28",
+    "window_start_at": "2026-11-29T10:46:06.424Z",
+    "window_end_at": "2026-11-29T10:56:06.424Z",
+    "fallback_downloads": [
+      {
+        "asset_id": "aafa1d1f-7bff-466f-ac5e-9f6c96bdb19d",
+        "origin": "https://192.168.1.9:18787",
+        "sha256": "c70bf4e769ca942c22de67a3c4215a3b470c3fb8725866db6918ee947d90c43c",
+        "size": 1485,
+        "verified_tls": true,
+        "descriptor_match": true
+      }
+    ],
+    "publication": {
+      "message": "Schedule published successfully",
+      "schedule_id": "6aa40dfb-ce7f-4ef1-8360-7b6b5f14efe0",
+      "publish_id": "8ec08f7e-4b41-4018-b183-599d5d3c7293",
+      "snapshot_id": "723a2620-bd1f-4df6-a95a-67e32f895de2",
+      "targets": 2,
+      "resolved_screen_ids": [
+        "QA_ID_SHA256_d09a413279dadbdaa7473455ada2f105a040789403bad7fbe42e2b8709900343",
+        "QA_ID_SHA256_f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36"
+      ]
+    },
+    "occurrence_id": "c25c510a-56be-4280-a8a5-7e1cdfdca6a9",
+    "actor_id": "00000000-0000-0000-0000-000000000001",
+    "screen_ids": [
+      "QA_ID_SHA256_f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36",
+      "QA_ID_SHA256_d09a413279dadbdaa7473455ada2f105a040789403bad7fbe42e2b8709900343"
+    ]
+  },
+  "native_first_ticket_real_network_fault": {
+    "version": 1,
+    "run_id": "64ec58da-c356-411f-a311-064ae81a7cce",
+    "scope": "One receiver REST first-ticket response loss; verified real upstream only, no fabricated grant or signature",
+    "status": "FAULT_COMPLETED_PASS_THROUGH",
+    "started_at": "2026-11-29T10:44:29.684Z",
+    "target_screen_id_sha256": "f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36",
+    "allowed_peer": "192.168.1.13",
+    "origin": "https://192.168.1.9:18788",
+    "upstream_origin": "https://192.168.1.9:34443",
+    "fault_bound_ms": 20000,
+    "lifetime_ms": 900000,
+    "host_pid": 859310,
+    "host_start_ticks": "15186598",
+    "events": [
+      {
+        "at": "2026-11-29T10:47:02.696Z",
+        "kind": "first_ticket_real_request_forwarded",
+        "admission_id": "c5093b83-2ae3-4e61-beab-cb0fca32b1d3"
+      },
+      {
+        "at": "2026-11-29T10:47:03.286Z",
+        "kind": "first_ticket_upstream_response_discarded",
+        "http_status": 200,
+        "bytes_discarded": 1015
+      },
+      {
+        "at": "2026-11-29T10:47:04.164Z",
+        "kind": "first_ticket_downstream_closed",
+        "admission_id": "c5093b83-2ae3-4e61-beab-cb0fca32b1d3",
+        "response_finished": false
+      },
+      {
+        "at": "2026-11-29T10:47:05.338Z",
+        "kind": "same_old_ticket_forward_suppressed",
+        "admission_id": "c5093b83-2ae3-4e61-beab-cb0fca32b1d3"
+      },
+      {
+        "at": "2026-11-29T10:47:06.292Z",
+        "kind": "same_old_ticket_forward_suppressed",
+        "admission_id": "c5093b83-2ae3-4e61-beab-cb0fca32b1d3"
+      },
+      {
+        "at": "2026-11-29T10:47:07.787Z",
+        "kind": "same_old_ticket_forward_suppressed",
+        "admission_id": "c5093b83-2ae3-4e61-beab-cb0fca32b1d3"
+      },
+      {
+        "at": "2026-11-29T10:47:09.042Z",
+        "kind": "same_old_ticket_forward_suppressed",
+        "admission_id": "c5093b83-2ae3-4e61-beab-cb0fca32b1d3"
+      },
+      {
+        "at": "2026-11-29T10:47:09.751Z",
+        "kind": "same_old_ticket_forward_suppressed",
+        "admission_id": "c5093b83-2ae3-4e61-beab-cb0fca32b1d3"
+      },
+      {
+        "at": "2026-11-29T10:47:11.122Z",
+        "kind": "same_old_ticket_forward_suppressed",
+        "admission_id": "c5093b83-2ae3-4e61-beab-cb0fca32b1d3"
+      },
+      {
+        "at": "2026-11-29T10:47:13.318Z",
+        "kind": "same_old_ticket_forward_suppressed",
+        "admission_id": "c5093b83-2ae3-4e61-beab-cb0fca32b1d3"
+      },
+      {
+        "at": "2026-11-29T10:47:14.552Z",
+        "kind": "same_old_ticket_forward_suppressed",
+        "admission_id": "c5093b83-2ae3-4e61-beab-cb0fca32b1d3"
+      },
+      {
+        "at": "2026-11-29T10:47:15.908Z",
+        "kind": "same_old_ticket_forward_suppressed",
+        "admission_id": "c5093b83-2ae3-4e61-beab-cb0fca32b1d3"
+      },
+      {
+        "at": "2026-11-29T10:47:17.720Z",
+        "kind": "same_old_ticket_forward_suppressed",
+        "admission_id": "c5093b83-2ae3-4e61-beab-cb0fca32b1d3"
+      },
+      {
+        "at": "2026-11-29T10:47:19.360Z",
+        "kind": "same_old_ticket_forward_suppressed",
+        "admission_id": "c5093b83-2ae3-4e61-beab-cb0fca32b1d3"
+      },
+      {
+        "at": "2026-11-29T10:47:22.698Z",
+        "kind": "suppression_window_finished"
+      },
+      {
+        "at": "2026-11-29T10:47:26.014Z",
+        "kind": "later_ticket_forwarded",
+        "admission_id": "21756891-6707-4315-8346-f128577d4ac0",
+        "http_status": 200,
+        "same_old_identity": false
+      },
+      {
+        "at": "2026-11-29T10:47:48.022Z",
+        "kind": "later_ticket_forwarded",
+        "admission_id": "21756891-6707-4315-8346-f128577d4ac0",
+        "http_status": 503,
+        "same_old_identity": false
+      },
+      {
+        "at": "2026-11-29T10:47:49.559Z",
+        "kind": "later_ticket_forwarded",
+        "admission_id": "21756891-6707-4315-8346-f128577d4ac0",
+        "http_status": 503,
+        "same_old_identity": false
+      },
+      {
+        "at": "2026-11-29T10:47:51.072Z",
+        "kind": "later_ticket_forwarded",
+        "admission_id": "21756891-6707-4315-8346-f128577d4ac0",
+        "http_status": 410,
+        "same_old_identity": false
+      },
+      {
+        "at": "2026-11-29T10:47:53.945Z",
+        "kind": "later_ticket_forwarded",
+        "admission_id": "fcca851a-bc73-45b1-9f1c-d893d1cf9c9a",
+        "http_status": 200,
+        "same_old_identity": false
+      },
+      {
+        "at": "2026-11-29T10:48:27.080Z",
+        "kind": "later_ticket_forwarded",
+        "admission_id": "6d2cc96a-0396-4917-94c5-ed7db9372274",
+        "http_status": 200,
+        "same_old_identity": false
+      },
+      {
+        "at": "2026-11-29T10:48:56.437Z",
+        "kind": "later_ticket_forwarded",
+        "admission_id": "6d2cc96a-0396-4917-94c5-ed7db9372274",
+        "http_status": 503,
+        "same_old_identity": false
+      },
+      {
+        "at": "2026-11-29T10:48:57.946Z",
+        "kind": "later_ticket_forwarded",
+        "admission_id": "6d2cc96a-0396-4917-94c5-ed7db9372274",
+        "http_status": 410,
+        "same_old_identity": false
+      },
+      {
+        "at": "2026-11-29T10:49:01.030Z",
+        "kind": "later_ticket_forwarded",
+        "admission_id": "5fbd9b98-64d5-4589-b630-17687f47bb9a",
+        "http_status": 200,
+        "same_old_identity": false
+      }
+    ],
+    "first_admission_id": "c5093b83-2ae3-4e61-beab-cb0fca32b1d3",
+    "fault_started_at": "2026-11-29T10:47:02.696Z",
+    "suppression_until": "2026-11-29T10:47:22.693Z",
+    "first_upstream_status": 200,
+    "first_upstream_bytes_discarded": 1015
+  },
+  "native_first_ticket_recovery_result": {
+    "classification": "Actual real signed grant response lost, bounded recovery to fresh identity after confirmed exact old teardown; strict10second local-retirement latency not independently established",
+    "first_upstream_http_status": 200,
+    "first_upstream_response_bytes_discarded": 1015,
+    "first_admission_id": "c5093b83-2ae3-4e61-beab-cb0fca32b1d3",
+    "first_teardown_confirmed_at": "2026-11-29T10:47:24.329Z",
+    "new_admission_id": "21756891-6707-4315-8346-f128577d4ac0",
+    "new_created_at": "2026-11-29T10:47:25.069Z",
+    "after_old_teardown_ms": 740,
+    "actual_new_ticket_http200_at": "2026-11-29T10:47:26.014Z",
+    "same_direct_control_admission": "ce561387-3836-48f3-b83a-d508b6912755",
+    "same_control_during_entire_fault": true,
+    "no_fake_grants_or_device_key_copy": true,
+    "normal_bootstrap_proxy_denial_events": 0,
+    "native_backend_terminal_mapping_observed": {
+      "kind": "Separate natural expired ticket after new grant, not an injected410",
+      "expired_admission": "21756891-6707-4315-8346-f128577d4ac0",
+      "actual503_then410_at": [
+        "2026-11-29T10:47:48.022Z",
+        "2026-11-29T10:47:49.559Z",
+        "2026-11-29T10:47:51.072Z"
+      ],
+      "old_confirmed_teardown_at": "2026-11-29T10:47:51.665Z",
+      "fresh_admission": "fcca851a-bc73-45b1-9f1c-d893d1cf9c9a",
+      "fresh_created_at": "2026-11-29T10:47:52.822Z",
+      "fresh_ticket_http200_at": "2026-11-29T10:47:53.945Z"
+    },
+    "material_limit": "Main continued bounded churn on proxy path; uninterrupted healthy main playback not claimed until separate direct baseline. Direct .3 control remained same healthy admission."
+  },
+  "native_direct_baseline": {
+    "restored_by": "Root normal IPC; same device/certificate/strict TLS/direct websocket",
+    "light_observation_scope": "Read-only SQL plus dedicated SFU RPC, no per-old-admission controller RPCs, no heap scans",
+    "first_snapshot": "2026-11-29T10:51:38.786Z",
+    "first_main_admission": "581ff7d2-c7f1-41d8-bce1-b2f8d07f877d",
+    "first_main_created_at": "2026-11-29T10:50:49.678Z",
+    "first_main_last_authorized_at": "2026-11-29T10:51:47.901Z",
+    "first_main_teardown_confirmed_at": "2026-11-29T10:51:59.785Z",
+    "second_snapshot": "2026-11-29T10:52:38.251Z",
+    "new_main_admission": "3df494df-6f2f-48ba-ae83-39331031d52b",
+    "new_main_created_at": "2026-11-29T10:52:00.657Z",
+    "new_main_last_authorized_at": "2026-11-29T10:52:35.560Z",
+    "old_teardown_before_new_ms": 872,
+    "same_peer_control_admission": "b5606cfb-5ce6-4dee-8e3c-eb939704a82b",
+    "peer_control_frame_and_audio_ready": true,
+    "actual_sfu_participants_at_both_samples": 3,
+    "uninterrupted_main_minute_not_qualified": true,
+    "cause_of_main_renewal_gaps": "Unproven; proxy-only cause not supported because direct path also recovered"
+  },
+  "unexpected_host_readiness_failure": {
+    "media_finished_at": "2026-11-29T10:54:15.241597640Z",
+    "media_exit_code": 1,
+    "oom_killed": false,
+    "media_stop_reason": "HOST_READINESS_LOST",
+    "watchdog_final_reason": "HOST_MONITOR_BOOTTIME_GAP",
+    "witness_acknowledged": true,
+    "normal_take_down_at": "2026-11-29T10:55:45.364Z",
+    "source_commit": "313b40640572d5f055963749a0da6b603388cd91",
+    "cause_of_host_monitor_delay": "UNPROVEN",
+    "production_watchdog_gap_threshold_ms": 1500,
+    "presenter_last_authorized_at": "2026-11-29T10:54:11.128Z",
+    "latest_peer_last_authorized_at": "2026-11-29T10:54:11.692Z",
+    "last_main_last_authorized_at": "2026-11-29T10:54:09.052Z",
+    "actual_host_death_witness_acknowledged": true,
+    "run_all_admission_teardown_at": "2026-11-29T10:54:15.425Z",
+    "raw_private_media_log": "Owned site/media-unexpected-exit.private.log",
+    "sanitized_route_errors": "Owned site/media-readiness-loss-route-errors.sanitized.json",
+    "resource_snapshot": "Owned site/host-readiness-failure-resource-snapshot.json",
+    "resource_snapshot_not_root_cause_proof": true,
+    "not_a_proven_fixture_deadline": true,
+    "no_security_deadline_weakened": true
+  },
+  "current_local_acceptance": "NO_GO_INCOMPLETE_UNINTERRUPTED_DIRECT_STABILITY_AND_REMAINING_LIVE_EMERGENCY_CLEAN_ISOLATION_NOT_QUALIFIED",
+  "remaining_live_cases": [
+    "Uninterrupted direct healthy-control receiver stability",
+    "Clean direct peer fault isolation without unrelated readiness failure",
+    "Actual main-targeted emergency preemption of Live video and audio, clear and exact fresh-admission recovery"
+  ],
+  "final_bounded_retry": {
+    "source_commit": "313b40640572d5f055963749a0da6b603388cd91",
+    "only_resource_change": "Owned root helper CPU cap 1 to 2; memory, sandbox and production deadlines unchanged",
+    "occurrence_id": "85f535ee-d050-4a1b-b4f9-1962bf2926c1",
+    "publication_id": "e2c7e94d-3313-4128-830e-6bb3540b1f2f",
+    "run_id": "3d412ef2-6d2e-42f8-aab5-bea81b246ea3",
+    "window_end": "2026-11-29T11:08:29.575Z",
+    "physical_observations_reported_by_root": {
+      "two_receivers_video_and_unmuted_audio": true,
+      "source_static_seconds": 10.401,
+      "static_frame_delta": 0,
+      "source_low_fps_seconds": 10.041,
+      "low_fps_frame_delta": 10
+    },
+    "actual_backend_snapshot": "2026-11-29T11:08:03.346Z: same original presenter and both receiver admissions ACTIVE, frame/audio READY, controller CONNECTED with positive leases",
+    "emergency": {
+      "id": "01495c45-6df0-4f0f-9d3a-4d5f2df50222",
+      "normal_api_commit": "2026-11-29T11:08:03.684Z",
+      "target_sha256": "f5905ba29abde84bed7d85ccad7fafb444a09d116622e7760a495c9b8d65bb36",
+      "target_all": false,
+      "physical_emergency_observed_after_window_expiry": true,
+      "clear": "Normal owned API completed after expiry",
+      "clear_same_window_rejoin": "NOT_QUALIFIED",
+      "preexpiry_ui_latency": "NOT_QUALIFIED"
+    },
+    "terminal_run": {
+      "stopped_at": "2026-11-29T11:08:30.217Z",
+      "reason": "PRESENTER_STOP",
+      "all_admissions_revoked_and_teardown_confirmed": true
+    },
+    "cleanup": {
+      "normal_operator_take_down_http": 200,
+      "take_down_scope": "POSTEXPIRY",
+      "actual_sfu_observed_at": "2026-11-29T11:10:47.562Z",
+      "joined_presenters": 0,
+      "joined_receivers": 0,
+      "previous_window_all_teardown_confirmed": true,
+      "role_stop": "STOPPED_EVIDENCE_RETAINED",
+      "exact_monitors_closed": true,
+      "api_container": "4f77c589c4ed97a61f6668cff9c97757248ff1c8997a8935bc419cf043248128",
+      "worker_container": "0f87d3705107afe451ede3d068371b56117c1d479c0aa7908331b4b51935cf60",
+      "media_container": "0ba1f73c53ad0e615e091443ce95144bb7c295adcc19512fb958eb29cce14c7c",
+      "instance": "48085bff-fa2a-48e1-8b5a-942f46af35d9",
+      "retained_for_archive_cleanup": [
+        "owned PG TLS fixture",
+        "owned authenticated TLS Valkey",
+        "owned root helper",
+        "private runtime state and exact attempt histories"
+      ]
+    },
+    "qualification_limit": "Short retry does not resolve earlier HOST_MONITOR_BOOTTIME_GAP or main direct-path churn. NO_GO remains; no additional retry authorized."
+  },
+  "final_linux_cleanup": {
+    "at": "2026-11-29T11:14:17Z",
+    "private_archives": "Owner-only separate private QA archive; no credential/key bytes included in general handoff",
+    "archive_verification": {
+      "site_members": 1553,
+      "native_db_custom_dump_bytes": 781721,
+      "native_db_restore_list_lines": 905,
+      "minio_live_tmpfs_bytes": 4191232,
+      "minio_live_tmpfs_members": 1407,
+      "owned_run_fixture_members": 15,
+      "private_evidence_files": 60
+    },
+    "transport_stop": "STOPPED_BASELINE_SSL_RESTORED; original PG auto-conf restored under exact SHA guard",
+    "removed_owned_stopped_containers": 26,
+    "ownership_fence": "QA owner label checked; inspect and logs archived before removal",
+    "simulated_linux_refresher": "STOPPED_REMOVED",
+    "retained_pending_image_outcome": [
+      "owned PG",
+      "owned MinIO",
+      "owned network",
+      "active root helper",
+      "owned protected site/run paths"
+    ],
+    "preserved": [
+      "preexisting/shared Docker resources and images",
+      "new final image artifacts",
+      "source/installers/evidence",
+      "preexisting /etc/darshan/config.json and player config",
+      "ambiguous host lease parent"
+    ],
+    "status": "CLEANUP_IN_PROGRESS_HOLD_PG_MINIO_UNTIL_IMAGE_OUTCOME"
+  }
+}

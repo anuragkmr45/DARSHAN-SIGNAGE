@@ -1,0 +1,236 @@
+{
+  "schema_version": 1,
+  "source_commit": "0229433a3e1808aa897e387a9f4c0513803c1fd7",
+  "asar_sha256": "3dc2c5ee0ae49cb70ecac6e726d42f46c9b7ff9b9f9c1378ddd7e2c56a40f213",
+  "host_scope": "Additional physical Win11 receiver .3; exact owned player executable outbound only to192.168.1.9; no SSH/adapter/service/profile changes",
+  "time_input": "SIMULATED_NOT_NTP",
+  "first_fault": {
+    "operation_id": "4127d628b08f4342900d8d7de36f82ac",
+    "restoration": {
+      "rule_present": false,
+      "actual_fault_activated": true,
+      "profiles_unchanged": true,
+      "operation_id": "4127d628b08f4342900d8d7de36f82ac",
+      "restore_task_state": 3,
+      "status": "OBSERVED_NO_NEW_MUTATION",
+      "restorer": {
+        "completed_utc": "2026-11-29T10:03:26.2411004Z",
+        "operation_id": "4127d628b08f4342900d8d7de36f82ac",
+        "rule_absent": true,
+        "scope": "Only exact owned rule removed; no adapter/service/profile changes",
+        "started_utc": "2026-11-29T10:02:36.6557848Z",
+        "rule_was_present": true,
+        "system_sid": "S-1-5-18",
+        "remove_attempted": true,
+        "pid": 3428,
+        "status": "RESTORED"
+      }
+    },
+    "scope": "Late scoped outage overlaps actual withdrawal; parent owns committed withdrawal/admission/SFU evidence. No same-active-Live recovery claim.",
+    "blocked_utc": "2026-11-29T10:02:45.5799049Z"
+  },
+  "second_fault": {
+    "operation_id": "42bb02b4c1f24526be0cae50a12c0564",
+    "blocked_utc": "2026-11-29T10:08:17.9467528Z",
+    "restoration": {
+      "rule_present": false,
+      "actual_fault_activated": true,
+      "profiles_unchanged": true,
+      "operation_id": "42bb02b4c1f24526be0cae50a12c0564",
+      "restore_task_state": 3,
+      "status": "OBSERVED_NO_NEW_MUTATION",
+      "restorer": {
+        "completed_utc": "2026-11-29T10:08:58.3527869Z",
+        "operation_id": "42bb02b4c1f24526be0cae50a12c0564",
+        "rule_absent": true,
+        "scope": "Only exact owned rule removed; no adapter/service/profile changes",
+        "started_utc": "2026-11-29T10:08:08.8507277Z",
+        "rule_was_present": true,
+        "system_sid": "S-1-5-18",
+        "remove_attempted": true,
+        "pid": 18860,
+        "status": "RESTORED"
+      }
+    },
+    "foreground_live_before_block": {
+      "width": 1536,
+      "height": 864,
+      "session": 1,
+      "foreground_hwnd": 4523310,
+      "utc": "2026-11-29T10:07:40.1573380Z",
+      "source_commit": "0229433a3e1808aa897e387a9f4c0513803c1fd7",
+      "scope": "Actual composed desktop logical DPI pixels; inspect content separately; no physical-monitor claim",
+      "pid": 24476,
+      "status": "CAPTURED_ACTUAL_FOREGROUND"
+    },
+    "actual_desktop_content": "Red generated DARSHAN OWNED LIVE QA / Synthetic frame3690, inspected from composed desktop capture; no physical monitor claim",
+    "blocked_samples_utc": [
+      "2026-11-29T10:08:40.189Z",
+      "2026-11-29T10:08:42.231Z"
+    ],
+    "blocked_observation": "main-only, phase FALLBACK, reason LIVE_NOT_RUNNING",
+    "post_restore_samples_utc": [
+      "2026-11-29T10:09:50.451Z",
+      "2026-11-29T10:09:52.546Z"
+    ],
+    "recovery_verdict": "NOT_QUALIFIED: source publisher fixture expired before post-restoration observation; no product recovery failure or pass claimed",
+    "foreground_after_source_expiry": {
+      "width": 1536,
+      "height": 864,
+      "session": 1,
+      "foreground_hwnd": 4523310,
+      "utc": "2026-11-29T10:10:17.3359325Z",
+      "source_commit": "0229433a3e1808aa897e387a9f4c0513803c1fd7",
+      "scope": "Actual composed desktop logical DPI pixels; inspect content separately; no physical-monitor claim",
+      "pid": 24476,
+      "status": "CAPTURED_ACTUAL_FOREGROUND",
+      "inspected_content": "Full assigned default blue RGB30,75,220; actual composed logical desktop; not physical-monitor observation"
+    }
+  },
+  "evidence_hashes": {
+    "network-restored-observe-result.json": "c15fdec90b438b5460f1fc7bd5e473c5d77642cb5763d2ee0ed02ca179cd9779",
+    "network-second-restored-observe-result.json": "f234bd8a235ff05ff2a9666b592dedc491e2d2c0ff0d60871538de869de9d1e2",
+    "live-second-actual-desktop.png": "d2ca6ce542e20c43565477a8d262c7f491b689e824da930f494d6f2c061ceccd",
+    "live-second-desktop-result.json": "23cb917becbfe869983565da6508a593cfe2e3a7c4b9f4525a9dc05147a271ca",
+    "network-second-blocked-result.json": "2136b8719108d0b69b2858231cfe38d23c95ac8af4f8dbf3940bdf49641cf6f5",
+    "network-second-after-restore-result.json": "19c1994701f654ac7b45b7f945f10b05c8e5a6d17552e6892d96caecba96b8d4",
+    "second-postrestore-desktop-result.json": "36ec8e1644486c64566d4e1da848009a0643ebb25881444af11ad23dcc332c47",
+    "second-postrestore-actual-desktop.png": "a30ef9c96480b86da010078f62d52adc36858b8fe62545b0cecfca527b51a17c",
+    "network-third-recovery.json": "57351f5129082865698a8ff379d7dc76afbef1eec2620f76b486038e5c41f815",
+    "network-third-recovery.log": "5e93637ec7e6171e144d8c912cbd96a81dba3ca657c5839ad71de7640796b98e",
+    "network-third-restored-observe-result.json": "8acdc66033bd6f3281b3feb536d8eeadfaf2b4acc7a2204cf5d84aac69a3878d",
+    "third-recovered-desktop-result.json": "7fe134ad84336124f338d8ec3636215d5eea522c5aeda25fc8a8568af54a7002",
+    "third-recovered-actual-desktop.png": "4493ab124a1db1cdb4dc516d0ffcf19a39c3d4a46f2f349807fe5af844e5b688",
+    "network-owned-operations.json": "dd8b6ab84d6c8bddb7760f919fa50b21dc77e61e6ce3451d70d054dc5936f100"
+  },
+  "third_fault": {
+    "operation_id": "e5afaf25fb2a41749081e7b3cfc645e3",
+    "blocked_utc": "2026-11-29T10:14:10.8768996Z",
+    "restoration": {
+      "rule_present": false,
+      "actual_fault_activated": true,
+      "profiles_unchanged": true,
+      "operation_id": "e5afaf25fb2a41749081e7b3cfc645e3",
+      "restore_task_state": 3,
+      "status": "OBSERVED_NO_NEW_MUTATION",
+      "restorer": {
+        "completed_utc": "2026-11-29T10:14:49.8008449Z",
+        "operation_id": "e5afaf25fb2a41749081e7b3cfc645e3",
+        "rule_absent": true,
+        "scope": "Only exact owned rule removed; no adapter/service/profile changes",
+        "started_utc": "2026-11-29T10:14:00.4429268Z",
+        "rule_was_present": true,
+        "system_sid": "S-1-5-18",
+        "remove_attempted": true,
+        "pid": 20008,
+        "status": "RESTORED"
+      }
+    },
+    "actual_outage_to_restoration_completed_seconds": 38.9239453,
+    "result": "PASS for exact local receiver disposal, automatic fresh admission and decoded video recovery in same active occurrence; backend old/new admission and healthy .13 control evidence owned by lead",
+    "observation_only": "No grant/admission/lease/config mutation or user reload/repair by observer. No acoustic-output or physical-monitor claim. Time fixture SIMULATED_NOT_NTP.",
+    "first_sample": {
+      "utc": "2026-11-29T10:13:49.784Z",
+      "receiver_present": true,
+      "target_id": "4C5A52805884257B193F32D9D7AAA655",
+      "videos": [
+        {
+          "readyState": 4,
+          "paused": false,
+          "currentTime": 19.505,
+          "decodedFrames": 176,
+          "width": 1920,
+          "height": 960
+        }
+      ],
+      "status": {
+        "state": "PAIRED_RUNTIME",
+        "live": {
+          "phase": "LIVE",
+          "reason": "AUTHORIZED_FRAME",
+          "fallbackReady": true,
+          "publishId": "8dfbea6f-c09c-402e-ad49-2863568bb102",
+          "scheduleItemId": "050c71aa-e80f-42c4-abdc-7bfcb2e29402",
+          "runId": "9a71e73f-c1ac-478f-ac9a-697d35d2c4f5",
+          "generation": 1,
+          "admissionId": "e37a512b-e88f-49c1-903b-7e7aa57dafdf"
+        }
+      }
+    },
+    "fallback_sample": {
+      "utc": "2026-11-29T10:14:16.286Z",
+      "receiver_present": false,
+      "status": {
+        "state": "PAIRED_RUNTIME",
+        "live": {
+          "phase": "FALLBACK",
+          "reason": "LIVE_NOT_RUNNING",
+          "fallbackReady": true,
+          "publishId": "8dfbea6f-c09c-402e-ad49-2863568bb102",
+          "scheduleItemId": "050c71aa-e80f-42c4-abdc-7bfcb2e29402"
+        }
+      }
+    },
+    "first_recovered_decoded_sample": {
+      "utc": "2026-11-29T10:14:55.439Z",
+      "receiver_present": true,
+      "target_id": "6700865B560E4B6751950EF251CB8BAA",
+      "videos": [
+        {
+          "readyState": 4,
+          "paused": false,
+          "currentTime": 0.09,
+          "decodedFrames": 4,
+          "width": 1920,
+          "height": 960
+        }
+      ],
+      "status": {
+        "state": "PAIRED_RUNTIME",
+        "live": {
+          "phase": "LIVE",
+          "reason": "AUTHORIZED_FRAME",
+          "fallbackReady": true,
+          "publishId": "8dfbea6f-c09c-402e-ad49-2863568bb102",
+          "scheduleItemId": "050c71aa-e80f-42c4-abdc-7bfcb2e29402",
+          "runId": "9a71e73f-c1ac-478f-ac9a-697d35d2c4f5",
+          "generation": 1,
+          "admissionId": "70ff2601-7cea-4a84-9b29-452352fa1331"
+        }
+      }
+    },
+    "last_sample": {
+      "utc": "2026-11-29T10:16:19.281Z",
+      "receiver_present": true,
+      "target_id": "6700865B560E4B6751950EF251CB8BAA",
+      "videos": [
+        {
+          "readyState": 4,
+          "paused": false,
+          "currentTime": 83.831,
+          "decodedFrames": 458,
+          "width": 1920,
+          "height": 960
+        }
+      ]
+    },
+    "foreground_recovered": {
+      "width": 1536,
+      "height": 864,
+      "session": 1,
+      "foreground_hwnd": 4523310,
+      "utc": "2026-11-29T10:15:24.6094401Z",
+      "source_commit": "0229433a3e1808aa897e387a9f4c0513803c1fd7",
+      "scope": "Actual composed desktop logical DPI pixels; inspect content separately; no physical-monitor claim",
+      "pid": 24476,
+      "status": "CAPTURED_ACTUAL_FOREGROUND"
+    },
+    "inspected_foreground_content": "Captured QA source controls plus DARSHAN OWNED LIVE QA / Synthetic frame2021; distinct from assigned defaultblue",
+    "watcher": {
+      "terminal_exit_code": 0,
+      "sample_count": 68,
+      "start_utc": "2026-11-29T10:13:49.784Z",
+      "last_utc": "2026-11-29T10:16:19.281Z"
+    }
+  }
+}

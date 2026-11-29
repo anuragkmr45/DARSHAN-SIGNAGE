@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "scope": "Actual .3 WindowsPowerShell5.1.26100.10068 + preinstalled Git, isolated tiny synthetic Unicode/space fixtures; no actual staging repo, player profiles, product source/runtime or site-network acceptance",
+  "result": "PASS",
+  "functional_cases": {
+    "passed": 11,
+    "failed": 0,
+    "names": [
+      "clean standalone transfer under space/unicode path",
+      "tracked corruption is rejected but explicit repo edits are allowed",
+      "unexpected root transfer file is rejected",
+      "manifest traversal is rejected",
+      "repo traversal is rejected even when repo changes are allowed",
+      "ASCII source export uses portable return paths",
+      "external git object alternates are rejected",
+      "committed dirty binary and unicode new source roundtrip with bundle",
+      "private filename rejected .env",
+      "private filename rejected device.key",
+      "opaque untracked input is explicitly NEEDS_REVIEW"
+    ]
+  },
+  "red_evidence": {
+    "expanded_original_helpers": {
+      "passed": 8,
+      "failed": 3,
+      "failures": [
+        "unexpected root transfer file is rejected",
+        "repo traversal is rejected even when repo changes are allowed",
+        "committed dirty binary and unicode new source roundtrip with bundle"
+      ]
+    },
+    "first_fixed_helper_run": "All11 internal cases reached guarded cleanup; UTF8-omitting harness ownership read then safely refused cleanup. Failure stderr retained, no formal case JSON emitted; not represented as terminal PASS."
+  },
+  "fixes": [
+    "Verify validates traversal before AllowRepoChanges exception and detects unlisted transfer files using Python-compatible .git/__pycache__/OUTPUT exclusions",
+    "Collect explicitly decodes native Git path enumeration as UTF8 and suppresses VoidTaskResult stdout noise",
+    "Selftest removes parameter shadowing, binds all3 payload hashes, reads cleanup ownership UTF8 and records cleanup failures"
+  ],
+  "disproven_suspicion": "Original Collect portable separator implementation was correct (single literal backslash); unchanged-original ASCII portable-path regression passed. No separator correction needed.",
+  "cleanup": "OWNED_FIXTURES_REMOVED",
+  "earlier_failure_fixtures": "Retained; no player/profile or other existing data cleanup",
+  "helpers": {
+    "Verify-Workspace.ps1": "3adb7715296a9ce4b542163cb5f819f6e37db3eddc928563563daea4e8f12699",
+    "Collect-Output.ps1": "5c58c1cbe5d66568cdc2c6c679b88143c7fe7c6c1b9ea0aec89661fc34f15d9c",
+    "site-time-workspace-tools-selftest.ps1": "ae7cbef65f2eb05f5b8c2d2b2a6e3052458683b42659bec719b6c8078d7b4199"
+  },
+  "evidence_sha256": {
+    "workspace-tools-red-result.utf8.json": "369aca30b7b023375585ed291289ae318c6ae02cffd17cdc1f817357966c41c6",
+    "workspace-tools-expanded-red-result.utf8.json": "2d9ad02f97f5f5cb835bb231ddea23d66f75a2b02f18f4267cbf5f5968459bdf",
+    "workspace-tools-green-final-result.utf8.json": "a56f3927076cc7b822b6bc9f3c8d2cd2ceee6d2d4edab2cfc8f9aea76c469aef",
+    "workspace-tools-green-stderr.log": "88891a4a841a03b4afa88879428ad5f5394e280d452e90bc7410ccc6728fc717",
+    "workspace-tools-confirmed-fixes.patch": "c88a1a49a37cb70d0e70e3d16f0bef2cb895f669357d128f5ba636cf0e3c2de0",
+    "workspace-tools-payload-green-final/payload-manifest.json": "3c5b0a617784560fcfce108ca6b7e4503aabbcca307a9d3ea19355bf7f851fd8"
+  }
+}

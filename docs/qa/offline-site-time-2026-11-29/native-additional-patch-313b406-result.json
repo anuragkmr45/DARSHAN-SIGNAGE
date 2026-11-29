@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "scope": "Additional actual Win11 receiver .3; same owned installation/profile; no physical monitor/actual NTP/acoustic/fleet qualification",
+  "source_commit": "313b40640572d5f055963749a0da6b603388cd91",
+  "asar_sha256": "15abffdc29d7dbbfbcd32d2824037de094265ceaad56e9f0ad75959f3802f8bf",
+  "exe_sha256": "d359941549ce6f9bd1aca2de1e70d4f42bf5b749e531ee1828aa5bc6bb2e8f3d",
+  "predecessor_asar_sha256": "3dc2c5ee0ae49cb70ecac6e726d42f46c9b7ff9b9f9c1378ddd7e2c56a40f213",
+  "actual_patch": [
+    {
+      "action": "Verify",
+      "status": "VERIFIED",
+      "from_sha256": "3dc2c5ee0ae49cb70ecac6e726d42f46c9b7ff9b9f9c1378ddd7e2c56a40f213",
+      "to_sha256": "15abffdc29d7dbbfbcd32d2824037de094265ceaad56e9f0ad75959f3802f8bf",
+      "orphaned_staging_removed": null
+    },
+    {
+      "action": "Apply",
+      "status": "PASS",
+      "from_sha256": "3dc2c5ee0ae49cb70ecac6e726d42f46c9b7ff9b9f9c1378ddd7e2c56a40f213",
+      "to_sha256": "15abffdc29d7dbbfbcd32d2824037de094265ceaad56e9f0ad75959f3802f8bf",
+      "orphaned_staging_removed": 0
+    },
+    {
+      "action": "Apply",
+      "status": "ALREADY_APPLIED",
+      "from_sha256": "15abffdc29d7dbbfbcd32d2824037de094265ceaad56e9f0ad75959f3802f8bf",
+      "to_sha256": "15abffdc29d7dbbfbcd32d2824037de094265ceaad56e9f0ad75959f3802f8bf",
+      "orphaned_staging_removed": 0
+    },
+    {
+      "action": "Repair",
+      "status": "ALREADY_APPLIED",
+      "from_sha256": "15abffdc29d7dbbfbcd32d2824037de094265ceaad56e9f0ad75959f3802f8bf",
+      "to_sha256": "15abffdc29d7dbbfbcd32d2824037de094265ceaad56e9f0ad75959f3802f8bf",
+      "orphaned_staging_removed": 0
+    }
+  ],
+  "identity_preservation": {
+    "device_id_unchanged": true,
+    "fingerprint_unchanged": true,
+    "cert_credential_file_hashes_unchanged": 5,
+    "config_sha_unchanged_during_patch": true,
+    "preexisting_Run_and_UserEnvironment_preserved": true,
+    "protected_site_time_config_sha_preserved": true,
+    "profile_directory_names_retained": 2,
+    "cache_scope": "Patch helper never writes/reset profile/cache; names retained. No complete cache-file-byte comparison claimed."
+  },
+  "writer": {
+    "classification": "SIMULATED_NOT_NTP",
+    "health": "healthy",
+    "new_pid": 24724,
+    "prior_stopped_at": "2026-11-29T10:21:10.5180829Z",
+    "utc": "2026-11-29T10:40:30.5259029Z",
+    "max_runtime_seconds": 1200,
+    "new_started_at": "2026-11-29T10:40:29.9521337Z",
+    "status": "REARMED_ONLY_AFTER_STOPPED",
+    "prior_pid": 25440
+  },
+  "actual_renderer": {
+    "status": "CAPTURED",
+    "label": "candidate313-ready",
+    "observed_at": "2026-11-29T10:42:41.742Z",
+    "state": "PAIRED_RUNTIME",
+    "mode": "default",
+    "time_status": "healthy",
+    "time_reason": "SIMULATED_NOT_NTP",
+    "screenshot": "candidate313-ready.png"
+  },
+  "actual_foreground": {
+    "standard_user": true,
+    "utc": "2026-11-29T10:43:32.7905728Z",
+    "width": 1536,
+    "process_instance": "20268:2026-11-29T10:41:45.3399950Z",
+    "physical_monitor": "NOT RUN",
+    "time_input": "SIMULATED_NOT_NTP",
+    "asar_sha256": "15abffdc29d7dbbfbcd32d2824037de094265ceaad56e9f0ad75959f3802f8bf",
+    "assertion": "Actual foreground exact installed EXE and three assigned blue desktop pixels; actual desktop capture",
+    "height": 864,
+    "renderer_ready": true,
+    "status": "PASS",
+    "application_ready": true,
+    "foreground_hwnd": 4195894,
+    "hostname": "LAPTOP-U0GRIOQL",
+    "source_commit": "313b40640572d5f055963749a0da6b603388cd91",
+    "session": 1
+  },
+  "incidents_preserved": [
+    "Early read-only observation raced startup execution-context destruction; subsequent unchanged application automatically reached defaultblue without reload",
+    "Early launcher screenshot captured startup black before renderer readiness; not a content acceptance PASS or product blank failure"
+  ],
+  "evidence_sha256": {
+    "patch-313-result.json": "115d463a7b03602a7076630f5ba44872531062386b63c2ed9649c7954121189f",
+    "patch-313-transfer.json": "b45a656164495d286d2feec25c1d0ed12aaa92bc658e1bef3e9a4993743dae82",
+    "candidate313-ready-result.json": "52d74c3e0aa757ee78cd99fd3eb1eb2f67fc2e621858f2e6ed4ce8ff7b5307e7",
+    "candidate313-ready.png": "294e5c8f10e3e8b3d2df196ec1b166a1e8aa3a20c6d8ae54985585bd02c63731",
+    "paired313-desktop-result.json": "3d55f24e6598de91d34f77272816a76fdf4bee2fdcba62829ac762c45e67243b",
+    "paired313-desktop-readiness.json": "5fdd17c47cf658261cd162a9bb15dabd2fddcda98b779871ecbf0d7fe391b0a9",
+    "paired313-actual-desktop.png": "a30ef9c96480b86da010078f62d52adc36858b8fe62545b0cecfca527b51a17c",
+    "writer-rearm-313-result.json": "4e5fbc28055cb9cf85f28f308c2f44d3dcc518c0f9ec9db8dc8dddc4b664f0b7"
+  }
+}
