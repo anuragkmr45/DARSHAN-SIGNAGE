@@ -1,5 +1,5 @@
 import { constants, openSync, closeSync, fstatSync, lstatSync, readFileSync } from 'node:fs';
-import { createHash, timingSafeEqual } from 'node:crypto';
+import { createHash, timingSafeEqual, X509Certificate } from 'node:crypto';
 import { z } from 'zod';
 import { config } from '@/config';
 import { AppError } from '@/utils/app-error';
@@ -70,6 +70,21 @@ export function initializeLiveAuthorityEpoch() {
   const target = new URL(config.DARSHAN_LIVE_MEDIA_CONTROL_URL);
   if (target.protocol !== 'https:' || target.username || target.password || target.search || target.hash || !['', '/'].includes(target.pathname)) {
     throw liveError('LIVE_AUTHORITY_UNAVAILABLE', 'Live media control must use a configured HTTPS origin without credentials or path.', 503);
+  }
+  // Fail before listeners/jobs start, rather than discovering missing or unsafe
+  // control credentials only after an operator has started a live attempt.
+  for (const file of [config.DARSHAN_LIVE_MEDIA_CONTROL_SECRET_FILE, config.DARSHAN_LIVE_NODE_WITNESS_SECRET_FILE]) {
+    if (!file) continue;
+    const secret = readPrivateLiveFile(file).bytes.toString('utf8').trim();
+    if (secret.length < 32 || secret.length > 512 || /[\r\n\0]/.test(secret)) {
+      throw liveError('LIVE_AUTHORITY_UNAVAILABLE', 'Live media credential configuration is invalid.', 503);
+    }
+  }
+  if (config.DARSHAN_LIVE_MEDIA_CA_CERT_PATH) {
+    try {
+      const certificate = new X509Certificate(readFileSync(config.DARSHAN_LIVE_MEDIA_CA_CERT_PATH));
+      if (Date.parse(certificate.validFrom) > Date.now() || Date.parse(certificate.validTo) <= Date.now()) throw new Error('Trust validity');
+    } catch { throw liveError('LIVE_AUTHORITY_UNAVAILABLE', 'Live media trust configuration is invalid.', 503); }
   }
   guard ??= new LiveAuthorityEpochGuard(config.DARSHAN_LIVE_AUTHORITY_FILE);
   guard.current();

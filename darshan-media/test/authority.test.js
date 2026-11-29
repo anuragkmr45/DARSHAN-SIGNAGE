@@ -318,3 +318,38 @@ test('backend headroom defers new runs while current run admissions and renewals
   assert.equal(controller.health().status, 'ready'); assert.equal(controller.isolated, false);
   assert.equal(checked.length, 3);
 });
+
+test('expired receiver recovery keeps old tombstones and a healthy receiver while fresh admission-specific identity succeeds', async () => {
+  const { controller, advance, removed } = fixture({ verifyAuthority: request => grantFor(request, { participant_id: `receiver_screen_runtime_${request.id}` }) });
+  await controller.createAuthorized(command(1, { id: 'old-admission' }));
+  advance(5000);
+  await controller.createAuthorized(command(1, { id: 'healthy-admission' }));
+  advance(5000); await controller.sweep();
+  assert.equal(controller.get('old-admission').state, 'REVOKED');
+  assert.notEqual(controller.get('healthy-admission').state, 'REVOKED');
+  const healthyDeadline = controller.get('healthy-admission').deadline;
+  await assert.rejects(controller.createAuthorized(command(2, { id: 'old-admission' })), code('ADMISSION_REVOKED'));
+  await controller.createAuthorized(command(1, { id: 'fresh-admission' }));
+  assert.equal(controller.get('healthy-admission').deadline, healthyDeadline);
+  assert.equal(controller.get('fresh-admission').participantId, 'receiver_screen_runtime_fresh-admission');
+  assert.equal(removed.length, 1);
+  assert.ok(controller.admissionTombstones.has('old-admission'));
+});
+
+test('late denied superseded callback cannot revoke a newer valid receiver', async () => {
+  const older = pending(), started = pending();
+  const { controller, removed } = fixture({ verifyAuthority: request => {
+    if (request.operation_revision === 2) { started.resolve(request); return older.promise; }
+    return grantFor(request);
+  } });
+  await controller.createAuthorized(command());
+  const old = controller.renewAuthorized('admission-1', command(2)).catch(error => error);
+  const check = await started.promise;
+  await controller.renewAuthorized('admission-1', command(3));
+  const deadline = controller.get('admission-1').deadline;
+  older.resolve(grantFor(check, { allowed: false }));
+  assert.equal((await old).code, 'AUTHORITY_CHECK_CANCELLED');
+  assert.equal(controller.get('admission-1').deadline, deadline);
+  assert.notEqual(controller.get('admission-1').state, 'REVOKED');
+  assert.equal(removed.length, 0);
+});

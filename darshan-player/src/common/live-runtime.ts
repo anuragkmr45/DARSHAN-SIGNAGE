@@ -20,6 +20,6 @@ export type LiveReceiverGrant = { view_epoch: string; run_id: string; generation
   participant_id: string; presenter_participant_id: string; microphone: boolean; screen_share_audio: boolean;
   lease_remaining_ms: number; signaling: { url: string; ticket: string } }
 export type LiveReceiverLease = { view_epoch: string; lease_ms: number }
-export type LiveReceiverObservation = { view_epoch: string; kind: 'connected' | 'first-frame' | 'audio-ready' | 'audio-degraded' | 'disconnected' | 'failed' | 'heartbeat' }
+export type LiveReceiverObservation = { view_epoch: string; kind: 'connected' | 'first-frame' | 'media-healthy' | 'audio-ready' | 'audio-degraded' | 'disconnected' | 'failed' | 'heartbeat' }
 export type LiveReceiverBridge = { grant(): Promise<LiveReceiverGrant | null>; report(observation: LiveReceiverObservation): void;
   lease(): Promise<LiveReceiverLease | null>; onActivate(listener: () => void): () => void }

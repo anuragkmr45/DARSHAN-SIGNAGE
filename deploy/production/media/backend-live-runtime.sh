@@ -10,9 +10,16 @@ require_active_release
 ./verify-role.sh
 if [[ "$1" == enable ]]; then
   python3 ./provision-live-private.py check-backend --metadata ./LIVE_RUNTIME.json
+  # A one-off config-only CLI validates the exact enabled model before replacement.
+  for role in api worker; do
+    docker compose --env-file .env.production -f docker-compose.yml -f docker-compose.live.yml run --rm --no-deps --entrypoint node "$role" dist-cli/scripts/live-runtime-preflight.js
+  done
   docker compose --env-file .env.production -f docker-compose.yml -f docker-compose.live.yml up -d --no-build --pull never --force-recreate api worker
 else
   # Recreate from the signed ordinary model; omitted runtime flag defaults OFF.
+  for role in api worker; do
+    docker compose --env-file .env.production -f docker-compose.yml run --rm --no-deps --entrypoint node "$role" dist-cli/scripts/live-runtime-preflight.js
+  done
   docker compose --env-file .env.production -f docker-compose.yml up -d --no-build --pull never --force-recreate api worker
 fi
 ./wait-ready.sh

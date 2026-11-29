@@ -18,7 +18,7 @@ function runtimeState(occurrence) {
 function identity(occurrence) {
   return { version: 1, authority_epoch: EPOCH, server_now: new Date().toISOString(), live_version: null,
     occurrence_id: LIVE_IDS.source, publish_id: occurrence.publishId, schedule_item_id: occurrence.itemId, run_id: RUN, generation: 1,
-    admission_id: ADMISSION, role: 'receiver', participant_id: `receiver_${LIVE_IDS.device}_${RUNTIME}`, presenter_participant_id: `presenter_${RUN}`,
+    admission_id: ADMISSION, role: 'receiver', participant_id: `receiver_${LIVE_IDS.device}_${RUNTIME}_${ADMISSION}`, presenter_participant_id: `presenter_${RUN}`,
     presenter_user_id: LIVE_IDS.presenter, microphone: false, screen_share_audio: false }
 }
 describe('Signed-device live REST authority client', () => {
@@ -64,6 +64,27 @@ describe('Signed-device live REST authority client', () => {
     expect(pending.lease_ms).to.equal(undefined)
     expect(request.lastCall.args[2]).to.include({ run_id: RUN, generation: 1 })
     expect(request.lastCall.args[2].fallback).to.deep.equal(proof)
+  })
+  it('uses a fresh admission-bound media identity after old-admission teardown without changing the runtime identity', async () => {
+    await client.authenticateEpoch()
+    const proof = { preparation_id: LIVE_IDS.preparation, source_fingerprint: 'a'.repeat(64), asset_set_sha256: 'b'.repeat(64), ready: true }
+    const replacement = '21234567-1234-4234-8234-123456789abc'
+    request.onCall(request.callCount).rejects(new DeviceApiError({ code: 'LIVE_REVOKED', message: 'owned retired admission', status: 410 }))
+    request.onCall(request.callCount + 1).resolves({ ...identity(occurrence), admission_id: replacement,
+      participant_id: `receiver_${LIVE_IDS.device}_${RUNTIME}_${replacement}`, status: 'READY', retry_after_ms: 500 })
+    try { await client.create(occurrence, { id: RUN, generation: 1 }, proof); throw new Error('retired operation accepted') }
+    catch (error) { expect(error.status).to.equal(410) }
+    const oldRequest = request.lastCall.args[2]
+    const fresh = await client.create(occurrence, { id: RUN, generation: 1 }, proof)
+    expect(fresh.participant_id).to.equal(`receiver_${LIVE_IDS.device}_${RUNTIME}_${replacement}`)
+    expect(request.lastCall.args[2].runtime_session_id).to.equal(oldRequest.runtime_session_id)
+    expect(request.lastCall.args[2].request_id).not.to.equal(oldRequest.request_id)
+  })
+  it('rejects a new admission whose participant belongs to a different admission', async () => {
+    await client.authenticateEpoch()
+    request.resolves({ ...identity(occurrence), participant_id: `receiver_${LIVE_IDS.device}_${RUNTIME}_${RUN}`, status: 'READY', retry_after_ms: 500 })
+    try { await client.create(occurrence, { id: RUN, generation: 1 }, {}); throw new Error('foreign admission participant accepted') }
+    catch (error) { expect(error.code).to.equal('INVALID_LIVE_AUTHORITY') }
   })
   it('requires a fresh one-use ticket and forbids signaling credentials in renew responses', async () => {
     await client.authenticateEpoch()

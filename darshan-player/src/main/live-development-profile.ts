@@ -44,7 +44,8 @@ function within(root: string, value: string): boolean {
   const relative = path.relative(root, path.resolve(value))
   return relative !== '' && relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative)
 }
-/** Withheld from production until the complete normal-player runtime gate. */
+/** Private development fixture only; production capability has its own strict
+ * opt-in path in player-capabilities and must pass the release runtime gates. */
 export function developmentLiveCapability(config: AppConfig, env: NodeJS.ProcessEnv = process.env): boolean {
   if (config.runtime.mode !== 'dev' || config.livePlayback?.enabled !== true) return false
   try {

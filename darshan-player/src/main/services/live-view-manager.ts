@@ -8,7 +8,7 @@ import { getConfigManager } from '../../common/config'
 import { createLiveCertificateVerifier } from './network/live-session-tls'
 import { getLogger } from '../../common/logger'
 
-const KINDS: LiveReceiverObservation['kind'][] = ['connected', 'first-frame', 'audio-ready', 'audio-degraded', 'disconnected', 'failed', 'heartbeat']
+const KINDS: LiveReceiverObservation['kind'][] = ['connected', 'first-frame', 'media-healthy', 'audio-ready', 'audio-degraded', 'disconnected', 'failed', 'heartbeat']
 const logger = getLogger('live-view-manager')
 const STAGES = new Set(['RECEIVER_START', 'GRANT_ACCEPTED', 'SIGNAL_JOINED', 'SIGNAL_CONNECTED', 'ROOM_CONNECTED',
   'SUBSCRIBE_REQUESTED', 'TRACK_PUBLISHED', 'TRACK_SUBSCRIBED', 'FRAME_CALLBACK',

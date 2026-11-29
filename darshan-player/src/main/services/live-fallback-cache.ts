@@ -23,11 +23,15 @@ export function liveCacheOwner(occurrence: Pick<LiveOccurrence, 'publishId' | 'i
 export class LiveFallbackCache {
   constructor(private readonly cache: CacheManager = getCacheManager(), private readonly concurrency = 2) {}
 
+  isReady(occurrence: LiveOccurrence): boolean {
+    return this.cache.isPublishedOccurrenceReady(liveCacheOwner(occurrence))
+  }
+
   async prepare(occurrence: LiveOccurrence, options: { signal?: AbortSignal; download?: boolean } = {}): Promise<PreparedLiveFallback> {
     if (!occurrence.policy || occurrence.invalidReason) return { ready: false, items: [], reason: 'INVALID_LIVE_FALLBACK' }
     const owner = liveCacheOwner(occurrence)
     const manifest = occurrence.policy.fallback.manifest
-    const assets = manifest.assets.map(asset => ({ cacheKey: asset.cache_key, sha256: asset.sha256 }))
+    const assets = manifest.assets.map(asset => ({ cacheKey: asset.cache_key, sha256: asset.sha256, size: asset.size }))
     try {
       if (options.signal?.aborted) return { ready: false, items: [], reason: 'FALLBACK_CANCELLED' }
       let readiness = await this.cache.pinPublishedOccurrence(owner, assets)

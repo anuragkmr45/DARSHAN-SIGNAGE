@@ -26,8 +26,10 @@ describe('Normal player LIVE coordinator ownership and deadlines', () => {
     const proof = { preparation_id: LIVE_IDS.preparation, source_fingerprint: 'a'.repeat(64), asset_set_sha256: 'b'.repeat(64), ready: true }
     const items = [{ id: LIVE_IDS.entry, mediaId: LIVE_IDS.media, type: 'image', localPath: '/approved-file' }]
     cache = { updateDiscoveredLiveOccurrences: sinon.spy(), prepareLiveFallback: sinon.stub().resolves({ ready: true, items, proof }),
+      getPreparedLiveFallback: sinon.stub(),
       getLiveFallbackPlaylist: sinon.stub().callsFake(occ => ({ mode: 'live', live: occ, publishId: occ.publishId, scheduleId: occ.scheduleId, items })),
       getScheduleNowMs: () => wall + clock.now }
+    cache.getPreparedLiveFallback.returns({ ready: true, items, proof })
     callbacks = []
     view = { connect: sinon.spy((_grant, authorized, observe) => callbacks.push({ authorized, observe })), activate: sinon.stub().returns(true), destroy: sinon.stub() }
     output = { fallback: sinon.spy(), status: sinon.spy(), disposeOrdinary: sinon.stub().resolves(true), released: sinon.spy(), identityFailure: sinon.spy() }
@@ -42,6 +44,76 @@ describe('Normal player LIVE coordinator ownership and deadlines', () => {
     expect(view.connect.calledOnce).to.equal(true)
     return callbacks[0]
   }
+  it('does not mistake a responsive renderer heartbeat for ongoing healthy video', async () => {
+    const receiver = await connected()
+    receiver.observe({ kind: 'first-frame', view_epoch: 'view' })
+    await clock.tickAsync(0)
+    for (let second = 0; second < 5; second++) {
+      receiver.observe({ kind: 'heartbeat', view_epoch: 'view' })
+      await clock.tickAsync(1000)
+    }
+    expect(receiver.authorized()).to.equal(false)
+    expect(view.destroy.called).to.equal(true)
+    expect(coordinator.getStatus().phase).not.to.equal('LIVE')
+  })
+  it('keeps one decoded static frame active while independent media health remains good', async () => {
+    const receiver = await connected()
+    receiver.observe({ kind: 'first-frame', view_epoch: 'view' })
+    await clock.tickAsync(0)
+    for (let second = 0; second < 30; second++) {
+      receiver.observe({ kind: 'heartbeat', view_epoch: 'view' })
+      receiver.observe({ kind: 'media-healthy', view_epoch: 'view' })
+      await clock.tickAsync(1000)
+    }
+    expect(coordinator.getStatus().phase).to.equal('LIVE')
+    expect(view.connect.calledOnce).to.equal(true)
+  })
+  it('invalidates active fallback proof and destroys the receiver before cache re-preparation', async () => {
+    const receiver = await connected()
+    receiver.observe({ kind: 'first-frame', view_epoch: 'view' })
+    await clock.tickAsync(0)
+    const held = waitingValue()
+    cache.prepareLiveFallback.returns(held.promise)
+    cache.getPreparedLiveFallback.returns({ ready: false, items: [] })
+    coordinator.invalidateFallback()
+    expect(receiver.authorized()).to.equal(false)
+    expect(coordinator.getStatus().fallbackReady).to.equal(false)
+    expect(output.fallback.lastCall.args[0].items).to.deep.equal([])
+    held.resolve({ ready: false, items: [] })
+    await clock.tickAsync(0)
+  })
+  it('backs idle discovery off without delaying an explicit realtime wakeup', async () => {
+    client.discover.callsFake(async () => ({ server_now: new Date(wall + clock.now).toISOString(), current: null, next: null, blockedWindows: [] }))
+    coordinator.setContext(true, { mode: 'default', items: [] })
+    await clock.tickAsync(60000)
+    expect(client.discover.callCount).to.be.at.most(6)
+    const count = client.discover.callCount
+    coordinator.wake()
+    await clock.tickAsync(0)
+    expect(client.discover.callCount).to.equal(count + 1)
+  })
+  it('caps idle backoff at the known next window and takes fallback ownership at its boundary', async () => {
+    const startsAt = new Date(wall + 8000).toISOString()
+    const next = { ...occurrence, startAt: startsAt, policy: { ...occurrence.policy, start_at: startsAt } }
+    client.discover.callsFake(async () => ({ server_now: new Date(wall + clock.now).toISOString(),
+      current: clock.now >= 8000 ? { occurrence: next, state } : null,
+      next: clock.now < 8000 ? { occurrence: next, state } : null, blockedWindows: [] }))
+    coordinator.setContext(true, { mode: 'default', items: [] })
+    await clock.tickAsync(7999)
+    expect(coordinator.isOwningContent()).to.equal(false)
+    await clock.tickAsync(201)
+    expect(coordinator.isOwningContent()).to.equal(true)
+    expect(output.fallback.lastCall.args[0].mode).to.equal('live')
+    expect(client.discover.callCount).to.be.at.most(5)
+  })
+  it('releases confirmed ordinary content before disabling LIVE instead of retaining the withdrawn owner', async () => {
+    const receiver = await connected()
+    enabled = false
+    coordinator.setContext(true, { mode: 'default', items: [] })
+    expect(receiver.authorized()).to.equal(false)
+    expect(coordinator.isOwningContent()).to.equal(false)
+    expect(output.released.calledOnce).to.equal(true)
+  })
   it('keeps fallback until an authorized decoded frame and exact ordinary-renderer disposal ACK', async () => {
     const receiver = await connected()
     expect(view.activate.called).to.equal(false)
@@ -67,6 +139,7 @@ describe('Normal player LIVE coordinator ownership and deadlines', () => {
     for (let second = 1; second <= 5; second++) {
       await clock.tickAsync(1000)
       receiver.observe({ kind: 'heartbeat', view_epoch: 'view' })
+      receiver.observe({ kind: 'media-healthy', view_epoch: 'view' })
       if (second < 5) expect(client.observe.callCount).to.equal(initial)
     }
     expect(client.observe.callCount).to.equal(initial + 1)
@@ -101,6 +174,7 @@ describe('Normal player LIVE coordinator ownership and deadlines', () => {
     for (let second = 0; second < 53; second++) {
       await clock.tickAsync(1000)
       receiver.observe({ kind: 'heartbeat', view_epoch: 'view' })
+      receiver.observe({ kind: 'media-healthy', view_epoch: 'view' })
     }
     expect(coordinator.getStatus().phase).to.equal('LIVE')
     client.grant.callsFake(async (_action, _occ, admission) => {
@@ -111,6 +185,7 @@ describe('Normal player LIVE coordinator ownership and deadlines', () => {
     for (let second = 0; second < 6; second++) {
       await clock.tickAsync(second === 5 ? 500 : 1000)
       receiver.observe({ kind: 'heartbeat', view_epoch: 'view' })
+      receiver.observe({ kind: 'media-healthy', view_epoch: 'view' })
     }
     expect(coordinator.getStatus().phase).to.equal('LIVE')
     expect(coordinator.boundary).to.equal(60000)
@@ -185,7 +260,10 @@ describe('Normal player LIVE coordinator ownership and deadlines', () => {
     cache.prepareLiveFallback.callsFake(async (_occ, options) => { if (options.force) { order.push('rehash'); return await hashing.promise } return { ready: false, items: [] } })
     view.destroy.callsFake(() => order.push('destroy'))
     client.discover.rejects(new LiveAuthorityError('LIVE_AUTHORITY_UNAVAILABLE'))
-    const pulse = setInterval(() => receiver.observe({ kind: 'heartbeat', view_epoch: 'view' }), 1000)
+    const pulse = setInterval(() => {
+      receiver.observe({ kind: 'heartbeat', view_epoch: 'view' })
+      receiver.observe({ kind: 'media-healthy', view_epoch: 'view' })
+    }, 1000)
     await clock.tickAsync(9000)
     expect(receiver.authorized()).to.equal(true)
     await clock.tickAsync(1000)

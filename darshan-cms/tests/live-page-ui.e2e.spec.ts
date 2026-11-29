@@ -352,3 +352,85 @@ test('CMS-FRESH15 caller LIVE administrative stop and enable retain current revi
   expect(writes[1].body.request_id).not.toBe(writes[0].body.request_id);
   expect(await page.evaluate(() => (window as any).__callerLiveSpa)).toBe('retained');
 });
+
+for (const total of [101, 201]) test(`LIVE-ADDED6 fallback chooser selects presentation ${total} from production pagination envelope`, async ({ page }) => {
+  await setup(page, author);
+  const pages: number[] = [];
+  await page.route('**/api/v1/presentations?*', route => {
+    const pageNumber = Number(new URL(route.request().url()).searchParams.get('page')); pages.push(pageNumber);
+    const items = Array.from({ length: Math.min(100, total - (pageNumber - 1) * 100) }, (_, i) => {
+      const n = (pageNumber - 1) * 100 + i + 1;
+      return { id: `00000000-0000-4000-8000-${String(n + 2000).padStart(12, '0')}`, name: `Fallback page asset ${n}` };
+    });
+    return route.fulfill({ json: { items, pagination: { page: pageNumber, limit: 100, total } } });
+  });
+  await page.goto('/live-broadcasts');
+  await page.getByRole('button', { name: 'Schedule live event', exact: true }).click();
+  const select = page.getByRole('dialog', { name: 'Schedule live event', exact: true }).getByLabel('Required fallback presentation');
+  await expect(select.locator('option')).toHaveCount(total + 1);
+  const selected = `00000000-0000-4000-8000-${String(total + 2000).padStart(12, '0')}`;
+  await select.selectOption(selected); await expect(select).toHaveValue(selected);
+  expect(pages).toEqual(total === 101 ? [1, 2] : [1, 2, 3]);
+});
+
+test('LIVE-ADDED6 later fallback page failure remains visible and retries without partial selection or lost draft', async ({ page }) => {
+  await setup(page, author);
+  let fail = true;
+  await page.route('**/api/v1/presentations?*', route => {
+    const n = Number(new URL(route.request().url()).searchParams.get('page'));
+    if (n === 2 && fail) return route.fulfill({ status: 503, json: { error: { message: 'Owned later page unavailable' } } });
+    return route.fulfill({ json: { items: n === 1 ? Array.from({ length: 100 }, (_, i) => ({ id: `p-${i}`, name: `First page ${i}` })) : [{ id: presentationId, name: 'Recovered later fallback' }], pagination: { page: n, limit: 100, total: 101 } } });
+  });
+  await page.goto('/live-broadcasts'); await page.getByRole('button', { name: 'Schedule live event', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Schedule live event', exact: true });
+  await dialog.getByLabel('Live source', { exact: true }).selectOption(sourceId);
+  await expect(dialog.getByRole('button', { name: 'Retry loading fallback presentations', exact: true })).toBeVisible();
+  await expect(dialog.getByLabel('Required fallback presentation').locator('option')).toHaveCount(1);
+  fail = false; await dialog.getByRole('button', { name: 'Retry loading fallback presentations', exact: true }).click();
+  await dialog.getByLabel('Required fallback presentation').selectOption(presentationId);
+  await expect(dialog.getByLabel('Live source', { exact: true })).toHaveValue(sourceId);
+});
+
+test('LIVE-ADDED12 refresh source fallback and preparation reads preserves draft and frozen review without reload', async ({ page }) => {
+  const state = await setup(page, author, { reviewJourney: true });
+  let refreshed = false;
+  await page.route('**/api/v1/live-sessions?*', route => route.fulfill({ json: { items: [{ ...source, name: refreshed ? 'Fresh remote source' : source.name, revision: refreshed ? 2 : 1 }], pagination: { page: 1, limit: 100, total: 1, pages: 1 } } }));
+  await page.route(`**/api/v1/live-sessions/${sourceId}`, route => route.fulfill({ json: { ...source, name: refreshed ? 'Fresh remote source' : source.name, revision: refreshed ? 2 : 1 } }));
+  await page.route('**/api/v1/presentations?*', route => route.fulfill({ json: { items: [{ id: presentationId, name: refreshed ? 'Fresh fallback label' : 'Emergency slate' }], pagination: { page: 1, limit: 100, total: 1 } } }));
+  await page.route(`**/api/v1/live-fallback-preparations/${preparationId}`, route => route.fulfill({ json: {
+    id: preparationId, presentation_id: presentationId, source_fingerprint: 'b'.repeat(64), state: refreshed ? 'FAILED' : 'READY', failure_code: refreshed ? 'OWNED_REFRESH_FAILURE' : null,
+    manifest: fallbackManifest, dispatch_pending: false, created_at: '2026-11-04T09:00:00Z', updated_at: '2026-11-04T09:00:00Z',
+  } }));
+  await page.goto('/live-broadcasts');
+  const marker = await page.evaluate(() => { (window as any).__liveAddedDocument = crypto.randomUUID(); return (window as any).__liveAddedDocument; });
+  await page.getByRole('button', { name: 'Schedule live event', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Schedule live event', exact: true });
+  await dialog.getByLabel('Live source', { exact: true }).selectOption(sourceId);
+  await dialog.getByLabel('Required fallback presentation').selectOption(presentationId);
+  await dialog.getByRole('button', { name: 'Prepare immutable fallback', exact: true }).click();
+  await expect(dialog.getByText('READY', { exact: true })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Next', exact: true }).click(); await dialog.getByRole('checkbox', { name: 'Select Lobby screen' }).check();
+  await dialog.getByRole('button', { name: 'Next', exact: true }).click();
+  await dialog.locator('#schedule-name').fill('Keep unsent event draft');
+  await dialog.locator('#start-at').fill('2026-12-10T14:00'); await dialog.locator('#end-at').fill('2026-12-10T14:30');
+  await dialog.getByRole('button', { name: 'Review live event', exact: true }).click();
+  await dialog.getByRole('checkbox', { name: 'Acknowledge frozen live review' }).check();
+  const stored = await page.evaluate(() => Object.fromEntries(Object.entries(sessionStorage).filter(([key]) => key.includes('live'))));
+  refreshed = true;
+  await dialog.getByRole('button', { name: 'Refresh source and fallback data', exact: true }).click();
+  await expect(dialog.getByText('Fresh remote source', { exact: true })).toBeVisible();
+  await expect(dialog.getByText('Fresh fallback label', { exact: true })).toBeVisible();
+  await expect(dialog.getByText('Keep unsent event draft', { exact: true })).toBeVisible();
+  await expect(dialog.getByRole('checkbox', { name: 'Acknowledge frozen live review' })).toBeChecked();
+  expect(await page.evaluate(() => Object.fromEntries(Object.entries(sessionStorage).filter(([key]) => key.includes('live'))))).toEqual(stored);
+  expect(state.reviewBodies).toHaveLength(1);
+  await dialog.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(dialog.locator('#schedule-name')).toHaveValue('Keep unsent event draft');
+  await dialog.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(dialog.getByRole('checkbox', { name: 'Select Lobby screen' })).toBeChecked();
+  await dialog.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(dialog.getByText('Preparation failed (OWNED_REFRESH_FAILURE). Retry after resolving the media problem.', { exact: true })).toBeVisible();
+  await expect(dialog.getByLabel('Live source', { exact: true }).locator('option:checked')).toHaveText('Fresh remote source');
+  await expect(dialog.getByLabel('Required fallback presentation')).toHaveValue(presentationId);
+  expect(await page.evaluate(() => (window as any).__liveAddedDocument)).toBe(marker);
+});

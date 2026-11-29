@@ -2215,5 +2215,109 @@
       "review": "Root and independent transport specialist reviewed auth, selection/generation fences, legacy/empty behavior; no blocker. Legacy cache payload is not pixels; renderer/Flow lock guards remain authoritative.",
       "cleanup": "PENDING current installed revalidation; no whole-goal acceptance"
     }
+  },
+  "live_added_scope_20261129": {
+    "status": "IN_PROGRESS_NOT_PRODUCTION_READY",
+    "request_file": "docs/implementation/live-added-scope-2026-11-29.md",
+    "working_plan": "docs/implementation/take-down-reliability-plan-2026-11-28.md",
+    "issue_ledger": "docs/implementation/live-added-issue-ledger-2026-11-29.md",
+    "goal_identity_and_budget": "Preserved; existing goal tool reported active, no objective/budget fields rewritten",
+    "available_hardware": "User confirmed only the existing Windows11 laptop; no six-role deployment/25 physical receivers supplied",
+    "cms": {
+      "focused_unit": 42,
+      "affected_live_browser": 15,
+      "full_unit_tests": 337,
+      "full_unit_files": 55,
+      "full_unit_seconds": 27.45,
+      "production_build_budget_exit": 0,
+      "build_seconds": 16.47,
+      "heap_mib": 512,
+      "workers": 1,
+      "progress": "docs/implementation/live-added-cms-progress.md",
+      "historical_screenshots": "Restored to HEAD; historical human results unchanged"
+    },
+    "backend_media": {
+      "affected_pg_api": 47,
+      "signed_capability_tests": 11,
+      "epoch_config_worker_initial_packet": 19,
+      "full_unit_before_last_worker_fix": 217,
+      "full_unit_seconds": 19.78,
+      "last_worker_held_peer_regression": 7,
+      "media_sfu_affected": 33,
+      "real_sfu_scope": "Cached capped actual SFU room RPC/auth/removal only, ZERO joined participants; no RTP/TLS/physical/fleet claim",
+      "linux_build": "FAIL exit134 at 512MiB heap, not a TS diagnostic; no heap escalation/retry",
+      "windows_compile": "549 source files hash-verified; first extraction harness failed because Git GNU tar shadowed System32 tar (read-only probe selected128/system0), corrected explicit System32 path; V2 CI/build pipeline now live",
+      "progress": "docs/implementation/live-added-backend-progress.md"
+    },
+    "player": {
+      "cdf9ced_gate7": {
+        "build_exit": 0,
+        "unit_exit": 10,
+        "passing": 598,
+        "pending": 9,
+        "failures": 10,
+        "failure_kind": "5000ms tests/20000ms hooks timeouts; no blanket resource-cause claim",
+        "later_integration_fault_package": "Not executed after failing gate"
+      },
+      "pop_shutdown": {
+        "semantic_red": 2,
+        "full_file_green": 21,
+        "seconds": 31,
+        "changes": "Join active replay, prevent stopped timer resurrection, stop fixture timers before fake-clock restoration/module eviction; independent review no blocker",
+        "all_original_timeouts_fixed": "UNPROVEN until integrated full gate"
+      },
+      "live_old_source_red": {
+        "semantic_failures": 8,
+        "original_promotion_fixture": "One-second overlapping windows invalidated current/next premise; corrected with explicit retained-owner assertion",
+        "corrected_promotion": "Actual old SnapshotManager exit1, candidate exit0; original assertions retained"
+      },
+      "first_live_candidate_group": {
+        "passing": 131,
+        "pending": 1,
+        "failing": 1,
+        "seconds": 31,
+        "failure": "Promotion fixture overlap, subsequently corrected and targeted green"
+      },
+      "unchanged_actual_http_integration": "FAIL on premature applied-snapshot readiness; uncovered verification-only/downloader singleflight race",
+      "subsequent_latejoin_red": "Actual Windows assertion readyfalse vs true after already-published verification miss; publication-marker fix now under focused validation",
+      "native_current_candidate": "Not yet installed; original installed f8 app safely stopped, paired QA profile retained"
+    },
+    "deployment_preflight": {
+      "initial_semantic_red": 4,
+      "worker_specific_review_red": 4,
+      "final_ordering": 6,
+      "generated_actual_compose_model": 1,
+      "bash_syntax_exit": 0,
+      "scope": "Config-only preflight for BOTH API/worker and exact enabled/disabled models before any restart; ordering tests use controlled Docker process shim; actual config validation separately exercised; no production restart"
+    },
+    "missing_gates": [
+      "Integrated final player full unit/integration/fault/build/NSIS and installed startup/Take Down validation",
+      "Backend Windows compile completion and composed full-schema ordinary-disable sequence",
+      "Windows10/six-role deployment/25 physical receivers/above25 configured rejection",
+      "Real joined RTP, physical monitor/microphone/shared audio and fleet soak/pilot/OBS qualification",
+      "Original Linux public certificate/CSR/CA/metadata recovery authority remains unavailable"
+    ],
+    "cleanup": "PENDING integrated testing; task-owned infrastructure reused, no production deployment/pilot authorized",
+    "pop_raw": {
+      "pop-shutdown-red-v2.log": "e89470c50b8cd221bfc56b4edd74c072d63072c863271a63350370665aa8bd26",
+      "pop-shutdown-red-v2-result.json": "200b4c1eb2946b9c8599d773d6dc18d58ce466d9d2b217f27b67f24866ffbe6d",
+      "pop-shutdown-green.log": "de5c560ab83eb24b19b9393cb541019dc5c4248d802d41d48cb90c8848996205",
+      "pop-shutdown-green-result.json": "06cd501970592cf6d41fb8e2bcf3990e43e062505aeaa86f3ff7a859bd988908"
+    },
+    "player_live_raw": {
+      "live-added-player-red.log": "863b8e0bd7d3b2b4742d1236230781900dfb27e33051a4646706d9e613b2ff01",
+      "live-added-player-red-result.json": "255983161a759af1b8dfbc691af2bc55d2b02d0a70151dd6669df4714d9a48a8",
+      "live-focused-unit.stdout.log": "c2995ef496ea3e8603485c60c6c8cfee0afaeed357be6e04188ec862a03566aa",
+      "live-focused-state.json": "e32e61ebcd36cc647527adc9136298bb7afbafd418979dde74963a2e65882457",
+      "live-final-promotion-red.stdout.log": "61547c1d7d8d9268b76982fc81aa63c02a34e2a794107043ffad919370b7df54",
+      "live-final-promotion-green.stdout.log": "f29deabfa54a419ad85937015846423d2808ef06828a914125ea7fffeda68428",
+      "live-final-integration.stdout.log": "0f3ce0e116f2c9a669a712a713642f7ae68be58038ca743aae5b807d27929f6a",
+      "live-latejoin-red.log": "b5e0d2ddecaa3e74a4c11b304e44f393a1c09c9070749c27a2ecba9ca150a893",
+      "live-latejoin-red-result.json": "aa46b77e65866bce1e2d27854fc05a3c5d5e6c6f84c5587a1fb3017f05a3ec51"
+    },
+    "gate7_raw": {
+      "gates-startup-state.json": "51bb74bec2631250f73751b60268c3c6ee9b2a161e10e8dae813226d864130de",
+      "startup-test-unit.stdout.log": "3f3804126e85ecaf6555aabbe1a48e00baef3ee2ce8b431637e6ac9c30c5498b"
+    }
   }
 }

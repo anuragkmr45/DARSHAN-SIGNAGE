@@ -11,6 +11,7 @@
     "scripts/production-bootstrap.ts",
     "scripts/migrate-production.ts",
     "scripts/ordinary-authority-witness.ts",
+    "scripts/live-runtime-preflight.ts",
     "scripts/playback-legacy-inventory.ts",
     "scripts/seed.ts"
   ],

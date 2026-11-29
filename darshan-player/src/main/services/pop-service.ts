@@ -101,6 +101,8 @@ export class ProofOfPlayService {
   private eventBuffer: BufferedProofOfPlayEvent[]
   private flushTimer?: NodeJS.Timeout
   private isFlushing = false
+  private flushTask?: Promise<void>
+  private periodicFlushStopped = false
   private seenEvents: Set<string>
   private stats: ProofOfPlayReplayStats = {
     bufferItems: 0,
@@ -542,7 +544,17 @@ export class ProofOfPlayService {
     return { files: claimedFiles, events }
   }
 
-  async flushEvents(): Promise<void> {
+  flushEvents(): Promise<void> {
+    if (this.flushTask) return this.flushTask
+    const operation = this.flushEventsOnce()
+    const task = operation.finally(() => {
+      if (this.flushTask === task) this.flushTask = undefined
+    })
+    this.flushTask = task
+    return task
+  }
+
+  private async flushEventsOnce(): Promise<void> {
     if (this.isFlushing) {
       logger.debug('Already flushing events')
       return
@@ -660,11 +672,13 @@ export class ProofOfPlayService {
   }
 
   private scheduleNextFlush(delayMs?: number): void {
+    if (this.periodicFlushStopped) return
     if (this.flushTimer) {
       clearTimeout(this.flushTimer)
     }
     const delay = typeof delayMs === 'number' ? Math.max(1000, delayMs) : this.computeNextFlushDelay()
     this.flushTimer = setTimeout(() => {
+      this.flushTimer = undefined
       this.flushEvents().catch((error) => {
         logger.error({ error }, 'Periodic flush failed')
       })
@@ -672,10 +686,12 @@ export class ProofOfPlayService {
   }
 
   private startPeriodicFlush(): void {
+    this.periodicFlushStopped = false
     this.scheduleNextFlush(this.eventBuffer.length > 0 || this.listSpoolFiles('pop-').length > 0 ? 3000 : undefined)
   }
 
   stopPeriodicFlush(): void {
+    this.periodicFlushStopped = true
     if (this.flushTimer) {
       clearTimeout(this.flushTimer)
       this.flushTimer = undefined
@@ -709,6 +725,7 @@ export class ProofOfPlayService {
   async cleanup(): Promise<void> {
     logger.info('Cleaning up Proof-of-Play service')
     this.stopPeriodicFlush()
+    await this.flushTask
 
     if (this.eventBuffer.length > 0 || this.listSpoolFiles('pop-').length > 0) {
       await this.flushEvents()

@@ -166,7 +166,7 @@ export class LiveAuthorityClient {
     return { server_now: serverNow, authority_epoch: this.checkEpoch(value['authority_epoch']), live_version: version(value['live_version']),
       current: parseEntry(value['current'], true), next: parseEntry(value['next'], false), blockedWindows }
   }
-  private identity(value: Record<string, unknown>, occurrence: LiveOccurrence, run: { id: string; generation: number }): LiveAdmissionIdentity {
+  private identity(value: Record<string, unknown>, occurrence: LiveOccurrence, run: { id: string; generation: number }, previous?: LiveAdmissionIdentity): LiveAdmissionIdentity {
     const policy = occurrence.policy
     if (!policy || value['version'] !== 1 || value['role'] !== 'receiver' || id(value['publish_id']) !== occurrence.publishId || id(value['schedule_item_id']) !== occurrence.itemId ||
       id(value['run_id']) !== run.id || integer(value['generation']) !== run.generation || id(value['presenter_user_id']) !== policy.presenter_user_id ||
@@ -175,7 +175,8 @@ export class LiveAuthorityClient {
     // The server derives participant identity; it must remain bound to this
     // receiver admission and cannot impersonate the approved presenter.
     const participant = string(value['participant_id'])
-    if (participant !== `receiver_${this.deviceId}_${this.runtimeSessionId}`) invalid()
+    if (participant !== `receiver_${this.deviceId}_${this.runtimeSessionId}_${admissionId}` &&
+      !(previous?.admission_id === admissionId && previous.participant_id === participant && participant === `receiver_${this.deviceId}_${this.runtimeSessionId}`)) invalid()
     return { version: 1, authority_epoch: this.checkEpoch(value['authority_epoch']), server_now: time(value['server_now']), live_version: version(value['live_version']),
       occurrence_id: id(value['occurrence_id']), publish_id: occurrence.publishId, schedule_item_id: occurrence.itemId, run_id: run.id,
       generation: run.generation, admission_id: admissionId, role: 'receiver', participant_id: participant,
@@ -191,7 +192,7 @@ export class LiveAuthorityClient {
   async grant(action: 'ticket' | 'renew', occurrence: LiveOccurrence, admission: LiveAdmissionIdentity, proof: LiveFallbackReadinessProof, signal?: AbortSignal): Promise<LiveAdmissionGrant> {
     const value = row(await this.request('POST', `${this.base()}/live-admissions/${admission.admission_id}/${action}`, { request_id: randomUUID(), runtime_session_id: this.runtimeSessionId,
       run_id: admission.run_id, generation: admission.generation, fallback: proof }, signal), [...identityFields, 'status', 'lease_ms', 'window_remaining_ms', 'renew_after_ms', 'signaling'], [...identityFields, 'status', 'lease_ms', 'window_remaining_ms', 'renew_after_ms'])
-    const identity = this.identity(value, occurrence, { id: admission.run_id, generation: admission.generation })
+    const identity = this.identity(value, occurrence, { id: admission.run_id, generation: admission.generation }, admission)
     if (identity.admission_id !== admission.admission_id || identity.occurrence_id !== admission.occurrence_id || identity.participant_id !== admission.participant_id ||
       value['status'] !== 'AUTHORIZED' || integer(value['lease_ms']) > 10000 || value['renew_after_ms'] !== 3000 ||
       (action === 'renew' && value['signaling'] !== undefined) || (action === 'ticket' && value['signaling'] === undefined)) invalid()

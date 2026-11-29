@@ -21,6 +21,15 @@ describe('Owned normal-app LIVE development override', () => {
     expect(developmentLiveCapability(config, env)).to.equal(true)
     expect(developmentLiveTestRoot({})).to.equal(undefined)
   })
+  it('advertises supported production LIVE only under explicit enablement and strict HTTPS/WSS without changing production mode', () => {
+    const production = { ...config, runtime: { mode: 'production' }, apiBase: 'https://backend.example.test', wsUrl: 'wss://backend.example.test/ws', transportTls: { strictCertificateValidation: true } }
+    expect(buildPlayerCapabilities(production, {}).features).to.include('live_broadcast_v1')
+    expect(production.runtime.mode).to.equal('production')
+    for (const changed of [
+      { livePlayback: { enabled: false } }, { apiBase: 'http://backend.example.test' }, { wsUrl: 'ws://backend.example.test/ws' },
+      { transportTls: { strictCertificateValidation: false } }, { apiBase: 'https://user:password@backend.example.test' },
+    ]) expect(buildPlayerCapabilities({ ...production, ...changed }, {}).features).not.to.include('live_broadcast_v1')
+  })
   it('advertises the same guarded current capabilities without depending on a WebSocket and removes LIVE when disabled', () => {
     const enabled = buildPlayerCapabilities({ ...config, realtime: { enabled: false } }, env)
     expect(enabled.features).to.include('live_broadcast_v1')

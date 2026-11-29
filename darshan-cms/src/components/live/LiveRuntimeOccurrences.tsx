@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { createUuid } from '@/lib/uuid';
+import { liveDiscoveryInterval } from '@/lib/liveDiscoveryPolling';
 import { LiveTargetReports } from './LiveTargetReports';
 import { serverLiveReportingWindow } from '@/lib/liveTargetReports';
 
@@ -120,7 +121,7 @@ export function LiveRuntimeOccurrences({ actorId, onPresent }: { actorId: string
     if (!current.rows[id]) return current; const next = { ...current.rows }; delete next[id]; return { actorId, rows: next };
   }), [actorId]);
   const params = { page, page_size: 25, from: `${window?.from ?? ''}T00:00:00.000Z`, until: `${window?.until ?? ''}T00:00:00.000Z` };
-  const query = useQuery({ queryKey: ['live-runtime-occurrences', actorId, params], queryFn: ({ signal }) => liveRuntimeApi.list(params, signal), enabled: allowed && Boolean(actorId) && Boolean(window), retry: false, staleTime: 0, refetchInterval: allowed && window ? 3000 : false });
+  const query = useQuery({ queryKey: ['live-runtime-occurrences', actorId, params], queryFn: ({ signal }) => liveRuntimeApi.list(params, signal), enabled: allowed && Boolean(actorId) && Boolean(window), retry: false, staleTime: 0, refetchInterval: current => allowed && window ? liveDiscoveryInterval({ items: current.state.data?.items, successes: current.state.dataUpdateCount, failures: current.state.errorUpdateCount, pending: Object.keys(pending).length > 0 }) : false });
   const rows = [...(query.data?.items ?? []), ...Object.values(pending).filter(row => !query.data?.items.some(item => item.id === row.id))];
   const locked = Object.keys(pending).length > 0, pages = Math.max(1, Math.ceil((query.data?.total ?? 0) / 25));
   const apply = () => { const from = Date.parse(`${dates.from}T00:00:00Z`), until = Date.parse(`${dates.until}T00:00:00Z`);

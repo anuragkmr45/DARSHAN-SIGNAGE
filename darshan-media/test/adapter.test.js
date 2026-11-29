@@ -68,3 +68,12 @@ test('unconfirmed participant registration remains bounded and permission denial
   sdk.probes = { getParticipant: async () => { throw Object.assign(new Error('denied'), { code: 'permission_denied' }); } };
   await assert.rejects(sdk.confirmParticipant(entry), /denied/);
 });
+
+for (const status of [401, 403]) test(`actual SDK HTTP auth failure shape ${status} remains fatal and reports only a safe auth diagnostic`, async () => {
+  const diagnostics = [], sdk = new LiveKitAdapter({ url: 'http://127.0.0.1:18781', apiKey: 'owned-key', apiSecret: 'owned-secret-at-least32-characters',
+    onDiagnostic: code => diagnostics.push(code) });
+  const error = Object.assign(new Error('must not propagate to diagnostic'), { name: 'ServerError', status });
+  sdk.rooms = { removeParticipant: async () => { throw error; } };
+  await assert.rejects(sdk.removeParticipant('owned-room', 'owned-id'), value => value === error);
+  assert.deepEqual(diagnostics, ['SFU_REMOVE_AUTH']);
+});

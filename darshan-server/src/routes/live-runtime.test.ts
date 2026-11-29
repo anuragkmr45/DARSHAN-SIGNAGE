@@ -120,7 +120,7 @@ describe('durable live runtime with actual PostgreSQL and Fastify authorization'
     await writeFile(path.join(fixture.directory,'witness'),witnessSecret,{mode:0o600});
     keys=generateKeyPairSync('rsa',{modulusLength:2048,publicKeyEncoding:{type:'spki',format:'pem'},privateKeyEncoding:{type:'pkcs8',format:'pem'}});
     assertDedicatedTestDatabase(config.DATABASE_URL,'Read-only runtime fixture catalog');const url=new URL(config.DATABASE_URL);
-    expect(['127.0.0.1','localhost','[::1]']).toContain(url.hostname);expect(url.port).toBe('55455');
+    expect(['127.0.0.1','localhost','[::1]']).toContain(url.hostname);expect(url.port).toBe(process.env.DARSHAN_LIVE_TEST_PG_PORT ?? '55455');
     source=new Pool({connectionString:url.toString(),max:1,options:'-c default_transaction_read_only=on -c search_path=pg_catalog -c statement_timeout=5000'});
     url.pathname='/postgres';adminPool=new Pool({connectionString:url.toString(),max:1});url.pathname=`/${database}`;assertDedicatedTestDatabase(url.toString());
     await adminPool.query(`CREATE DATABASE ${quote(database)}`);created=true;
@@ -581,6 +581,56 @@ describe('durable live runtime with actual PostgreSQL and Fastify authorization'
       expect(discovery.json().current.state).toMatchObject({occurrence_id:d.id,availability:'UNAVAILABLE',policy_status:'VALID',run:null,start_at:d.policy.start_at,end_at:d.policy.end_at,screen_ids:[d.screen]});
       expect(discovery.json().current.item.live_policy).toEqual(d.policy);expect((await rows()).rows).toEqual(before);
     });
+  it('reconciles expired same-runtime receiver authority before creating a fresh tombstone-safe identity',async()=>{
+    const d=await seed(),first=await start(d);await pump();const runtime=randomUUID(),path=`/api/v1/device/${d.screen}/live-admissions`;
+    const fallback={preparation_id:d.preparation,source_fingerprint:'b'.repeat(64),asset_set_sha256:hashLiveFallbackAssetSet(d.manifest.assets),ready:true};
+    const body={request_id:randomUUID(),runtime_session_id:runtime,publish_id:d.publish,schedule_item_id:d.item,run_id:first.result.run.id,generation:1,fallback};
+    const old=await deviceInvoke(d,'POST',path,body);expect(old.statusCode,old.body).toBe(202);await pump();
+    const oldId=old.json().admission_id,oldParticipant=old.json().participant_id;
+    await pool.query(`UPDATE live_admissions SET last_authorized_at=(now() AT TIME ZONE 'UTC')-interval '11 seconds' WHERE id=$1`,[oldId]);
+    teardown=false;const retry={...body,request_id:randomUUID()};
+    const expired=await deviceInvoke(d,'POST',path,body);expect(expired.statusCode,expired.body).toBe(503);expect(expired.json().error.code).toBe('LIVE_TEARDOWN_PENDING');
+    expect(await scalar('SELECT state,teardown_confirmed_at FROM live_admissions WHERE id=$1',[oldId])).toEqual({state:'REVOKING',teardown_confirmed_at:null});
+    await pump();expect((await deviceInvoke(d,'POST',path,retry)).statusCode).toBe(503);
+    expect(await scalar(`SELECT count(*)::int n FROM live_admissions WHERE run_id=$1 AND role='receiver'`,[first.result.run.id])).toEqual({n:1});
+    teardown=true;await pool.query(`UPDATE live_media_operations SET available_at=(now() AT TIME ZONE 'UTC') WHERE admission_id=$1`,[oldId]);await pump();
+    expect((await deviceInvoke(d,'POST',path,body)).statusCode).toBe(410); // Old idempotency receipt stays terminal.
+    const fresh=await deviceInvoke(d,'POST',path,retry);expect(fresh.statusCode,fresh.body).toBe(202);
+    expect(fresh.json().admission_id).not.toBe(oldId);expect(fresh.json().participant_id).not.toBe(oldParticipant);
+    expect(fresh.json().participant_id).toBe(`receiver_${d.screen}_${runtime}_${fresh.json().admission_id}`);
+    expect(await scalar('SELECT state,teardown_confirmed_at IS NOT NULL confirmed FROM live_admissions WHERE id=$1',[oldId])).toEqual({state:'REVOKED',confirmed:true});
+    expect((await scalar('SELECT state FROM live_runs WHERE id=$1',[first.result.run.id])).state).toBe('RUNNING');
+  });
+  it('denies a superseded authorization callback without revoking the newer valid admission revision',async()=>{
+    const d=await seed(),first=await start(d),admission=await presenterAdmission(d,first);
+    const renewal=await invoke(presenter,'POST',`/api/v1/live-admissions/${admission.admission_id}/renew`,{request_id:randomUUID(),runtime_session_id:first.body.runtime_session_id,run_id:first.result.run.id,generation:1});
+    expect(renewal.statusCode,renewal.body).toBe(200);
+    const before=await scalar('SELECT * FROM live_admissions WHERE id=$1',[admission.admission_id]);expect(Number(before.operation_revision)).toBe(2);
+    const check={action:'RENEW',nonce:randomBytes(32).toString('base64url'),id:admission.admission_id,run_id:first.result.run.id,generation:1,node_instance_id:node,authority_epoch:epoch,operation_revision:1};
+    const denied=await server.inject({method:'POST',url:'/api/v1/internal/live-authority',headers:{'x-darshan-live-authority-secret':authoritySecret},payload:check});
+    expect(denied.statusCode,denied.body).toBe(200);expect(denied.json().allowed).toBe(false);
+    expect(await scalar('SELECT * FROM live_admissions WHERE id=$1',[admission.admission_id])).toEqual(before);
+    expect(await scalar(`SELECT count(*)::int n FROM live_media_operations WHERE admission_id=$1 AND kind='REVOKE_ADMISSION'`,[admission.admission_id])).toEqual({n:0});
+  });
+  it('accepts only exact recorded historical media death proof and preserves a current replacement run',async()=>{
+    const d=await seed(),historicalRun=randomUUID(),historicalNode=randomUUID(),historicalEpoch=randomUUID(),historicalManaged=randomUUID();
+    await pool.query(`INSERT INTO live_media_nodes(id,authority_epoch,managed_instance_id,endpoint_fingerprint,accepting_new_runs) VALUES($1,$2,$3,$4,false)`,[historicalNode,historicalEpoch,historicalManaged,'d'.repeat(64)]);
+    // A legal retained old-epoch row: immutable bindings are set on INSERT, never rewritten.
+    await pool.query(`INSERT INTO live_runs(id,occurrence_id,generation,authority_epoch,node_instance_id,runtime_slot,state,presenter_user_id,presenter_session_jti,presenter_runtime_session_id) VALUES($1,$2,1,$3,$4,1,'RUNNING',$5,$6,$7)`,[historicalRun,d.id,historicalEpoch,historicalNode,presenter.id,presenter.token,randomUUID()]);
+    await pool.query(`INSERT INTO live_occurrence_controls(occurrence_id,generation,current_run_id,revision) VALUES($1,1,$2,2)`,[d.id,historicalRun]);
+    const other=await seed({slot:2}),replacement=await start(other);await pump();
+    const proof={witness_id:randomUUID(),node_instance_id:historicalNode,authority_epoch:historicalEpoch,managed_instance_id:historicalManaged,process_start_ticks:'4321',reason:'PINNED_PROCESS_EXIT'};
+    const send=(payload:any)=>server.inject({method:'POST',url:'/api/v1/internal/live-media-witness',headers:{'x-darshan-live-witness-secret':witnessSecret},payload});
+    const accepted=await send(proof);expect(accepted.statusCode,accepted.body).toBe(200);
+    expect((await send(proof)).statusCode).toBe(200);
+    expect((await send({...proof,process_start_ticks:'9999'})).statusCode).toBe(409);
+    expect((await send({...proof,witness_id:randomUUID(),managed_instance_id:randomUUID()})).statusCode).toBe(409);
+    const unknown=randomUUID();expect((await send({...proof,witness_id:randomUUID(),node_instance_id:unknown})).statusCode).toBe(409);
+    expect(await scalar('SELECT count(*)::int n FROM live_media_nodes WHERE id=$1',[unknown])).toEqual({n:0});
+    expect(await scalar('SELECT state,teardown_confirmed_at IS NOT NULL confirmed FROM live_runs WHERE id=$1',[historicalRun])).toEqual({state:'STOPPED',confirmed:true});
+    expect(await scalar('SELECT state,teardown_confirmed_at FROM live_runs WHERE id=$1',[replacement.result.run.id])).toEqual({state:'RUNNING',teardown_confirmed_at:null});
+    expect((await scalar('SELECT observed_dead_at FROM live_media_nodes WHERE id=$1',[node])).observed_dead_at).toBeNull();
+  });
   it('fences pending Start/Stop/Enable intents across an external epoch rotation and reloaded authority process context',async()=>{const d=await seed(),pending=startBody();
     const counts=()=>scalar(`SELECT (SELECT count(*)::int FROM live_runs) runs,(SELECT count(*)::int FROM live_runtime_receipts) receipts,
       (SELECT count(*)::int FROM live_occurrence_controls) controls,(SELECT count(*)::int FROM live_media_operations) operations,

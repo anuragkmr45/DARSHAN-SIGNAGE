@@ -40,6 +40,7 @@ describe('LIVE snapshot preparation authority', () => {
     manager = new SnapshotManager()
     preparation = deferred()
     sandbox.stub(manager.liveCache, 'prepare').callsFake(() => preparation.promise)
+    sandbox.stub(manager.liveCache, 'isReady').returns(true)
     sandbox.stub(manager.liveCache, 'release')
   })
   afterEach(async () => {
@@ -69,6 +70,85 @@ describe('LIVE snapshot preparation authority', () => {
     await manager.mediaCompletion
     expect(heartbeat.setAppliedSnapshot.calledOnceWithExactly(LIVE_IDS.publish, LIVE_IDS.snapshot)).to.equal(true)
     expect(manager.getCurrentPlaylist().items[0].mediaId).to.equal(LIVE_IDS.media)
+  })
+  it('upgrades a joined verification-only preparation to the required download before completing readiness', async () => {
+    const { readLiveOccurrence } = require('../../../src/common/live-playback')
+    const fixture = liveFixture()
+    const occurrence = readLiveOccurrence(fixture.item, { publishId: LIVE_IDS.publish, scheduleId: LIVE_IDS.schedule, deviceId: LIVE_IDS.device })
+    const ready = { ready: true, items: [{ id: 'fallback-entry', type: 'image', localPath: '/owned-approved-image' }],
+      proof: { preparation_id: LIVE_IDS.preparation, source_fingerprint: 'a'.repeat(64), asset_set_sha256: 'b'.repeat(64), ready: true } }
+    manager.liveCache.prepare.onFirstCall().returns(preparation.promise)
+    manager.liveCache.prepare.onSecondCall().resolves(ready)
+    manager.updateDiscoveredLiveOccurrences(occurrence)
+    expect(manager.liveCache.prepare.firstCall.args[1].download).to.equal(false)
+    const completion = manager.prepareLiveFallback(occurrence)
+    preparation.resolve({ ready: false, items: [], reason: 'FALLBACK_NOT_READY' })
+    expect((await completion).ready, 'required download must not inherit an early verification-only failure').to.equal(true)
+    expect(manager.liveCache.prepare.calledTwice).to.equal(true)
+    expect(manager.liveCache.prepare.secondCall.args[1].download).to.equal(true)
+    expect(manager.getPreparedLiveFallback(occurrence).ready).to.equal(true)
+  })
+  it('rejects an upgraded download completion after its occurrence identity was cleared', async () => {
+    const { readLiveOccurrence } = require('../../../src/common/live-playback')
+    const fixture = liveFixture(), late = deferred()
+    const occurrence = readLiveOccurrence(fixture.item, { publishId: LIVE_IDS.publish, scheduleId: LIVE_IDS.schedule, deviceId: LIVE_IDS.device })
+    manager.liveCache.prepare.onFirstCall().returns(preparation.promise)
+    manager.liveCache.prepare.onSecondCall().returns(late.promise)
+    manager.updateDiscoveredLiveOccurrences(occurrence)
+    const completion = manager.prepareLiveFallback(occurrence)
+    try {
+      preparation.resolve({ ready: false, items: [] })
+      await new Promise(resolve => setImmediate(resolve))
+      expect(manager.liveCache.prepare.calledTwice).to.equal(true)
+      manager.clearIdentityBoundState()
+    } finally { late.resolve({ ready: true, items: [{ id: 'obsolete', type: 'image' }] }) }
+    expect((await completion).ready).to.equal(false)
+    expect(manager.getPreparedLiveFallback(occurrence).ready).to.equal(false)
+    expect(heartbeat.setAppliedSnapshot.called).to.equal(false)
+  })
+  it('starts required downloading when it joins after a verification miss was published but before cleanup settled', async () => {
+    const { readLiveOccurrence } = require('../../../src/common/live-playback')
+    const fixture = liveFixture()
+    const occurrence = readLiveOccurrence(fixture.item, { publishId: LIVE_IDS.publish, scheduleId: LIVE_IDS.schedule, deviceId: LIVE_IDS.device })
+    const ready = { ready: true, items: [{ id: 'fallback-entry', type: 'image', localPath: '/owned-approved-image' }],
+      proof: { preparation_id: LIVE_IDS.preparation, source_fingerprint: 'a'.repeat(64), asset_set_sha256: 'b'.repeat(64), ready: true } }
+    manager.liveCache.prepare.onFirstCall().returns(preparation.promise)
+    manager.liveCache.prepare.onSecondCall().resolves(ready)
+    manager.updateDiscoveredLiveOccurrences(occurrence)
+    preparation.resolve({ ready: false, items: [], reason: 'FALLBACK_NOT_READY' })
+    await Promise.resolve()
+    expect(manager.livePreparing.has(manager.liveKey(occurrence)), 'the old operation still owns its unsettled cleanup').to.equal(true)
+    const completed = await manager.prepareLiveFallback(occurrence)
+    expect(completed.ready, 'a late required downloader must not inherit the already published miss').to.equal(true)
+    expect(manager.liveCache.prepare.calledTwice).to.equal(true)
+    expect(manager.liveCache.prepare.secondCall.args[1].download).to.equal(true)
+  })
+  it('does not release a newer far-future preparation pin when the published old verification finally settles', async () => {
+    const { readLiveOccurrence } = require('../../../src/common/live-playback')
+    const now = Date.now(), fixture = liveFixture(now), download = deferred()
+    const occurrences = [0, 1, 2].map(index => {
+      const raw = JSON.parse(JSON.stringify(fixture.item))
+      raw.id = `55555555-5555-4555-8555-55555555555${index}`
+      raw.live_policy.schedule_item_id = raw.id
+      raw.start_at = raw.live_policy.start_at = new Date(now + (index === 0 ? -1000 : index * 60000)).toISOString()
+      raw.end_at = raw.live_policy.end_at = new Date(now + (index + 1) * 60000).toISOString()
+      return readLiveOccurrence(raw, { publishId: LIVE_IDS.publish, scheduleId: LIVE_IDS.schedule, deviceId: LIVE_IDS.device })
+    })
+    const target = occurrences[2]
+    manager.liveCache.prepare.callsFake((occurrence, options) => occurrence.itemId !== target.itemId
+      ? Promise.resolve({ ready: false, items: [] }) : options.download === false ? preparation.promise : download.promise)
+    manager.reconcileLiveOwners({ scheduleWindows: occurrences.map(live => ({ live })) })
+    expect(manager.liveRetained.has(manager.liveKey(target))).to.equal(false)
+    const old = manager.prepareLiveFallback(target, { download: false })
+    preparation.resolve({ ready: false, items: [] })
+    await Promise.resolve()
+    const fresh = manager.prepareLiveFallback(target)
+    try {
+      await old
+      expect(manager.liveCache.prepare.getCalls().some(call => call.args[0].itemId === target.itemId && call.args[1].download !== false)).to.equal(true)
+      expect(manager.liveCache.release.getCalls().some(call => call.args[0].itemId === target.itemId), 'obsolete finally cannot release a pin while a newer preparation still owns it').to.equal(false)
+    } finally { download.resolve({ ready: false, items: [] }); await fresh }
+    expect(manager.liveCache.release.getCalls().filter(call => call.args[0].itemId === target.itemId).length).to.equal(1)
   })
   it('shows fresh emergency before deferred fallback download, then preserves emergency selection', async () => {
     const { raw } = liveFixture()

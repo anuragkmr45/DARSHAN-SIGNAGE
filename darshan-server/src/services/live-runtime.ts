@@ -515,6 +515,10 @@ async function admissionRow(context: Locked, id: string) {
   if (!admission || admission.run_id !== context.run?.id) throw liveError('LIVE_REVOKED', 'The requested live admission is no longer current.', 410);
   return admission;
 }
+function receiverNeedsTeardown(admission: Admission) {
+  return !admission.teardown_confirmed_at && (['REVOKING', 'REVOKED'].includes(admission.state) ||
+    Date.now() - (admission.last_authorized_at ?? admission.authority_age_anchor_at).getTime() >= 10_000);
+}
 async function revokeAdmission(context: Locked, admission: Admission) {
   if (admission.teardown_confirmed_at) return;
   let current = admission;
@@ -546,6 +550,12 @@ export async function createLiveAdmission(selector: Selector, payload: Payload |
       [admission] = await context.tx.select().from(schema.liveAdmissions).where(and(eq(schema.liveAdmissions.run_id, run.id),
         eq(schema.liveAdmissions.role, device ? 'receiver' : 'presenter'), device ? eq(schema.liveAdmissions.screen_id, device.screenId) : undefined,
         isNull(schema.liveAdmissions.teardown_confirmed_at)));
+      if (admission && device && receiverNeedsTeardown(admission)) {
+        // Media authority cannot outlive this lease. Keep its tombstone and
+        // capacity until exact old-admission teardown, even in the same runtime.
+        await revokeAdmission(context, admission);
+        return { restart_teardown_pending: true as const };
+      }
       if (admission && device && (admission.runtime_session_id !== input.runtime_session_id || admission.certificate_serial !== device.serial)) {
         // A copied certificate must not let a second player evict a receiver
         // that is still renewing. Wait until its bounded media authority has
@@ -563,16 +573,22 @@ export async function createLiveAdmission(selector: Selector, payload: Payload |
       if (admission) assertOwnedAdmission(context, admission, input.runtime_session_id, device);
       else {
         if (!device) throw liveError('LIVE_REVOKED', 'The presenter admission ended; explicitly start a new attempt.', 410);
-        const createdAt = new Date();
-        [admission] = await context.tx.insert(schema.liveAdmissions).values({ id: randomUUID(), run_id: run.id, generation: run.generation,
-          role: 'receiver', participant_id: `receiver_${device.screenId}_${input.runtime_session_id}`,
+        const createdAt = new Date(), admissionId = randomUUID();
+        [admission] = await context.tx.insert(schema.liveAdmissions).values({ id: admissionId, run_id: run.id, generation: run.generation,
+          role: 'receiver', participant_id: `receiver_${device.screenId}_${input.runtime_session_id}_${admissionId}`,
           screen_id: device.screenId, certificate_serial: device.serial, runtime_session_id: input.runtime_session_id,
           readiness: assertReadiness(context, input.fallback), created_at: createdAt, updated_at: createdAt }).returning();
         await enqueueMedia(context.tx, run, 'CREATE', admission);
       }
       await saveReceipt(context, saved, run.id, admission.id);
     }
-    if (!admission || ['REVOKING', 'REVOKED'].includes(admission.state)) throw liveError('LIVE_REVOKED', 'The admission is no longer authorized.', 410);
+    // A lost-response retry may resolve a retained receipt instead of running
+    // the lookup above. It must reconcile the same expired identity too.
+    if (admission && device && receiverNeedsTeardown(admission)) {
+      await revokeAdmission(context, admission);
+      return { restart_teardown_pending: true as const };
+    }
+    if (!admission || admission.teardown_confirmed_at || ['REVOKING', 'REVOKED'].includes(admission.state)) throw liveError('LIVE_REVOKED', 'The admission is no longer authorized.', 410);
     assertOwnedAdmission(context, admission, input.runtime_session_id, device);
     return { ...admissionIdentity(context, run, admission, await desiredLiveVersion(context, device?.screenId)),
       status: admission.state === 'ACTIVE' ? 'READY' : 'PREPARING', retry_after_ms: 500 };
@@ -649,9 +665,12 @@ export async function verifyLiveMediaAuthority(input: LiveAuthorityCheck) {
       return { ...input, allowed: false as const };
     }
     const admission = await admissionRow(context, input.id);
+    // An obsolete callback is a denied operation, not evidence that the newer
+    // admission lost permission. Never turn it into a revocation of its winner.
+    if (admission.operation_revision !== input.operation_revision) return { ...input, allowed: false as const };
     try {
       await assertPublished(context); assertRun(context, input.run_id, input.generation);
-      if (admission.operation_revision !== input.operation_revision || ['REVOKING', 'REVOKED'].includes(admission.state) || admission.teardown_confirmed_at ||
+      if (['REVOKING', 'REVOKED'].includes(admission.state) || admission.teardown_confirmed_at ||
           (input.action !== 'CREATE' && admission.state !== 'ACTIVE')) throw liveError('LIVE_REVOKED', 'Admission authority has changed.', 410);
       if (admission.role === 'receiver') {
         await assertDevice(context, { screenId: admission.screen_id!, serial: admission.certificate_serial!, runtimeSessionId: admission.runtime_session_id });
@@ -832,7 +851,6 @@ export const liveDeathWitnessSchema = z.object({ witness_id: z.string().uuid().t
   reason: z.literal('PINNED_PROCESS_EXIT') }).strict();
 export async function acceptLiveMediaDeathWitness(input: z.infer<typeof liveDeathWitnessSchema>) {
   const epoch = requireLiveAuthorityEpoch().epoch_id;
-  if (input.authority_epoch !== epoch) throw liveError('LIVE_WITNESS_FENCE_MISMATCH', 'The host witness does not match the current authority.');
   await getDatabase().transaction(async tx => {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('darshan_live_host_witness_v1'),hashtext(${input.witness_id}))`);
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('darshan_live_media_node_v1'),hashtext(${input.node_instance_id}))`);
@@ -840,6 +858,7 @@ export async function acceptLiveMediaDeathWitness(input: z.infer<typeof liveDeat
     if (node && (node.authority_epoch !== input.authority_epoch || node.managed_instance_id !== input.managed_instance_id)) {
       throw liveError('LIVE_WITNESS_FENCE_MISMATCH', 'The host witness does not match a recorded media boot.');
     }
+    if (!node && input.authority_epoch !== epoch) throw liveError('LIVE_WITNESS_FENCE_MISMATCH', 'A historical witness must match a recorded media boot.');
     if (!node) {
       [node] = await tx.insert(schema.liveMediaNodes).values({ id: input.node_instance_id, managed_instance_id: input.managed_instance_id,
         authority_epoch: input.authority_epoch, endpoint_fingerprint: liveMediaEndpointFingerprint(), accepting_new_runs: false,

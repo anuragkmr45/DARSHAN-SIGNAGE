@@ -2,6 +2,7 @@ import { LogLevel, Room, RoomEvent, Track, setLogLevel } from 'livekit-client'
 import type { RemoteParticipant, RemoteTrack, RemoteTrackPublication } from 'livekit-client'
 import type { LiveReceiverBridge, LiveReceiverGrant, LiveReceiverObservation } from '../common/live-runtime'
 import { LiveReceiverLeaseClock } from './live-receiver-lease'
+import { isLiveVideoHealthy } from './live-video-health'
 declare global { interface Window { liveReceiver: LiveReceiverBridge } }
 setLogLevel(LogLevel.silent)
 const stage = (code: string): void => { console.info(`DARSHAN_LIVE_RX_STAGE:${code}`) }
@@ -11,6 +12,7 @@ let room: Room | undefined
 let disposed = false
 let activated = false
 let firstFrame = false
+let videoTrack: MediaStreamTrack | undefined
 let heartbeat: ReturnType<typeof setInterval> | undefined
 let leaseClock: LiveReceiverLeaseClock | undefined
 const tracks = new Set<RemoteTrack>()
@@ -71,6 +73,7 @@ async function start(): Promise<void> {
     if (disposed || !allowed(publication, participant)) { publication.setSubscribed(false); track.detach(); return }
     tracks.add(track)
     if (track.kind === Track.Kind.Video && publication.source === Track.Source.ScreenShare) {
+      videoTrack = track.mediaStreamTrack
       track.attach(video); video.muted = true; video.playsInline = true
       const confirmDecodedFrame = (): void => {
         if (!current() || firstFrame || !tracks.has(track) || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || video.videoWidth <= 0 || video.videoHeight <= 0) return
@@ -111,7 +114,10 @@ async function start(): Promise<void> {
   stage('SIGNAL_CONNECTED')
   if (!current()) { cleanup(); await room.disconnect(true); return }
   report('connected')
-  heartbeat = setInterval(() => report('heartbeat'), 1000)
+  heartbeat = setInterval(() => {
+    report('heartbeat')
+    if (firstFrame && isLiveVideoHealthy(video, videoTrack)) report('media-healthy')
+  }, 1000)
   for (const participant of room.remoteParticipants.values()) for (const publication of participant.trackPublications.values()) subscribe(publication, participant)
 }
 window.addEventListener('beforeunload', cleanup)

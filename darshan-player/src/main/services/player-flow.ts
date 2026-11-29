@@ -472,6 +472,7 @@ export class PlayerFlow extends EventEmitter {
     getSnapshotManager().prependListener('playlist-updated', (playlist: PlaybackPlaylist) => {
       this.handlePlaylistUpdate(playlist)
     })
+    getSnapshotManager().on('live-fallback-invalidated', () => this.liveCoordinator?.invalidateFallback())
   }
 
   private bindDefaultMediaListener(): void {

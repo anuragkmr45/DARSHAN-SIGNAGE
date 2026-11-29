@@ -10,6 +10,7 @@ type CachePort = {
   updateDiscoveredLiveOccurrences(current?: LiveOccurrence, next?: LiveOccurrence): void
   prepareLiveFallback(occurrence: LiveOccurrence, options?: { force?: boolean; download?: boolean }): Promise<PreparedLiveFallback>
   getLiveFallbackPlaylist(occurrence: LiveOccurrence): PlaybackPlaylist
+  getPreparedLiveFallback(occurrence: LiveOccurrence): PreparedLiveFallback
   getScheduleNowMs(): number
 }
 type ViewPort = {
@@ -49,6 +50,7 @@ export class LivePlaybackCoordinator {
   private timer?: NodeJS.Timeout
   private watchdog?: NodeJS.Timeout
   private rendererPulse?: number
+  private mediaHealthyAt?: number
   private connectingAt = 0
   private sequence = 0
   private lastObservationAt = 0
@@ -59,16 +61,20 @@ export class LivePlaybackCoordinator {
   private emergencyHold = false
   private emergencyObservedAt = 0
   private emergencyRefresh?: Promise<{ fresh: boolean; playlist: PlaybackPlaylist | null }>
+  private idlePollMs = 3000
 
   constructor(private readonly options: { enabled: () => boolean; createAuthority: () => LiveAuthorityClient;
     cache: CachePort; view: ViewPort; output: LiveCoordinatorOutput; now?: () => number;
-    refreshControl?: () => Promise<{ fresh: boolean; playlist: PlaybackPlaylist | null }> }) {}
+    refreshControl?: () => Promise<{ fresh: boolean; playlist: PlaybackPlaylist | null }>; random?: () => number }) {}
   private now(): number { return this.options.now?.() ?? performance.now() }
   isOwningContent(): boolean { return this.owns }
   getStatus(): LivePlaybackStatus {
-    return { phase: this.phase, reason: this.reason, fallbackReady: this.fallbackReady,
+    return { phase: this.phase, reason: this.reason, fallbackReady: this.fallbackIsReady(),
       ...(this.active ? { publishId: this.active.publishId, scheduleItemId: this.active.itemId } : {}),
       ...(this.admission ? { runId: this.admission.run_id, generation: this.admission.generation, admissionId: this.admission.admission_id } : {}) }
+  }
+  private fallbackIsReady(): boolean {
+    return this.fallbackReady && Boolean(this.active && this.options.cache.getPreparedLiveFallback(this.active).ready)
   }
   setContext(allowed: boolean, playlist?: PlaybackPlaylist): void {
     if (this.disposed) return
@@ -90,8 +96,8 @@ export class LivePlaybackCoordinator {
       this.publishFallback(); this.requestEmergencyControl(); this.ensureWatchdog(); this.schedule(0)
       return
     }
-    if (playlist && playlist.mode !== 'live' && this.owns && !this.active && !this.blockedWindows.length) {
-      this.invalidate('LIVE_CONTROL_REMOVED'); this.release()
+    if (playlist && playlist.mode !== 'live' && this.owns && (this.lastSnapshotSelection || (!this.active && !this.blockedWindows.length))) {
+      this.invalidate('LIVE_CONTROL_REMOVED'); this.active = undefined; this.boundary = 0; this.blockedWindows = []; this.release()
     }
     if (resumed) {
       this.authority?.resetEpoch()
@@ -114,7 +120,11 @@ export class LivePlaybackCoordinator {
     }
     this.schedule(0)
   }
-  wake(): void { if (this.allowed && !this.disposed && this.options.enabled()) this.schedule(0) }
+  wake(): void { this.idlePollMs = 3000; if (this.allowed && !this.disposed && this.options.enabled()) this.schedule(0) }
+  invalidateFallback(): void {
+    if (!this.active) return
+    this.reconnect('FALLBACK_NOT_READY')
+  }
   suspend(reason = 'PLAYER_SUSPENDED'): void {
     this.allowed = false
     this.invalidate(reason)
@@ -148,6 +158,9 @@ export class LivePlaybackCoordinator {
       // A LIVE window ending cannot prove that a separately confirmed
       // emergency ended. Keep unavailable until fresh REST control resolves it.
       if (this.emergencyHold) return
+      if (this.active && this.fallbackReady && !this.options.cache.getPreparedLiveFallback(this.active).ready) {
+        this.invalidateFallback(); return
+      }
       if (!this.active && !this.blockedWindows.length && this.nextOccurrence && this.nextOccurrence.start <= now) {
         const next = this.nextOccurrence
         this.nextOccurrence = undefined
@@ -165,6 +178,7 @@ export class LivePlaybackCoordinator {
       }
       if (this.authorityDeadline > 0 && this.authorityDeadline <= now) { this.reconnect('LIVE_LEASE_EXPIRED'); return }
       if (this.rendererPulse !== undefined && this.rendererPulse + 4000 <= now) { this.reconnect('LIVE_RENDERER_UNRESPONSIVE'); return }
+      if (this.phase === 'LIVE' && (this.mediaHealthyAt === undefined || this.mediaHealthyAt + 5000 <= now)) { this.reconnect('LIVE_MEDIA_UNAVAILABLE'); return }
       if (this.phase === 'CONNECTING' && this.connectingAt + 15000 <= now) this.reconnect('LIVE_FRAME_UNAVAILABLE')
     }, 200)
   }
@@ -174,6 +188,12 @@ export class LivePlaybackCoordinator {
     if (!this.allowed || this.disposed || !this.options.enabled()) return
     this.timer = setTimeout(() => { this.timer = undefined; void this.refresh() }, delay)
   }
+  private idleDelay(): number {
+    const random = this.options.random?.() ?? Math.random()
+    const delay = Math.min(60000, this.idlePollMs * (0.9 + Math.max(0, Math.min(1, random)) * 0.2))
+    this.idlePollMs = Math.min(60000, this.idlePollMs * 2)
+    return Math.max(100, this.nextOccurrence ? Math.min(delay, this.nextOccurrence.start - this.now()) : delay)
+  }
   private invalidate(reason: string): void {
     this.epoch += 1
     this.task?.controller.abort(); this.task = undefined
@@ -181,7 +201,7 @@ export class LivePlaybackCoordinator {
     this.timer = undefined
     // Destroy the context and all audio before reporting fallback ownership.
     this.options.view.destroy()
-    this.admission = undefined; this.authorityDeadline = 0; this.rendererPulse = undefined; this.lastObservationAt = 0
+    this.admission = undefined; this.authorityDeadline = 0; this.rendererPulse = undefined; this.mediaHealthyAt = undefined; this.lastObservationAt = 0
     this.connected = false; this.audio = 'NONE'; this.activationPending = false; this.reason = reason
   }
   private select(occurrence: LiveOccurrence, deadline: number): void {
@@ -309,7 +329,11 @@ export class LivePlaybackCoordinator {
       const state = this.applyDiscovery(discovery, started, Number.isFinite(elapsed) && elapsed >= 0 && elapsed <= 1000)
       // Selecting a new occurrence intentionally rotates the generation and
       // aborts this task. Its next iteration starts with the selected owner.
-      if (this.task !== task || epoch !== this.epoch || !this.active || !state || !this.boundaryVerified) { nextDelay = 500; return }
+      if (this.task !== task || epoch !== this.epoch) { nextDelay = 500; return }
+      if (!this.active) { nextDelay = this.idleDelay(); return }
+      if (!state || !this.boundaryVerified) { nextDelay = 500; return }
+      this.idlePollMs = 3000
+      if (this.fallbackReady && !this.fallbackIsReady()) { this.invalidateFallback(); return }
       if (this.emergencyHold) { this.requestEmergencyControl(); return }
       if (!this.proof || !this.fallbackReady) { this.prepare(false); return }
       if (state.policy_status !== 'VALID' || !state.enabled || state.availability !== 'READY' || state.run?.state !== 'RUNNING') {
@@ -355,7 +379,7 @@ export class LivePlaybackCoordinator {
     } catch (error) {
       if (this.task !== task || epoch !== this.epoch || !this.allowed) return
       const failure = error instanceof LiveAuthorityError ? error : new LiveAuthorityError('LIVE_AUTHORITY_UNAVAILABLE')
-      nextDelay = 1000
+      nextDelay = this.active ? 1000 : this.idleDelay()
       if (failure.code === 'LIVE_AUTHORITY_EPOCH_CHANGED') { this.authority?.resetEpoch(); if (this.active) this.reconnect(failure.code) }
       else if (failure.isIdentityFailure) {
         this.invalidate('LIVE_DEVICE_AUTH_FAILED'); this.allowed = false; this.fallbackReady = false; this.proof = undefined
@@ -397,6 +421,10 @@ export class LivePlaybackCoordinator {
       if (this.rendererPulse - this.lastObservationAt >= 5000) this.sendObservation(admission)
       return
     }
+    if (observation.kind === 'media-healthy') {
+      if (this.phase === 'LIVE') this.mediaHealthyAt = this.now()
+      return
+    }
     if (observation.kind === 'disconnected' || observation.kind === 'failed') { this.reconnect('LIVE_DISCONNECTED'); return }
     if (observation.kind === 'connected') this.connected = true
     if (observation.kind === 'audio-ready') this.audio = 'READY'
@@ -407,7 +435,7 @@ export class LivePlaybackCoordinator {
       void this.options.output.disposeOrdinary(() => this.authorized(epoch, admission)).then(acknowledged => {
         if (!this.authorized(epoch, admission)) return
         if (!acknowledged || !this.options.view.activate()) { this.reconnect('LIVE_RENDERER_DISPOSAL_FAILED'); return }
-        this.phase = 'LIVE'; this.reason = 'AUTHORIZED_FRAME'; this.options.output.status(this.getStatus())
+        this.phase = 'LIVE'; this.mediaHealthyAt = this.now(); this.reason = 'AUTHORIZED_FRAME'; this.options.output.status(this.getStatus())
         this.sendObservation(admission)
       }).catch(() => { if (this.authorized(epoch, admission)) this.reconnect('LIVE_RENDERER_DISPOSAL_FAILED') })
       return
@@ -418,9 +446,10 @@ export class LivePlaybackCoordinator {
     if (!this.authority) return
     this.lastObservationAt = this.now()
     const sequence = ++this.sequence
+    const fallbackReady = this.fallbackIsReady()
     void this.authority.observe(admission, { sequence, connection: this.connected ? 'CONNECTED' : 'CONNECTING',
       subscription: this.phase === 'LIVE' ? 'SUBSCRIBED' : 'SUBSCRIBING', frame: this.phase === 'LIVE' ? 'READY' : 'NONE',
       audio: this.active?.policy?.microphone || this.active?.policy?.screen_share_audio ? this.audio : 'MUTED',
-      fallback_ready: this.fallbackReady, fallback_reason: this.fallbackReady ? null : this.reason }).catch(() => undefined)
+      fallback_ready: fallbackReady, fallback_reason: fallbackReady ? null : 'FALLBACK_NOT_READY' }).catch(() => undefined)
   }
 }

@@ -16,7 +16,7 @@ import { setupDeviceRealtimeGateway } from '@/realtime/device-gateway';
 import { buildDeviceSocketSignaturePayload } from '@/realtime/device-socket-auth';
 
 const fixture = vi.hoisted(() => ({ db: undefined as Database | undefined, queued: vi.fn(async (_job: any) => undefined) }));
-vi.mock('@/db', async () => ({ schema: await vi.importActual('@/db/schema'), getDatabase: () => fixture.db }));
+vi.mock('@/db', async () => ({ schema: await vi.importActual('@/db/schema'), getDatabase: () => fixture.db, registerDatabaseShutdownHook: vi.fn() }));
 vi.mock('@/config', async () => { const actual = await vi.importActual<typeof import('@/config')>('@/config'); return {
   ...actual, config: { ...actual.config, REALTIME_BUS_PROVIDER: 'memory', DEVICE_SOCKET_LEGACY_AUTH_ALLOWED: true,
     DEVICE_SOCKET_SIGNED_AUTH_ENABLED: true, DEVICE_SOCKET_AUTH_REPLAY_PROTECTION_ENABLED: false },
@@ -79,7 +79,7 @@ describe('REST capability bootstrap with real RSA authentication and owned Postg
   beforeAll(async () => {
     process.env.DARSHAN_DEVICE_AUTH_MODE = 'legacy';
     assertDedicatedTestDatabase(config.DATABASE_URL, 'Read-only heartbeat fixture catalog'); const url = new URL(config.DATABASE_URL);
-    expect(['127.0.0.1', 'localhost', '[::1]']).toContain(url.hostname); expect(url.port).toBe('55455');
+    expect(['127.0.0.1', 'localhost', '[::1]']).toContain(url.hostname); expect(url.port).toBe(process.env.DARSHAN_LIVE_TEST_PG_PORT ?? '55455');
     source = new Pool({ connectionString: url.toString(), max: 1, options: '-c default_transaction_read_only=on -c search_path=pg_catalog -c statement_timeout=5000' });
     url.pathname = '/postgres'; admin = new Pool({ connectionString: url.toString(), max: 1 });
     url.pathname = `/${database}`; assertDedicatedTestDatabase(url.toString()); await admin.query(`CREATE DATABASE ${quote(database)}`); created = true;

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ComponentProps } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { applyMutationEffects } from "@/api/mutationEffects";
+import { applyMutationEffects, refreshQueryDependencies } from "@/api/mutationEffects";
 import { ApiError, apiClient } from "@/api/apiClient";
 import { liveSessionsApi } from "@/api/domains/liveSessions";
 import { presentationsApi } from "@/api/domains/presentations";
@@ -27,7 +27,7 @@ async function allSources(signal?: AbortSignal): Promise<LiveSession[]> {
     pages = result.pagination.pages; page++; }
   return [...rows.values()];
 }
-async function allPresentations(signal?: AbortSignal): Promise<Presentation[]> {
+export async function allPresentations(signal?: AbortSignal): Promise<Presentation[]> {
   const rows = new Map<string, Presentation>(); let page = 1, pages = 1;
   while (page <= pages) { const result = await presentationsApi.list({ page, limit: 100 }, signal);
     result.items.forEach(row => rows.set(row.id, row)); if (!result.items.length) break;
@@ -88,6 +88,16 @@ export function LiveScheduleWizard({ actorId, canReadGroups, onClose, onCreateSo
   const preparation = useQuery({ queryKey: ["live-authoring-preparation", actorId, form.preparation_id],
     queryFn: ({ signal }) => liveFallbacksApi.get(form.preparation_id, signal), enabled: Boolean(form.preparation_id), retry: false, staleTime: 0,
     refetchInterval: query => query.state.status !== "error" && ["PENDING", "PROCESSING"].includes(query.state.data?.state ?? "") ? 3000 : false });
+  const refreshAuthoring = () => void run("refresh-authoring", async expectedGeneration => {
+    const refreshed = await refreshQueryDependencies(client, [
+      ["live-authoring-sources", actorId], ["live-authoring-source", actorId],
+      ["live-authoring-presentations", actorId], ["live-authoring-preparation", actorId],
+    ]);
+    if (!active.current || expectedGeneration !== apiClient.getSessionGeneration()) return;
+    if (!refreshed) throw new Error("Some source or fallback data could not refresh. Your draft and frozen review are retained; retry the data refresh.");
+    // A read refresh must not rewrite the submitted journal, review fingerprint,
+    // prepared immutable preview or the operator's existing acknowledgment.
+  });
   const prepare = () => void run("prepare", async expectedGeneration => {
     const result = await liveFallbacksApi.prepare(form.presentation_id, preparation.data?.state === "FAILED"); if (!active.current || expectedGeneration !== apiClient.getSessionGeneration()) return;
     save({ ...journal, form: { ...form, preparation_id: result.id } }); setReview(null); setPreview(null); setAccepted(false);
@@ -155,6 +165,9 @@ export function LiveScheduleWizard({ actorId, canReadGroups, onClose, onCreateSo
   };
   return <Dialog open onOpenChange={value => { if (!value && !inFlight.current) onClose(); }}><DialogContent className="flex max-h-[92vh] flex-col overflow-hidden sm:max-w-5xl">
     <DialogHeader><DialogTitle>Schedule live event</DialogTitle><DialogDescription>Schedule full-screen live playback with a prepared offline fallback in the DARSHAN desktop player.</DialogDescription></DialogHeader>
+    <div><Button variant="outline" size="sm" disabled={Boolean(busy)} onClick={refreshAuthoring}>
+      {busy === "refresh-authoring" ? "Refreshing source and fallback data…" : "Refresh source and fallback data"}
+    </Button></div>
     <ol className="grid shrink-0 grid-cols-2 gap-2 text-sm sm:grid-cols-4">{["Source and fallback", "Screens", "Window", "Review"].map((label, index) => <li key={label} className={`rounded-lg border px-3 py-2 ${step === index ? "border-primary font-semibold" : "text-muted-foreground"}`} aria-current={step === index ? "step" : undefined}>{index + 1}. {label}</li>)}</ol>
     <div ref={contentRef} className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
     {(journal.draft_revision > 0 || unresolved) && <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm"><span>{editableSaved === false ? "Your current permissions allow submitting this review but do not allow editing the saved schedule item. Re-open the same review or start a new draft." : unresolved ? "A server change is not yet confirmed. Retry the same request or reload the saved draft before editing." : `Saved draft revision ${journal.draft_revision}. Reloading replaces this form with its latest saved values.`}</span>

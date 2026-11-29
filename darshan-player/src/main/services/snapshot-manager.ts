@@ -87,23 +87,35 @@ export class SnapshotManager extends EventEmitter {
   private futurePreparation?: AbortController
   private authorityBoundaryTimer?: NodeJS.Timeout
   private authorityBoundaryDeadline?: number
-  private readonly liveCache = new LiveFallbackCache()
+  private readonly liveCache: LiveFallbackCache
   private liveKnown = new Map<string, LiveOccurrence>()
   private liveRetained = new Set<string>()
   private liveReady = new Map<string, { fingerprint: string; result: PreparedLiveFallback }>()
-  private livePreparing = new Map<string, { fingerprint: string; controller: AbortController; promise: Promise<PreparedLiveFallback> }>()
+  private livePreparing = new Map<string, { fingerprint: string; controller: AbortController; download: boolean; published: boolean; promise: Promise<PreparedLiveFallback> }>()
   private mediaCompletion?: Promise<PlaybackPlaylist | null>
   private discoveredLive: LiveOccurrence[] = []
+  private unsubscribeCacheInvalidation?: () => void
 
-  constructor() {
+  private observeCacheInvalidation(): void {
+    this.unsubscribeCacheInvalidation ??= this.mediaCache.onInvalidated(() => {
+      for (const preparation of this.livePreparing.values()) preparation.controller.abort()
+      this.livePreparing.clear(); this.liveReady.clear()
+      this.emit('live-fallback-invalidated')
+    })
+  }
+
+  constructor(private readonly mediaCache = getCacheManager()) {
     super()
+    this.liveCache = new LiveFallbackCache(mediaCache)
     const config = getConfigManager().getConfig()
     this.snapshotPath = path.join(config.cache.path, 'last-snapshot.json')
     ensureDir(path.dirname(this.snapshotPath), 0o755)
+    this.observeCacheInvalidation()
     this.loadCachedSnapshot()
   }
 
   start(options: { networkPolling?: boolean } = {}): void {
+    this.observeCacheInvalidation()
     if (this.isPolling) {
       return
     }
@@ -136,6 +148,7 @@ export class SnapshotManager extends EventEmitter {
       this.evaluationTimer = undefined
     }
     this.isPolling = false
+    this.unsubscribeCacheInvalidation?.(); this.unsubscribeCacheInvalidation = undefined
     for (const preparation of this.livePreparing.values()) preparation.controller.abort()
   }
 
@@ -340,6 +353,7 @@ export class SnapshotManager extends EventEmitter {
         return activeA ? b.priority - a.priority || Date.parse(b.startAt) - Date.parse(a.startAt)
           : Date.parse(a.startAt) - Date.parse(b.startAt) || b.priority - a.priority
       })
+    const previousRetained = this.liveRetained
     this.liveRetained = new Set(upcoming.slice(0, 2).map(occurrence => this.liveKey(occurrence)))
     const current = new Map(occurrences.map(occurrence => [this.liveKey(occurrence), occurrence]))
     for (const [key, old] of this.liveKnown) {
@@ -351,12 +365,17 @@ export class SnapshotManager extends EventEmitter {
       } else if (!this.liveRetained.has(key) && !this.livePreparing.has(key)) this.liveCache.release(old)
     }
     this.liveKnown = current
+    for (const occurrence of upcoming.slice(0, 2)) if (!previousRetained.has(this.liveKey(occurrence))) {
+      this.liveReady.delete(this.liveKey(occurrence))
+      void this.prepareLiveFallback(occurrence, { force: true, download: false }).catch(() => undefined)
+    }
   }
 
   getPreparedLiveFallback(occurrence: LiveOccurrence): PreparedLiveFallback {
     if (getConfigManager().getConfig().livePlayback?.enabled !== true) return { ready: false, items: [], reason: 'LIVE_PLAYBACK_DISABLED' }
     const cached = this.liveReady.get(this.liveKey(occurrence))
-    return cached?.fingerprint === this.liveFingerprint(occurrence) ? cached.result : { ready: false, items: [], reason: occurrence.invalidReason ?? 'FALLBACK_NOT_READY' }
+    return cached?.fingerprint === this.liveFingerprint(occurrence) && (!cached.result.ready || this.liveCache.isReady(occurrence))
+      ? cached.result : { ready: false, items: [], reason: occurrence.invalidReason ?? 'FALLBACK_NOT_READY' }
   }
 
   async prepareLiveFallback(occurrence: LiveOccurrence, options: { download?: boolean; force?: boolean } = {}): Promise<PreparedLiveFallback> {
@@ -366,17 +385,33 @@ export class SnapshotManager extends EventEmitter {
     const known = this.liveKnown.get(key)
     if (!known || this.liveFingerprint(known) !== fingerprint) return { ready: false, items: [], reason: 'FALLBACK_CANCELLED' }
     const pending = this.livePreparing.get(key)
-    if (pending?.fingerprint === fingerprint) return pending.promise
+    if (pending?.fingerprint === fingerprint && !pending.published) {
+      pending.download ||= options.download !== false
+      return pending.promise
+    }
     const existing = this.liveReady.get(key)
-    if (!options.force && existing?.fingerprint === fingerprint && existing.result.ready) return existing.result
+    if (!options.force && existing?.fingerprint === fingerprint && existing.result.ready && this.liveCache.isReady(occurrence)) return existing.result
     pending?.controller.abort()
-    const state = { fingerprint, controller: new AbortController(), promise: Promise.resolve<PreparedLiveFallback>({ ready: false, items: [] }) }
+    const state = { fingerprint, controller: new AbortController(), download: options.download !== false, published: false, promise: Promise.resolve<PreparedLiveFallback>({ ready: false, items: [] }) }
     this.livePreparing.set(key, state)
-    state.promise = this.liveCache.prepare(occurrence, { signal: state.controller.signal, download: options.download }).then(result => {
-      if (state.controller.signal.aborted || this.livePreparing.get(key) !== state || this.liveKnown.get(key)?.policy === undefined || this.liveFingerprint(this.liveKnown.get(key)!) !== fingerprint) {
+    const current = (): boolean => !state.controller.signal.aborted && this.livePreparing.get(key) === state &&
+      this.liveKnown.get(key)?.policy !== undefined && this.liveFingerprint(this.liveKnown.get(key)!) === fingerprint
+    state.promise = this.liveCache.prepare(occurrence, { signal: state.controller.signal, download: state.download }).then(async result => {
+      if (!current()) {
         return { ready: false, items: [], reason: 'FALLBACK_CANCELLED' }
       }
+      // A current/next validation may start first. A required downloader joins
+      // that same operation and upgrades its intent, rather than completing
+      // the snapshot early with a verification-only miss. One upgrade only.
+      if (!result.ready && state.download && options.download === false) {
+        result = await this.liveCache.prepare(occurrence, { signal: state.controller.signal, download: true })
+        if (!current()) return { ready: false, items: [], reason: 'FALLBACK_CANCELLED' }
+      }
       const old = this.liveReady.get(key)
+      // The result cannot be upgraded after this point, even though promise
+      // adoption/finally still owns a microtask. A late downloader starts a new
+      // state; the old state's finally must not release that new owner's pin.
+      state.published = true
       this.liveReady.set(key, { fingerprint, result })
       if (this.currentSnapshot && old?.result.ready !== result.ready) void this.rebuildFromCachedSnapshot(this.currentSnapshot.snapshotId)
       return result

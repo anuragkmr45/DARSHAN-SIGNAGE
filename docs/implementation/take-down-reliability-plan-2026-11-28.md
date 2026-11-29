@@ -348,3 +348,24 @@ Update the changed contract and focused tests in each loop, then reconcile the f
 7. Roll back only to a reviewed schema/contract-compatible build. If an older writer recreates known defects, use maintenance/roll-forward repair rather than unsafe downgrade or deleting the new ledger.
 
 Completion requires every finding to have either a passing corresponding regression and reviewed implementation or an explicit scoped disposition. All target screens must have a correlated outcome. Builds, source inspection and command ACKs alone cannot close Windows or physical-display acceptance. No production deployment or merge into `release-01` is performed by this planning change.
+
+## Working plan update —2026-11-29 added Live scope
+
+The [additional user scope](live-added-scope-2026-11-29.md) is part of this SAME goal, isolated worktree and branch. Original acceptance criteria, baseline and human-QA history remain intact. Added findings use release-01 a706834 only as a read-only audit reference; verify current code before changing it. Existing checkpoint cdf9ced startup/default correction and its running WindowsGate7 remain a frozen separate candidate. Do not recreate goal or discard valid evidence.
+
+| Workstream / explicit ownership | Added requirements | Current next action |
+| --- | --- | --- |
+| Backend/media specialist: darshan-server source/tests/AGENTS; live-added-backend-progress.md |1 expired receiver admissions/fresh identity/exact teardown;7 stale authorization revision isolation;8 authenticated exact historical death proof; backend9 signed production capabilities;11 preflight/compatible disable; related10 | Audit current code, permanent meaningful regressions, smallest independent fixes and actual PG/API validation under resource caps |
+| Player specialist: darshan-player source/tests/AGENTS; take-down-player-progress.md | player1 receiver recovery;3 heartbeat/frame/media-health separation;4 purge fallback invalidation;5 current/next cache protection;9 production capability;10 bounded idle polling;11 ordinary/default recovery | Verify existing fixes first, add focused regressions/fixes locally; do not modify frozen remote Gate7 candidate |
+| CMS specialist: darshan-cms source/tests/AGENTS; live-added-cms-progress.md |2 presenter renewal/reconnect contention;6 pagination.total101/201+failures;12 source/fallback/status freshness; CMS9/10 coordination | Audit then implement independent test/fix packets, preserving drafts, frozen approvals and cancellation/deadline fences |
+| Lead: root plans/issue ledger/contracts/runbooks/QA/integration/Windows/cleanup | Integration, deployment/rollback preparation, all original+added gates | Finish Gate7→owned upgrade→actual startup/default/Take Down recheck; gather evidence. Integrate specialist packets without claiming frozen results qualify later code. |
+
+Execution checklist (not passed by planning):
+
+- [ ] Loop1: specialist code-truth findings map, permanent failing regressions, minimal independent fixes, focused checks and cross-review.
+- [ ] Loop2: integrate PostgreSQL/API/controller/media/player/CMS behavior; challenge revision races, response loss/duplicates/restarts and healthy-receiver isolation; prepare native/SFU fixtures within existing authority.
+- [ ] Loop3: integrated candidate required builds, canonical player unit/integration/fault, actual backend DB/routes, CMS browser and real SFU/media tests. Production-mode packaged Windows against actual CMS/server/data/media/OBS/Valkey; receiver1/9/10/25 and reject above25; requested network, renewal, takeover, cache, successive schedule, lifecycle/display/audio/ordinary/offline/pairing/screenshot/reporting matrix. No mock or skip promoted to physical verification.
+- [ ] Loop4: artifacts, config preflight before restart, security-preserving rollback, Take Down→confirmed ordinary/default→disableLive with retained compatible schema/protocol. Pilot expansion/soak only where separately authorized; no new production authority inferred.
+- [ ] Final: every original+added acceptance gate supported; exact owned cleanup on both hosts; unavailable Windows10/six-role/SFU/fleet/approved profiles/monitoring/site identity recovery remains explicit, never waived.
+
+Concurrency: exclusive component owners above; shared contracts/root evidence edited by lead after interface messages. Current constrained Linux host cannot host heavy six-role/fleet runs; use existing bounded disposable validation or identified remote hardware. Every issue ledger entry records trigger, expected result, cause, fix, evidence and remaining risk; evidence reuse requires source/scope match.

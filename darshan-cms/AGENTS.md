@@ -51,3 +51,9 @@ Browser-level coverage is required for `/screens` operator workflow changes.
 - A successful conversation deletion must close its originating Details sheet. Navigation alone can leave a modal open with no selected conversation and make the inbox inert.
 - Fence post-await UI success/error effects by originating route and session, in addition to mutation-cache ownership. Tests for delayed deletion must observe route transitions, since desktop auto-selection can hide a stale `/chat` navigation behind the same final URL.
 - Await lifecycle mutation refresh outcomes in operator drawers. A committed write with failed dependent reads needs a saved/refresh-failed state and read-only retry. Preserve omitted audit fields, clear explicit null, and never invent a server audit timestamp.
+
+## LIVE authoring and presenter ownership
+- Presenter reconnects blocked by a single-flight ticket/renewal request must retain an attempt-owned drain. Stop, session changes, disposal and lease/window/reconnect expiry must cancel it; a terminal renewal error must run before any queued ticket.
+- Presentation listing uses the server's `pagination.total` envelope. Normalize it at the API boundary and test101/201 items plus later-page failure; never treat a partial successful first page as a complete fallback chooser.
+- LIVE source/fallback read refresh must preserve the draft journal, frozen review fingerprint/preview and acknowledgment. Refreshing data does not re-prepare or rewrite an approval.
+- Idle occurrence discovery may back off with bounded jitter. Active/preparing/stopping runs, eligible/near-start windows and pending administrative actions keep fast status checks. Discovery must not own or delay presenter authority renewal timers.

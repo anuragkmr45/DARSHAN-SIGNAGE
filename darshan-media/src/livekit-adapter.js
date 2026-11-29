@@ -52,7 +52,7 @@ export class LiveKitAdapter {
   reportRemovalFailure(error) {
     const code = error?.message === 'SFU_TIMEOUT' ? 'SFU_REMOVE_TIMEOUT'
       : error?.code === 'unavailable' || error?.code === 'deadline_exceeded' ? 'SFU_REMOVE_UNAVAILABLE'
-      : error?.code === 'unauthenticated' || error?.code === 'permission_denied' ? 'SFU_REMOVE_AUTH'
+      : error?.code === 'unauthenticated' || error?.code === 'permission_denied' || error?.status === 401 || error?.status === 403 ? 'SFU_REMOVE_AUTH'
       : error instanceof TypeError ? 'SFU_REMOVE_TRANSPORT' : 'SFU_REMOVE_OTHER';
     this.onDiagnostic(code);
   }

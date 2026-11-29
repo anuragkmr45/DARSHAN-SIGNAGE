@@ -43,6 +43,9 @@ describe('Proof-of-Play Service', () => {
   })
 
   afterEach(() => {
+    const modulePath = require.resolve('../../../src/main/services/pop-service')
+    const existing = require.cache[modulePath]?.exports
+    existing?.getProofOfPlayService().stopPeriodicFlush()
     clock?.restore()
     clock = undefined
     sandbox.restore()
@@ -424,6 +427,50 @@ describe('Proof-of-Play Service', () => {
   })
 
   describe('Cleanup', () => {
+    it('does not restart periodic replay after cleanup drains pending events', async () => {
+      clock = sandbox.useFakeTimers()
+      const { getProofOfPlayService } = require('../../../src/main/services/pop-service')
+      const { getHttpClient } = require('../../../src/main/services/network/http-client')
+      const service = getProofOfPlayService()
+      sandbox.stub(getHttpClient(), 'post').resolves({ received: 1, duplicates: 0 })
+      service.recordStart('owned-schedule', 'owned-media')
+      service.recordEnd('owned-schedule', 'owned-media', true)
+      try {
+        const cleanup = service.cleanup()
+        await clock.tickAsync(1000)
+        await cleanup
+        const replay = sandbox.spy(service, 'flushEvents')
+        await clock.tickAsync(300000)
+        expect(replay.called, 'cleanup must not leave a background replay timer').to.equal(false)
+      } finally { service.stopPeriodicFlush() }
+    })
+
+    it('joins an in-flight replay before cleanup resolves', async () => {
+      const { getProofOfPlayService } = require('../../../src/main/services/pop-service')
+      const { getHttpClient } = require('../../../src/main/services/network/http-client')
+      const service = getProofOfPlayService()
+      let release!: () => void
+      let entered!: () => void
+      const started = new Promise<void>(resolve => { entered = resolve })
+      const held = new Promise<void>(resolve => { release = resolve })
+      sandbox.stub(getHttpClient(), 'post').callsFake(async () => {
+        entered(); await held; return { received: 1, duplicates: 0 }
+      })
+      service.recordStart('owned-schedule', 'owned-media')
+      service.recordEnd('owned-schedule', 'owned-media', true)
+      const flush = service.flushEvents()
+      let finished = false
+      let cleanup: Promise<void> | undefined
+      try {
+        await started
+        cleanup = service.cleanup().then(() => { finished = true })
+        await new Promise<void>(resolve => setImmediate(resolve))
+        expect(finished, 'cleanup must join the actual network replay before fixture deletion').to.equal(false)
+      } finally {
+        release(); await flush; if (cleanup) await cleanup; service.stopPeriodicFlush()
+      }
+    })
+
     it('should cleanup on shutdown', async () => {
       const { getProofOfPlayService } = require('../../../src/main/services/pop-service')
       const { getHttpClient } = require('../../../src/main/services/network/http-client')

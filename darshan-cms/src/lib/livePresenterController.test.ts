@@ -173,6 +173,49 @@ describe('presenter capture, authority and asynchronous ownership', () => {
     expect(controller.getSnapshot().microphonePresent).toBe(true); audio.stop(); audio.dispatchEvent(new Event('ended'));
     expect(controller.getSnapshot()).toMatchObject({ microphonePresent: false, audioDegraded: true }); expect(displays[0].readyState).toBe('live');
   });
+  it('drains a disconnect queued behind in-flight renewal with a fresh ticket', async () => {
+    await begin();
+    const renewal = deferred<LiveAdmissionGrant>(); api.renew.mockReturnValueOnce(renewal.promise);
+    await vi.advanceTimersByTimeAsync(3000); expect(api.renew).toHaveBeenCalledOnce();
+    connections[0].events.disconnected();
+    await vi.advanceTimersByTimeAsync(750);
+    expect(api.ticket).toHaveBeenCalledOnce(); expect(connections).toHaveLength(1);
+    renewal.resolve(grant(false)); await vi.advanceTimersByTimeAsync(1);
+    expect(api.ticket).toHaveBeenCalledTimes(2); expect(connections).toHaveLength(2);
+    expect(controller.getSnapshot()).toMatchObject({ phase: 'PUBLISHING', publishAcknowledged: true });
+  });
+  for (const ending of ['stop', 'logout', 'dispose', 'window', 'lease'] as const) it(`cancels queued renewal reconnect on ${ending}`, async () => {
+    if (ending === 'window') row.end_at = new Date(base + 4200).toISOString();
+    await begin();
+    const renewal = deferred<LiveAdmissionGrant>(); api.renew.mockReturnValueOnce(renewal.promise);
+    await vi.advanceTimersByTimeAsync(3000); connections[0].events.disconnected(); await vi.advanceTimersByTimeAsync(750);
+    if (ending === 'stop') await controller.stop();
+    if (ending === 'logout') { session = false; await vi.advanceTimersByTimeAsync(250); }
+    if (ending === 'dispose') controller.dispose();
+    if (ending === 'window') await vi.advanceTimersByTimeAsync(600);
+    if (ending === 'lease') await vi.advanceTimersByTimeAsync(6500);
+    renewal.resolve(grant(false)); await vi.advanceTimersByTimeAsync(1);
+    expect(api.ticket).toHaveBeenCalledOnce(); expect(connections).toHaveLength(1);
+    expect(displays[0].readyState).toBe('ended');
+  });
+  for (const status of [403, 503]) it(`handles renewal ${status} before draining the queued ticket`, async () => {
+    await begin(); let reject!: (error: unknown) => void;
+    api.renew.mockReturnValueOnce(new Promise((_resolve, failed) => { reject = failed; }));
+    await vi.advanceTimersByTimeAsync(3000); connections[0].events.disconnected(); await vi.advanceTimersByTimeAsync(750);
+    reject(new ApiError({ status, message: 'Owned renewal result' })); await vi.advanceTimersByTimeAsync(1);
+    expect(api.ticket).toHaveBeenCalledTimes(status === 403 ? 1 : 2);
+    expect(displays[0].readyState).toBe(status === 403 ? 'ended' : 'live');
+  });
+  it('cannot drain an old renewal into a replacement explicit attempt', async () => {
+    await begin(); const renewal = deferred<LiveAdmissionGrant>(); const oldGrant = grant(false);
+    api.renew.mockReturnValueOnce(renewal.promise);
+    await vi.advanceTimersByTimeAsync(3000); connections[0].events.disconnected(); await vi.advanceTimersByTimeAsync(750);
+    await controller.stop(); row = { ...readyRow(), control_revision: row.control_revision + 1 };
+    await begin(); expect(api.ticket).toHaveBeenCalledTimes(2);
+    renewal.resolve(oldGrant); await vi.advanceTimersByTimeAsync(1);
+    expect(api.ticket).toHaveBeenCalledTimes(2); expect(connections).toHaveLength(2);
+    expect(displays[1].readyState).toBe('live'); expect(controller.getSnapshot().phase).toBe('PUBLISHING');
+  });
   it('keeps media-only reconnect bounded to30s while fresh authority remains valid', async () => {
     await begin(); connections[0].events.disconnected(); api.ticket.mockRejectedValue(new ApiError({ status: 503, message: 'Media unavailable' }));
     await vi.advanceTimersByTimeAsync(29000); expect(displays[0].readyState).toBe('live'); expect(api.renew.mock.calls.length).toBeGreaterThan(1);

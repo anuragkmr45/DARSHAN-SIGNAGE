@@ -77,6 +77,7 @@ type CachePinOwnerState = {
   pending?: Promise<CachePinReadiness>
   retainMissing?: boolean
   protection?: Set<string>
+  verified?: Map<string, { path: string; dev: number; ino: number; size: number; mtimeMs: number; ctimeMs: number }>
 }
 // Internal leak guard, not a presentation/asset limit. The live coordinator
 // needs only the current and next published occurrence and must release owners.
@@ -123,6 +124,12 @@ export class CacheManager {
   private hashReaders = new Set<fs.ReadStream>()
   private ordinaryAdds = new Map<string, { fingerprint: string; promise: Promise<void>; signal?: AbortSignal }>()
   private httpsAgent: ReturnType<typeof createTransportHttpsAgent>
+  private invalidationListeners = new Set<() => void>()
+
+  onInvalidated(listener: () => void): () => void {
+    this.invalidationListeners.add(listener)
+    return () => { this.invalidationListeners.delete(listener) }
+  }
 
   constructor() {
     const config = getConfigManager().getConfig()
@@ -1002,6 +1009,10 @@ export class CacheManager {
 
   invalidatePendingWrites(): void {
     this.writeGeneration += 1
+    for (const owner of this.publishedPins.values()) owner.verified?.clear()
+    for (const listener of this.invalidationListeners) {
+      try { listener() } catch { logger.warn('Cache invalidation observer failed') }
+    }
     for (const controller of this.ordinaryControllers) controller.abort()
     const waiting = this.ordinaryWaiters.splice(0)
     for (const waiter of waiting) waiter.reject(new CacheError('Cache write invalidated', { reason: 'CACHE_WRITE_INVALIDATED' }))
@@ -1331,7 +1342,25 @@ export class CacheManager {
     for (const controller of approved?.requests.keys() ?? []) controller.abort()
   }
 
+  /** A readiness receipt remains valid only while its verified files and pin
+   * ownership are unchanged. Hashing stays in the bounded async pin verifier. */
+  isPublishedOccurrenceReady(owner: PublishedCachePinOwner): boolean {
+    if (this.activePurges > 0) return false
+    const state = this.publishedPins.get(this.pinOwnerKey(owner))
+    if (!state || !state.verified || state.verified.size !== state.assets.length) return false
+    try {
+      return state.assets.every(asset => {
+        const verified = state.verified!.get(asset.cacheKey)
+        if (!verified || !state.protectedKeys.has(asset.cacheKey) || this.entries.get(asset.cacheKey)?.localPath !== verified.path) return false
+        const current = fs.lstatSync(verified.path)
+        return current.isFile() && !current.isSymbolicLink() && current.dev === verified.dev && current.ino === verified.ino &&
+          current.size === verified.size && current.mtimeMs === verified.mtimeMs && current.ctimeMs === verified.ctimeMs
+      })
+    } catch { return false }
+  }
+
   private async verifyPinOwner(key: string, state: CachePinOwnerState): Promise<CachePinReadiness> {
+    state.verified ??= new Map()
     const assets: CachePinAssetReadiness[] = new Array(state.assets.length)
     let index = 0
     const worker = async (): Promise<void> => {
@@ -1342,6 +1371,7 @@ export class CacheManager {
         assets[current] = this.publishedPins.get(key) === state
           ? await this.verifyPinAsset(key, state, asset)
           : { cacheKey: asset.cacheKey, status: 'CANCELLED' }
+        if (assets[current]!.status !== 'READY') state.verified.delete(asset.cacheKey)
       }
     }
     // Follow the existing prefetch concurrency policy; never impose a smaller
@@ -1357,6 +1387,7 @@ export class CacheManager {
   }
 
   private async verifyPinAsset(key: string, owner: CachePinOwnerState, asset: CachePinAsset): Promise<CachePinAssetReadiness> {
+    const generation = this.writeGeneration
     const result = (status: CachePinAssetReadiness['status']): CachePinAssetReadiness => ({ cacheKey: asset.cacheKey, status })
     const entry = this.entries.get(asset.cacheKey)
     if (!entry) return result('MISSING')
@@ -1367,10 +1398,11 @@ export class CacheManager {
       if (asset.size !== undefined && before.size !== asset.size) return result('CORRUPT')
       const checksum = await this.hashClosedCacheFile(entry.localPath)
       const after = await fs.promises.lstat(entry.localPath)
-      if (this.publishedPins.get(key) !== owner) return result('CANCELLED')
+      if (this.publishedPins.get(key) !== owner || generation !== this.writeGeneration) return result('CANCELLED')
       if (this.entries.get(asset.cacheKey) !== entry || before.dev !== after.dev || before.ino !== after.ino ||
-          before.size !== after.size || before.mtimeMs !== after.mtimeMs || after.isSymbolicLink()) return result('CHANGED')
+          before.size !== after.size || before.mtimeMs !== after.mtimeMs || before.ctimeMs !== after.ctimeMs || after.isSymbolicLink()) return result('CHANGED')
       if (checksum !== asset.sha256) { this.prunePinKey(asset.cacheKey); return result('CORRUPT') }
+      owner.verified?.set(asset.cacheKey, { path: entry.localPath, dev: after.dev, ino: after.ino, size: after.size, mtimeMs: after.mtimeMs, ctimeMs: after.ctimeMs })
       entry.lastUsedAt = Date.now()
       return { cacheKey: asset.cacheKey, status: 'READY', localPath: entry.localPath }
     } catch (error) {

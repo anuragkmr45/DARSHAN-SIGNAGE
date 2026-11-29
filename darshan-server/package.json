@@ -73,7 +73,9 @@
     "production:doctor": "node dist-cli/scripts/runtime-doctor.js",
     "production:jobs:repair-pgboss-queues": "node dist-cli/scripts/repair-pgboss-queues.js",
     "production:document-pages:backfill": "node dist-cli/scripts/backfill-document-page-counts.js",
-    "reset:data": "bash scripts/reset-local-data.sh"
+    "reset:data": "bash scripts/reset-local-data.sh",
+    "live:preflight": "tsx scripts/live-runtime-preflight.ts",
+    "production:live-preflight": "node dist-cli/scripts/live-runtime-preflight.js"
   },
   "keywords": [
     "signage",

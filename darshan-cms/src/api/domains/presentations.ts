@@ -19,12 +19,14 @@ export const presentationsApi = {
     }),
 
   list: (params?: PaginationParams, signal?: AbortSignal) =>
-    apiClient.request<PaginatedResponse<Presentation>>({
+    apiClient.request<PaginatedResponse<Presentation> | { items: Presentation[]; pagination: { page: number; limit: number; total: number } }>({
       path: endpoints.presentations.base,
       method: "GET",
       query: params,
       signal,
-    }),
+    }).then(result => 'pagination' in result
+      ? { items: result.items, ...result.pagination }
+      : result),
 
   getById: (presentationId: string, signal?: AbortSignal) =>
     apiClient.request<PresentationDetail>({

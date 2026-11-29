@@ -65,6 +65,115 @@ describe('Approved immutable cache assets', () => {
     return { asset, file: await manager.get(asset.cache_key) }
   }
 
+  for (const damage of ['deleted', 'same-size-corrupt', 'purged']) it(`LIVE cached fallback cannot remain READY after ${damage} approved bytes`, async () => {
+    const { liveFixture, LIVE_IDS } = require('../../helpers/live-fixtures')
+    const { readLiveOccurrence } = require('../../../src/common/live-playback')
+    const { LiveFallbackCache } = require('../../../src/main/services/live-fallback-cache')
+    const { SnapshotManager } = require('../../../src/main/services/snapshot-manager')
+    const fixture = liveFixture()
+    const { file } = await seed(fixture.bytes)
+    const config = require('../../../src/common/config').getConfigManager()
+    config.updateConfig({ livePlayback: { enabled: true } })
+    const occurrence = readLiveOccurrence(fixture.item, { publishId: LIVE_IDS.publish, scheduleId: LIVE_IDS.schedule, deviceId: LIVE_IDS.device })
+    const snapshots = new SnapshotManager(manager)
+    // Also makes the RED baseline exercise the same real cache adapter before
+    // the optional constructor injection existed.
+    snapshots.liveCache = new LiveFallbackCache(manager)
+    let clearing
+    try {
+      snapshots.updateDiscoveredLiveOccurrences(occurrence)
+      expect((await snapshots.prepareLiveFallback(occurrence, { download: false })).ready).to.equal(true)
+      expect(snapshots.getPreparedLiveFallback(occurrence).ready).to.equal(true)
+      if (damage === 'deleted') fs.unlinkSync(file)
+      else if (damage === 'same-size-corrupt') fs.writeFileSync(file, Buffer.alloc(fixture.bytes.length, 'x'))
+      else {
+        clearing = manager.clear(true)
+        expect(snapshots.getPreparedLiveFallback(occurrence).ready, 'purge must revoke readiness before asynchronous deletion completes').to.equal(false)
+        await clearing
+      }
+      expect(snapshots.getPreparedLiveFallback(occurrence).ready).to.equal(false)
+      expect(snapshots.getLiveFallbackPlaylist(occurrence).items).to.deep.equal([])
+      expect((await snapshots.prepareLiveFallback(occurrence, { download: false })).ready).to.equal(false)
+    } finally { await clearing; snapshots.stop() }
+  })
+
+  it('LIVE previously prefetched fallback restores its exact pin and rehashes when promoted current or next', async () => {
+    const { liveFixture, LIVE_IDS } = require('../../helpers/live-fixtures')
+    const { readLiveOccurrence } = require('../../../src/common/live-playback')
+    const { LiveFallbackCache } = require('../../../src/main/services/live-fallback-cache')
+    const { SnapshotManager } = require('../../../src/main/services/snapshot-manager')
+    const now = Date.now(), fixture = liveFixture(now)
+    await seed(fixture.bytes)
+    require('../../../src/common/config').getConfigManager().updateConfig({ livePlayback: { enabled: true } })
+    const occurrences = [0, 1, 2].map(index => {
+      const raw = JSON.parse(JSON.stringify(fixture.item))
+      raw.id = `55555555-5555-4555-8555-55555555555${index}`
+      raw.live_policy.schedule_item_id = raw.id
+      raw.start_at = raw.live_policy.start_at = new Date(now + (index === 0 ? -1000 : index * 60000)).toISOString()
+      raw.end_at = raw.live_policy.end_at = new Date(now + (index + 1) * 60000).toISOString()
+      return readLiveOccurrence(raw, { publishId: LIVE_IDS.publish, scheduleId: LIVE_IDS.schedule, deviceId: LIVE_IDS.device })
+    })
+    const snapshots = new SnapshotManager(manager)
+    snapshots.liveCache = new LiveFallbackCache(manager)
+    const windows = { scheduleWindows: occurrences.map(live => ({ live })) }
+    const pin = sandbox.spy(manager, 'pinPublishedOccurrence')
+    try {
+      snapshots.reconcileLiveOwners(windows)
+      await Promise.all(occurrences.map(occ => snapshots.prepareLiveFallback(occ, { download: false })))
+      const third = occurrences[2]
+      expect(manager.publishedPins.has(`${third.publishId}:${third.itemId}`), 'far prefetch releases its protection').to.equal(false)
+      pin.resetHistory()
+      sandbox.stub(snapshots, 'getServerNowMs').returns(Date.parse(occurrences[1].startAt) + 1)
+      snapshots.reconcileLiveOwners(windows)
+      expect(snapshots.liveRetained.has(`${third.publishId}:${third.itemId}`), 'A has ended, B is current and C is next').to.equal(true)
+      expect((await snapshots.prepareLiveFallback(third, { download: false })).ready).to.equal(true)
+      expect(pin.called, 'promotion must not reuse an unpinned readiness memo').to.equal(true)
+      expect(manager.publishedPins.has(`${third.publishId}:${third.itemId}`)).to.equal(true)
+    } finally { snapshots.stop() }
+  })
+
+  it('keeps unchanged verified LIVE bytes usable during a recheck but withdraws readiness as soon as the file changes', async () => {
+    const { asset, file } = await seed(Buffer.from('owned stable fallback'))
+    const claim = owner(), assets = [{ cacheKey: asset.cache_key, sha256: asset.sha256, size: asset.size }]
+    expect((await manager.pinPublishedOccurrence(claim, assets)).ready).to.equal(true)
+    const hash = manager.hashClosedCacheFile.bind(manager)
+    let release
+    const held = new Promise<void>(resolve => { release = resolve })
+    sandbox.stub(manager, 'hashClosedCacheFile').callsFake(async file => { await held; return hash(file) })
+    const rechecking = manager.pinPublishedOccurrence(claim, assets)
+    try {
+      expect(manager.isPublishedOccurrenceReady(claim)).to.equal(true)
+      fs.writeFileSync(file, Buffer.alloc(asset.size, 'x'))
+      expect(manager.isPublishedOccurrenceReady(claim)).to.equal(false)
+    } finally { release(); await rechecking }
+    expect(manager.isPublishedOccurrenceReady(claim)).to.equal(false)
+  })
+  it('does not bless a same-size post-hash rewrite whose original modification time was restored', async () => {
+    const { asset, file } = await seed(Buffer.from('owned post-hash fallback'))
+    const fixedTime = Math.floor(Date.now() / 1000) - 60
+    fs.utimesSync(file, fixedTime, fixedTime)
+    const before = fs.lstatSync(file)
+    const hash = manager.hashClosedCacheFile.bind(manager)
+    let release, hashed
+    const held = new Promise<void>(resolve => { release = resolve })
+    const read = new Promise<void>(resolve => { hashed = resolve })
+    sandbox.stub(manager, 'hashClosedCacheFile').callsFake(async file => {
+      const checksum = await hash(file)
+      hashed()
+      await held
+      return checksum
+    })
+    const claim = owner()
+    const pin = manager.pinPublishedOccurrence(claim, [{ cacheKey: asset.cache_key, sha256: asset.sha256, size: asset.size }])
+    try {
+      await read
+      fs.writeFileSync(file, Buffer.alloc(asset.size, 'x'))
+      fs.utimesSync(file, fixedTime, fixedTime)
+      expect(fs.lstatSync(file).mtimeMs).to.equal(before.mtimeMs)
+    } finally { release() }
+    expect((await pin).ready, 'the checksum preceded the rewrite; changed ctime must reject its receipt').to.equal(false)
+  })
+
   function abandonedStage(overrides: Record<string, unknown> = {}) {
     const root = manager.approvedStagingRoot(true).directory
     const id = randomUUID()

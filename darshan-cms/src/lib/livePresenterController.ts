@@ -31,6 +31,7 @@ export class LivePresenterController {
   private reconnectDeadline = 0;
   private task = new AbortController();
   private grantTask?: object;
+  private queuedConnect?: number;
   private startTask?: object;
   private picker?: object;
   private timer?: ReturnType<typeof setTimeout>;
@@ -229,10 +230,26 @@ export class LivePresenterController {
       if (this.renewTimer) clearTimeout(this.renewTimer);
       this.renewTimer = setTimeout(() => void this.renew(generation), Math.max(0, started + 3000 - this.now()));
       return grant;
-    } finally { if (this.grantTask === job) this.grantTask = undefined; }
+    } finally {
+      if (this.grantTask === job) {
+        this.grantTask = undefined;
+        const queued = this.queuedConnect; this.queuedConnect = undefined;
+        if (queued !== undefined && this.authorized(queued) && (!this.reconnectDeadline || this.now() < this.reconnectDeadline)) {
+          // Yield until the caller has handled a rejected/terminal renewal.
+          // Stop/session/attempt cleanup can cancel this owned drain timer.
+          if (this.timer) clearTimeout(this.timer);
+          this.timer = setTimeout(() => { this.timer = undefined; void this.connect(queued); }, 0);
+        }
+      }
+    }
   }
   private async connect(generation: number): Promise<void> {
     if (!this.current(generation) || !this.capture || !this.admission) return;
+    if (this.now() >= this.windowDeadline || this.authorityDeadline > 0 && this.now() >= this.authorityDeadline ||
+        this.reconnectDeadline > 0 && this.now() >= this.reconnectDeadline) {
+      this.terminal('EXPIRED', 'Live authority or its bounded connection deadline expired. A new explicit attempt is required.'); return;
+    }
+    if (this.grantTask) { this.queuedConnect = generation; return; }
     const connectionGeneration = ++this.connectionGeneration;
     let obtainedGrant = false;
     try {
@@ -306,7 +323,7 @@ export class LivePresenterController {
   }
   private clearLocal(): void {
     ++this.generation; ++this.connectionGeneration; this.task.abort(); this.task = new AbortController();
-    this.startTask = undefined; this.grantTask = undefined;
+    this.startTask = undefined; this.grantTask = undefined; this.queuedConnect = undefined;
     if (this.timer) clearTimeout(this.timer); if (this.renewTimer) clearTimeout(this.renewTimer);
     this.timer = undefined; this.renewTimer = undefined;
     const capture = this.capture; this.capture = undefined;
