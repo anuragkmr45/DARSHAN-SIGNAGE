@@ -140,7 +140,7 @@
   ],
   "runtime_source_commit": "d0afd98d98dab58e7720dfa91d525a82c2f38009",
   "release_decision": "NO-GO",
-  "local_exit": "LOCAL_INCOMPLETE_NATIVE_LOW_FPS_GAP_AND_B_NOT_RUN",
+  "local_exit": "LOCAL_INCOMPLETE_CORRECTED_CANDIDATE_NATIVE_PENDING_ACCESS",
   "runtime_code": "Host logging and DB recovery fixes implemented/focused-tested; unexplained native low-fps track-muted/fallback transition remains; runtime frozen at minute30",
   "latest_gates": {
     "unchanged_player": "736/36/22/39 PASS (313/15ab source-qualified reuse)",
@@ -166,5 +166,15 @@
     "focused_reporting_defect": "live-health-reporting-phase-alias-2026-11-29.json",
     "qualification": "No packageclosed: automated743/36/22/39PASS and patchbyteproof, exactnative andoriginalexternalgates remain",
     "latest_evidence": "resumed-local-final-evidence-2026-11-29.json"
+  },
+  "current_release_decision": "NO-GO: corrected4530efc candidate nativeNOTRUN; prior313A2failure notsuperseded; Bnotrun; localadmin/scriptpolicy andstaging/hardwaregaps remain",
+  "source_head_at_recording": "c22ce05294e904ae11329e632f1b3f1be42c0709",
+  "updated_at_utc": "2026-11-29T14:57:55.128960+00:00",
+  "latest_candidate": {
+    "source": "9cb437dbab3409b5ce6808daecdfc65cc7151545",
+    "asar_sha256": "4530efc56f7f64c67c9a23102b5066f976267c8a14449c17aa301cea925118f5",
+    "automated": "743/36/22/39PASS",
+    "native": "NOT RUN",
+    "release": "NO-GO"
   }
 }

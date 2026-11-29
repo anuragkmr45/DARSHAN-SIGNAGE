@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "status": "NO_GO_UNPLANNED_LOW_FPS_RECEIVER_RECONNECT",
+  "status": "LOCAL_INCOMPLETE_CORRECTED_CANDIDATE_NATIVE_NOT_RUN",
   "prepared_at": "2026-11-29T09:49:35.491305+00:00",
   "scope": "Actual isolated Linux strict-production runtime with two physical Windows production receivers and generated-tab video/audio; site time SIMULATED_NOT_NTP. No fleet, six-role deployment, production NTP or long-run reliability qualification.",
   "runtime_gate": "FINAL_NATIVE_PROBES_ENDED_OWNER_CLEANUP_PENDING",
@@ -93,7 +93,7 @@
     "pg_tls_changed": false,
     "native_api_stopped": false
   },
-  "updated_at": "2026-11-29T13:10:17.335944+00:00",
+  "updated_at": "2026-11-29T14:57:55.128960+00:00",
   "actual_transports": {
     "status": "TLS_TRANSPORTS_READY",
     "pg_authenticated_tls": {
@@ -3207,5 +3207,11 @@
     "local_access": "Ubuntuapprovedadmin provisioning +Windows.13approvedscript execution missing",
     "release": "NO-GO",
     "counts": "9complete/10open/19total"
+  },
+  "current_candidate": {
+    "source_commit": "9cb437dbab3409b5ce6808daecdfc65cc7151545",
+    "asar_sha256": "4530efc56f7f64c67c9a23102b5066f976267c8a14449c17aa301cea925118f5",
+    "qualification": "Automatedgates/byteproof PASS, nativeNOTRUN/NO-GO",
+    "latest_evidence": "resumed-local-final-evidence-2026-11-29.json"
   }
 }

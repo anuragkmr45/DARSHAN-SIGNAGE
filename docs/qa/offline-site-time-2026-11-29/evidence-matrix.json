@@ -5,10 +5,16 @@
   "total_packages": 19,
   "remaining_packages": 10,
   "candidate": {
-    "source_commit": "313b40640572d5f055963749a0da6b603388cd91",
-    "asar_sha256": "15abffdc29d7dbbfbcd32d2824037de094265ceaad56e9f0ad75959f3802f8bf",
-    "manifest": "qa-artifacts/site-time-final-2026-11-29/live-recovery-313b40640572/manifest.json",
-    "rollback_compatible": false
+    "source_commit": "9cb437dbab3409b5ce6808daecdfc65cc7151545",
+    "asar_sha256": "4530efc56f7f64c67c9a23102b5066f976267c8a14449c17aa301cea925118f5",
+    "manifest": "artifacts/windows-candidate/manifest.json",
+    "development_manifest": "qa-artifacts/site-time-final-2026-11-29/live-health-9cb437dbab34/manifest.json",
+    "rollback_compatible": false,
+    "native_installed": "NOT RUN",
+    "unit": 743,
+    "integration": 36,
+    "fault": 22,
+    "authority": 39
   },
   "release_decision": "CANDIDATE ONLY / NO-GO for full release:313 software/package and scoped paired patch pass; native LIVE continuity remains unresolved after automatic recovery observations. Handoff and external criteria remain independently open. Package count unchanged.",
   "rows": [
@@ -321,14 +327,15 @@
     "native_313_recovery": "PARTIAL_AUTOMATIC_RECOVERY_OBSERVED_NATIVE_CONTINUITY_UNRESOLVED_NO_GO",
     "pending_public_native_summary": "Root-owned exact native/backend summary pending; no broad PASS from preliminary frame/admission observations."
   },
-  "current_release_decision": "NO-GO; currentnativeA2unplannedlowfpsfallback; BNOTRUN; staging/hardwaregapsunchanged",
+  "current_release_decision": "NO-GO: corrected4530efc candidate nativeNOTRUN; prior313A2failure notsuperseded; Bnotrun; localadmin/scriptpolicy andstaging/hardwaregaps remain",
   "final_runtime_components": {
-    "combined": "d0afd98",
+    "combined": "9cb437dbab3409b5ce6808daecdfc65cc7151545",
     "server": "c9875c3258bf6412b75cf7d034920127fc0e2664",
     "server_image": "sha256:58d24b65713a01963768d86e2bdfa8ffa7a85f931271002ed9f7dee58d398160",
-    "player": "313b40640572d5f055963749a0da6b603388cd91",
-    "asar_sha256": "15abffdc29d7dbbfbcd32d2824037de094265ceaad56e9f0ad75959f3802f8bf",
-    "host_watchdog_sha256": "77ec13ecd06af41fb736e20320bd9bf42b635bf1a5616fd1135e69e66dc37ab9"
+    "player": "9cb437dbab3409b5ce6808daecdfc65cc7151545",
+    "asar_sha256": "4530efc56f7f64c67c9a23102b5066f976267c8a14449c17aa301cea925118f5",
+    "host_watchdog_sha256": "77ec13ecd06af41fb736e20320bd9bf42b635bf1a5616fd1135e69e66dc37ab9",
+    "player_native": "NOT RUN correctedpayload; prior313failure remains"
   },
   "resumed_live_reporting_2026_11_29": {
     "evidence": "resumed-local-final-evidence-2026-11-29.json",
@@ -339,5 +346,21 @@
     "local_access": "Ubuntuapprovedadmin provisioning +Windows.13approvedscript execution missing",
     "release": "NO-GO",
     "counts": "9complete/10open/19total"
-  }
+  },
+  "previous_final_runtime_components_before_reporting_fix": {
+    "combined": "d0afd98",
+    "server": "c9875c3258bf6412b75cf7d034920127fc0e2664",
+    "server_image": "sha256:58d24b65713a01963768d86e2bdfa8ffa7a85f931271002ed9f7dee58d398160",
+    "player": "313b40640572d5f055963749a0da6b603388cd91",
+    "asar_sha256": "15abffdc29d7dbbfbcd32d2824037de094265ceaad56e9f0ad75959f3802f8bf",
+    "host_watchdog_sha256": "77ec13ecd06af41fb736e20320bd9bf42b635bf1a5616fd1135e69e66dc37ab9"
+  },
+  "previous_candidate_313b406_native": {
+    "source_commit": "313b40640572d5f055963749a0da6b603388cd91",
+    "asar_sha256": "15abffdc29d7dbbfbcd32d2824037de094265ceaad56e9f0ad75959f3802f8bf",
+    "manifest": "qa-artifacts/site-time-final-2026-11-29/live-recovery-313b40640572/manifest.json",
+    "rollback_compatible": false
+  },
+  "source_head_at_recording": "c22ce05294e904ae11329e632f1b3f1be42c0709",
+  "updated_at_utc": "2026-11-29T14:57:55.128960+00:00"
 }
