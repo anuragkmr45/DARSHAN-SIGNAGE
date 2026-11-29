@@ -47,7 +47,94 @@ class ImmediateInspection:
         return result
 
 
+class DiagnosticLoggingLifecycleTests(unittest.TestCase):
+    def test_full_real_stdout_pipe_cannot_pause_healthy_pinned_monitor(self):
+        read_fd, write_fd = os.pipe()
+        os.set_blocking(write_fd, False)
+        try:
+            while True:
+                os.write(write_fd, b'x' * 4096)
+        except BlockingIOError:
+            pass
+        os.set_blocking(write_fd, True)
+        stream = os.fdopen(write_fd, 'w', buffering=1)
+        started = time.monotonic()
+        reader = threading.Thread(target=lambda: (time.sleep(1.8), os.read(read_fd, 65536)))
+        reader.start()
+        pulses = []
+        args = SimpleNamespace(docker_context='default', container_id=ID, instance_id=INSTANCE,
+            heartbeat='/run/private/supervisor.json', heartbeat_uid=os.getuid(),
+            host_lease_file='/run/private/lease.json', witness_ready_file='/run/private/witness.json', pidfd=42)
+        fence = {'pid': 123, 'started_at': 'fixed', 'start_ticks': '123'}
+        def fresh(*unused):
+            return heartbeat(sequence=max(1, int((time.monotonic() - started) * 1000)), boottime_ms=watchdog.boottime_ms())
+        try:
+            with contextlib.redirect_stdout(stream), \
+                    mock.patch.object(watchdog, 'pidfd_dead', side_effect=lambda unused: time.monotonic() - started > 2.4), \
+                    mock.patch.object(watchdog, 'inspect_container', side_effect=watchdog.WatchdogError('DOCKER_OPERATION_UNAVAILABLE')), \
+                    mock.patch.object(watchdog, 'read_heartbeat', side_effect=fresh), \
+                    mock.patch.object(watchdog, 'HostReadinessLease', return_value=SimpleNamespace(pulse=lambda unused: pulses.append(time.monotonic()))), \
+                    mock.patch.object(watchdog, 'enforce', return_value=3) as enforce:
+                result = watchdog.monitor_pinned(args, fence, 'test-boot')
+            self.assertEqual(result, 0, 'Diagnostic pipe backpressure must not stall the authority monitor')
+            enforce.assert_not_called()
+            self.assertGreaterEqual(len(pulses), 15)
+            self.assertLess(max(b-a for a,b in zip(pulses,pulses[1:])), .5)
+        finally:
+            reader.join(3)
+            watchdog.event_logger.drain(.2)
+            stream.close()
+            os.close(read_fd)
+
+
+class BoundedDiagnosticQueueTests(unittest.TestCase):
+    def test_stalled_writer_has_bounded_queue_and_reports_drops_when_output_recovers(self):
+        import json
+        entered, release = threading.Event(), threading.Event()
+        output = io.StringIO()
+        class BlockedStream:
+            def write(self, value):
+                entered.set()
+                release.wait(2)
+                return output.write(value)
+            def flush(self):
+                pass
+        logger = watchdog.BoundedEventLogger(capacity=2)
+        self.assertTrue(logger.start())
+        target = BlockedStream()
+        try:
+            logger.submit({'event':'first'}, target)
+            self.assertTrue(entered.wait(1))
+            began = time.monotonic()
+            for count in range(20):
+                logger.submit({'event':'queued','count':count}, target)
+            self.assertLess(time.monotonic()-began, .5)
+            self.assertLessEqual(logger.records.qsize(), 2)
+            self.assertGreater(logger.dropped_events, 0)
+        finally:
+            release.set()
+            self.assertTrue(logger.drain(1))
+        values = [json.loads(line) for line in output.getvalue().splitlines()]
+        self.assertTrue(any(value['dropped_events_total'] > 0 for value in values))
+
+
+class ImmediateEventLogger:
+    """Deterministic sink for clock/fence tests; real blocking I/O has its own lifecycle class."""
+    def start(self):
+        return True
+
+    def submit(self, record, stream):
+        import json
+        stream.write(json.dumps(record) + '\n')
+        stream.flush()
+
+
 class WatchdogTests(unittest.TestCase):
+    def setUp(self):
+        patch = mock.patch.object(watchdog, 'event_logger', ImmediateEventLogger())
+        patch.start()
+        self.addCleanup(patch.stop)
+
     def check_value(self, value, previous=None):
         return watchdog.validate_heartbeat(value, INSTANCE, '123', 'test-boot', 10_000, previous)
 

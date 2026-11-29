@@ -16,7 +16,7 @@ def initial(expected_source):
         assert info['State']['Running'] and info['Config']['Labels'].get('com.darshan.qa.owner') in ['site-time-local-live-20261129',fixture['owner']]
         pid=info['State']['Pid'];cg=(pathlib.Path('/proc')/str(pid)/'cgroup').read_text();v2=next((line.split('::',1)[1] for line in cg.splitlines() if line.startswith('0::')),None)
         mapped=pathlib.Path('/sys/fs/cgroup')/v2.lstrip('/') if v2 else None
-        processes.append({'role':info['Name'].lstrip('/'),'pid':pid,'start_ticks':ticks(pid),'container_id':info['Id'],'cgroup':str(mapped) if mapped else None})
+        processes.append({'role':info['Name'].lstrip('/'),'pid':pid,'start_ticks':ticks(pid),'container_id':info['Id'],'image_id':info['Image'],'image_reference':info['Config']['Image'],'runtime_path':info.get('Path'),'runtime_args':info.get('Args'),'mount_destinations':[{'destination':m['Destination'],'rw':m['RW']} for m in info['Mounts']],'initial_cpu_quota_nano':info['HostConfig']['NanoCpus'],'initial_memory_limit':info['HostConfig']['Memory'],'cgroup':str(mapped) if mapped else None})
     for process in state['host_processes']:
         assert ticks(process['pid'])==str(process['start_ticks'])
         processes.append({'role':process['name'],'pid':process['pid'],'start_ticks':str(process['start_ticks']),'cgroup':None})

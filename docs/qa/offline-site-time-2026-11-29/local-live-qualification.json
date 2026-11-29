@@ -3101,5 +3101,21 @@
     "production_build": "PASS",
     "unchanged_player": "313 ASAR15ab unchanged;736/36/22/39 earlierplayergates reused onlyunchangedcomponent",
     "next": "Freeze source; buildonlychangedserverpayload offline; nextactualcompiledAPI/worker+twoWinreceiver run withPGincludedinresources"
+  },
+  "sprint_watchdog_stdout_failure": {
+    "status": "FOCUSED_FIX_PASS_NATIVE_PENDING",
+    "observed_utc": [
+      "2026-11-29T12:36:28.004Z",
+      "2026-11-29T12:36:31.299Z"
+    ],
+    "actual": "Dockerinspectiondegradedelapsed255 followedbyHOST_MONITOR_BOOTTIME_GAP/enforcementunconfirmed; trustedpresenterpreflightdeniedsoAneverjoined",
+    "resource": "WatchdogMAIN Dstate12:36:29.836; helperCPUthrottle0/memoryevents0/ownswapfault0; helperIOpressurefull +1.822s aroundsameinterval; exactsyscallnotcaptured",
+    "confirmed_software_defect": "Productionmonitor synchronousdiagnosticoutputcanblockcriticalhostleaseclock; realfilledOSpipe1.8s lifecycleREDenforce3 insteadcleanexit",
+    "fix": "Bounded128record/8192payload asyncstdoutwriter initializedbeforepin/boottimeanchor; nowaitqueue/droptelemetry; no armedflush/join; exitonly50msdrain",
+    "focused_tests": 28,
+    "result": "PASS; nativequalificationNOTRUNyet",
+    "thresholds": "1500msstaleness/gap and1000msenforcementunchanged",
+    "causality_limit": "Nativeblockingregularfileflush strongestlocalizedcandidate; oldpresenterDBdelay remainsseparate/unresolved",
+    "server_image_unchanged": "58d24b65713a01963768d86e2bdfa8ffa7a85f931271002ed9f7dee58d398160 /c987servercomponent"
   }
 }

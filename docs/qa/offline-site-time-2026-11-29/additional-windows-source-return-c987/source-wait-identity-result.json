@@ -1,0 +1,36 @@
+{
+    "health_status":  "unavailable",
+    "classification":  "SIMULATED_NOT_NTP",
+    "identity_credential_and_key_bytes_unchanged":  true,
+    "writer_terminal":  true,
+    "source_commit":  "313b40640572d5f055963749a0da6b603388cd91",
+    "os_clock_service_policy_changes":  "NONE",
+    "status":  "READ_ONLY_SOURCE_WAIT_AND_IDENTITY_OBSERVED",
+    "writer_pid_absent":  true,
+    "writer_task_state":  "Ready",
+    "mutations":  "NONE",
+    "utc":  "2026-11-29T12:18:21.7182739Z",
+    "identity_files":  [
+                           {
+                               "kind":  "pairing-credential",
+                               "unchanged":  true
+                           },
+                           {
+                               "kind":  "certs/client.crt",
+                               "unchanged":  true
+                           },
+                           {
+                               "kind":  "certs/client.key",
+                               "unchanged":  true
+                           },
+                           {
+                               "kind":  "certs/client.csr",
+                               "unchanged":  true
+                           }
+                       ],
+    "writer_ended_utc":  "2026-11-29T12:12:24.4664502Z",
+    "writer_reason":  "SIMULATED_NOT_NTP_20_MINUTE_LIMIT",
+    "health_reason":  "SIMULATED_NOT_NTP_20_MINUTE_LIMIT",
+    "asar_sha256":  "15abffdc29d7dbbfbcd32d2824037de094265ceaad56e9f0ad75959f3802f8bf",
+    "identity_device_id_unchanged":  true
+}

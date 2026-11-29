@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "owner": "offline-runtime-image-smoke-resume-v1",
+  "source_commit": "313b40640572d5f055963749a0da6b603388cd91",
+  "image_id": "sha256:d0be9b63146deb99da93249bca9a3eb6b7a21a6018339c16400887a40550fd56",
+  "scope": "Actual existing CMS image entrypoint, static bytes/cache/MIME and real HTTPS upstream proxy. No browser UI/fleet/site deployment or backend-image qualification.",
+  "cases": [
+    {
+      "name": "trusted-owned-CA: HTTPS verification enabled",
+      "status": "PASS"
+    },
+    {
+      "name": "trusted-owned-CA: actual HTTPS backend upstream",
+      "status": "PASS"
+    },
+    {
+      "name": "entrypoint serves exact accepted compiled index",
+      "status": "PASS"
+    },
+    {
+      "name": "HTML cache policy no-store",
+      "status": "PASS"
+    },
+    {
+      "name": "actual site runtime-config mount served without cache",
+      "status": "PASS"
+    },
+    {
+      "name": "actual ES-module worker bytes/MIME/cache",
+      "status": "PASS"
+    },
+    {
+      "name": "real certificate-verified HTTPS readiness proxy",
+      "status": "PASS"
+    },
+    {
+      "name": "untrusted-system-CA: HTTPS verification enabled",
+      "status": "PASS"
+    },
+    {
+      "name": "untrusted-system-CA: actual HTTPS backend upstream",
+      "status": "PASS"
+    },
+    {
+      "name": "untrusted backend certificate rejected by actual proxy",
+      "status": "PASS"
+    }
+  ],
+  "builds": false,
+  "downloads": false,
+  "status": "PASS",
+  "raw_result_sha256": "00ce8070005d464d85e73578ebb2aaf30a5a366800f55cc085d0bc612c051089",
+  "executed_case_count": 10,
+  "removed_owned_containers": true,
+  "runtime_mounts": "Reviewed site runtime config and public CA only; no source or dependency overlay",
+  "tls_positive": "Actual owned-CA HTTPS upstream readiness200",
+  "tls_negative": "Distinct untrusted system CA rejected502",
+  "historical_attempts": [
+    {
+      "attempt": 1,
+      "status": "FAIL_NOT_QUALIFIED",
+      "scope": "Initial readiness failure; first helper omitted status/stderr; no causal conclusion",
+      "raw_result_sha256": "2d798444a77f53130c64e02d00db8350d9a8b0be3b1827a394705bf9db42d4e2"
+    },
+    {
+      "attempt": 2,
+      "status": "FAIL_FIXTURE_TLS_SERVER_NAME",
+      "scope": "Actual nginx rejected upstream certificate identity for IP SNI; corrected only fixture TLS name to approved leaf DNS localhost",
+      "raw_result_sha256": "f621e9938fdc9bb082347b55bbb73577c308449fdd94f262bd1145ffebb5426f"
+    }
+  ],
+  "qualification_limits": [
+    "Existing CMS image only; no current backend/worker/media image smoke claim",
+    "No browser UI, Live/RTP, native physical or site/fleet qualification",
+    "No source, dependency, build or download repeated for this smoke"
+  ]
+}

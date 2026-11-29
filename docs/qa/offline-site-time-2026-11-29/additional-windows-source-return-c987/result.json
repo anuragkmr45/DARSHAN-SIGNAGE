@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "status": "PASS_SCOPED_ACTUAL_WINDOWS_SIMULATED_SOURCE_LOSS_AND_RETURN",
+  "classification": "SIMULATED_NOT_NTP",
+  "player_source_commit": "313b40640572d5f055963749a0da6b603388cd91",
+  "player_asar_sha256": "15abffdc29d7dbbfbcd32d2824037de094265ceaad56e9f0ad75959f3802f8bf",
+  "backend_source_commit": "c9875c3258bf6412b75cf7d034920127fc0e2664",
+  "backend_image_id": "sha256:58d24b65713a01963768d86e2bdfa8ffa7a85f931271002ed9f7dee58d398160",
+  "receiver": "Additional independent Windows11 receiver; same-host identity restored earlier",
+  "scope": "Actual installed Windows runtime and protected bounded simulated health writer. Site-relative admission only; no OS clock, NTP synchronization or independent UTC accuracy claim.",
+  "source_loss": {
+    "writer_ended_at": "2026-11-29T12:12:24.4664502Z",
+    "writer_reason": "SIMULATED_NOT_NTP_20_MINUTE_LIMIT",
+    "observed_at": "2026-11-29T12:17:50.478Z",
+    "state": "TIME_SYNC_WAITING",
+    "mode": "empty",
+    "time_status": "waiting",
+    "time_reason": "STALE_TIME_SAMPLE",
+    "ui_text": "Waiting for site time; identity is preserved; retry is automatic",
+    "expired_writer_pid_absent_before_rearm": true
+  },
+  "source_return": {
+    "writer_started_at": "2026-11-29T12:34:34.3927121Z",
+    "bounded_seconds": 1200,
+    "last_observed_wait_at": "2026-11-29T12:35:02.963Z",
+    "observed_default_at": "2026-11-29T12:35:48.252Z",
+    "state": "PAIRED_RUNTIME",
+    "mode": "default",
+    "time_status": "healthy",
+    "backend_available": true,
+    "security_locked": false,
+    "awaiting_manual_recovery": false,
+    "error": null,
+    "actual_renderer_png": "automatic-default-blue.png",
+    "png_scope": "Actual CDP renderer pixels1920x1080 inspected blue; no physical-monitor or audible-output assertion"
+  },
+  "identity_preserved": {
+    "device_identity_unchanged": true,
+    "pairing_credential_bytes_unchanged": true,
+    "client_certificate_bytes_unchanged": true,
+    "client_private_key_bytes_unchanged": true,
+    "client_csr_bytes_unchanged": true,
+    "private_identity_or_key_material_in_public_evidence": false
+  },
+  "operator_actions": {
+    "player_restart": false,
+    "reinstall": false,
+    "otp_entry_or_repair": false,
+    "cms_refresh": false,
+    "identity_reset": false,
+    "os_clock_or_service_policy_change": false
+  },
+  "qualification_limits": [
+    "No Live/RTP qualification from this journey",
+    "No physical display/audible assertion",
+    "No Win10/fleet/UTC or NTP qualification",
+    "Earlier Live continuity failures remain retained"
+  ],
+  "artifacts": [
+    {
+      "path": "automatic-default-blue.png",
+      "sha256": "294e5c8f10e3e8b3d2df196ec1b166a1e8aa3a20c6d8ae54985585bd02c63731",
+      "bytes": 8592
+    },
+    {
+      "path": "expired-source-wait-result.json",
+      "sha256": "3b0738a4593968a5de83413e1ad858c79b0efbe989e4c9cafbb805a75282f9e0",
+      "bytes": 233
+    },
+    {
+      "path": "source-return-after-retry-result.json",
+      "sha256": "086945a5e96a0305323cbfbf7802043db27bd8073ec187a1bd1ddc0b85189f6b",
+      "bytes": 244
+    },
+    {
+      "path": "source-return-identity-result.json",
+      "sha256": "e62c4f7a62bff5baef089e38ddd495a8b7dd1517f4d45ee4c64a05b54ce7ec23",
+      "bytes": 1484
+    },
+    {
+      "path": "source-return-rearm-result.json",
+      "sha256": "292b929d446d5f15462332362ff27fbe8a1f9e1cfc86df16c1302931f5b66991",
+      "bytes": 671
+    },
+    {
+      "path": "source-wait-identity-result.json",
+      "sha256": "7f5b16536ea0a729eb892e30a6face26f1576cdc0af61c3ef5ee75cec8e8da62",
+      "bytes": 1555
+    }
+  ]
+}

@@ -266,13 +266,77 @@ def validate_monitor_gap(previous_boottime, now_ms):
         raise WatchdogError('HOST_MONITOR_BOOTTIME_GAP')
 
 
+class BoundedEventLogger:
+    """Best-effort diagnostics must never block the pinned authority monitor."""
+    def __init__(self, capacity=128):
+        self.records = queue.Queue(maxsize=capacity)
+        self.thread = None
+        self.disabled = False
+        self.dropped_events = 0
+        self.drop_lock = threading.Lock()
+
+    def drop(self):
+        with self.drop_lock:
+            self.dropped_events += 1
+
+    def start(self):
+        if self.disabled:
+            return False
+        if self.thread is None:
+            self.thread = threading.Thread(target=self.write, name='darshan-watchdog-events', daemon=True)
+            try:
+                self.thread.start()
+            except Exception:
+                self.disabled = True
+                self.drop()
+                return False
+        return True
+
+    def submit(self, record, stream):
+        if not self.start():
+            self.drop()
+            return False
+        if len(json.dumps(record, separators=(',', ':'))) > 8192:
+            self.drop()
+            return False
+        try:
+            self.records.put_nowait((record, stream))
+            return True
+        except queue.Full:
+            self.drop()
+            return False
+
+    def write(self):
+        while True:
+            record, stream = self.records.get()
+            try:
+                with self.drop_lock:
+                    dropped = self.dropped_events
+                stream.write(json.dumps({**record, 'dropped_events_total': dropped}, separators=(',', ':')) + '\n')
+                stream.flush()
+            except Exception:
+                self.drop()  # Never serialize stream exceptions or recurse into logging.
+            finally:
+                self.records.task_done()
+
+    def drain(self, timeout):
+        # Exit-only best effort. No call from the armed monitor/enforcement path.
+        deadline = time.clock_gettime(time.CLOCK_MONOTONIC) + timeout
+        while self.records.unfinished_tasks and time.clock_gettime(time.CLOCK_MONOTONIC) < deadline:
+            time.sleep(.001)
+        return self.records.unfinished_tasks == 0
+
+
+event_logger = BoundedEventLogger()
+
+
 def event(name, **values):
     # Capture clocks without filesystem I/O; UTC correlates services while both
     # elapsed clocks distinguish suspend from scheduling/I/O delay on this host.
     timing = {'at_utc': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='milliseconds'),
               'monotonic_ms': time.clock_gettime_ns(time.CLOCK_MONOTONIC) // 1_000_000,
               'boottime_ms': time.clock_gettime_ns(time.CLOCK_BOOTTIME) // 1_000_000}
-    print(json.dumps({'event': name, **timing, **values}, separators=(',', ':')), flush=True)
+    event_logger.submit({'event': name, **timing, **values}, sys.stdout)
 
 
 class HostReadinessLease:
@@ -449,6 +513,9 @@ def enforce(args, reason):
 
 
 def monitor(args):
+    # Thread creation is outside all pinned-process/boottime authority budgets.
+    if not event_logger.start():
+        return 3
     try:
         # Configuration fence before inspecting/pinning or declaring readiness.
         require_tmpfs(pathlib.Path(args.heartbeat).parent)
@@ -475,6 +542,8 @@ def monitor(args):
 
 
 def monitor_pinned(args, fence, boot_id):
+    if not event_logger.start():
+        return 3
     began = boottime_ms()
     previous = None
     ready = False
@@ -593,3 +662,5 @@ if __name__ == '__main__':
         # Never reveal private Docker environment, filesystem contents, or command output.
         event('watchdog_failed')
         sys.exit(3)
+    finally:
+        event_logger.drain(.05)

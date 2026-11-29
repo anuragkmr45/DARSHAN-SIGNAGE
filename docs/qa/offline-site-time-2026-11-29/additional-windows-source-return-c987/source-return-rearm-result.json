@@ -1,0 +1,18 @@
+{
+    "memory_total_mib":  5965,
+    "writer_pid":  13252,
+    "task":  "DARSHAN-Additional-Resume-QA-Writer-20261129",
+    "cms_refresh":  false,
+    "pairing_or_identity_reset":  false,
+    "player_reinstalled":  false,
+    "utc":  "2026-11-29T12:34:35.1772900Z",
+    "player_restarted":  false,
+    "os_clock_service_policy_changes":  "NONE",
+    "status":  "SAME_BOUNDED_SIMULATED_SOURCE_REARMED",
+    "health_status":  "healthy",
+    "old_writer_pid_absent_before_start":  true,
+    "writer_started_utc":  "2026-11-29T12:34:34.3927121Z",
+    "classification":  "SIMULATED_NOT_NTP",
+    "memory_available_mib":  1047,
+    "bounded_seconds":  1200
+}

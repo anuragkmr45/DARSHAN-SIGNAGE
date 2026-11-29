@@ -1,0 +1,9 @@
+{
+  "t0_utc": "2026-11-29T12:30:51+00:00",
+  "hard_deadline_utc": "2026-11-29T13:20:51+00:00",
+  "substantive_stop_utc": "2026-11-29T13:14:51+00:00",
+  "report_and_pause_by_utc": "2026-11-29T13:18:51+00:00",
+  "user_pause_authority": "Explicit final50-minute sprint instruction; preserveacrossturnsandcompaction",
+  "previous_deadline": "Earlier sprint had expired and was paused; no earlierunexpireddeadline known",
+  "runtime_changes_stop_utc": "2026-11-29T13:00:51+00:00"
+}
