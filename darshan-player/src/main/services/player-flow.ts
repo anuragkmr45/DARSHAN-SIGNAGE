@@ -702,6 +702,22 @@ export class PlayerFlow extends EventEmitter {
       }
       securePlaybackGuard.setRecoveryPhase('APPLYING_AUTHORITY', 'bootstrap')
       securePlaybackGuard.markBackendSuccess('pairing-status-and-current-snapshot')
+      // A negative-only withdrawal clears the runtime fallback without changing
+      // its durable desired version. Snapshot hydration alone does not install
+      // the separate default renderer payload, and existing realtime loops may
+      // not revisit that unchanged version until the next safety poll.
+      const selection = getSnapshotManager().getPlaybackControl()?.selection
+      const defaults = getDefaultMediaService()
+      const currentDefault = defaults.getCurrent()
+      if (selection?.kind === 'default' && !securePlaybackGuard.isPlaybackLocked() &&
+        (currentDefault.media_id !== selection.media_id || currentDefault.version !== selection.version || !currentDefault.media)) {
+        await getSiteTimeHealth().assertHealthy()
+        // DefaultMediaService rechecks the signed selection, generation and
+        // security fence around hydration; a superseding owner cannot install
+        // this request's obsolete bytes.
+        await defaults.refreshNow('bootstrap-authorized-default', selection.version)
+        await getSiteTimeHealth().assertHealthy()
+      }
       this.securePlaybackPurgeCompleted = false
       await getHeartbeatService().sendImmediate()
       await this.startRuntimeLoops()

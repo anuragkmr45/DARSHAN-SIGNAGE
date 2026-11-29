@@ -259,6 +259,67 @@ describe('Ordinary complete authority integration', () => {
     } finally { release(); await late; restarted?.stop(); flow.stop(); engine.stop() }
   })
 
+  for (const leaseExpired of [false, true]) it(`automatically restores the signed default after time returns following negative-only Take Down (${leaseExpired ? 'expired' : 'valid'} lease)`, async () => {
+    const clock = leaseExpired ? sandbox.useFakeTimers({ now: Date.now(), toFake: ['Date', 'performance'] }) : undefined
+    const crypto = require('crypto')
+    const ca = require('../helpers/test-utils').createTestCertificateAuthority()
+    const cert = require('../../src/main/services/cert-manager').getCertificateManager()
+    await cert.generateCSR({ deviceId: device, hostname: 'owned-default-return' })
+    fs.writeFileSync(cert.getCertificatePaths().ca, ca.certPem)
+    await require('../../src/main/services/device-state-store').getDeviceStateStore().update({ deviceId: device, fingerprint: 'owned-serial' })
+    const pairing = require('../../src/main/services/pairing-service').getPairingService()
+    sandbox.stub(pairing, 'isPairedDevice').returns(true)
+    sandbox.stub(pairing, 'fetchBackendPairingStatus').resolves({ status: 'VALID', deviceId: device, screenVisible: true, serverTime: new Date().toISOString() })
+    sandbox.stub(pairing, 'fetchScreenshotPolicy').resolves(null)
+    let healthy = true, withdrawn = false, defaultReads = 0
+    sandbox.stub(require('../../src/main/services/site-time-health').getSiteTimeHealth(), 'refresh').callsFake(async () => ({
+      required: true, status: healthy ? 'healthy' : 'waiting', reason: healthy ? 'SYNCHRONIZED' : 'SOURCE_UNAVAILABLE', utc_accuracy: 'unknown',
+    }))
+    const pair = { publish_id: mediaC, snapshot_id: epoch }, bytes = Buffer.from('owned-verified-default'), hash = calculateHash(bytes)
+    const proof = { version: 1, device_id: device, deployment_id: 'authority-test', generation: '1', epoch, revision: '2', ...pair, revoked: true, signature_algorithm: 'RSA-SHA256' }
+    const signature = crypto.sign('RSA-SHA256', Buffer.from('darshan/playback-revocation/v1\0' + JSON.stringify([1, device, 'authority-test', '1', epoch, '2', mediaC, epoch, true])), ca.keyPem).toString('base64')
+    server = http.createServer((request, response) => {
+      if (request.url === '/asset/default') { response.end(bytes); return }
+      response.setHeader('Content-Type', 'application/json')
+      const media = { id: mediaB, media_id: mediaB, type: 'IMAGE', media_url: base + '/asset/default', sha256: hash, size: bytes.length }
+      if (request.url.includes('/default-media')) { defaultReads++; response.end(JSON.stringify({ source: 'GLOBAL', media_id: mediaB, media, version: 'default-B' })); return }
+      if (request.url.includes('/revocations?')) { response.end(JSON.stringify({ playback_revocation: { ...proof, signature } })); return }
+      const frame = control({ revision: withdrawn ? '3' : '1', selection: withdrawn ? { kind: 'default', media_id: mediaB, version: 'default-B' } : { kind: 'scheduled', ...pair } })
+      response.end(JSON.stringify({ device_id: device, playback_control: frame, default_media_version: 'default-B',
+        content_state: withdrawn ? 'default' : 'scheduled', default_media: media,
+        snapshot: withdrawn ? null : { id: epoch, publish_id: mediaC, items: [{ id: 'A', kind: 'MESSAGE', message: 'A', display_ms: 10000 }] } }))
+    })
+    server.on('connection', socket => { sockets.add(socket); socket.on('close', () => sockets.delete(socket)) })
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve)); base = `http://127.0.0.1:${server.address().port}`
+    require('../../src/common/config').getConfigManager().updateConfig({ apiBase: base })
+    const httpModule = require('../../src/main/services/network/http-client'); sandbox.stub(httpModule, 'getHttpClient').returns(new httpModule.HttpClient())
+    const defaults = require('../../src/main/services/settings/default-media-service').getDefaultMediaService()
+    const flow = require('../../src/main/services/player-flow').getPlayerFlow()
+    flow.bindSnapshotListener(); flow.bindDefaultMediaListener(); flow.runtimeLoopsStarted = true
+    sandbox.stub(require('../../src/main/services/telemetry/heartbeat').getHeartbeatService(), 'sendImmediate').resolves()
+    sandbox.stub(require('../../src/main/services/playback/playback-engine').getPlaybackEngine(), 'start').resolves()
+    try {
+      await defaults.refreshNow('owned-initial-default', 'default-B')
+      expect(defaults.getCurrent().media_id).to.equal(mediaB)
+      await flow.transitionState('PAIRED_RUNTIME'); await snapshots.refreshSnapshot()
+      healthy = false; await flow.recheckSiteTime()
+      expect(defaults.getCurrent().media_id).to.equal(null)
+      expect(snapshots.getCurrentPlaylist().items).to.deep.equal([])
+      const guard = require('../../src/main/services/secure-playback-guard').getSecurePlaybackGuard()
+      if (clock) { clock.tick(120001); expect(guard.isPlaybackLocked(), 'the original monotonic lease must actually expire').to.equal(true) }
+      const readsBeforeReturn = defaultReads
+      withdrawn = true; healthy = true
+      await flow.recheckSiteTime() // Only normal automatic lifecycle recovery; no manual media/snapshot refresh.
+      expect(snapshots.getPlaybackControl().selection.kind).to.equal('default')
+      expect(guard.isPlaybackLocked(), 'validated current bootstrap must recover the expired guard').to.equal(false)
+      expect(defaultReads).to.be.greaterThan(readsBeforeReturn)
+      expect(defaults.getCurrent().media_id).to.equal(mediaB)
+      expect(defaults.getCurrent().version).to.equal('default-B')
+      expect(fs.readFileSync(defaults.getCurrent().media.local_path)).to.deep.equal(bytes)
+      expect(flow.getPresentationSnapshot().status).to.include({ state: 'PAIRED_RUNTIME', mode: 'default' })
+    } finally { flow.stop(); clock?.restore() }
+  })
+
   for (const scenario of ['independent emergency', 'newer B']) it(`journey D negative A cannot clear ${scenario}`, async () => {
     const crypto = require('crypto')
     const ca = require('../helpers/test-utils').createTestCertificateAuthority()
