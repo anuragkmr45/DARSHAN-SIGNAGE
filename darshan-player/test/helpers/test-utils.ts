@@ -68,41 +68,7 @@ export function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
-/**
- * Create a mock certificate for testing
- */
-export function createMockCertificate(): {
-  key: string
-  cert: string
-  csr: string
-} {
-  return {
-    key: `-----BEGIN EC PRIVATE KEY-----
-MHcCAQEEIIGlRjzCh6kp7VlLnJ8xKqXqYqXqYqXqYqXqYqXqYqXqoAoGCCqGSM49
-AwEHoUQDQgAEYqXqYqXqYqXqYqXqYqXqYqXqYqXqYqXqYqXqYqXqYqXqYqXqYqXq
-YqXqYqXqYqXqYqXqYqXqYqXqYqXqYqXqYg==
------END EC PRIVATE KEY-----`,
-    cert: `-----BEGIN CERTIFICATE-----
-MIIBkTCCATigAwIBAgIUYqXqYqXqYqXqYqXqYqXqYqXqYqUwCgYIKoZIzj0EAwIw
-EjEQMA4GA1UEAwwHVGVzdCBDQTAeFw0yNTAxMDUwMDAwMDBaFw0yNjAxMDUwMDAw
-MDBaMBIxEDAOBgNVBAMMB1Rlc3QgQ0EwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNC
-AARipepipepipepipepipepipepipepipepipepipepipepipepipepipepipepipe
-o1MwUTAdBgNVHQ4EFgQUYqXqYqXqYqXqYqXqYqXqYqXqYqUwHwYDVR0jBBgwFoAU
-YqXqYqXqYqXqYqXqYqXqYqXqYqUwDwYDVR0TAQH/BAUwAwEB/zAKBggqhkjOPQQD
-AgNHADBEAiBipepipepipepipepipepipepipepipepipepipeAiAYqXqYqXqYqXq
-YqXqYqXqYqXqYqXqYqXqYqXqYqXqYqXqYg==
------END CERTIFICATE-----`,
-    csr: `-----BEGIN CERTIFICATE REQUEST-----
-MIIBCjCBsQIBADBSMQswCQYDVQQGEwJVUzEWMBQGA1UECgwNSGV4bW9uU2lnbmFn
-ZTErMCkGA1UEAwwiZGV2aWNlLXRlc3QtMTIzLmhlZG1vbnNpZ25hZ2UubG9jYWww
-WTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAARipepipepipepipepipepipepipepipe
-pipepipepipepipepipepipepipepipepipeoAAwCgYIKoZIzj0EAwIDSAAwRQIh
-AJipepipepipepipepipepipepipepipepipepipeAiAYqXqYqXqYqXqYqXqYqXqYqXq
-YqXqYqXqYqXqYqXqYqXqYg==
------END CERTIFICATE REQUEST-----`,
-  }
-}
-
+// Test credentials are generated per fixture; no static private key is shipped.
 export function createTestCertificateAuthority(commonName: string = 'DARSHAN Test CA'): {
   certPem: string
   keyPem: string
