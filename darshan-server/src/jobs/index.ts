@@ -291,12 +291,14 @@ export async function initializeJobs(): Promise<PgBoss> {
     return boss;
   }
 
+  const databaseTransport = createDatabasePoolConfig({
+    connectionString: appConfig.DATABASE_URL,
+    tlsEnabled: appConfig.DATABASE_TLS_ENABLED,
+    caCertPath: appConfig.DATABASE_CA_CERT_PATH,
+  });
   boss = new PgBoss({
-    ...createDatabasePoolConfig({
-      connectionString: appConfig.DATABASE_URL,
-      tlsEnabled: appConfig.DATABASE_TLS_ENABLED,
-      caCertPath: appConfig.DATABASE_CA_CERT_PATH,
-    }),
+    connectionString: appConfig.DATABASE_URL,
+    ...(databaseTransport.ssl === undefined ? {} : { ssl: databaseTransport.ssl }),
     schema: appConfig.PG_BOSS_SCHEMA,
     archiveCompletedAfterSeconds: 60 * 60 * 24 * 7, // 7 days
     deleteAfterDays: 30, // 30 days
