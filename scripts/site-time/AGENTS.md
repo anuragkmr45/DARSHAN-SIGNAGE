@@ -9,3 +9,5 @@ Provisioning must validate every supplied path/key/policy before mutation, prese
 Keep PASS, FAIL, SIMULATED and NOT RUN distinct. Local fixtures and generated site runners do not qualify six-role, Proxmox/chrony, physical display or RTP deployment. A receiver process/heartbeat cannot prove rendering. Keep fixtures until the exact installed candidate is verified, then remove only ownership-recorded resources.
 
 Run focused stdlib tests with `python3 -m unittest discover -s scripts/site-time -p 'test_*.py' -v` and TLS/recipient contracts with `node --test scripts/site-time/site-check.test.cjs`. Dependencies and runtime paths used for canonical player gates must isolate all real user identities.
+
+Offline player patch builds must preserve the clean-runtime/base-installer guards. The authoritative branch stays codex/take-down-reliability; an onsite codex/staging-fixes-YYYYMMDD-HHMM branch additionally requires the supplied parent workspace SNAPSHOT and actual local Git ancestry. Never fetch missing history or publish/push to satisfy a build. Keep disposable real-Git branch-validator regressions.

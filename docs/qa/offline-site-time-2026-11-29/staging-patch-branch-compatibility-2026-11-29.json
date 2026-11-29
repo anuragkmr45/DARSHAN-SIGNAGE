@@ -1,0 +1,25 @@
+{
+  "at_utc": "2026-11-29T14:40:00.319050+00:00",
+  "trigger": "Updated staging prompt requires a separate local stagingfix branch; existing offlinebuilder rejects every branch other than authoritativebranch",
+  "cause": "Hardcoded branch check conflicts with user-authorized stagedfix workflow",
+  "change": "Keep originalbranch; admit date-named stagingfix only with regular valid parentSNAPSHOT exactlocalcommit and actual Gitdescendant proof; retain dirtyruntime and exactbaseinstaller refusals",
+  "red": {
+    "pass": 5,
+    "fail": 12
+  },
+  "green": {
+    "pass": 17,
+    "fail": 0
+  },
+  "scope": "Actual disposable localGit repositories and actualbuilder earlyrefusal paths; no packagebuild or nativeapp qualification",
+  "source_sha256": {
+    "scripts/site-time/build-offline-player-patch.cjs": "0b7f9e095b527c9ed26eb30dd9ee72f3636a340e2448eb6b7771b46dad3a79c8",
+    "scripts/site-time/player-patch-source-branch.cjs": "236f4d39111400b49f5ed87b59754435172394053c204e954f6540d8945639ac",
+    "scripts/site-time/player-patch-source-branch.test.cjs": "a65b468fbac7ef3fb3357d1c4709059a7b18d3ef7ed3b2a723c7bbe2bc5e982c"
+  },
+  "runtime_changes": "NONE",
+  "log_sha256": {
+    "darshan-patch-source-branch-red.log": "e772a7850ec7edef42533524b3dc7fa2af1fda5919bbfa480f76320e897afdfc",
+    "darshan-patch-source-branch-green.log": "a222cc6a8ddf61ca480083c80cc5be3265daa09fadd2d14c728d98f3e5b6eb66"
+  }
+}

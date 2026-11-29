@@ -2,6 +2,7 @@
 // Uses only locked/cached dependencies and an already validated Windows base installer.
 const fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process'),crypto=require('node:crypto');
 const repo=path.resolve(__dirname,'../..'),player=path.join(repo,'darshan-player');
+const {assertPlayerPatchSourceBranch}=require('./player-patch-source-branch.cjs');
 const args=process.argv.slice(2);function arg(n){const i=args.indexOf(n);if(i<0||!args[i+1])throw Error('Required '+n);return path.resolve(args[i+1]);}
 const installer=arg('--base-installer'),out=arg('--output'),stage=arg('--stage');
 const sha=p=>crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
@@ -10,7 +11,7 @@ function optional(n){const i=args.indexOf(n);return i<0?null:args[i+1];}
 function git(...argv){return cp.execFileSync('git',argv,{cwd:repo,encoding:'utf8'}).trim();}
 function walk(dir,prefix=''){return fs.readdirSync(dir,{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name)).flatMap(d=>{const rel=prefix?prefix+'/'+d.name:d.name;const p=path.join(dir,d.name);if(d.isSymbolicLink())throw Error('Linked payload refused '+rel);return d.isDirectory()?walk(p,rel):[{path:rel,sha256:sha(p),bytes:fs.statSync(p).size}];});}
 (async()=>{
- if(git('branch','--show-current')!=='codex/take-down-reliability')throw Error('Wrong implementation branch');
+ assertPlayerPatchSourceBranch(repo);
  if(git('status','--porcelain','--','darshan-player/src','darshan-player/scripts','darshan-player/package.json','darshan-player/package-lock.json'))throw Error('Commit player source before release build; do not label dirty source with HEAD');
  if(sha(installer)!=='3f69f91ad6a51546e8e3ce89b94ba331a33de4baac7432efd1d3262dd5f911da')throw Error('Unknown base installer');
  if(fs.existsSync(out)||fs.existsSync(stage))throw Error('Existing artifact/stage preserved');fs.mkdirSync(out,{recursive:true});fs.mkdirSync(stage,{recursive:true});

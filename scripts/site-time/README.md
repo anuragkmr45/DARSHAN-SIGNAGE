@@ -64,6 +64,8 @@ PASS requires fresh boot/uptime-bound actual measurements, the approved observed
 
 Keep machine-wide time policy separate from the release. Verify bundle SHA256SUMS through the approved offline distribution channel. Use the manifest's exact source/release identifier and payload digest.
 
+Build only changed player payloads on a Linux worker with the supplied/verified cached dependencies, using `node scripts/site-time/build-offline-player-patch.cjs --base-installer /approved/base.exe --output /owned/new-release --stage /owned/new-stage`. Both output paths must be new. Commit the intended runtime source first. The original `codex/take-down-reliability` branch remains supported. For onsite fixes, use `codex/staging-fixes-YYYYMMDD-HHMM` descended from the exact supplied `SNAPSHOT.json` commit; keep that verified file immediately above `repo/` on the build worker. Missing/unrelated bases, detached or other branches, dirty runtime source and unknown installers are refused. Do not fetch a missing base or configure/push a remote; return local commits/bundles and artifacts in the results folder.
+
 ```
 .\Install-OfflinePlayerRelease.ps1 -ReleaseDirectory C:\Approved\release -BaseInstaller C:\Approved\base.exe -ClosePlayer
 .\Apply-PlayerPatch.ps1 -ManifestPath C:\Approved\release\manifest.json -Action Verify
