@@ -119,7 +119,7 @@ def seed_readable_pdf(root,m):
     result=run([NODE,'--import','tsx','test/fixtures/native-windows-qa.fixture.ts','seed-readable-pdf'],cwd=SERVER,env={**os.environ,**envfile(root)})
     print(result.stdout.decode().strip())
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('action',choices=['setup','status','confirm','publish','withdraw','default','seed-extra','seed-audio','seed-readable-pdf','emergency','emergency-clear','offline','online','media-offline','media-online','stop','restart','cleanup']);parser.add_argument('--host',default='192.168.1.9');parser.add_argument('--fixture',type=pathlib.Path);parser.add_argument('--code');parser.add_argument('--content',choices=['A','B','default','none','pdf','pdf_readable','video','video_audio'],default='A');parser.add_argument('--window-seconds',type=int,help='Publish end offset from command start,5..120seconds; default8hours');args=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('action',choices=['setup','status','confirm','publish','withdraw','default','seed-extra','seed-audio','seed-readable-pdf','emergency','emergency-clear','capabilities','offline','online','media-offline','media-online','stop','restart','cleanup']);parser.add_argument('--host',default='192.168.1.9');parser.add_argument('--fixture',type=pathlib.Path);parser.add_argument('--code');parser.add_argument('--content',choices=['A','B','default','none','pdf','pdf_readable','video','video_audio'],default='A');parser.add_argument('--window-seconds',type=int,help='Publish end offset from command start,5..120seconds; default8hours');args=parser.parse_args()
     if args.window_seconds is not None:
         if args.action!='publish':parser.error('--window-seconds is only valid for publish')
         if not 5<=args.window_seconds<=120:parser.error('--window-seconds must be between5 and120')
@@ -135,6 +135,20 @@ def main():
     if args.action=='seed-extra':return seed_extra(root,m)
     if args.action=='seed-audio':return seed_audio(root,m)
     if args.action=='seed-readable-pdf':return seed_readable_pdf(root,m)
+    if args.action=='capabilities':
+        if not m.get('device_id'):raise RuntimeError('Confirm the actual player pairing code first')
+        device=str(uuid.UUID(m['device_id']))
+        query="""BEGIN READ ONLY; SET LOCAL statement_timeout='5s';
+SELECT json_build_object('device_id',id,'features',device_info->'player_capabilities'->'features',
+ 'trusted',device_info->'player_capabilities_trusted','source',device_info->>'player_capabilities_source',
+ 'observed_at',device_info->>'player_capabilities_observed_at',
+ 'runtime_session_sha256',device_info->>'player_capabilities_runtime_session_hash',
+ 'last_heartbeat_at_db_utc',last_heartbeat_at::text)
+FROM screens WHERE id='%s'::uuid; COMMIT;""" % device
+        result=run(['docker','exec','-i',m['owned_pg_container'],'psql','-U','fixture','-d',m['database'],'-qAt','-v','ON_ERROR_STOP=1'],input=query.encode())
+        text=result.stdout.decode().strip()
+        if not text:raise RuntimeError('Owned paired screen is not present')
+        print(json.dumps(json.loads(text),indent=2));return
     if args.action=='emergency':print(json.dumps(trigger_owned_emergency(root,m),indent=2));return
     if args.action=='emergency-clear':print(json.dumps({'cleared':clear_owned_emergencies(root,m)},indent=2));return
     if args.action=='cleanup':clear_owned_emergencies(root,m)
