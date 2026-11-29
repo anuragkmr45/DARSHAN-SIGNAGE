@@ -18,7 +18,8 @@ if(process.env.NATIVE_WINDOWS_QA!=='1'||!process.env.NATIVE_QA_DIR)throw new Err
 const root=process.env.NATIVE_QA_DIR,manifestPath=path.join(root,'manifest.json');
 const manifest=JSON.parse(fs.readFileSync(manifestPath,'utf8'));
 assertDedicatedTestDatabase(process.env.DATABASE_URL!,'Native Windows fixture');
-if(!/^darshan_native_[a-f0-9]+_test$/.test(manifest.database)||process.env.MINIO_ENDPOINT!=='127.0.0.1'||process.env.MINIO_PORT!=='32770')throw new Error('Native fixture must use the explicitly owned services');
+const ownedStorageHost=manifest.owned_minio_endpoint??'127.0.0.1',ownedStoragePort=manifest.owned_minio_port??32770,ownedStorageTls=manifest.owned_minio_use_ssl??'false';
+if(!/^darshan_native_[a-f0-9]+_test$/.test(manifest.database)||decodeURIComponent(new URL(process.env.DATABASE_URL!).pathname.slice(1))!==manifest.database||ownedStorageHost!=='127.0.0.1'||!Number.isInteger(ownedStoragePort)||ownedStoragePort<1||ownedStoragePort>65535||!['true','false'].includes(ownedStorageTls)||process.env.MINIO_ENDPOINT!==ownedStorageHost||Number(process.env.MINIO_PORT)!==ownedStoragePort||(process.env.MINIO_USE_SSL??'false')!==ownedStorageTls)throw new Error('Native fixture must use the explicitly owned services');
 await initializeDatabase();await ensureProductionStorage();
 if(process.argv[2]==='cleanup-objects'){
   for(const bucket of PRODUCTION_BUCKETS){let token:string|undefined;do{
@@ -133,7 +134,8 @@ const gateway=https.createServer({cert:fs.readFileSync(process.env.TLS_CERT_PATH
     reply.end('Owned native QA media temporarily unavailable');return;
   }
   // S3 signatures bind Host and the exact original path/query. Preserve both.
-  const upstream=http.request({hostname:'127.0.0.1',port:32770,method:request.method,path:request.url,headers:request.headers},response=>{reply.writeHead(response.statusCode??502,response.headers);response.pipe(reply);});
+  const storageTls=ownedStorageTls==='true';
+  const upstream=(storageTls?https:http).request({hostname:ownedStorageHost,port:ownedStoragePort,...(storageTls?{rejectUnauthorized:true,minVersion:'TLSv1.2' as const}:{}),method:request.method,path:request.url,headers:request.headers},response=>{reply.writeHead(response.statusCode??502,response.headers);response.pipe(reply);});
   upstream.on('error',()=>{if(!reply.headersSent)reply.writeHead(502);reply.end();});request.pipe(upstream);
 });
 await new Promise<void>(resolve=>gateway.listen(manifest.media_port,manifest.host,resolve));

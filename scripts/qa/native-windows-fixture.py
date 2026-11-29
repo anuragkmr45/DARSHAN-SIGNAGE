@@ -1,9 +1,64 @@
 #!/usr/bin/env python3
 """Goal-owned LAN HTTPS fixture; NATIVE_QA_PG_CONTAINER/BIND_HOST select owned infrastructure."""
-import argparse,datetime,hashlib,json,os,pathlib,shutil,signal,ssl,struct,subprocess,sys,tempfile,time,urllib.request,uuid,zlib
+import argparse,datetime,hashlib,json,os,pathlib,re,shutil,signal,ssl,stat,struct,subprocess,sys,tempfile,time,urllib.parse,urllib.request,uuid,zlib
 REPO=pathlib.Path(__file__).resolve().parents[2]; SERVER=REPO/'darshan-server'
 NODE='/home/hexmon/.nvm/versions/node/v20.20.2/bin/node'; PG=os.environ.get('NATIVE_QA_PG_CONTAINER','darshan-takedown-outbox-test-20261128')
-def run(args,**kw):return subprocess.run(args,check=True,capture_output=True,**kw)
+def run(args,**kw):
+    try:return subprocess.run(args,check=True,capture_output=True,**kw)
+    except subprocess.CalledProcessError:raise RuntimeError('Fixture command failed; inspect owned logs ('+pathlib.Path(args[0]).name+')') from None
+
+def private_input(file):
+    p=pathlib.Path(file)
+    if not p.is_absolute():raise RuntimeError('Absolute owned dependency input required')
+    fd=os.open(p,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+    try:
+        before=os.fstat(fd)
+        if not stat.S_ISREG(before.st_mode) or before.st_uid!=os.getuid() or before.st_mode&0o077 or before.st_nlink!=1 or not 0<before.st_size<=16384:raise RuntimeError('Owned dependency input must be private, regular, single-link and current-user owned')
+        raw=os.read(fd,16385);after=os.fstat(fd)
+        if len(raw)!=before.st_size or (before.st_ino,before.st_mtime_ns,before.st_ctime_ns)!=(after.st_ino,after.st_mtime_ns,after.st_ctime_ns):raise RuntimeError('Owned dependency input changed during read')
+        value=json.loads(raw)
+        if not isinstance(value,dict):raise RuntimeError('Owned dependency input object required')
+        return value,hashlib.sha256(raw).hexdigest()
+    finally:os.close(fd)
+
+def dependency_inputs():
+    pg_file=os.environ.get('NATIVE_QA_PG_ENV_FILE');minio_file=os.environ.get('NATIVE_QA_MINIO_ENV_FILE')
+    if bool(pg_file)!=bool(minio_file):raise RuntimeError('Select both owned PostgreSQL and MinIO input files')
+    if not pg_file:
+        return {'database_url':'postgresql://fixture:fixture@127.0.0.1:32769/owned_legacy_test','pg_container':PG,'pg_user':'fixture','minio':{'MINIO_ENDPOINT':'127.0.0.1','MINIO_PORT':'32770','MINIO_ACCESS_KEY':'fixtureminio','MINIO_SECRET_KEY':'fixture-minio-password','MINIO_USE_SSL':'false'},'evidence':{'mode':'legacy-owned-fixture'}}
+    pg,pg_sha=private_input(pg_file);storage,storage_sha=private_input(minio_file)
+    try:
+        url=urllib.parse.urlsplit(pg['DATABASE_URL']);user=urllib.parse.unquote(url.username or '');port=url.port
+        if url.scheme not in ('postgres','postgresql') or url.hostname!='127.0.0.1' or not port or url.fragment or not url.path.endswith('_test') or not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]{0,62}',user):raise ValueError()
+        container=pg['PG_CONTAINER'];name=pg['PG_NAME']
+        if not isinstance(container,str) or not re.fullmatch(r'[A-Za-z0-9_.-]{1,128}',container) or not isinstance(name,str) or not name.startswith('darshan-'):raise ValueError()
+        if os.environ.get('NATIVE_QA_PG_CONTAINER') not in (None,container,name):raise ValueError()
+        minio={k:str(storage[k]) for k in ('MINIO_ENDPOINT','MINIO_PORT','MINIO_ACCESS_KEY','MINIO_SECRET_KEY','MINIO_USE_SSL')}
+        if minio['MINIO_ENDPOINT']!='127.0.0.1' or not 1<=int(minio['MINIO_PORT'])<=65535 or minio['MINIO_USE_SSL'] not in ('true','false') or not all(0<len(minio[k])<=512 for k in ('MINIO_ACCESS_KEY','MINIO_SECRET_KEY')):raise ValueError()
+        if not isinstance(storage.get('container'),str) or not re.fullmatch(r'[A-Za-z0-9_.-]{1,128}',storage['container']):raise ValueError()
+        if not isinstance(storage.get('name'),str) or not storage['name'].startswith('darshan-') or not storage.get('owner'):raise ValueError()
+    except (ValueError,KeyError,TypeError):raise RuntimeError('Invalid owned loopback dependency profile') from None
+    return {'database_url':pg['DATABASE_URL'],'pg_container':container,'pg_name':name,'pg_user':user,'minio':minio,'minio_container':storage['container'],'minio_name':storage['name'],'evidence':{'mode':'explicit-owned-inputs','pg_input_sha256':pg_sha,'minio_input_sha256':storage_sha,'pg_name':name,'minio_name':storage['name'],'owner':storage['owner']}}
+
+def selected_time_config():
+    file=os.environ.get('DARSHAN_SITE_TIME_CONFIG')
+    if not file:return None
+    p=pathlib.Path(file)
+    if os.environ.get('NATIVE_QA_SIMULATED_SITE_TIME')!='1' or not str(p.parent).startswith('/run/darshan-site-time-qa-'):raise RuntimeError('Explicit owned SIMULATED site-time opt-in required')
+    if not p.is_absolute():raise RuntimeError('Absolute protected simulated time configuration required')
+    for node in (p,*p.parents):
+        info=node.lstat()
+        if stat.S_ISLNK(info.st_mode) or info.st_uid!=0 or info.st_mode&0o022:raise RuntimeError('Fixture time configuration must retain production protected-path checks')
+    if not p.is_file() or p.stat().st_nlink!=1 or not 0<p.stat().st_size<=16384:raise RuntimeError('Protected regular fixture time configuration required')
+    return str(p)
+
+def time_ready(root,m):
+    if not m.get('site_time_config'):return True
+    try:
+        with urllib.request.urlopen(m['api_base']+'/api/v1/time-health',context=context(root),timeout=3) as response:health=json.load(response)
+        return health.get('status')=='healthy'
+    except (OSError,ValueError):return False
+
 def save(root,m):(root/'manifest.json').write_text(json.dumps(m,indent=2))
 def envfile(root):return json.loads((root/'environment.json').read_text())
 def context(root):return ssl.create_default_context(cafile=str(root/'ca.crt'))
@@ -48,13 +103,20 @@ def load(root):
     if not root.name.startswith('darshan-native-windows-qa-') or m['fixture_dir']!=str(root) or not m['database'].startswith('darshan_native_') or not m['database'].endswith('_test'):raise RuntimeError('Refusing non-owned fixture')
     return root,m
 def docker_cli(root,env,action,*extra):
-    args=['docker','run','--rm','--memory','256m','--cpus','0.5','--pids-limit','128','--network','host','-v',str(REPO)+':/app:ro','-v',str(root)+':/fixture:rw','-w','/app/darshan-server']
+    args=['docker','run','--pull=never','--rm','--memory','256m','--cpus','0.5','--pids-limit','128','--network','host','-v',str(REPO)+':/app:ro','-v',str(root)+':/fixture:rw','-w','/app/darshan-server']
     mapped={**env,'DARSHAN_PLAYBACK_AUTHORITY_FILE':'/fixture/authority/witness.json'}
     for key in ['NODE_ENV','DATABASE_URL','JWT_SECRET','MINIO_ACCESS_KEY','MINIO_SECRET_KEY']:args+=['-e',key+'='+mapped[key]]
     return run(args+['node:20-bookworm','node','--import','tsx','scripts/ordinary-authority-witness.ts','--action',action,'--file','/fixture/authority/witness.json',*extra])
 def setup(host):
+    dependencies=dependency_inputs();time_config=selected_time_config()
+    if dependencies.get('pg_name'):
+        actual=run(['docker','inspect','--format','{{.Name}}',dependencies['pg_container']]).stdout.decode().strip().lstrip('/')
+        if actual!=dependencies['pg_name']:raise RuntimeError('Selected PostgreSQL container ownership mismatch')
+    if dependencies.get('minio_name'):
+        actual=run(['docker','inspect','--format','{{.Name}}',dependencies['minio_container']]).stdout.decode().strip().lstrip('/')
+        if actual!=dependencies['minio_name']:raise RuntimeError('Selected MinIO container ownership mismatch')
     root=pathlib.Path(tempfile.mkdtemp(prefix='darshan-native-windows-qa-'));root.chmod(0o700);suffix=uuid.uuid4().hex[:12]
-    m={'fixture_dir':str(root),'fixture_id':suffix,'host':os.environ.get('NATIVE_QA_BIND_HOST',host),'advertised_host':host,'api_port':34443,'media_port':34444,'api_base':f'https://{host}:34443','media_base':f'https://{host}:34444','database':'darshan_native_'+suffix+'_test','object_prefix':'native-qa/'+suffix+'/','owned_pg_container':PG,'owned_minio_port':32770,'source_commit':run(['git','rev-parse','HEAD'],cwd=REPO).stdout.decode().strip(),'source_diff_sha256':hashlib.sha256(run(['git','diff'],cwd=REPO).stdout).hexdigest(),'created_at':datetime.datetime.now(datetime.timezone.utc).isoformat()}
+    m={'fixture_dir':str(root),'fixture_id':suffix,'host':os.environ.get('NATIVE_QA_BIND_HOST',host),'advertised_host':host,'api_port':34443,'media_port':34444,'api_base':f'https://{host}:34443','media_base':f'https://{host}:34444','database':'darshan_native_'+suffix+'_test','object_prefix':'native-qa/'+suffix+'/','owned_pg_container':dependencies['pg_container'],'owned_pg_user':dependencies['pg_user'],'owned_minio_endpoint':dependencies['minio']['MINIO_ENDPOINT'],'owned_minio_use_ssl':dependencies['minio']['MINIO_USE_SSL'],'owned_minio_port':int(dependencies['minio']['MINIO_PORT']),'dependency_inputs':dependencies['evidence'],'site_time_config':time_config,'site_time_classification':'SIMULATED protected source measurement; real runtime guard; no actual NTP qualification' if time_config else 'NOT CONFIGURED','source_commit':run(['git','rev-parse','HEAD'],cwd=REPO).stdout.decode().strip(),'source_diff_sha256':hashlib.sha256(run(['git','diff'],cwd=REPO).stdout).hexdigest(),'created_at':datetime.datetime.now(datetime.timezone.utc).isoformat()}
     save(root,m)
     run(['openssl','req','-x509','-newkey','rsa:2048','-nodes','-days','3','-addext','basicConstraints=critical,CA:TRUE','-addext','keyUsage=critical,keyCertSign,cRLSign','-subj','/CN=DARSHAN Native QA '+suffix,'-keyout',str(root/'ca.key'),'-out',str(root/'ca.crt')])
     run(['openssl','req','-newkey','rsa:2048','-nodes','-subj','/CN='+host,'-keyout',str(root/'server.key'),'-out',str(root/'server.csr')])
@@ -62,24 +124,26 @@ def setup(host):
     run(['openssl','x509','-req','-days','3','-in',str(root/'server.csr'),'-CA',str(root/'ca.crt'),'-CAkey',str(root/'ca.key'),'-CAcreateserial','-extfile',str(root/'server.ext'),'-out',str(root/'server.crt')])
     for name in ['ca.key','server.key']:(root/name).chmod(0o600)
     for name,color in [('A',(220,35,45)),('B',(20,180,70)),('default',(30,75,220))]:(root/(name+'.png')).write_bytes(png(color))
-    env={**os.environ,'PATH':str(pathlib.Path(NODE).parent)+':'+os.environ['PATH'],'NODE_ENV':'test','DATABASE_URL':'postgresql://fixture:fixture@127.0.0.1:32769/'+m['database'],'JWT_SECRET':'native-qa-'+uuid.uuid4().hex+uuid.uuid4().hex,'JWT_EXPIRY':'28800','MINIO_ENDPOINT':'127.0.0.1','MINIO_PORT':'32770','MINIO_ACCESS_KEY':'fixtureminio','MINIO_SECRET_KEY':'fixture-minio-password','MINIO_USE_SSL':'false','MINIO_PUBLIC_ENDPOINT':m['media_base'],'SERVER_TLS_ENABLED':'true','TLS_CERT_PATH':str(root/'server.crt'),'TLS_KEY_PATH':str(root/'server.key'),'CA_CERT_PATH':str(root/'ca.crt'),'CA_KEY_PATH':str(root/'ca.key'),'DARSHAN_PLAYBACK_AUTHORITY_FILE':str(root/'authority/witness.json'),'DEVICE_AUTH_MODE':'signature','DEVICE_SOCKET_SIGNED_AUTH_ENABLED':'true','DEVICE_SOCKET_LEGACY_AUTH_ALLOWED':'false','NATIVE_WINDOWS_QA':'1','NATIVE_QA_DIR':str(root),'LOG_LEVEL':'warn','REALTIME_BUS_PROVIDER':'memory','COMMAND_OUTBOX_WRITE_ENABLED':'true','DEVICE_DESIRED_STATE_ENABLED':'true','OUTBOX_DISPATCH_ENABLED':'true','DARSHAN_REALTIME_SYNC_ENABLED':'true','SIGNHEX_DEPLOYMENT_ID':'native-qa-'+suffix,'SIGNHEX_SERVER_ID':'native-qa-api-'+suffix}
+    database_url=urllib.parse.urlsplit(dependencies['database_url'])._replace(path='/'+m['database']).geturl()
+    env={**os.environ,'PATH':str(pathlib.Path(NODE).parent)+':'+os.environ['PATH'],'NODE_ENV':'test','DATABASE_URL':database_url,'JWT_SECRET':'native-qa-'+uuid.uuid4().hex+uuid.uuid4().hex,'JWT_EXPIRY':'28800',**dependencies['minio'],'MINIO_PUBLIC_ENDPOINT':m['media_base'],'SERVER_TLS_ENABLED':'true','TLS_CERT_PATH':str(root/'server.crt'),'TLS_KEY_PATH':str(root/'server.key'),'CA_CERT_PATH':str(root/'ca.crt'),'CA_KEY_PATH':str(root/'ca.key'),'DARSHAN_PLAYBACK_AUTHORITY_FILE':str(root/'authority/witness.json'),'DEVICE_AUTH_MODE':'signature','DEVICE_SOCKET_SIGNED_AUTH_ENABLED':'true','DEVICE_SOCKET_LEGACY_AUTH_ALLOWED':'false','NATIVE_WINDOWS_QA':'1','NATIVE_QA_DIR':str(root),'LOG_LEVEL':'warn','REALTIME_BUS_PROVIDER':'memory','COMMAND_OUTBOX_WRITE_ENABLED':'true','DEVICE_DESIRED_STATE_ENABLED':'true','OUTBOX_DISPATCH_ENABLED':'true','DARSHAN_REALTIME_SYNC_ENABLED':'true','SIGNHEX_DEPLOYMENT_ID':'native-qa-'+suffix,'SIGNHEX_SERVER_ID':'native-qa-api-'+suffix}
+    if time_config:env['DARSHAN_SITE_TIME_CONFIG']=time_config
     # Store only fixture-required env, never an inherited developer secret.
-    keys=set(env)-set(os.environ)|{'PATH','NODE_ENV','DATABASE_URL','JWT_SECRET','MINIO_ACCESS_KEY','MINIO_SECRET_KEY','LOG_LEVEL'}
-    stored={key:env[key] for key in keys};(root/'environment.json').write_text(json.dumps(stored));(root/'environment.json').chmod(0o600)
-    run(['docker','exec',PG,'createdb','-U','fixture',m['database']]);m['database_created']=True;save(root,m)
+    keys=set(env)-set(os.environ)|{'PATH','NODE_ENV','DATABASE_URL','JWT_SECRET','MINIO_ACCESS_KEY','MINIO_SECRET_KEY','MINIO_ENDPOINT','MINIO_PORT','MINIO_USE_SSL','MINIO_PUBLIC_ENDPOINT','LOG_LEVEL','DARSHAN_SITE_TIME_CONFIG'}
+    stored={key:env[key] for key in keys if key in env};(root/'environment.json').write_text(json.dumps(stored));(root/'environment.json').chmod(0o600)
+    run(['docker','exec',m['owned_pg_container'],'createdb','-U',m['owned_pg_user'],m['database']]);m['database_created']=True;save(root,m)
     run([NODE,'--import','tsx','scripts/test-database.ts','reset'],cwd=SERVER,env={**env,'TEST_DATABASE_URL':env['DATABASE_URL']})
-    run(['docker','run','--rm','--memory','64m','--cpus','0.1','--pids-limit','64','--network','none','-v',str(root)+':/fixture:rw','node:20-bookworm','node','-e',"const fs=require('fs');fs.mkdirSync('/fixture/authority',{mode:0o755});fs.chmodSync('/fixture/authority',0o755)"])
+    run(['docker','run','--pull=never','--rm','--memory','64m','--cpus','0.1','--pids-limit','64','--network','none','-v',str(root)+':/fixture:rw','node:20-bookworm','node','-e',"const fs=require('fs');fs.mkdirSync('/fixture/authority',{mode:0o755});fs.chmodSync('/fixture/authority',0o755)"])
     docker_cli(root,env,'write','--maintenance-confirmed','--deployment','native-qa-'+suffix,'--generation','1','--epoch',str(uuid.uuid4()))
     docker_cli(root,env,'reconcile','--maintenance-confirmed');docker_cli(root,env,'check')
     log=open(root/'backend.log','ab');process=subprocess.Popen([NODE,'--import','tsx','test/fixtures/native-windows-qa.fixture.ts'],cwd=SERVER,env=env,stdout=log,stderr=log,start_new_session=True)
     m['launcher_pid']=process.pid;save(root,m)
     for _ in range(120):
         time.sleep(.5);latest=json.loads((root/'manifest.json').read_text())
-        if latest.get('pid'):
-            config={'apiBase':m['api_base'],'wsUrl':m['api_base'].replace('https:','wss:'),'deviceId':'','runtime':{'mode':'qa'},'transportTls':{'enabled':True,'caPath':'REPLACE_WITH_WINDOWS_FIXTURE_CA_PATH','strictCertificateValidation':True},'realtime':{'enabled':True,'signedAuthEnabled':True},'mtls':{'enabled':False,'strictCertificateValidation':True}}
+        if latest.get('pid') and time_ready(root,m):
+            config={'apiBase':m['api_base'],'wsUrl':m['api_base'].replace('https:','wss:'),'deviceId':'','runtime':{'mode':'production'},'transportTls':{'enabled':True,'caPath':'REPLACE_WITH_WINDOWS_FIXTURE_CA_PATH','strictCertificateValidation':True},'realtime':{'enabled':True,'signedAuthEnabled':True},'mtls':{'enabled':False,'strictCertificateValidation':True}}
             (root/'player-config.fragment.json').write_text(json.dumps(config,indent=2))
             print(json.dumps({'ready':True,'fixture_dir':str(root),'api_base':m['api_base'],'media_base':m['media_base'],'ca_cert':str(root/'ca.crt'),'manifest':str(root/'manifest.json'),'pid':latest['pid'],'colors':{'A':'red','B':'green','default':'blue'}}));return
-        if process.poll() is not None:raise RuntimeError('Fixture failed: '+(root/'backend.log').read_text()[-4000:])
+        if process.poll() is not None:raise RuntimeError('Fixture failed; inspect owned backend log: '+str(root/'backend.log'))
     raise RuntimeError('Startup timeout; inspect '+str(root/'backend.log'))
 def start_existing(root,m):
     m.pop('pid',None);save(root,m)
@@ -87,8 +151,8 @@ def start_existing(root,m):
     m['launcher_pid']=process.pid;save(root,m)
     for _ in range(80):
         time.sleep(.25);latest=json.loads((root/'manifest.json').read_text())
-        if latest.get('pid'):print(json.dumps({'ready':True,'fixture_dir':str(root),'pid':latest['pid']}));return
-        if process.poll() is not None:raise RuntimeError('Restart failed: '+(root/'backend.log').read_text()[-3000:])
+        if latest.get('pid') and time_ready(root,m):print(json.dumps({'ready':True,'fixture_dir':str(root),'pid':latest['pid']}));return
+        if process.poll() is not None:raise RuntimeError('Restart failed; inspect owned backend log: '+str(root/'backend.log'))
     raise RuntimeError('Restart timeout')
 def seed_extra(root,m):
     # Seven-object, two-page PDF with real xref offsets; no external PDF tool.
@@ -100,11 +164,11 @@ def seed_extra(root,m):
     pdf=b'%PDF-1.4\n';offsets=[0]
     for index,item in enumerate(objects,1):offsets.append(len(pdf));pdf+=str(index).encode()+b' 0 obj\n'+item+b'\nendobj\n'
     xref=len(pdf);pdf+=b'xref\n0 8\n0000000000 65535 f \n'+b''.join(('%010d 00000 n \n'%offset).encode() for offset in offsets[1:])+b'trailer\n<< /Size 8 /Root 1 0 R >>\nstartxref\n'+str(xref).encode()+b'\n%%EOF\n';(root/'pdf.pdf').write_bytes(pdf)
-    if not (root/'video.mp4').exists():run(['docker','run','--rm','--network','none','--cpus','0.5','--memory','192m','-v',str(root)+':/fixture:rw','--entrypoint','ffmpeg','darshan-server-api:latest','-hide_banner','-loglevel','error','-filter_threads','1','-f','lavfi','-i','testsrc=size=320x180:rate=12','-t','2','-an','-c:v','libx264','-threads','1','-pix_fmt','yuv420p','-profile:v','baseline','-movflags','+faststart','-y','/fixture/video.mp4'])
+    if not (root/'video.mp4').exists():run(['docker','run','--pull=never','--rm','--network','none','--cpus','0.5','--memory','192m','-v',str(root)+':/fixture:rw','--entrypoint','ffmpeg','darshan-server-api:latest','-hide_banner','-loglevel','error','-filter_threads','1','-f','lavfi','-i','testsrc=size=320x180:rate=12','-t','2','-an','-c:v','libx264','-threads','1','-pix_fmt','yuv420p','-profile:v','baseline','-movflags','+faststart','-y','/fixture/video.mp4'])
     result=run([NODE,'--import','tsx','test/fixtures/native-windows-qa.fixture.ts','seed-extra'],cwd=SERVER,env={**os.environ,**envfile(root)})
     print(result.stdout.decode().strip())
 def seed_audio(root,m):
-    if not (root/'video_audio.mp4').exists():run(['docker','run','--rm','--network','none','--cpus','0.5','--memory','192m','-v',str(root)+':/fixture:rw','--entrypoint','ffmpeg','darshan-server-api:latest','-hide_banner','-loglevel','error','-filter_threads','1','-f','lavfi','-i','testsrc=size=320x180:rate=12','-f','lavfi','-i','sine=frequency=440:sample_rate=44100:duration=2','-t','2','-c:v','libx264','-threads','1','-pix_fmt','yuv420p','-profile:v','baseline','-c:a','aac','-b:a','48k','-af','volume=0.5','-movflags','+faststart','-y','/fixture/video_audio.mp4'])
+    if not (root/'video_audio.mp4').exists():run(['docker','run','--pull=never','--rm','--network','none','--cpus','0.5','--memory','192m','-v',str(root)+':/fixture:rw','--entrypoint','ffmpeg','darshan-server-api:latest','-hide_banner','-loglevel','error','-filter_threads','1','-f','lavfi','-i','testsrc=size=320x180:rate=12','-f','lavfi','-i','sine=frequency=440:sample_rate=44100:duration=2','-t','2','-c:v','libx264','-threads','1','-pix_fmt','yuv420p','-profile:v','baseline','-c:a','aac','-b:a','48k','-af','volume=0.5','-movflags','+faststart','-y','/fixture/video_audio.mp4'])
     result=run([NODE,'--import','tsx','test/fixtures/native-windows-qa.fixture.ts','seed-audio'],cwd=SERVER,env={**os.environ,**envfile(root)})
     print(result.stdout.decode().strip())
 def seed_readable_pdf(root,m):
@@ -145,7 +209,7 @@ SELECT json_build_object('device_id',id,'features',device_info->'player_capabili
  'runtime_session_sha256',device_info->>'player_capabilities_runtime_session_hash',
  'last_heartbeat_at_db_utc',last_heartbeat_at::text)
 FROM screens WHERE id='%s'::uuid; COMMIT;""" % device
-        result=run(['docker','exec','-i',m['owned_pg_container'],'psql','-U','fixture','-d',m['database'],'-qAt','-v','ON_ERROR_STOP=1'],input=query.encode())
+        result=run(['docker','exec','-i',m['owned_pg_container'],'psql','-U',m.get('owned_pg_user','fixture'),'-d',m['database'],'-qAt','-v','ON_ERROR_STOP=1'],input=query.encode())
         text=result.stdout.decode().strip()
         if not text:raise RuntimeError('Owned paired screen is not present')
         print(json.dumps(json.loads(text),indent=2));return
@@ -172,8 +236,8 @@ FROM screens WHERE id='%s'::uuid; COMMIT;""" % device
         if args.action=='restart':return start_existing(root,m)
         if args.action!='cleanup':print(json.dumps({'action':args.action,'owned_process_found':owned}));return
         run([NODE,'--import','tsx','test/fixtures/native-windows-qa.fixture.ts','cleanup-objects'],cwd=SERVER,env={**os.environ,**envfile(root)})
-        run(['docker','exec',m['owned_pg_container'],'dropdb','-U','fixture','--force',m['database']])
-        run(['docker','run','--rm','--memory','64m','--cpus','0.1','--pids-limit','64','--network','none','-v',str(root)+':/fixture:rw','node:20-bookworm','node','-e',"require('fs').rmSync('/fixture/authority',{recursive:true,force:true})"])
+        run(['docker','exec',m['owned_pg_container'],'dropdb','-U',m.get('owned_pg_user','fixture'),'--force',m['database']])
+        run(['docker','run','--pull=never','--rm','--memory','64m','--cpus','0.1','--pids-limit','64','--network','none','-v',str(root)+':/fixture:rw','node:20-bookworm','node','-e',"require('fs').rmSync('/fixture/authority',{recursive:true,force:true})"])
         shutil.rmtree(root);print(json.dumps({'cleaned':str(root),'database':m['database'],'windows_cleanup_required':True}));return
     if args.action=='status':
         output={'fixture':str(root),'database':m['database'],'api_base':m['api_base'],'media_base':m['media_base'],'device_id':m.get('device_id'),'last_publish':m.get('last_publish')}

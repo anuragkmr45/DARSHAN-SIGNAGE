@@ -1,0 +1,141 @@
+{
+  "goal": "existing Take Down goal; unchanged scope",
+  "complete": 9,
+  "remaining": 10,
+  "total": 19,
+  "packages": [
+    {
+      "id": "original-0",
+      "name": "Reproduction and contracts",
+      "status": "COMPLETE",
+      "implementation": "completed scoped implementation",
+      "verification": "retained historical scoped evidence"
+    },
+    {
+      "id": "original-1",
+      "name": "Atomic withdrawal",
+      "status": "COMPLETE",
+      "implementation": "completed scoped implementation",
+      "verification": "retained historical scoped evidence"
+    },
+    {
+      "id": "original-2",
+      "name": "Lifecycle and recovery",
+      "status": "COMPLETE",
+      "implementation": "completed scoped implementation",
+      "verification": "retained historical scoped evidence"
+    },
+    {
+      "id": "original-3",
+      "name": "Player authority",
+      "status": "COMPLETE",
+      "implementation": "completed scoped implementation",
+      "verification": "retained historical scoped evidence"
+    },
+    {
+      "id": "original-4",
+      "name": "Command and resource lifecycle",
+      "status": "COMPLETE",
+      "implementation": "completed scoped implementation",
+      "verification": "retained historical scoped evidence"
+    },
+    {
+      "id": "original-5",
+      "name": "Fanout and emergency isolation",
+      "status": "COMPLETE",
+      "implementation": "completed scoped implementation",
+      "verification": "retained historical scoped evidence"
+    },
+    {
+      "id": "original-6",
+      "name": "CMS freshness and delivery UX",
+      "status": "COMPLETE",
+      "implementation": "completed scoped implementation",
+      "verification": "retained historical scoped evidence"
+    },
+    {
+      "id": "original-7",
+      "name": "Compatibility and full regression",
+      "status": "OPEN",
+      "implementation": "partial; exact candidate gates still pending",
+      "verification": "mixed versions, migration/backup restore"
+    },
+    {
+      "id": "original-8",
+      "name": "Packaged Windows and fleet",
+      "status": "OPEN",
+      "implementation": "partial; exact candidate gates still pending",
+      "verification": "Windows10/physicalfleet/sixrole/capacity/soak plus finalnewcandidateWindows11"
+    },
+    {
+      "id": "original-9",
+      "name": "Final adversarial review and handoff",
+      "status": "OPEN",
+      "implementation": "partial; exact candidate gates still pending",
+      "verification": "exact finalcandidate review and evidence reconciliation"
+    },
+    {
+      "id": "live-1",
+      "name": "Independent Live fixes",
+      "status": "COMPLETE",
+      "implementation": "12 corrections implemented with focused evidence",
+      "verification": "focused evidence retained"
+    },
+    {
+      "id": "live-2",
+      "name": "Integrated joined-media recovery",
+      "status": "OPEN",
+      "implementation": "implemented portions retained; qualification partial",
+      "verification": "actual joinedmedia healthyreceiver fault isolation"
+    },
+    {
+      "id": "live-3",
+      "name": "Actual RTP and user journeys",
+      "status": "OPEN",
+      "implementation": "implemented portions retained; qualification partial",
+      "verification": "actual RTP1/9/10/25 receivers and journeys"
+    },
+    {
+      "id": "live-4",
+      "name": "Rollout rollback pilot and soak",
+      "status": "OPEN",
+      "implementation": "implemented portions retained; qualification partial",
+      "verification": "authorized deployment rollout/rollback/pilot/soak"
+    },
+    {
+      "id": "final-acceptance",
+      "name": "Final acceptance evidence monitoring certificate recovery",
+      "status": "OPEN",
+      "implementation": "documentation/evidence/cleanup pending finalcandidate",
+      "verification": "deployed monitoring and original Linux certificate authority disposition unavailable"
+    },
+    {
+      "id": "time-1",
+      "name": "Reproduce and shared contract",
+      "status": "COMPLETE",
+      "implementation": "scoped reproduction/contract exit demonstrated",
+      "verification": "defined acceptance matrix"
+    },
+    {
+      "id": "time-2",
+      "name": "Offline provisioning and patch migration",
+      "status": "OPEN",
+      "implementation": "implemented; final integration/native evidence pending",
+      "verification": "available native patch/policy proof plus actual site sync/managedhierarchy unavailable"
+    },
+    {
+      "id": "time-3",
+      "name": "Pairing recovery and runtime",
+      "status": "OPEN",
+      "implementation": "implemented; final integration/native evidence pending",
+      "verification": "final canonical gates/native journey; actual sourcequalification unavailable"
+    },
+    {
+      "id": "time-4",
+      "name": "Integrated candidate",
+      "status": "OPEN",
+      "implementation": "implemented; final integration/native evidence pending",
+      "verification": "frozen build/package/exactWindows candidate/cleanup then external qualification"
+    }
+  ]
+}
