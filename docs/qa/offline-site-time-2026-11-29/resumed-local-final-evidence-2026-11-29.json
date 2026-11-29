@@ -1,0 +1,109 @@
+{
+  "at_utc": "2026-11-29T14:56:06.964880+00:00",
+  "source_commit": "9cb437dbab3409b5ce6808daecdfc65cc7151545",
+  "runtime_change_commit": "5c9552769716382a985cc581b8fd2f77b5f14507",
+  "asar_sha256": "4530efc56f7f64c67c9a23102b5066f976267c8a14449c17aa301cea925118f5",
+  "counts": {
+    "complete": 9,
+    "open": 10,
+    "total": 19
+  },
+  "automated_results": {
+    "build": "PASS",
+    "unit": 743,
+    "integration": 36,
+    "fault": 22,
+    "authority": 39,
+    "all_exit_codes": 0,
+    "scope": "Isolated automated fixtures; simulated clocks/events do not qualify physical Live or deployed time"
+  },
+  "focused": {
+    "live_reporting": {
+      "result": "SIMULATED",
+      "assertions_passed": 44
+    },
+    "realtime_fixture": {
+      "tests_passed": 20,
+      "sentinel_files_unchanged": 7
+    },
+    "heartbeat_fixture": {
+      "tests_passed": 4,
+      "sentinel_files_unchanged": 7
+    },
+    "staging_branch_guard": {
+      "actual_git_tests_passed": 17
+    }
+  },
+  "historical_attempts": [
+    {
+      "run": "v1",
+      "status": "TIMEOUT_WRAPPER_240S",
+      "detail": "Child retained and completed743assertions; exitunavailable; not acceptedcanonicalPASS"
+    },
+    {
+      "run": "v2",
+      "status": "FAIL",
+      "passed": 742,
+      "failed": 1,
+      "cause": "Realtimefixture fakeclock advanced before actualconnected lifecycle/poll arming"
+    },
+    {
+      "run": "v3",
+      "status": "FAIL",
+      "passed": 742,
+      "failed": 1,
+      "cause": "Heartbeatfixture advanced30s while firstscheduledsend stillinFlight"
+    },
+    {
+      "run": "v4",
+      "status": "PASS",
+      "passed": 743,
+      "failed": 0,
+      "exit": 0,
+      "detail": "Controlledpersistence lifecycle synchronization; no productiontimer/deadline/assertion relaxation"
+    }
+  ],
+  "package": {
+    "status": "PASS_BYTE_PROOF",
+    "compiled_dist_files": 130,
+    "files_hashed": 14,
+    "shape": "ValidatedbaseWindows installer+newruntimepatch; no newNSIS release",
+    "native_installed": "NOT RUN",
+    "production": "NO-GO"
+  },
+  "cleanup": {
+    "ubuntu": "29ownedstoppedcontainers removed; stale temp archived/removed; root-owned remainder/protectedsite retained",
+    "windows_192_168_1_3": "PASS verifiedcomplete;0ownedtasks/processes/autostart/firewall; baselineenv/Run/tools unchanged; SSHretained",
+    "windows_192_168_1_13": "PARTIAL blockedRestrictedPowerShell; ownprocessesstopped/backupsverified; installation/tasks/resources retained"
+  },
+  "local_access_blockers": [
+    "Approved administrator provisioning for Ubuntu protectedQA state/TLS/timefixture and smallroot-owned cleanup remainder",
+    "Approved execution procedure for Windows192.168.1.13 cleanup/patchscripts; do not bypassRestrictedpolicy"
+  ],
+  "remaining_native": [
+    "ExactnewASAR installedonbothhosts",
+    "Actualjoined two-receiver baseline/static-lowfps continuity",
+    "One-receiver fault/recovery while peerhealthy; oldteardown/freshadmission",
+    "Emergency preempt/clear restoreLive; TakeDown beforeexpiry/defaultrestoration",
+    "Media4ab defaultentrypoint strictreadiness withoutsourceoverlay; content15files hashPASS already"
+  ],
+  "external_qualification": [
+    "Six actualrole deployment/time/policy/restart/restore/monitoring",
+    "Windows10",
+    "9+/25physicalfleet andlongsoak/pilot",
+    "Approvedcompatiblerollbackartifacts",
+    "OriginalLinuxcertificate-recoveryauthority/disposition"
+  ],
+  "release_decision": "NO-GO",
+  "goal_status_confirmed": "active",
+  "no_push_or_deployment": true,
+  "evidence_log_sha256": {
+    "player-gates/build.log": "e48fe37c8f0512fd84171d01c7f0b7e893c2d5a6cd0871def8dbd7326d1f4aab",
+    "player-gates/test-unit.log": "cd1740cc27648e107ef45a0450a7fe22d8081eb16b5a4f03f3edd15f83e51a82",
+    "player-gates-v2/test-unit.log": "f77d2f6db231cf30f225dd0fa65887c6c8fb75ab90d9557500bf6dd13fcf49f5",
+    "player-gates-v3/test-fault.log": "e23ddd356c0b2c0aab47195010cbd4cf2c8048947bf80ab03ed5b318f7e9ba6e",
+    "player-gates-v3/test-integration.log": "e06c159fd3a16af793ef52327085fc833a50d0e302468306a5b687b22247b651",
+    "player-gates-v3/test-unit.log": "834e9457857dd440de389b67f9a934ab4e8efd919c8482b32ce7368dfcc364b5",
+    "player-gates-v4/test-unit.log": "15bee813d45d0068b0ecf4ce46cd77f38491c59751d6e9981c60c75b8f0aac5a"
+  }
+}

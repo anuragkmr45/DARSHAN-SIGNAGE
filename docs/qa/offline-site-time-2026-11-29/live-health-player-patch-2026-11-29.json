@@ -1,0 +1,33 @@
+{
+  "at_utc": "2026-11-29T14:54:06.301866+00:00",
+  "source_commit": "9cb437dbab3409b5ce6808daecdfc65cc7151545",
+  "runtime_change_commit": "5c9552769716382a985cc581b8fd2f77b5f14507",
+  "asar_sha256": "4530efc56f7f64c67c9a23102b5066f976267c8a14449c17aa301cea925118f5",
+  "release_id": "site-time-9cb437dbab34",
+  "compiled_dist_files_matched": 130,
+  "unpacked_files_matched": 3,
+  "unit": {
+    "pass": 743,
+    "exit": 0
+  },
+  "integration": {
+    "pass": 36,
+    "exit": 0
+  },
+  "fault": {
+    "pass": 22,
+    "exit": 0
+  },
+  "authority": {
+    "pass": 39,
+    "exit": 0
+  },
+  "focused_renderer": "SIMULATED44PASS",
+  "patch_branch_guard": "17 actual disposableGit testsPASS",
+  "installed_current_payload": "NOT RUN",
+  "native_live": "NOT RUN on correctedpayload; historical A2FAIL remains",
+  "OS_clock_changes": "NONE",
+  "release_decision": "NO-GO",
+  "production_deployment": "NOT AUTHORIZED",
+  "packaging": "PASS_OFFLINE_BASE_PLUS_PATCH; no new NSIS installer/no downloads"
+}

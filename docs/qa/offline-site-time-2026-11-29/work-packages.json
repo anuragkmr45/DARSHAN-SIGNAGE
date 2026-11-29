@@ -164,6 +164,7 @@
     "counts": "9/19complete;10open",
     "cleanup": "deep-clean-resume-2026-11-29.json",
     "focused_reporting_defect": "live-health-reporting-phase-alias-2026-11-29.json",
-    "qualification": "SIMULATED focused correction only; no package closed; native prerequisite and previous FAIL remain"
+    "qualification": "No packageclosed: automated743/36/22/39PASS and patchbyteproof, exactnative andoriginalexternalgates remain",
+    "latest_evidence": "resumed-local-final-evidence-2026-11-29.json"
   }
 }

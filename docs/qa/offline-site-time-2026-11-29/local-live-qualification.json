@@ -3197,5 +3197,15 @@
     ],
     "privacy": "Only generated QA tab/tone for publishing; no microphone/user-desktop Live capture; no credentials/private keys exported here.",
     "cleanup": "Current observer/service cleanup pending owner completion; all prior source-bound results remain historical."
+  },
+  "resumed_live_reporting_2026_11_29": {
+    "evidence": "resumed-local-final-evidence-2026-11-29.json",
+    "source": "9cb437dbab3409b5ce6808daecdfc65cc7151545",
+    "asar_sha256": "4530efc56f7f64c67c9a23102b5066f976267c8a14449c17aa301cea925118f5",
+    "automated": "743unit/36integration/22fault/39authorityPASS; reporting44SIMULATED; source-delta103unchanged/1changed",
+    "native": "NOT RUN on newpayload; historicalA2FAIL+SessionBnotrun remain",
+    "local_access": "Ubuntuapprovedadmin provisioning +Windows.13approvedscript execution missing",
+    "release": "NO-GO",
+    "counts": "9complete/10open/19total"
   }
 }

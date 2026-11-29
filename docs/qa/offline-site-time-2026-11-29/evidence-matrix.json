@@ -329,5 +329,15 @@
     "player": "313b40640572d5f055963749a0da6b603388cd91",
     "asar_sha256": "15abffdc29d7dbbfbcd32d2824037de094265ceaad56e9f0ad75959f3802f8bf",
     "host_watchdog_sha256": "77ec13ecd06af41fb736e20320bd9bf42b635bf1a5616fd1135e69e66dc37ab9"
+  },
+  "resumed_live_reporting_2026_11_29": {
+    "evidence": "resumed-local-final-evidence-2026-11-29.json",
+    "source": "9cb437dbab3409b5ce6808daecdfc65cc7151545",
+    "asar_sha256": "4530efc56f7f64c67c9a23102b5066f976267c8a14449c17aa301cea925118f5",
+    "automated": "743unit/36integration/22fault/39authorityPASS; reporting44SIMULATED; source-delta103unchanged/1changed",
+    "native": "NOT RUN on newpayload; historicalA2FAIL+SessionBnotrun remain",
+    "local_access": "Ubuntuapprovedadmin provisioning +Windows.13approvedscript execution missing",
+    "release": "NO-GO",
+    "counts": "9complete/10open/19total"
   }
 }

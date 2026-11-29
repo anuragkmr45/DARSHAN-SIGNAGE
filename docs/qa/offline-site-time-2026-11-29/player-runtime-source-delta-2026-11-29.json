@@ -1,0 +1,11 @@
+{
+  "at_utc": "2026-11-29T14:50:44.031682+00:00",
+  "previous_source": "313b40640572d5f055963749a0da6b603388cd91",
+  "previous_asar_sha256": "15abffdc29d7dbbfbcd32d2824037de094265ceaad56e9f0ad75959f3802f8bf",
+  "runtime_source_files_unchanged": 103,
+  "changed": [
+    "renderer/live-receiver.ts"
+  ],
+  "new_receiver_sha256": "0a9cd89d8e4753a58171889baa03e4cce4e8a2d9f8672421fb1d891e875cd74b",
+  "scope": "Actual previous artifact source manifest versus current source bytes. Justifies retaining unchanged-code evidence only; does not qualify new installed Live output or overall candidate."
+}

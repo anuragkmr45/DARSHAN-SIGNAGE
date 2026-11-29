@@ -29,7 +29,15 @@
   "build": "PASS",
   "mandatory_gates": {
     "first_unit_wrapper": "TIMEOUT240s; original child retained until terminal743passing summary; exit status unavailable, not accepted as canonical gatePASS",
-    "current": "Focused testfixture correction and alias isolation under verification; integration/fault/globalgates pending",
+    "current": {
+      "status": "PASS",
+      "unit": 743,
+      "integration": 36,
+      "fault": 22,
+      "authority": 39,
+      "exit": 0,
+      "prior_attempts_preserved": "resumed-local-final-evidence-2026-11-29.json"
+    },
     "build": "PASS; exact same runtime source",
     "v2_unit": {
       "status": "FAIL",
@@ -40,12 +48,18 @@
       "cause": "Controlled persisted-state delay proves fake-clock starts before connected lifecycle arms safety timer; testfixture race, productionunchanged"
     }
   },
-  "installed_native": "NOT RUN; Windows cleanup/execution-policy approval pending",
+  "installed_native": "NOT RUN; .13scriptpolicy and Ubuntuadminprovisioning blocked",
   "source_input_sha256": {
     "darshan-player/src/renderer/live-receiver.ts": "0a9cd89d8e4753a58171889baa03e4cce4e8a2d9f8672421fb1d891e875cd74b",
     "darshan-player/test/unit/renderer/live-receiver-health-reporting.test.ts": "cbc20285f1a35bb96fc4d1221d0cf48d070e217992561a518759b0d210c298e5",
     "darshan-player/package-lock.json": "eda7fb4c6b8d6e0f5c5573835c63ea710375e3a242d96b96242df857f51db1ed"
   },
   "release_decision": "NO-GO",
-  "next": "Collect final player gates; freeze exact source; create affected runtime patch; obtain approved Windows execution then verify actual baseline/isolation/emergency/TakeDown"
+  "next": "Collect final player gates; freeze exact source; create affected runtime patch; obtain approved Windows execution then verify actual baseline/isolation/emergency/TakeDown",
+  "artifact": {
+    "source": "9cb437dbab3409b5ce6808daecdfc65cc7151545",
+    "asar_sha256": "4530efc56f7f64c67c9a23102b5066f976267c8a14449c17aa301cea925118f5",
+    "compiled_files_matched": 130,
+    "release": "NO-GO"
+  }
 }

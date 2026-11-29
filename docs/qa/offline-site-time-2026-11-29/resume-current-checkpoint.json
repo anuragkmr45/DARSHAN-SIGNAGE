@@ -1,24 +1,24 @@
 {
-  "at_utc": "2026-11-29T14:46:26.337181+00:00",
+  "at_utc": "2026-11-29T14:56:06.964880+00:00",
   "goal_status_confirmed": "active",
   "branch": "codex/take-down-reliability",
   "completed_packages": 9,
   "total_packages": 19,
   "remaining_packages": 10,
-  "current_source": "ff930c6",
+  "current_source": "9cb437dbab3409b5ce6808daecdfc65cc7151545",
   "receiver_runtime_source": "313b40640572d5f055963749a0da6b603388cd91",
   "receiver_asar_sha256": "15abffdc29d7dbbfbcd32d2824037de094265ceaad56e9f0ad75959f3802f8bf",
   "implemented_verified_focused": "Optional Docker inspection isolated from pinned host loop;26 focused regressionsPASS; actualtwo-receiverqualificationspending",
   "original_failure_cause": "UNRESOLVED. Earlier mainreceiverchurn precedes finalwatchdogreadinessloss. Newblockedinspectionrepro proves separate productdefect only.",
   "jobs": {
-    "ubuntu": "v3integration36/fault22/authority39PASS; unit742/1FAIL atHeartbeatFixture. ControlledcausalRED+focused4PASS withunchanged29999+1boundaries. v4unit-only queued, stagingpackagingbranch17PASS.",
-    "win13": "SSHverified, QA processesstopped; cleanupblocked byRestrictedPowerShell policy, ownedinstallation/tasks/resourcesretained pendingapprovedprocedure",
-    "win3": "CleanupPASS freshverified:0tasks/processes/autostart/firewall; QAroots/program/cache/archive/patchbackup removed;7Runentries/env/tools preserved; SSHretained"
+    "ubuntu": "Automatedgates andpackage terminalPASS.29oldcontainers removed; no runtimeservices started. Protectedfixture requiresadmin.",
+    "win13": "QAprocessesstopped; cleanupandnewpatchblockedRestrictedpolicy; privatebackupverified; SSHretained.",
+    "win3": "CleanupPASSverified; no QAinstallation/tasks/processes/firewall/autostart/cache remain; baselinepreserved; SSHretained. No newinstallationyet."
   },
   "historical_deadline": "Previous50-minute sprint expired and was paused. User explicitly resumed with enough time; no new deadline was specified.",
   "release_decision": "NO-GO",
   "new_local_gap": "Harness missingnativeDB3D000 confirmed: archive restoredwrongunitDB. CorrectactualnativeDBcreatedanddump restored; actualTLSclockagreementPASS offset-11.7ms/bound15.2ms. Runtime896 nowfullreadinessPASS. Separate productpreDBtimewait regressionpending.",
-  "pending_code_work": "Live renderer reporting correction is unchanged at5c95527. Realtimefixture fix819815d and stagingbranchguard ff930c6 committed. Heartbeatfixture controlledpersistence race fixed4focusedPASS; finalunit-only gate to run. No nativecause/continuity pass claimed.",
+  "pending_code_work": "Proven missed-health-event correction implemented andautomatedgatesPASS. Further nativecause/codework conditional on exactinstalled reproduction; no nativefixclaim. Testfixture race and stagingbranch packaging fixes implemented/verified.",
   "external_only_gaps": [
     "Actual six-role staging/Proxmox+chrony/W32Time and managedpolicyqualification",
     "Windows10 hardware/supportqualification",
@@ -56,10 +56,11 @@
       "focused": 44,
       "build": "PASS",
       "mandatory": {
+        "unit": 743,
         "integration": 36,
         "fault": 22,
         "authority": 39,
-        "unit": "v3FAIL742/1heartbeatfixture; v4pending"
+        "status": "PASS_EXIT0"
       },
       "native": "NOT RUN"
     }
@@ -71,8 +72,8 @@
     "published": "PASS normalAPI+frozenfallbackverified",
     "actual_joined_baseline": "PENDING; no continuitypassclaimed"
   },
-  "local_exit": "LOCAL_INCOMPLETE",
-  "next_action": "Collect finalunit-only gate, package exactchangedplayer payload afterPASS; await .13approvedWindows script execution and Linuxapprovedprivilegedfixture path. .3cleanupverifiedcomplete andSSHretained.",
+  "local_exit": "LOCAL_INCOMPLETE_ACCESS_AND_NATIVE_QUALIFICATION",
+  "next_action": "Obtain approvedUbuntu protectedfixture provisioning access and Windows.13script procedure. Recreate fresh ownedruntime using archivedinputs/currentdumps; install4530efc patch onboth distinctpairedhosts; qualify exactimageentrypoint+nativebaseline/recovery/TakeDown. No retryknownexternalhardware.",
   "final_sprint": {
     "t0_utc": "2026-11-29T12:30:51Z",
     "runtime_change_stop_utc": "2026-11-29T13:00:51Z",
@@ -94,6 +95,12 @@
     "emergency_triggered": false,
     "normal_publication_withdrawal": "API200; NOTjoinedTakeDownqualification"
   },
-  "current_lap": "Resumed task-owned three-host cleanup + Live media-health reporting regression",
-  "cleanup_current": "deep-clean-resume-2026-11-29.json"
+  "current_lap": "Task-owned cleanup and proven Live reporting correction; localgates/package complete, exactnative pendingaccess",
+  "cleanup_current": "deep-clean-resume-2026-11-29.json",
+  "new_candidate": {
+    "source": "9cb437dbab3409b5ce6808daecdfc65cc7151545",
+    "asar_sha256": "4530efc56f7f64c67c9a23102b5066f976267c8a14449c17aa301cea925118f5",
+    "release_id": "site-time-9cb437dbab34",
+    "qualification": "AutomatedPASS; nativeNOTRUN/NO-GO"
+  }
 }
