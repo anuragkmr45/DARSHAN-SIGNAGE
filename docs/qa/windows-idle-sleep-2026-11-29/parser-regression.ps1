@@ -1,0 +1,6 @@
+$r=Join-Path $env:LOCALAPPDATA 'DARSHAN-TDQA-IDLE-20261129';$tokens=$null;$errors=$null;$ast=[Management.Automation.Language.Parser]::ParseFile((Join-Path $r 'idle-worker.ps1'),[ref]$tokens,[ref]$errors);$fn=$ast.Find({param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Indices'},$true);if(!$fn){throw 'Actual parser function missing'};Invoke-Expression $fn.Extent.Text
+$fixture="Minimum Possible Setting: 0x00000000`nMaximum Possible Setting: 0xffffffff`nPossible Settings increment: 0x00000001`nCurrent AC Power Setting Index: 0x00000384`nCurrent DC Power Setting Index: 0x00000258"
+$v=Indices $fixture;if($v[0] -ne 900 -or $v[1] -ne 600){throw 'Min/max confused with current indices'}
+$v=Indices ($fixture.Replace('0x00000384','0x00000000').Replace('0x00000258','0xffffffff'));if($v[0] -ne 0 -or $v[1] -ne [uint32]::MaxValue){throw 'Boundary parse failed'}
+foreach($kind in @('AC','DC')){$bad=$fixture -replace ('(?m)^Current '+$kind+' Power Setting Index:.*$'),'Removed';$rejected=$false;try{Indices $bad|Out-Null}catch{$rejected=$true};if(!$rejected){throw ('Missing '+$kind+' accepted')}}
+$v=@{Status='PASS';Cases=4;Source='Actual Indices function from idle-worker.ps1';Utc=[DateTime]::UtcNow.ToString('o')};[IO.File]::WriteAllText((Join-Path $r 'parser-regression.json'),($v|ConvertTo-Json));$v|ConvertTo-Json

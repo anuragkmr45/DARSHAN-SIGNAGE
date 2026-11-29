@@ -1,0 +1,196 @@
+{
+  "Status": "PASS",
+  "Source": "77441dde2a357ba767f0507fe01c5ac9da64ed51",
+  "StartedUtc": "2026-11-29T06:33:34.0890974Z",
+  "Session": 1,
+  "Samples": [
+    {
+      "MainAlive": true,
+      "IdleMs": 111547,
+      "LastInputTick": 1183453,
+      "ElapsedSeconds": 0.09,
+      "OtherRequestCount": 0,
+      "PowerRequests": "DISPLAY:\r\n[PROCESS] \\Device\\HarddiskVolume3\\Users\\anura_5ead20p\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\r\nElectron\r\n\r\nSYSTEM:\r\nNone.\r\n\r\nAWAYMODE:\r\nNone.\r\n\r\nEXECUTION:\r\nNone.\r\n\r\nPERFBOOST:\r\nNone.\r\n\r\nACTIVELOCKSCREEN:\r\nNone.\r\n\r\n",
+      "Utc": "2026-11-29T06:33:35.3457422Z"
+    },
+    {
+      "MainAlive": true,
+      "IdleMs": 121656,
+      "LastInputTick": 1183453,
+      "ElapsedSeconds": 10.15,
+      "OtherRequestCount": 0,
+      "PowerRequests": "DISPLAY:\r\n[PROCESS] \\Device\\HarddiskVolume3\\Users\\anura_5ead20p\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\r\nElectron\r\n\r\nSYSTEM:\r\nNone.\r\n\r\nAWAYMODE:\r\nNone.\r\n\r\nEXECUTION:\r\nNone.\r\n\r\nPERFBOOST:\r\nNone.\r\n\r\nACTIVELOCKSCREEN:\r\nNone.\r\n\r\n",
+      "Utc": "2026-11-29T06:33:45.4107387Z"
+    },
+    {
+      "MainAlive": true,
+      "IdleMs": 131703,
+      "LastInputTick": 1183453,
+      "ElapsedSeconds": 20.18,
+      "OtherRequestCount": 0,
+      "PowerRequests": "DISPLAY:\r\n[PROCESS] \\Device\\HarddiskVolume3\\Users\\anura_5ead20p\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\r\nElectron\r\n\r\nSYSTEM:\r\nNone.\r\n\r\nAWAYMODE:\r\nNone.\r\n\r\nEXECUTION:\r\nNone.\r\n\r\nPERFBOOST:\r\nNone.\r\n\r\nACTIVELOCKSCREEN:\r\nNone.\r\n\r\n",
+      "Utc": "2026-11-29T06:33:55.4387452Z"
+    },
+    {
+      "MainAlive": true,
+      "IdleMs": 141734,
+      "LastInputTick": 1183453,
+      "ElapsedSeconds": 30.21,
+      "OtherRequestCount": 0,
+      "PowerRequests": "DISPLAY:\r\n[PROCESS] \\Device\\HarddiskVolume3\\Users\\anura_5ead20p\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\r\nElectron\r\n\r\nSYSTEM:\r\nNone.\r\n\r\nAWAYMODE:\r\nNone.\r\n\r\nEXECUTION:\r\nNone.\r\n\r\nPERFBOOST:\r\nNone.\r\n\r\nACTIVELOCKSCREEN:\r\nNone.\r\n\r\n",
+      "Utc": "2026-11-29T06:34:05.4688979Z"
+    },
+    {
+      "MainAlive": true,
+      "IdleMs": 151765,
+      "LastInputTick": 1183453,
+      "ElapsedSeconds": 40.28,
+      "OtherRequestCount": 0,
+      "PowerRequests": "DISPLAY:\r\n[PROCESS] \\Device\\HarddiskVolume3\\Users\\anura_5ead20p\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\r\nElectron\r\n\r\nSYSTEM:\r\nNone.\r\n\r\nAWAYMODE:\r\nNone.\r\n\r\nEXECUTION:\r\nNone.\r\n\r\nPERFBOOST:\r\nNone.\r\n\r\nACTIVELOCKSCREEN:\r\nNone.\r\n\r\n",
+      "Utc": "2026-11-29T06:34:15.5357164Z"
+    },
+    {
+      "MainAlive": true,
+      "IdleMs": 161828,
+      "LastInputTick": 1183453,
+      "ElapsedSeconds": 50.32,
+      "OtherRequestCount": 0,
+      "PowerRequests": "DISPLAY:\r\n[PROCESS] \\Device\\HarddiskVolume3\\Users\\anura_5ead20p\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\r\nElectron\r\n\r\nSYSTEM:\r\nNone.\r\n\r\nAWAYMODE:\r\nNone.\r\n\r\nEXECUTION:\r\nNone.\r\n\r\nPERFBOOST:\r\nNone.\r\n\r\nACTIVELOCKSCREEN:\r\nNone.\r\n\r\n",
+      "Utc": "2026-11-29T06:34:25.5696782Z"
+    },
+    {
+      "MainAlive": true,
+      "IdleMs": 171875,
+      "LastInputTick": 1183453,
+      "ElapsedSeconds": 60.36,
+      "OtherRequestCount": 0,
+      "PowerRequests": "DISPLAY:\r\n[PROCESS] \\Device\\HarddiskVolume3\\Users\\anura_5ead20p\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\r\nElectron\r\n\r\nSYSTEM:\r\nNone.\r\n\r\nAWAYMODE:\r\nNone.\r\n\r\nEXECUTION:\r\nNone.\r\n\r\nPERFBOOST:\r\nNone.\r\n\r\nACTIVELOCKSCREEN:\r\nNone.\r\n\r\n",
+      "Utc": "2026-11-29T06:34:35.6108536Z"
+    },
+    {
+      "MainAlive": true,
+      "IdleMs": 181890,
+      "LastInputTick": 1183453,
+      "ElapsedSeconds": 70.38,
+      "OtherRequestCount": 0,
+      "PowerRequests": "DISPLAY:\r\n[PROCESS] \\Device\\HarddiskVolume3\\Users\\anura_5ead20p\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\r\nElectron\r\n\r\nSYSTEM:\r\nNone.\r\n\r\nAWAYMODE:\r\nNone.\r\n\r\nEXECUTION:\r\nNone.\r\n\r\nPERFBOOST:\r\nNone.\r\n\r\nACTIVELOCKSCREEN:\r\nNone.\r\n\r\n",
+      "Utc": "2026-11-29T06:34:45.6327563Z"
+    },
+    {
+      "MainAlive": true,
+      "IdleMs": 191922,
+      "LastInputTick": 1183453,
+      "ElapsedSeconds": 80.41,
+      "OtherRequestCount": 0,
+      "PowerRequests": "DISPLAY:\r\n[PROCESS] \\Device\\HarddiskVolume3\\Users\\anura_5ead20p\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\r\nElectron\r\n\r\nSYSTEM:\r\nNone.\r\n\r\nAWAYMODE:\r\nNone.\r\n\r\nEXECUTION:\r\nNone.\r\n\r\nPERFBOOST:\r\nNone.\r\n\r\nACTIVELOCKSCREEN:\r\nNone.\r\n\r\n",
+      "Utc": "2026-11-29T06:34:55.6652115Z"
+    },
+    {
+      "MainAlive": true,
+      "IdleMs": 201953,
+      "LastInputTick": 1183453,
+      "ElapsedSeconds": 90.44,
+      "OtherRequestCount": 0,
+      "PowerRequests": "DISPLAY:\r\n[PROCESS] \\Device\\HarddiskVolume3\\Users\\anura_5ead20p\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\r\nElectron\r\n\r\nSYSTEM:\r\nNone.\r\n\r\nAWAYMODE:\r\nNone.\r\n\r\nEXECUTION:\r\nNone.\r\n\r\nPERFBOOST:\r\nNone.\r\n\r\nACTIVELOCKSCREEN:\r\nNone.\r\n\r\n",
+      "Utc": "2026-11-29T06:35:05.6927370Z"
+    },
+    {
+      "MainAlive": true,
+      "IdleMs": 211984,
+      "LastInputTick": 1183453,
+      "ElapsedSeconds": 100.46,
+      "OtherRequestCount": 0,
+      "PowerRequests": "DISPLAY:\r\n[PROCESS] \\Device\\HarddiskVolume3\\Users\\anura_5ead20p\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\r\nElectron\r\n\r\nSYSTEM:\r\nNone.\r\n\r\nAWAYMODE:\r\nNone.\r\n\r\nEXECUTION:\r\nNone.\r\n\r\nPERFBOOST:\r\nNone.\r\n\r\nACTIVELOCKSCREEN:\r\nNone.\r\n\r\n",
+      "Utc": "2026-11-29T06:35:15.7126915Z"
+    },
+    {
+      "MainAlive": true,
+      "IdleMs": 222000,
+      "LastInputTick": 1183453,
+      "ElapsedSeconds": 110.49,
+      "OtherRequestCount": 0,
+      "PowerRequests": "DISPLAY:\r\n[PROCESS] \\Device\\HarddiskVolume3\\Users\\anura_5ead20p\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\r\nElectron\r\n\r\nSYSTEM:\r\nNone.\r\n\r\nAWAYMODE:\r\nNone.\r\n\r\nEXECUTION:\r\nNone.\r\n\r\nPERFBOOST:\r\nNone.\r\n\r\nACTIVELOCKSCREEN:\r\nNone.\r\n\r\n",
+      "Utc": "2026-11-29T06:35:25.7422342Z"
+    },
+    {
+      "MainAlive": true,
+      "IdleMs": 232031,
+      "LastInputTick": 1183453,
+      "ElapsedSeconds": 120.52,
+      "OtherRequestCount": 0,
+      "PowerRequests": "DISPLAY:\r\n[PROCESS] \\Device\\HarddiskVolume3\\Users\\anura_5ead20p\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\r\nElectron\r\n\r\nSYSTEM:\r\nNone.\r\n\r\nAWAYMODE:\r\nNone.\r\n\r\nEXECUTION:\r\nNone.\r\n\r\nPERFBOOST:\r\nNone.\r\n\r\nACTIVELOCKSCREEN:\r\nNone.\r\n\r\n",
+      "Utc": "2026-11-29T06:35:35.7727240Z"
+    },
+    {
+      "MainAlive": true,
+      "IdleMs": 242078,
+      "LastInputTick": 1183453,
+      "ElapsedSeconds": 130.55,
+      "OtherRequestCount": 0,
+      "PowerRequests": "DISPLAY:\r\n[PROCESS] \\Device\\HarddiskVolume3\\Users\\anura_5ead20p\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\r\nElectron\r\n\r\nSYSTEM:\r\nNone.\r\n\r\nAWAYMODE:\r\nNone.\r\n\r\nEXECUTION:\r\nNone.\r\n\r\nPERFBOOST:\r\nNone.\r\n\r\nACTIVELOCKSCREEN:\r\nNone.\r\n\r\n",
+      "Utc": "2026-11-29T06:35:45.8062077Z"
+    },
+    {
+      "MainAlive": true,
+      "IdleMs": 252093,
+      "LastInputTick": 1183453,
+      "ElapsedSeconds": 140.57,
+      "OtherRequestCount": 0,
+      "PowerRequests": "DISPLAY:\r\n[PROCESS] \\Device\\HarddiskVolume3\\Users\\anura_5ead20p\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\r\nElectron\r\n\r\nSYSTEM:\r\nNone.\r\n\r\nAWAYMODE:\r\nNone.\r\n\r\nEXECUTION:\r\nNone.\r\n\r\nPERFBOOST:\r\nNone.\r\n\r\nACTIVELOCKSCREEN:\r\nNone.\r\n\r\n",
+      "Utc": "2026-11-29T06:35:55.8235214Z"
+    },
+    {
+      "MainAlive": true,
+      "IdleMs": 262109,
+      "LastInputTick": 1183453,
+      "ElapsedSeconds": 150.59,
+      "OtherRequestCount": 0,
+      "PowerRequests": "DISPLAY:\r\n[PROCESS] \\Device\\HarddiskVolume3\\Users\\anura_5ead20p\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\r\nElectron\r\n\r\nSYSTEM:\r\nNone.\r\n\r\nAWAYMODE:\r\nNone.\r\n\r\nEXECUTION:\r\nNone.\r\n\r\nPERFBOOST:\r\nNone.\r\n\r\nACTIVELOCKSCREEN:\r\nNone.\r\n\r\n",
+      "Utc": "2026-11-29T06:36:05.8405819Z"
+    },
+    {
+      "MainAlive": true,
+      "IdleMs": 272140,
+      "LastInputTick": 1183453,
+      "ElapsedSeconds": 160.63,
+      "OtherRequestCount": 0,
+      "PowerRequests": "DISPLAY:\r\n[PROCESS] \\Device\\HarddiskVolume3\\Users\\anura_5ead20p\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\r\nElectron\r\n\r\nSYSTEM:\r\nNone.\r\n\r\nAWAYMODE:\r\nNone.\r\n\r\nEXECUTION:\r\nNone.\r\n\r\nPERFBOOST:\r\nNone.\r\n\r\nACTIVELOCKSCREEN:\r\nNone.\r\n\r\n",
+      "Utc": "2026-11-29T06:36:15.8869546Z"
+    },
+    {
+      "MainAlive": true,
+      "IdleMs": 282187,
+      "LastInputTick": 1183453,
+      "ElapsedSeconds": 170.67,
+      "OtherRequestCount": 0,
+      "PowerRequests": "DISPLAY:\r\n[PROCESS] \\Device\\HarddiskVolume3\\Users\\anura_5ead20p\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\r\nElectron\r\n\r\nSYSTEM:\r\nNone.\r\n\r\nAWAYMODE:\r\nNone.\r\n\r\nEXECUTION:\r\nNone.\r\n\r\nPERFBOOST:\r\nNone.\r\n\r\nACTIVELOCKSCREEN:\r\nNone.\r\n\r\n",
+      "Utc": "2026-11-29T06:36:25.9205988Z"
+    },
+    {
+      "MainAlive": true,
+      "IdleMs": 292234,
+      "LastInputTick": 1183453,
+      "ElapsedSeconds": 180.71,
+      "OtherRequestCount": 0,
+      "PowerRequests": "DISPLAY:\r\n[PROCESS] \\Device\\HarddiskVolume3\\Users\\anura_5ead20p\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\r\nElectron\r\n\r\nSYSTEM:\r\nNone.\r\n\r\nAWAYMODE:\r\nNone.\r\n\r\nEXECUTION:\r\nNone.\r\n\r\nPERFBOOST:\r\nNone.\r\n\r\nACTIVELOCKSCREEN:\r\nNone.\r\n\r\n",
+      "Utc": "2026-11-29T06:36:35.9696772Z"
+    }
+  ],
+  "Error": null,
+  "PolicyRestored": true,
+  "MainPid": 10292,
+  "WindowHandle": 131648,
+  "OriginalPolicy": {
+    "Scheme": "381b4222-f694-41f0-9685-ff5bb260df2e",
+    "Raw": "Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)\r\n  GUID Alias: SCHEME_BALANCED\r\n  Subgroup GUID: 238c9fa8-0aad-41ed-83f4-97be242c8f20  (Sleep)\r\n    GUID Alias: SUB_SLEEP\r\n    Power Setting GUID: 29f6c1db-86da-48c5-9fdb-f2b67b1f44da  (Sleep after)\r\n      GUID Alias: STANDBYIDLE\r\n      Minimum Possible Setting: 0x00000000\r\n      Maximum Possible Setting: 0xffffffff\r\n      Possible Settings increment: 0x00000001\r\n      Possible Settings units: Seconds\r\n    Current AC Power Setting Index: 0x00000384\r\n    Current DC Power Setting Index: 0x00000258\r\n\r\n",
+    "AcSeconds": 900,
+    "DcSeconds": 600
+  },
+  "TestSleepSeconds": 60,
+  "MeasurementStartedUtc": "2026-11-29T06:33:35.2541406Z",
+  "LastInputTick": 1183453,
+  "ElapsedSeconds": 190.71737109999998,
+  "MeasurementEndedUtc": "2026-11-29T06:36:45.9769814Z",
+  "SleepEvents": [],
+  "CompletedUtc": "2026-11-29T06:36:47.0115997Z"
+}

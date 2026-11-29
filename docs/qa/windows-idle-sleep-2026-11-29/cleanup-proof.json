@@ -1,0 +1,29 @@
+{
+  "UnrelatedRunValuesPreserved": true,
+  "PowerPolicyRestored": true,
+  "OwnedTaskAbsent": true,
+  "UserEnvironmentChanged": false,
+  "OriginalDcSeconds": 600,
+  "UpdaterAbsent": true,
+  "Utc": "2026-11-29T06:39:47.8696935Z",
+  "OriginalAcSeconds": 900,
+  "CreationEvidence": [
+    {
+      "Path": "C:\\Users\\anura_5ead20p\\AppData\\Roaming\\darshan-player",
+      "StartedUtc": "2026-11-29T06:28:52.6754872Z",
+      "CreatedUtc": "2026-11-29T06:32:03.0243825Z"
+    },
+    {
+      "Path": "C:\\Users\\anura_5ead20p\\AppData\\Local\\darshan-player-updater",
+      "StartedUtc": "2026-11-29T06:28:52.6754872Z",
+      "CreatedUtc": "2026-11-29T06:30:45.3477917Z"
+    }
+  ],
+  "Status": "PASS",
+  "CleanupHarnessNotes": "Parent/child exit race guarded; all creation comparisons normalized to UTC before deletion",
+  "PowerRequests": "DISPLAY:\r\nNone.\r\n\r\nSYSTEM:\r\nNone.\r\n\r\nAWAYMODE:\r\nNone.\r\n\r\nEXECUTION:\r\nNone.\r\n\r\nPERFBOOST:\r\nNone.\r\n\r\nACTIVELOCKSCREEN:\r\nNone.\r\n\r\n",
+  "ProfileAbsent": true,
+  "ProgramAbsent": true,
+  "Hostname": "ANURAGKMR45",
+  "PlayerProcessesAbsent": true
+}

@@ -1,0 +1,54 @@
+{
+  "candidate": "77441dde2a357ba767f0507fe01c5ac9da64ed51",
+  "installer_sha256": "3f69f91ad6a51546e8e3ce89b94ba331a33de4baac7432efd1d3262dd5f911da",
+  "host": "ANURAGKMR45",
+  "prior_cleanup_independent_inventory": {
+    "PriorRootAbsent": true,
+    "PriorTasksAbsent": true,
+    "PriorPlayerProcessesAbsent": true,
+    "InitialProgramDirectoryAbsent": true,
+    "InitialUninstallRegistrationAbsent": true,
+    "ProfileExisted": false,
+    "UpdaterExisted": false
+  },
+  "idle_result": "PASS",
+  "measured_seconds": 190.71737109999998,
+  "configured_sleep_seconds": 60,
+  "samples": 19,
+  "last_sample_idle_ms": 292234,
+  "sleep_events": 0,
+  "input_changed": false,
+  "competing_power_requests": 0,
+  "original_ac_seconds": 900,
+  "original_dc_seconds": 600,
+  "original_policy_restored": true,
+  "scope": "Bounded native S3-capable Windows11 idle measurement, exact installed candidate, fresh unpaired isolated production-mode profile and unavailable loopback HTTPS endpoint. Manual Interactive Highest worker (needed to edit power policy), player inherited its token. No paired playback, long soak, user-forced sleep, different integrity-level qualification or external deployment claim. Prior completed playback evidence reused without rerun.",
+  "harness_failures": [
+    {
+      "trigger": "powercfg output contains minimum/maximum/increment hex fields",
+      "cause": "Initial parser expected exactly two hex values",
+      "fix": "Parse specifically named current AC/DC fields",
+      "regression": "Actual parser fourcases PASS, initial result retained; settings not changed before failure"
+    },
+    {
+      "trigger": "Main exit removes child before next CIM owner lookup",
+      "cause": "Interleaved validate/stop loop",
+      "fix": "Validate captured process ownership before stopping any; tolerate children already exited",
+      "result": "Player stopped; resumed cleanup before uninstall"
+    },
+    {
+      "trigger": "CreationTimeUtc compared to locally converted ISO timestamp",
+      "cause": "Mixed UTC/local DateTime comparison falsely reported profile older",
+      "fix": "Normalize both sides to UTC before deletion",
+      "result": "Actual creation timestamps after baseline; resumed cleanup PASS; no old profile deleted"
+    }
+  ],
+  "cleanup": "Uninstall exit0, policy restored, all goal profile/program/task/process/root absent, no power requests; final independent inventory PASS before SSH closed",
+  "work_packages": {
+    "complete": 8,
+    "remaining": 7,
+    "total": 15
+  },
+  "code_pending": "None confirmed",
+  "external_gates": "Unchanged; not retried"
+}

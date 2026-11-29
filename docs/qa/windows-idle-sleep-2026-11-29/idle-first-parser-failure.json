@@ -1,0 +1,12 @@
+{
+  "Status": "FAIL",
+  "Source": "77441dde2a357ba767f0507fe01c5ac9da64ed51",
+  "StartedUtc": "2026-11-29T06:32:00.9255806Z",
+  "Session": 1,
+  "Samples": [],
+  "Error": "Expected AC/DC sleep indices",
+  "PolicyRestored": false,
+  "MainPid": 10292,
+  "WindowHandle": 131648,
+  "CompletedUtc": "2026-11-29T06:32:08.8406448Z"
+}

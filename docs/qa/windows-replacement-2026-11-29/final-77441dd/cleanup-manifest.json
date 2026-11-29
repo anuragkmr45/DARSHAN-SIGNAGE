@@ -3,7 +3,7 @@
     "runtime_verified": "runtime-cleanup-proof.json",
     "uninstall_verified": "uninstall-result.json",
     "outer_helper_completed": "windows-outer-cleanup.json",
-    "post_outer_independent_inventory": "NOT RUN: cleanup closed the task-owned SSH master before final read-only command; no repeated authentication requested",
+    "post_outer_independent_inventory": "Superseded: independent preflight and final inventory now PASS in docs/qa/windows-idle-sleep-2026-11-29; original missed inventory retained historically",
     "retained_exception": "Private final identity/config/certificate/log backup retained on development host; unrelated user applications, documents and SSH server preserved"
   },
   "linux": {

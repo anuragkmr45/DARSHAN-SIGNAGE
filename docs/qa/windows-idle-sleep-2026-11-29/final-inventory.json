@@ -1,0 +1,13 @@
+{
+  "PlayerProcessesAbsent": true,
+  "QaRootsAbsent": true,
+  "UpdaterAbsent": true,
+  "Hostname": "ANURAGKMR45",
+  "Utc": "2026-11-29T06:40:13.2702902Z",
+  "PowerRequests": "DISPLAY:\r\nNone.\r\n\r\nSYSTEM:\r\nNone.\r\n\r\nAWAYMODE:\r\nNone.\r\n\r\nEXECUTION:\r\nNone.\r\n\r\nPERFBOOST:\r\nNone.\r\n\r\nACTIVELOCKSCREEN:\r\nNone.\r\n\r\n",
+  "QaTasksAbsent": true,
+  "ProgramAbsent": true,
+  "Status": "PASS",
+  "SshPreserved": true,
+  "ProfileAbsent": true
+}

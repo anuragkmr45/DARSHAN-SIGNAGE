@@ -1,0 +1,6 @@
+{
+  "Status": "PASS",
+  "stage_removed": "/tmp/darshan-idle-final-qa",
+  "ssh_master_closed_after_final_inventory": true,
+  "final_installer_sha256_verified": true
+}
