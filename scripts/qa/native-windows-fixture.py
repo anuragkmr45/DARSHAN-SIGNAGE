@@ -68,7 +68,7 @@ def setup(host):
     stored={key:env[key] for key in keys};(root/'environment.json').write_text(json.dumps(stored));(root/'environment.json').chmod(0o600)
     run(['docker','exec',PG,'createdb','-U','fixture',m['database']]);m['database_created']=True;save(root,m)
     run([NODE,'--import','tsx','scripts/test-database.ts','reset'],cwd=SERVER,env={**env,'TEST_DATABASE_URL':env['DATABASE_URL']})
-    run(['docker','run','--rm','-v',str(root)+':/fixture:rw','node:20-bookworm','node','-e',"const fs=require('fs');fs.mkdirSync('/fixture/authority',{mode:0o755});fs.chmodSync('/fixture/authority',0o755)"])
+    run(['docker','run','--rm','--memory','64m','--cpus','0.1','--pids-limit','64','--network','none','-v',str(root)+':/fixture:rw','node:20-bookworm','node','-e',"const fs=require('fs');fs.mkdirSync('/fixture/authority',{mode:0o755});fs.chmodSync('/fixture/authority',0o755)"])
     docker_cli(root,env,'write','--maintenance-confirmed','--deployment','native-qa-'+suffix,'--generation','1','--epoch',str(uuid.uuid4()))
     docker_cli(root,env,'reconcile','--maintenance-confirmed');docker_cli(root,env,'check')
     log=open(root/'backend.log','ab');process=subprocess.Popen([NODE,'--import','tsx','test/fixtures/native-windows-qa.fixture.ts'],cwd=SERVER,env=env,stdout=log,stderr=log,start_new_session=True)
@@ -173,7 +173,7 @@ FROM screens WHERE id='%s'::uuid; COMMIT;""" % device
         if args.action!='cleanup':print(json.dumps({'action':args.action,'owned_process_found':owned}));return
         run([NODE,'--import','tsx','test/fixtures/native-windows-qa.fixture.ts','cleanup-objects'],cwd=SERVER,env={**os.environ,**envfile(root)})
         run(['docker','exec',m['owned_pg_container'],'dropdb','-U','fixture','--force',m['database']])
-        run(['docker','run','--rm','-v',str(root)+':/fixture:rw','node:20-bookworm','node','-e',"require('fs').rmSync('/fixture/authority',{recursive:true,force:true})"])
+        run(['docker','run','--rm','--memory','64m','--cpus','0.1','--pids-limit','64','--network','none','-v',str(root)+':/fixture:rw','node:20-bookworm','node','-e',"require('fs').rmSync('/fixture/authority',{recursive:true,force:true})"])
         shutil.rmtree(root);print(json.dumps({'cleaned':str(root),'database':m['database'],'windows_cleanup_required':True}));return
     if args.action=='status':
         output={'fixture':str(root),'database':m['database'],'api_base':m['api_base'],'media_base':m['media_base'],'device_id':m.get('device_id'),'last_publish':m.get('last_publish')}

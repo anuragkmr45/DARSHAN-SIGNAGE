@@ -1,0 +1,21 @@
+
+> darshan-player@1.0.0 package:win
+> electron-builder --win nsis
+
+  • electron-builder  version=25.1.8 os=10.0.26300
+  • loaded configuration  file=package.json ("build" field)
+  • executing @electron/rebuild  electronVersion=33.4.11 arch=x64 buildFromSource=false appDir=./
+  • installing native dependencies  arch=x64
+  • completed installing native dependencies
+  • packaging       platform=win32 arch=x64 electron=33.4.11 appOutDir=build\win-unpacked
+  • updating asar integrity executable resource  executablePath=build\win-unpacked\DARSHAN-Player.exe
+  • signing with signtool.exe  path=build\win-unpacked\DARSHAN-Player.exe
+  • no signing info identified, signing is skipped  signHook=false cscInfo=null
+  • building        target=nsis file=build\DARSHAN-Player Setup 1.0.0.exe archs=x64 oneClick=true perMachine=false
+  • signing with signtool.exe  path=build\win-unpacked\resources\elevate.exe
+  • no signing info identified, signing is skipped  signHook=false cscInfo=null
+  • signing with signtool.exe  path=build\__uninstaller-nsis-darshan-player.exe
+  • no signing info identified, signing is skipped  signHook=false cscInfo=null
+  • signing with signtool.exe  path=build\DARSHAN-Player Setup 1.0.0.exe
+  • no signing info identified, signing is skipped  signHook=false cscInfo=null
+  • building block map  blockMapFile=build\DARSHAN-Player Setup 1.0.0.exe.blockmap

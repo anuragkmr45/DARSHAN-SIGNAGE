@@ -2311,7 +2311,7 @@
         "full_file_green": 21,
         "seconds": 31,
         "changes": "Join active replay, prevent stopped timer resurrection, stop fixture timers before fake-clock restoration/module eviction; independent review no blocker",
-        "all_original_timeouts_fixed": "UNPROVEN until integrated full gate"
+        "all_original_timeouts_fixed": "HistoricalGate7 ten timeouts remain recorded FAIL; current canonical Gate9/11 PASS supersedes the failed full-unit qualification. No causal attribution of every old timeout to PoP alone."
       },
       "live_old_source_red": {
         "semantic_failures": 8,
@@ -2325,9 +2325,9 @@
         "seconds": 31,
         "failure": "Promotion fixture overlap, subsequently corrected and targeted green"
       },
-      "unchanged_actual_http_integration": "FAIL on premature applied-snapshot readiness; uncovered verification-only/downloader singleflight race",
+      "unchanged_actual_http_integration": "Historical readiness FAIL exposed singleflight race; final focused12snapshot+1unchangedHTTP PASS and Gate11 all29integration PASS",
       "subsequent_latejoin_red": "Actual meaningful Windows RED followed by published-marker correction,12 snapshot and1 unchanged actual HTTP integration PASS",
-      "native_current_candidate": "Not yet installed; original installed f8 app safely stopped, paired QA profile retained",
+      "native_current_candidate": "19b52ac exact installer installed and verified; current reboot pending user, native packet linked",
       "final_snapshot_race": {
         "unit_passed": 12,
         "unit_seconds": 25,
@@ -2394,8 +2394,46 @@
         "scheduled_take_down_blue": true,
         "operation_renderer_applied": "625d0026-b831-4a01-b5f9-34e3cd6b3e27",
         "message_emergency_then_clear_blue": true,
-        "close_reopen": "FAIL: main stays alive without window after exact relaunch; minimal correction in progress",
+        "close_reopen": "Historical FAIL; corrected in19b52ac and exact installed native reopen PASS",
         "qualification": "Not final candidate; new correction requires own gates/package/install/native checks"
+      },
+      "gate10": {
+        "source": "baa8ecca1ad546fe83d21c9c46461bc8c17d56c5",
+        "status": "CANCELED_INVALID_CANDIDATE",
+        "reason": "Independent review found early-first-window closure skips initial renderer event bindings; canceled owned tree before promotion; corrected19b52ac",
+        "old_process_absence_verified": true
+      },
+      "gate11": {
+        "source": "19b52ac239318bab945dc01b50e8932b46d9ec7a",
+        "status": "PASS",
+        "source_files_verified": 223,
+        "unit_passing": 666,
+        "unit_pending": 9,
+        "integration_passing": 29,
+        "fault_packets_passing": [
+          22,
+          38
+        ],
+        "build_exit": 0,
+        "package_exit": 0,
+        "evidence": "docs/qa/live-reopen-player-evidence-2026-11-29/gate11-summary.json",
+        "installer_sha256": "305bcf4d2f53aeb415f4cae9ec77a10495cfd6c6b43beb556f958be2f3aac1c5",
+        "installer_path": "qa-artifacts/windows-final-2026-11-29/19b52ac/DARSHAN-Player Setup 1.0.0.exe"
+      },
+      "native_final19b": {
+        "status": "TARGETED_WINDOWS11_INSTALLED_CHECKS_PASS",
+        "evidence": "docs/qa/live-final-native-evidence-2026-11-29/native-summary.json",
+        "installed_exe_sha256": "0e87b625462c889a1895be83373947d5953a08e9bce1416806bb105bbaa2c1ce",
+        "installed_asar_sha256": "82bd3a50874c2b981d1ad040c3f0f118f4e01b5c7502b6face3582a98d7bbb0a",
+        "device_key_config_unchanged": true,
+        "fresh_startup_without_admin_refresh": "BLUE",
+        "close_reopen": "same main13908, new window984222/renderer16452, BLUE after explicit relaunch",
+        "operator_take_down": "A red\u2192BLUE, actual isolated operation1/1 RENDERER_APPLIED",
+        "message_emergency": "owned alert displayed, explicit clear\u2192BLUE",
+        "production_live_capability": "strict transport retained; trusted REST_SIGNED feature present enabled and absent after exact original-config restoration",
+        "real_rtp_or_physical_fleet": "NOT_VERIFIED",
+        "reboot": "PASS user confirmed automatic blue; new boot03:21:33Z/main15968 started03:22:23Z Explorer parent8992, exactEXE/ASAR/key/config/device unchanged, manual launch tasks absent",
+        "reboot_capture": "Blue visible behind QA console; center pixel occluded, not a full-screen/timing qualification"
       }
     },
     "deployment_preflight": {
@@ -2407,12 +2445,11 @@
       "scope": "Config-only preflight for BOTH API/worker and exact enabled/disabled models before any restart; ordering tests use controlled Docker process shim; actual config validation separately exercised; no production restart"
     },
     "missing_gates": [
-      "Integrated final player full unit/integration/fault/build/NSIS and installed startup/Take Down validation",
       "Windows10/six-role deployment/25 physical receivers",
       "Real joined RTP, physical monitor/microphone/shared audio and fleet soak/pilot/OBS qualification",
       "Original Linux public certificate/CSR/CA/metadata recovery authority remains unavailable"
     ],
-    "cleanup": "CMS and added backend/media owned resources cleaned with retained evidence; root native/Windows infrastructure retained until corrected final candidate verification",
+    "cleanup": "COMPLETE confirmed task-owned resources on both hosts; final installer/evidence and private identity/config/certificates/diagnostics retained",
     "pop_raw": {
       "pop-shutdown-red-v2.log": "e89470c50b8cd221bfc56b4edd74c072d63072c863271a63350370665aa8bd26",
       "pop-shutdown-red-v2-result.json": "200b4c1eb2946b9c8599d773d6dc18d58ce466d9d2b217f27b67f24866ffbe6d",
@@ -2458,6 +2495,16 @@
     "preserved_private_identity": {
       "path": "/home/hexmon/.local/share/darshan-qa-preserved-20261129/windows-pairing-identity",
       "scope": "Disposable Windows QA identity/config/certs,7 files, private0700; original Linux public certificate incident remains unresolved"
-    }
+    },
+    "qa_catalog": {
+      "cases": 256,
+      "traceability_mappings": 254,
+      "risks": 58,
+      "new_planned_cases": 14,
+      "new_human_status": "Not Tested",
+      "original_rows_and_byte_prefixes_preserved": true
+    },
+    "cleanup_evidence": "docs/qa/live-final-native-evidence-2026-11-29/native-summary.json",
+    "automatic_uninstall_observation": "Exit0 removed executables but retained exact current-user registry entry/two shortcuts; task-owned remnants manually removed and recorded, not labeled complete automatic-uninstall PASS"
   }
 }

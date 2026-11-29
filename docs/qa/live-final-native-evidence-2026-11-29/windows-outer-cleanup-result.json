@@ -1,0 +1,8 @@
+{
+  "UserDataPreserved": "Only verified task-owned QA installation/profile/cache/runtime removed; requested identity backup and final installer retained on Linux",
+  "Source": "19b52ac239318bab945dc01b50e8932b46d9ec7a",
+  "OwnedRootAbsent": true,
+  "SystemNodePreserved": true,
+  "Time": "2026-11-29T03:30:55.8130958Z",
+  "Status": "WINDOWS_TASK_CLEANUP_COMPLETE"
+}

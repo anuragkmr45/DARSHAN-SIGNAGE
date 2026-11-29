@@ -1,0 +1,57 @@
+{
+  "owned_root": "/tmp/darshan-native-followon-li0uocrs",
+  "pg_container": "darshan-native-pg-4ef74c187e",
+  "minio_container": "darshan-native-minio-4ef74c187e",
+  "pg_port": 32769,
+  "minio_port": 32770,
+  "npm_cache": "/tmp/darshan-native-followon-li0uocrs/npm-cache",
+  "node_modules_created_by_task": true,
+  "fixture_dir": "/tmp/darshan-native-windows-qa-y18775nd",
+  "backend_pid": 516667,
+  "database": "darshan_native_d362fd35751d_test",
+  "api_base": "https://192.168.1.9:34443",
+  "media_base": "https://192.168.1.9:34444",
+  "node_modules_path": "/home/hexmon/Desktop/DARSHAN-SIGNAGE-take-down-reliability/darshan-server/node_modules",
+  "health_evidence": "/tmp/darshan-native-followon-li0uocrs/health-and-media-evidence.json",
+  "cleanup_after_root_native_complete": [
+    "python3 -B scripts/qa/native-windows-fixture.py cleanup --fixture /tmp/darshan-native-windows-qa-y18775nd",
+    "docker rm -f -v darshan-native-pg-4ef74c187e darshan-native-minio-4ef74c187e",
+    "remove only recorded task-created node_modules/npm_cache/owned_root after evidence retention"
+  ],
+  "containers": [
+    {
+      "name": "darshan-native-pg-4ef74c187e",
+      "id": "e428f64bec6f5440eb02bed5476e7ba3104e4e706e937665badb430719a33391",
+      "labels": {
+        "com.darshan.qa.owner": "darshan-native-followon-li0uocrs"
+      }
+    },
+    {
+      "name": "darshan-native-minio-4ef74c187e",
+      "id": "0393fc8252675e4a3c09f9b0a3395f1e5b34d2324bf6bb6e641302810e5884cd",
+      "labels": {
+        "architecture": "x86_64",
+        "build-date": "2025-08-06T08:12:37",
+        "com.darshan.qa.owner": "darshan-native-followon-li0uocrs",
+        "com.redhat.component": "ubi9-micro-container",
+        "com.redhat.license_terms": "https://www.redhat.com/en/about/red-hat-end-user-license-agreements#UBI",
+        "description": "MinIO object storage is fundamentally different. Designed for performance and the S3 API, it is 100% open-source. MinIO is ideal for large, private cloud environments with stringent security requirements and delivers mission-critical availability across a diverse range of workloads.",
+        "distribution-scope": "public",
+        "io.buildah.version": "1.40.1",
+        "io.k8s.description": "Very small image which doesn't install the package manager.",
+        "io.k8s.display-name": "Red Hat Universal Base Image 9 Micro",
+        "io.openshift.expose-services": "",
+        "maintainer": "MinIO Inc <dev@min.io>",
+        "name": "MinIO",
+        "release": "RELEASE.2025-09-07T16-13-09Z",
+        "summary": "MinIO is a High Performance Object Storage, API compatible with Amazon S3 cloud storage service.",
+        "url": "https://catalog.redhat.com/en/search?searchType=containers",
+        "vcs-ref": "32d8e5209f029a1fb7235308ab32253bface1001",
+        "vcs-type": "git",
+        "vendor": "MinIO Inc <dev@min.io>",
+        "version": "RELEASE.2025-09-07T16-13-09Z"
+      }
+    }
+  ],
+  "gateway_fault_evidence": "/tmp/darshan-native-followon-li0uocrs/gateway-fault-evidence.json"
+}

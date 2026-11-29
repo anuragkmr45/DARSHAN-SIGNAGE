@@ -1,0 +1,36 @@
+{
+  "Time": "2026-11-29T03:19:59.9429123Z",
+  "ExeHash": "0E87B625462C889A1895BE83373947D5953A08E9BCE1416806BB105BBAA2C1CE",
+  "OwnedTasks": [
+    {
+      "TaskName": "DARSHAN-TDQA-20261129-recheck-gates",
+      "State": 3
+    },
+    {
+      "TaskName": "DARSHAN-TDQA-20261129-recheck-observe",
+      "State": 3
+    },
+    {
+      "TaskName": "DARSHAN-TDQA-6c4c92cef48f4a629e067eca87817bb4",
+      "State": 3
+    }
+  ],
+  "ObserverOnlyTaskRetained": "DARSHAN-TDQA-20261129-recheck-observe",
+  "AsarHash": "82BD3A50874C2B981D1AD040C3F0F118F4E01B5C7502B6FACE3582A98D7BBB0A",
+  "Source": "19b52ac239318bab945dc01b50e8932b46d9ec7a",
+  "RemovedManualLaunchTasks": [
+    "DARSHAN-TDQA-20261129-recheck-gates",
+    "DARSHAN-TDQA-6c4c92cef48f4a629e067eca87817bb4"
+  ],
+  "KeyHash": "4952E883D33091904E6AE68ADFBAFCE4853A5B9B3F192CB632FDB1D023EA9480",
+  "LastBootUtc": "2026-11-29T01:08:43.5000000Z",
+  "CandidateRun": [
+    {
+      "Value": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe",
+      "Name": "com.darshan.player"
+    }
+  ],
+  "DeviceId": "49c799ca-d1a4-4c95-a140-8311e684fef4",
+  "Exe": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe",
+  "ConfigHash": "AC0DD8BC830CEA70EDC46BD260D48FFAAD0268E10ACA43A63F2E42D137060A96"
+}

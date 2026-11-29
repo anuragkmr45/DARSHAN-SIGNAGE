@@ -135,3 +135,28 @@ The current packet is **implemented in source, default OFF, partially developer-
 | Sixth role | Config/render/Compose, optional signed TGZ and host witness/watchdog packaging exist. | 18 combined configuration/Compose checks (17 configuration + 1 Compose), 11 witness and 16 watchdog checks and signed fixtures with Docker deliberately skipped; not a real production artifact deployment. |
 
 CMS target reports use frozen IDs/current run, ordered server receipt age and explicit Unknown; they do not infer frame, success or PoP from connection. See [contract](../docs/contracts/live-target-reports.md).
+
+
+## Added LIVE / reopened-window code expectations —2026-11-29
+
+Catalog256 cases/254 mappings/58 risks. Human `LIVE-ADD01..12` and `WIN-REOPEN-01..02` remain Not Tested; this describes current source expectations and scoped developer evidence, not release sign-off.
+
+| Case | Current expected behavior / permanent source-test mapping |
+| --- | --- |
+| `LIVE-ADD01` | Backend expired receiver reconciliation waits exact old teardown then issues admission-specific participant identity; retained old request/tombstone stays terminal. `live-runtime.ts`, actual runtime route regression and player coordinator cases. |
+| `LIVE-ADD02` | Presenter queues one attempt-owned reconnect behind renewal; Stop/session/disposal/replacement/deadlines cancel its drain. `livePresenterController.ts` and32 controller cases. |
+| `LIVE-ADD03` | Decoded static/low-rate media need not advance frame counters; renderer heartbeat is separate from first-frame and ongoing media-health evidence. `live-video-health.ts` and renderer tests. |
+| `LIVE-ADD04/05` | Purge/file changes invalidate READY; current/next promotion re-pins and verifies, with download-intent/late-join publication fences. Cache/snapshot and actual HTTP fallback tests; prepared metadata alone is insufficient. |
+| `LIVE-ADD06` | Presentation API normalizes actual pagination.total;101/201 selection and later-page failure are covered by unit/browser regressions. Occurrence reporting remains page-bounded. |
+| `LIVE-ADD07/08` | Superseded operation revision is denied without revoking a newer winner; historical death proof must match a recorded exact node/epoch/managed boot. Runtime API/PG regressions preserve genuine revocation and replacement capacity. |
+| `LIVE-ADD09` | Production opt-in requires HTTPS/WSS/strict certificates and existing authenticated signed capability reporting; disable withdraws support without a CMS eligibility bypass. Capability and signed route tests; no RTP inference. |
+| `LIVE-ADD10` | Idle discovery backs off with jitter; known starts/wakes/active leases stay bounded. Worker joins peer RPCs after a failed claim before Stop/reschedule. CMS/player/worker regressions are separate from measured fleet load. |
+| `LIVE-ADD11` | Both-role enabled/disabled model preflights precede restart; compatible Take Down→ordinary/default→disable retains schema/audit/tombstones. Ordering/Compose and composed API cases do not prove exact deployed media teardown. |
+| `LIVE-ADD12` | Read-only authoring refresh retains draft/journal/frozen review/preview/acknowledgment and selected screens. Same-SPA browser assertions verify fresh labels/status without a new review/write. |
+| `WIN-REOPEN-01/02` | Second launch restores/focuses a current window or creates a missing one after startup. Readiness restoration uses idempotent PlayerFlow.initialize, so a late first window gets listeners once. Application/helper and late-first-window regressions. |
+
+Current scoped developer evidence for corrected source **19b52ac**: build and canonical Windows gates passed **666 unit passing /9 pending**, **29 integration**, **22 fault +38 authority**, and **NSIS packaging**. Pending tests are not passes. Lead-reported exact-installed Windows11 checks passed fresh startup/default BLUE without administrator refresh, close/reopen BLUE, Take Down with RENDERER_APPLIED plus BLUE, and emergency clear to BLUE. Strict production LIVE capability signed REST enable→withdrawal passed. These checks do not prove joined LIVE RTP or physical microphone/shared audio. **Targeted reboot/autostart PASS:** user confirmed automatic BLUE; a new boot, Explorer-parented exact binary, no manual launch tasks and unchanged identity/configuration corroborated it. Confirmed task-owned cleanup completed on both hosts; installer/evidence/private identity and diagnostics retained. This does not close the full human/native/external matrix.
+
+The goal counter remains **8/15 complete,7 partial/open planned work packages**: original loops0–6 plus added LIVE Loop1 are scoped complete; original loops7–9, added LIVE Loops2–4 and final acceptance/cleanup remain open. It is not a test or feature-completion percentage.
+
+Remaining acceptance is environment/profile/authority bound: Windows10 and reboot completion; six actual roles and25 joined physical receivers; RTP/OBS/physical microphone/shared audio; approved compatibility, capacity and soak profile; original Linux identity-material recovery authority. Follow [rollback readiness](../docs/implementation/live-added-rollback-readiness-2026-11-29.md) and the current developer JSON without promoting old-candidate or software-only evidence to those passes. No extra source test or deployment was performed by this checklist edit.

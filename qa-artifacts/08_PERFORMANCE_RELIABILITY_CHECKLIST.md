@@ -101,3 +101,22 @@ Run the remaining authority/DB/media/worker partitions, response-loss and
 idempotent retries, capture cancellation and normal-player fault paths on the
 frozen candidate before representative 1×25/5×25/10×25 load/soak. All
 workload and recovery release gates stay open.
+
+
+## Added LIVE and Windows reliability handoff —2026-11-29
+
+Catalog:256 cases/254 mappings/58 risks. `LIVE-ADD01..12` and `WIN-REOPEN-01..02` remain planned human **Not Tested** cases; developer gates below do not populate their execution fields.
+
+Current scoped developer evidence for corrected source **19b52ac**: build and canonical Windows gates passed **666 unit passing /9 pending**, **29 integration**, **22 fault +38 authority**, and **NSIS packaging**. Pending tests are not passes. Lead-reported exact-installed Windows11 checks passed fresh startup/default BLUE without administrator refresh, close/reopen BLUE, Take Down with RENDERER_APPLIED plus BLUE, and emergency clear to BLUE. Strict production LIVE capability signed REST enable→withdrawal passed. These checks do not prove joined LIVE RTP or physical microphone/shared audio. **Targeted reboot/autostart PASS:** user confirmed automatic BLUE; a new boot, Explorer-parented exact binary, no manual launch tasks and unchanged identity/configuration corroborated it. Confirmed task-owned cleanup completed on both hosts; installer/evidence/private identity and diagnostics retained. This does not close the full human/native/external matrix.
+
+The goal counter remains **8/15 complete,7 partial/open planned work packages**: original loops0–6 plus added LIVE Loop1 are scoped complete; original loops7–9, added LIVE Loops2–4 and final acceptance/cleanup remain open. It is not a test or feature-completion percentage.
+
+- [ ] On an authorized representative six-role deployment, execute1→small group→9/10→25 **joined physical receivers**, plus configured rejection above25. The existing API audience checks and zero-joined SFU RPC probe are not receiver capacity or RTP evidence.
+- [ ] Measure idle request counts/backoff/jitter, near-start and realtime wakes, active renewal deadlines, DB/pool/queue cost, per-role/player CPU/RAM/network and receipt/disposal/replacement distributions (`LIVE-ADD01/02/10`). CMS30s/player60s idle caps do not replace active lease checks or configured site latency gates.
+- [ ] Challenge static/low-frame-rate media, heartbeat versus first-frame/current-health, microphone/shared audio, renewal contention, partial receiver loss and exact tombstone-safe recovery without disrupting healthy receivers (`LIVE-ADD01..03/07/08`).
+- [ ] Exercise cache purge/missing/same-size corruption and promoted future fallback with actual downloads and interruption (`LIVE-ADD04/05`), then ordinary/default/emergency and screenshot/reporting regressions.
+- [ ] Complete actual deployed Take Down→exact LIVE teardown→confirmed ordinary/default→disable and compatible rollback (`LIVE-ADD09/11`); retain schema, histories and tombstones.
+- [ ] Execute approved representative soak and old/new writer/player/protocol compatibility matrix. Supply the actual site profile, `CAPACITY_EVIDENCE_FILE`, expected media/bitrate/concurrency and business-approved duration/limits first. No missing profile, VM sizing or local synthetic count establishes capacity.
+- [ ] Complete the full human/native `WIN-REOPEN-01/02` matrix. Targeted exact installed paired close/reopen and reboot/login-autostart passed; late-first-window initialization has an automated Flow regression. Full planned human cases remain Not Tested; no unavailable native variant is waived.
+
+Missing resources/authority remain explicit: Windows10; six actual CMS/server/data/media/OBS/Valkey roles with site TLS/firewall;25 physical receivers; joined RTP and physical panel/audio/OBS observation; representative compatibility and capacity/soak profile; original Linux public certificate/CSR/CA/metadata recovery authority. Keep these gates open until supplied. Pilot expansion is prepared guidance only, not authorized here.

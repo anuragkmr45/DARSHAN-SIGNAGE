@@ -1,0 +1,44 @@
+{
+  "ExecutableAbsent": true,
+  "OwnedRegistrationManuallyRemoved": true,
+  "Environment": [
+    {
+      "Name": "DARSHAN_RUNTIME_ROOT",
+      "PointsToQaRoot": false,
+      "IsAbsent": true
+    },
+    {
+      "Name": "DARSHAN_CONFIG_PATH",
+      "PointsToQaRoot": false,
+      "IsAbsent": true
+    },
+    {
+      "Name": "DARSHAN_CACHE_PATH",
+      "PointsToQaRoot": false,
+      "IsAbsent": true
+    },
+    {
+      "Name": "DARSHAN_MTLS_CERT_DIR",
+      "PointsToQaRoot": false,
+      "IsAbsent": true
+    }
+  ],
+  "UpdaterCacheAbsent": true,
+  "Status": "RUNTIME_AND_INSTALL_CLEANED",
+  "NativeUserEnvironment": "Restored including absent values",
+  "UninstallRegistrationAbsent": true,
+  "ProgramDirectoryAbsent": true,
+  "OwnedProcessesAbsent": true,
+  "RemovedDirectories": [
+    "C:\\Users\\Aayush Kumar\\AppData\\Roaming\\darshan-player",
+    "C:\\Users\\Aayush Kumar\\AppData\\Local\\darshan-player-updater",
+    "C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player"
+  ],
+  "Source": "19b52ac239318bab945dc01b50e8932b46d9ec7a",
+  "OuterQaRoot": "Retained until evidence collected; separate removal follows",
+  "SystemNodePreserved": "C:\\Program Files\\nodejs\\node.exe",
+  "InitialUninstallerExit": 0,
+  "Time": "2026-11-29T03:29:12.0197701Z",
+  "InitialCheck": "Uninstaller removed both executables but retained exact owned registration",
+  "ChromiumProfileAbsent": true
+}

@@ -1,0 +1,40 @@
+﻿{
+    "WorkerPid":  3200,
+    "ActivePid":  1088,
+    "InheritedPassedGates":  [
+                                 {
+                                     "StartedUtc":  "2026-11-28T19:39:22.6404093Z",
+                                     "Gate":  "ci",
+                                     "Stdout":  "C:\\Users\\Aayush Kumar\\AppData\\Local\\DARSHAN-TDQA-20261129-recheck\\ci.stdout.log",
+                                     "Stderr":  "C:\\Users\\Aayush Kumar\\AppData\\Local\\DARSHAN-TDQA-20261129-recheck\\ci.stderr.log",
+                                     "ExitCode":  0,
+                                     "EndedUtc":  "2026-11-28T19:46:14.9026089Z"
+                                 }
+                             ],
+    "Source":  "baa8ecca1ad546fe83d21c9c46461bc8c17d56c5",
+    "Purpose":  "darshan-current-windows-recheck",
+    "Steps":  [
+                  {
+                      "StartedUtc":  "2026-11-29T03:02:20.4275719Z",
+                      "Gate":  "build",
+                      "Stdout":  "C:\\Users\\Aayush Kumar\\AppData\\Local\\DARSHAN-TDQA-20261129-recheck\\integrated-v10-build.stdout.log",
+                      "Stderr":  "C:\\Users\\Aayush Kumar\\AppData\\Local\\DARSHAN-TDQA-20261129-recheck\\integrated-v10-build.stderr.log",
+                      "ExitCode":  0,
+                      "EndedUtc":  "2026-11-29T03:02:41.2146630Z"
+                  }
+              ],
+    "HarnessVersion":  10,
+    "ActiveGate":  "test:unit",
+    "StartedUtc":  "2026-11-29T03:02:20.2661650Z",
+    "Status":  "CANCELED_INVALID_CANDIDATE",
+    "CancellationReason":  "Independent review: first window closed before PlayerFlow.initialize can skip renderer listeners; correcting before canonical promotion",
+    "CanceledUtc":  "2026-11-29T03:03:08.0200221Z",
+    "CanceledPids":  [
+                         3200,
+                         10768,
+                         1088,
+                         12144,
+                         5368,
+                         332
+                     ]
+}

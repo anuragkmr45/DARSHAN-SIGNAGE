@@ -1,0 +1,20 @@
+{
+    "CanceledPids":  [
+                         3200,
+                         10768,
+                         1088,
+                         12144,
+                         5368,
+                         332
+                     ],
+    "OriginalWorkerOrPreCancellationPidStillPresent":  [
+
+                                                       ],
+    "CanceledUtc":  "2026-11-29T03:03:08.0200221Z",
+    "CanceledSource":  "baa8ecca1ad546fe83d21c9c46461bc8c17d56c5",
+    "MatchingCurrentPids":  [
+
+                            ],
+    "Time":  "2026-11-29T03:07:28.5218627Z"
+}
+

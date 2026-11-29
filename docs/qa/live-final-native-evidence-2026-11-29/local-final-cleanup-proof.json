@@ -1,0 +1,11 @@
+{
+  "status": "CONFIRMED_TASK_TEMP_CLEANUP_COMPLETE",
+  "time": "2026-11-29T03:39:23.072479+00:00",
+  "windows_staging_root_absent": true,
+  "ssh_master_closed": true,
+  "owned_control_directory_absent": true,
+  "owned_staging_pointer_absent": true,
+  "preserved_installer": "qa-artifacts/windows-final-2026-11-29/19b52ac/DARSHAN-Player Setup 1.0.0.exe",
+  "private_identity_certificates_config_and_diagnostic_archive": "/home/hexmon/.local/share/darshan-qa-preserved-20261129",
+  "original_linux_identity_profile": "Preserved; historical public certificate recovery remains unresolved"
+}

@@ -1,0 +1,2480 @@
+{
+  "source": "19b52ac239318bab945dc01b50e8932b46d9ec7a",
+  "installer_sha256": "305bcf4d2f53aeb415f4cae9ec77a10495cfd6c6b43beb556f958be2f3aac1c5",
+  "scope": "Windows11 installed QA player desktop captures, real isolated operator API and signed telemetry; not physical Live RTP/fleet or production qualification",
+  "startup_default_without_admin_refresh": "PASS",
+  "close_reopen_same_main_new_window": "PASS",
+  "close_initial_no_image": "Expected observation during explicit 3-second pause before launch; settled observation has new window and blue. No recovery-duration bound inferred.",
+  "scheduled_A_take_down_blue_renderer_applied": "PASS",
+  "message_emergency_clear_blue": "PASS",
+  "strict_production_live_capability_enable_withdrawal_signed_rest": "PASS",
+  "original_config_restored_byte_for_byte": "PASS",
+  "reboot_sign_in": "PASS: user confirmed automatic blue; new boot and Explorer-parented exact installed main, no manual launcher, unchanged EXE/ASAR/key/config/device",
+  "cleanup": "COMPLETE on both hosts for confirmed task-owned resources; retained installer/evidence/private backups",
+  "phase_evidence": {
+    "final19b-startup-blue": {
+      "report": "observe-20261129T031538155Z.json",
+      "report_sha256": "69c68193253ab361b772bb91d8cc3b2f71f6e2412fca9b60b7b2cdd2f1931ef0",
+      "image": "desktop-20261129T031538155Z.png",
+      "image_sha256": "78f3db1ecd34d20a1bea264d5fb593eef8a2cf277ae0e9d62da4bf588e7d915e",
+      "timestamp": "2026-11-29T03:15:38.1551693Z",
+      "center_rgb": [
+        30,
+        75,
+        220
+      ],
+      "processes": [
+        {
+          "Pid": 13908,
+          "Session": 1,
+          "Exe": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe",
+          "CommandLine": "\"C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\" ",
+          "WindowHandle": 787614,
+          "WindowTitle": "DARSHAN Player"
+        },
+        {
+          "Pid": 4188,
+          "Session": 1,
+          "Exe": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe",
+          "CommandLine": "\"C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\" --type=gpu-process --user-data-dir=\"C:\\Users\\Aayush Kumar\\AppData\\Roaming\\darshan-player\" --gpu-preferences=UAAAAAAAAADgAAAEAAAAAAAAAAAAAAAAAABgAAEAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAEAAAAAAAAAAIAAAAAAAAAAgAAAAAAAAA --field-trial-handle=1960,i,11820039102356154019,15320928114201550116,262144 --disable-features=SpareRendererForSitePerProcess,WinDelaySpellcheckServiceInit,WinRetrieveSuggestionsOnlyOnDemand --variations-seed-version --mojo-platform-channel-handle=1948 /prefetch:2",
+          "WindowHandle": 0,
+          "WindowTitle": ""
+        },
+        {
+          "Pid": 716,
+          "Session": 1,
+          "Exe": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe",
+          "CommandLine": "\"C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\" --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=none --user-data-dir=\"C:\\Users\\Aayush Kumar\\AppData\\Roaming\\darshan-player\" --field-trial-handle=2172,i,11820039102356154019,15320928114201550116,262144 --disable-features=SpareRendererForSitePerProcess,WinDelaySpellcheckServiceInit,WinRetrieveSuggestionsOnlyOnDemand --variations-seed-version --mojo-platform-channel-handle=2168 /prefetch:11",
+          "WindowHandle": 0,
+          "WindowTitle": ""
+        },
+        {
+          "Pid": 13480,
+          "Session": 1,
+          "Exe": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe",
+          "CommandLine": "\"C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\" --type=renderer --user-data-dir=\"C:\\Users\\Aayush Kumar\\AppData\\Roaming\\darshan-player\" --app-user-model-id=com.darshan.player --app-path=\"C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\resources\\app.asar\" --enable-sandbox --video-capture-use-gpu-memory-buffer --lang=en-US --device-scale-factor=1.25 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=4 --time-ticks-at-unix-epoch=-1795914522899241 --launch-time-ticks=7572332527 --field-trial-handle=3136,i,11820039102356154019,15320928114201550116,262144 --disable-features=SpareRendererForSitePerProcess,WinDelaySpellcheckServiceInit,WinRetrieveSuggestionsOnlyOnDemand --variations-seed-version --mojo-platform-channel-handle=3132 /prefetch:1",
+          "WindowHandle": 0,
+          "WindowTitle": ""
+        }
+      ],
+      "health": {
+        "status": "healthy",
+        "appVersion": "1.0.0",
+        "uptime": 7615.578,
+        "cacheUsage": {
+          "totalBytes": 268435456,
+          "usedBytes": 1485,
+          "freeBytes": 268433971,
+          "entryCount": 1,
+          "quarantinedCount": 0,
+          "usagePercent": 0.0005532056093215942,
+          "itemCount": 1
+        },
+        "offlineReplay": {
+          "requestQueue": {
+            "stats": {
+              "pendingItems": 0,
+              "pendingBytes": 0,
+              "dropped": 1,
+              "droppedBytes": 4325,
+              "compacted": 2,
+              "compactedBytes": 8645,
+              "lastDropReason": "max-retries-exceeded",
+              "lastDropAt": "2026-11-29T02:49:43.463Z",
+              "lastCompactionReason": "heartbeat-latest-state",
+              "lastCompactionAt": "2026-11-29T02:49:06.497Z",
+              "categories": {
+                "heartbeat": {
+                  "pendingItems": 0,
+                  "pendingBytes": 0,
+                  "dropped": 1,
+                  "compacted": 2
+                },
+                "screenshot": {
+                  "pendingItems": 0,
+                  "pendingBytes": 0,
+                  "dropped": 0,
+                  "compacted": 0
+                },
+                "command-ack": {
+                  "pendingItems": 0,
+                  "pendingBytes": 0,
+                  "dropped": 0,
+                  "compacted": 0
+                },
+                "default": {
+                  "pendingItems": 0,
+                  "pendingBytes": 0,
+                  "dropped": 0,
+                  "compacted": 0
+                }
+              }
+            },
+            "budgets": {
+              "totalMaxItems": 256,
+              "totalMaxBytes": 2684355,
+              "categories": {
+                "heartbeat": {
+                  "maxItems": 24,
+                  "maxBytes": 262144,
+                  "replayBatchSize": 4,
+                  "replayDelayMs": [
+                    50,
+                    150
+                  ]
+                },
+                "screenshot": {
+                  "maxItems": 4,
+                  "maxBytes": 2684355,
+                  "replayBatchSize": 1,
+                  "replayDelayMs": [
+                    250,
+                    500
+                  ]
+                },
+                "command-ack": {
+                  "maxItems": 128,
+                  "maxBytes": 262144,
+                  "replayBatchSize": 8,
+                  "replayDelayMs": [
+                    50,
+                    150
+                  ]
+                },
+                "default": {
+                  "maxItems": 64,
+                  "maxBytes": 524288,
+                  "replayBatchSize": 6,
+                  "replayDelayMs": [
+                    100,
+                    250
+                  ]
+                }
+              }
+            },
+            "oldestAgeSeconds": {
+              "all": 0,
+              "heartbeat": 0,
+              "screenshot": 0,
+              "command-ack": 0,
+              "default": 0
+            }
+          },
+          "proofOfPlay": {
+            "stats": {
+              "bufferItems": 0,
+              "bufferBytes": 0,
+              "spoolFiles": 0,
+              "spoolBytes": 0,
+              "droppedEvents": 0,
+              "droppedBytes": 0,
+              "compactedEvents": 0,
+              "compactedBytes": 0
+            },
+            "budgets": {
+              "maxBufferEvents": 100,
+              "maxBufferBytes": 524288,
+              "maxSpoolFiles": 32,
+              "maxSpoolBytes": 5368709,
+              "maxSpoolEventsPerFile": 50,
+              "maxReplayBatchSize": 25
+            }
+          }
+        },
+        "lastErrors": [],
+        "systemStats": {
+          "cpuUsage": 12.48,
+          "cpuCores": 8,
+          "cpuLoad1m": 0,
+          "cpuLoad5m": 0,
+          "cpuLoad15m": 0,
+          "memoryUsage": 3830505472,
+          "memoryTotal": 6255276032,
+          "memoryFree": 2424770560,
+          "diskUsage": 191997890560,
+          "diskTotal": 509522997248,
+          "diskFree": 317525106688,
+          "uptime": 7615.578,
+          "networkInterfaces": [
+            {
+              "name": "Wi-Fi",
+              "address": "2401:4900:8fd0:844b:2804:d54:dcfd:4eb",
+              "netmask": "ffff:ffff:ffff:ffff::",
+              "family": "IPv6",
+              "internal": false
+            },
+            {
+              "name": "Wi-Fi",
+              "address": "2401:4900:8fd0:844b:d805:168e:a942:8757",
+              "netmask": "ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff",
+              "family": "IPv6",
+              "internal": false
+            },
+            {
+              "name": "Wi-Fi",
+              "address": "fe80::dc01:5cdf:704c:63a",
+              "netmask": "ffff:ffff:ffff:ffff::",
+              "family": "IPv6",
+              "internal": false
+            },
+            {
+              "name": "Wi-Fi",
+              "address": "192.168.1.3",
+              "netmask": "255.255.255.0",
+              "family": "IPv4",
+              "internal": false
+            },
+            {
+              "name": "Loopback Pseudo-Interface 1",
+              "address": "::1",
+              "netmask": "ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff",
+              "family": "IPv6",
+              "internal": true
+            },
+            {
+              "name": "Loopback Pseudo-Interface 1",
+              "address": "127.0.0.1",
+              "netmask": "255.0.0.0",
+              "family": "IPv4",
+              "internal": true
+            }
+          ],
+          "primaryNetworkInterface": "Wi-Fi",
+          "primaryNetworkAddress": "192.168.1.3",
+          "displayCount": 1,
+          "displays": [
+            {
+              "id": "platform:1542600385",
+              "width": 1920,
+              "height": 1080,
+              "refresh_rate_hz": 60,
+              "orientation": "landscape",
+              "connected": true
+            }
+          ],
+          "hostname": "LAPTOP-U0GRIOQL",
+          "osVersion": "win32 10.0.26300"
+        },
+        "timestamp": "2026-11-29T03:15:38.509Z"
+      },
+      "original_report_sha256": "40d460f7b6157b1c79282275807e3ce427aba693929910a5ad62e135f3045435"
+    },
+    "final19b-close-reopen": {
+      "report": "observe-20261129T031600310Z.json",
+      "report_sha256": "9de6d9bc48dcc6402fde7b4521cc09e05df3b5fda24288482e8ec8cdffe647f4",
+      "image": null,
+      "image_sha256": null,
+      "timestamp": "2026-11-29T03:16:00.3169811Z",
+      "center_rgb": null,
+      "processes": [
+        {
+          "Pid": 13908,
+          "Session": 1,
+          "Exe": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe",
+          "CommandLine": "\"C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\" ",
+          "WindowHandle": 0,
+          "WindowTitle": ""
+        },
+        {
+          "Pid": 4188,
+          "Session": 1,
+          "Exe": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe",
+          "CommandLine": "\"C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\" --type=gpu-process --user-data-dir=\"C:\\Users\\Aayush Kumar\\AppData\\Roaming\\darshan-player\" --gpu-preferences=UAAAAAAAAADgAAAEAAAAAAAAAAAAAAAAAABgAAEAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAEAAAAAAAAAAIAAAAAAAAAAgAAAAAAAAA --field-trial-handle=1960,i,11820039102356154019,15320928114201550116,262144 --disable-features=SpareRendererForSitePerProcess,WinDelaySpellcheckServiceInit,WinRetrieveSuggestionsOnlyOnDemand --variations-seed-version --mojo-platform-channel-handle=1948 /prefetch:2",
+          "WindowHandle": 0,
+          "WindowTitle": ""
+        },
+        {
+          "Pid": 716,
+          "Session": 1,
+          "Exe": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe",
+          "CommandLine": "\"C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\" --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=none --user-data-dir=\"C:\\Users\\Aayush Kumar\\AppData\\Roaming\\darshan-player\" --field-trial-handle=2172,i,11820039102356154019,15320928114201550116,262144 --disable-features=SpareRendererForSitePerProcess,WinDelaySpellcheckServiceInit,WinRetrieveSuggestionsOnlyOnDemand --variations-seed-version --mojo-platform-channel-handle=2168 /prefetch:11",
+          "WindowHandle": 0,
+          "WindowTitle": ""
+        }
+      ],
+      "health": {
+        "status": "healthy",
+        "appVersion": "1.0.0",
+        "uptime": 7637.609,
+        "cacheUsage": {
+          "totalBytes": 268435456,
+          "usedBytes": 1485,
+          "freeBytes": 268433971,
+          "entryCount": 1,
+          "quarantinedCount": 0,
+          "usagePercent": 0.0005532056093215942,
+          "itemCount": 1
+        },
+        "offlineReplay": {
+          "requestQueue": {
+            "stats": {
+              "pendingItems": 0,
+              "pendingBytes": 0,
+              "dropped": 1,
+              "droppedBytes": 4325,
+              "compacted": 2,
+              "compactedBytes": 8645,
+              "lastDropReason": "max-retries-exceeded",
+              "lastDropAt": "2026-11-29T02:49:43.463Z",
+              "lastCompactionReason": "heartbeat-latest-state",
+              "lastCompactionAt": "2026-11-29T02:49:06.497Z",
+              "categories": {
+                "heartbeat": {
+                  "pendingItems": 0,
+                  "pendingBytes": 0,
+                  "dropped": 1,
+                  "compacted": 2
+                },
+                "screenshot": {
+                  "pendingItems": 0,
+                  "pendingBytes": 0,
+                  "dropped": 0,
+                  "compacted": 0
+                },
+                "command-ack": {
+                  "pendingItems": 0,
+                  "pendingBytes": 0,
+                  "dropped": 0,
+                  "compacted": 0
+                },
+                "default": {
+                  "pendingItems": 0,
+                  "pendingBytes": 0,
+                  "dropped": 0,
+                  "compacted": 0
+                }
+              }
+            },
+            "budgets": {
+              "totalMaxItems": 256,
+              "totalMaxBytes": 2684355,
+              "categories": {
+                "heartbeat": {
+                  "maxItems": 24,
+                  "maxBytes": 262144,
+                  "replayBatchSize": 4,
+                  "replayDelayMs": [
+                    50,
+                    150
+                  ]
+                },
+                "screenshot": {
+                  "maxItems": 4,
+                  "maxBytes": 2684355,
+                  "replayBatchSize": 1,
+                  "replayDelayMs": [
+                    250,
+                    500
+                  ]
+                },
+                "command-ack": {
+                  "maxItems": 128,
+                  "maxBytes": 262144,
+                  "replayBatchSize": 8,
+                  "replayDelayMs": [
+                    50,
+                    150
+                  ]
+                },
+                "default": {
+                  "maxItems": 64,
+                  "maxBytes": 524288,
+                  "replayBatchSize": 6,
+                  "replayDelayMs": [
+                    100,
+                    250
+                  ]
+                }
+              }
+            },
+            "oldestAgeSeconds": {
+              "all": 0,
+              "heartbeat": 0,
+              "screenshot": 0,
+              "command-ack": 0,
+              "default": 0
+            }
+          },
+          "proofOfPlay": {
+            "stats": {
+              "bufferItems": 0,
+              "bufferBytes": 0,
+              "spoolFiles": 0,
+              "spoolBytes": 0,
+              "droppedEvents": 0,
+              "droppedBytes": 0,
+              "compactedEvents": 0,
+              "compactedBytes": 0
+            },
+            "budgets": {
+              "maxBufferEvents": 100,
+              "maxBufferBytes": 524288,
+              "maxSpoolFiles": 32,
+              "maxSpoolBytes": 5368709,
+              "maxSpoolEventsPerFile": 50,
+              "maxReplayBatchSize": 25
+            }
+          }
+        },
+        "lastErrors": [],
+        "systemStats": {
+          "cpuUsage": 29.84,
+          "cpuCores": 8,
+          "cpuLoad1m": 0,
+          "cpuLoad5m": 0,
+          "cpuLoad15m": 0,
+          "memoryUsage": 3762933760,
+          "memoryTotal": 6255276032,
+          "memoryFree": 2492342272,
+          "diskUsage": 191997992960,
+          "diskTotal": 509522997248,
+          "diskFree": 317525004288,
+          "uptime": 7637.609,
+          "networkInterfaces": [
+            {
+              "name": "Wi-Fi",
+              "address": "2401:4900:8fd0:844b:2804:d54:dcfd:4eb",
+              "netmask": "ffff:ffff:ffff:ffff::",
+              "family": "IPv6",
+              "internal": false
+            },
+            {
+              "name": "Wi-Fi",
+              "address": "2401:4900:8fd0:844b:d805:168e:a942:8757",
+              "netmask": "ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff",
+              "family": "IPv6",
+              "internal": false
+            },
+            {
+              "name": "Wi-Fi",
+              "address": "fe80::dc01:5cdf:704c:63a",
+              "netmask": "ffff:ffff:ffff:ffff::",
+              "family": "IPv6",
+              "internal": false
+            },
+            {
+              "name": "Wi-Fi",
+              "address": "192.168.1.3",
+              "netmask": "255.255.255.0",
+              "family": "IPv4",
+              "internal": false
+            },
+            {
+              "name": "Loopback Pseudo-Interface 1",
+              "address": "::1",
+              "netmask": "ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff",
+              "family": "IPv6",
+              "internal": true
+            },
+            {
+              "name": "Loopback Pseudo-Interface 1",
+              "address": "127.0.0.1",
+              "netmask": "255.0.0.0",
+              "family": "IPv4",
+              "internal": true
+            }
+          ],
+          "primaryNetworkInterface": "Wi-Fi",
+          "primaryNetworkAddress": "192.168.1.3",
+          "displayCount": 1,
+          "displays": [
+            {
+              "id": "platform:1542600385",
+              "width": 1920,
+              "height": 1080,
+              "refresh_rate_hz": 60,
+              "orientation": "landscape",
+              "connected": true
+            }
+          ],
+          "hostname": "LAPTOP-U0GRIOQL",
+          "osVersion": "win32 10.0.26300"
+        },
+        "timestamp": "2026-11-29T03:16:00.542Z"
+      },
+      "original_report_sha256": "90521335f914497d4fad32cbfb026b373372b367d6b9b7165d13d8435922e013"
+    },
+    "final19b-close-reopen-settled": {
+      "report": "observe-20261129T031630195Z.json",
+      "report_sha256": "34b717d0f22dee761550eac3026b2294d7626b2000b9c79d18ab423ed25bd262",
+      "image": "desktop-20261129T031630195Z.png",
+      "image_sha256": "78f3db1ecd34d20a1bea264d5fb593eef8a2cf277ae0e9d62da4bf588e7d915e",
+      "timestamp": "2026-11-29T03:16:30.2070098Z",
+      "center_rgb": [
+        30,
+        75,
+        220
+      ],
+      "processes": [
+        {
+          "Pid": 13908,
+          "Session": 1,
+          "Exe": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe",
+          "CommandLine": "\"C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\" ",
+          "WindowHandle": 984222,
+          "WindowTitle": "DARSHAN Player"
+        },
+        {
+          "Pid": 4188,
+          "Session": 1,
+          "Exe": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe",
+          "CommandLine": "\"C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\" --type=gpu-process --user-data-dir=\"C:\\Users\\Aayush Kumar\\AppData\\Roaming\\darshan-player\" --gpu-preferences=UAAAAAAAAADgAAAEAAAAAAAAAAAAAAAAAABgAAEAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAEAAAAAAAAAAIAAAAAAAAAAgAAAAAAAAA --field-trial-handle=1960,i,11820039102356154019,15320928114201550116,262144 --disable-features=SpareRendererForSitePerProcess,WinDelaySpellcheckServiceInit,WinRetrieveSuggestionsOnlyOnDemand --variations-seed-version --mojo-platform-channel-handle=1948 /prefetch:2",
+          "WindowHandle": 0,
+          "WindowTitle": ""
+        },
+        {
+          "Pid": 716,
+          "Session": 1,
+          "Exe": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe",
+          "CommandLine": "\"C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\" --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=none --user-data-dir=\"C:\\Users\\Aayush Kumar\\AppData\\Roaming\\darshan-player\" --field-trial-handle=2172,i,11820039102356154019,15320928114201550116,262144 --disable-features=SpareRendererForSitePerProcess,WinDelaySpellcheckServiceInit,WinRetrieveSuggestionsOnlyOnDemand --variations-seed-version --mojo-platform-channel-handle=2168 /prefetch:11",
+          "WindowHandle": 0,
+          "WindowTitle": ""
+        },
+        {
+          "Pid": 16452,
+          "Session": 1,
+          "Exe": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe",
+          "CommandLine": "\"C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\" --type=renderer --user-data-dir=\"C:\\Users\\Aayush Kumar\\AppData\\Roaming\\darshan-player\" --app-user-model-id=com.darshan.player --app-path=\"C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\resources\\app.asar\" --enable-sandbox --video-capture-use-gpu-memory-buffer --lang=en-US --device-scale-factor=1.25 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=5 --time-ticks-at-unix-epoch=-1795914522899241 --launch-time-ticks=7639361574 --field-trial-handle=3656,i,11820039102356154019,15320928114201550116,262144 --disable-features=SpareRendererForSitePerProcess,WinDelaySpellcheckServiceInit,WinRetrieveSuggestionsOnlyOnDemand --variations-seed-version --mojo-platform-channel-handle=1804 /prefetch:1",
+          "WindowHandle": 0,
+          "WindowTitle": ""
+        }
+      ],
+      "health": {
+        "status": "healthy",
+        "appVersion": "1.0.0",
+        "uptime": 7667.625,
+        "cacheUsage": {
+          "totalBytes": 268435456,
+          "usedBytes": 1485,
+          "freeBytes": 268433971,
+          "entryCount": 1,
+          "quarantinedCount": 0,
+          "usagePercent": 0.0005532056093215942,
+          "itemCount": 1
+        },
+        "offlineReplay": {
+          "requestQueue": {
+            "stats": {
+              "pendingItems": 0,
+              "pendingBytes": 0,
+              "dropped": 1,
+              "droppedBytes": 4325,
+              "compacted": 2,
+              "compactedBytes": 8645,
+              "lastDropReason": "max-retries-exceeded",
+              "lastDropAt": "2026-11-29T02:49:43.463Z",
+              "lastCompactionReason": "heartbeat-latest-state",
+              "lastCompactionAt": "2026-11-29T02:49:06.497Z",
+              "categories": {
+                "heartbeat": {
+                  "pendingItems": 0,
+                  "pendingBytes": 0,
+                  "dropped": 1,
+                  "compacted": 2
+                },
+                "screenshot": {
+                  "pendingItems": 0,
+                  "pendingBytes": 0,
+                  "dropped": 0,
+                  "compacted": 0
+                },
+                "command-ack": {
+                  "pendingItems": 0,
+                  "pendingBytes": 0,
+                  "dropped": 0,
+                  "compacted": 0
+                },
+                "default": {
+                  "pendingItems": 0,
+                  "pendingBytes": 0,
+                  "dropped": 0,
+                  "compacted": 0
+                }
+              }
+            },
+            "budgets": {
+              "totalMaxItems": 256,
+              "totalMaxBytes": 2684355,
+              "categories": {
+                "heartbeat": {
+                  "maxItems": 24,
+                  "maxBytes": 262144,
+                  "replayBatchSize": 4,
+                  "replayDelayMs": [
+                    50,
+                    150
+                  ]
+                },
+                "screenshot": {
+                  "maxItems": 4,
+                  "maxBytes": 2684355,
+                  "replayBatchSize": 1,
+                  "replayDelayMs": [
+                    250,
+                    500
+                  ]
+                },
+                "command-ack": {
+                  "maxItems": 128,
+                  "maxBytes": 262144,
+                  "replayBatchSize": 8,
+                  "replayDelayMs": [
+                    50,
+                    150
+                  ]
+                },
+                "default": {
+                  "maxItems": 64,
+                  "maxBytes": 524288,
+                  "replayBatchSize": 6,
+                  "replayDelayMs": [
+                    100,
+                    250
+                  ]
+                }
+              }
+            },
+            "oldestAgeSeconds": {
+              "all": 0,
+              "heartbeat": 0,
+              "screenshot": 0,
+              "command-ack": 0,
+              "default": 0
+            }
+          },
+          "proofOfPlay": {
+            "stats": {
+              "bufferItems": 0,
+              "bufferBytes": 0,
+              "spoolFiles": 0,
+              "spoolBytes": 0,
+              "droppedEvents": 0,
+              "droppedBytes": 0,
+              "compactedEvents": 0,
+              "compactedBytes": 0
+            },
+            "budgets": {
+              "maxBufferEvents": 100,
+              "maxBufferBytes": 524288,
+              "maxSpoolFiles": 32,
+              "maxSpoolBytes": 5368709,
+              "maxSpoolEventsPerFile": 50,
+              "maxReplayBatchSize": 25
+            }
+          }
+        },
+        "lastErrors": [],
+        "systemStats": {
+          "cpuUsage": 19.26,
+          "cpuCores": 8,
+          "cpuLoad1m": 0,
+          "cpuLoad5m": 0,
+          "cpuLoad15m": 0,
+          "memoryUsage": 3845398528,
+          "memoryTotal": 6255276032,
+          "memoryFree": 2409877504,
+          "diskUsage": 191998664704,
+          "diskTotal": 509522997248,
+          "diskFree": 317524332544,
+          "uptime": 7667.625,
+          "networkInterfaces": [
+            {
+              "name": "Wi-Fi",
+              "address": "2401:4900:8fd0:844b:2804:d54:dcfd:4eb",
+              "netmask": "ffff:ffff:ffff:ffff::",
+              "family": "IPv6",
+              "internal": false
+            },
+            {
+              "name": "Wi-Fi",
+              "address": "2401:4900:8fd0:844b:d805:168e:a942:8757",
+              "netmask": "ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff",
+              "family": "IPv6",
+              "internal": false
+            },
+            {
+              "name": "Wi-Fi",
+              "address": "fe80::dc01:5cdf:704c:63a",
+              "netmask": "ffff:ffff:ffff:ffff::",
+              "family": "IPv6",
+              "internal": false
+            },
+            {
+              "name": "Wi-Fi",
+              "address": "192.168.1.3",
+              "netmask": "255.255.255.0",
+              "family": "IPv4",
+              "internal": false
+            },
+            {
+              "name": "Loopback Pseudo-Interface 1",
+              "address": "::1",
+              "netmask": "ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff",
+              "family": "IPv6",
+              "internal": true
+            },
+            {
+              "name": "Loopback Pseudo-Interface 1",
+              "address": "127.0.0.1",
+              "netmask": "255.0.0.0",
+              "family": "IPv4",
+              "internal": true
+            }
+          ],
+          "primaryNetworkInterface": "Wi-Fi",
+          "primaryNetworkAddress": "192.168.1.3",
+          "displayCount": 1,
+          "displays": [
+            {
+              "id": "platform:1542600385",
+              "width": 1920,
+              "height": 1080,
+              "refresh_rate_hz": 60,
+              "orientation": "landscape",
+              "connected": true
+            }
+          ],
+          "hostname": "LAPTOP-U0GRIOQL",
+          "osVersion": "win32 10.0.26300"
+        },
+        "timestamp": "2026-11-29T03:16:30.558Z"
+      },
+      "original_report_sha256": "7dd9187755cd0c410ea19bedb78ed5a40ff218f8522d42f17ae0a83c3497b1a6"
+    },
+    "final19b-scheduled-A": {
+      "report": "observe-20261129T031703873Z.json",
+      "report_sha256": "4dec2194a5405cb07bfaa71699d078af2c5bf64ab20c98e5632c138c602968e1",
+      "image": "desktop-20261129T031703873Z.png",
+      "image_sha256": "8b4fedc1a89961747ade6c61f4ae3858f222c6e6004ff34a9d0962cca9a8c5fe",
+      "timestamp": "2026-11-29T03:17:03.8739231Z",
+      "center_rgb": [
+        220,
+        35,
+        45
+      ],
+      "processes": [
+        {
+          "Pid": 13908,
+          "Session": 1,
+          "Exe": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe",
+          "CommandLine": "\"C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\" ",
+          "WindowHandle": 984222,
+          "WindowTitle": "DARSHAN Player"
+        },
+        {
+          "Pid": 4188,
+          "Session": 1,
+          "Exe": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe",
+          "CommandLine": "\"C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\" --type=gpu-process --user-data-dir=\"C:\\Users\\Aayush Kumar\\AppData\\Roaming\\darshan-player\" --gpu-preferences=UAAAAAAAAADgAAAEAAAAAAAAAAAAAAAAAABgAAEAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAEAAAAAAAAAAIAAAAAAAAAAgAAAAAAAAA --field-trial-handle=1960,i,11820039102356154019,15320928114201550116,262144 --disable-features=SpareRendererForSitePerProcess,WinDelaySpellcheckServiceInit,WinRetrieveSuggestionsOnlyOnDemand --variations-seed-version --mojo-platform-channel-handle=1948 /prefetch:2",
+          "WindowHandle": 0,
+          "WindowTitle": ""
+        },
+        {
+          "Pid": 716,
+          "Session": 1,
+          "Exe": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe",
+          "CommandLine": "\"C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\" --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=none --user-data-dir=\"C:\\Users\\Aayush Kumar\\AppData\\Roaming\\darshan-player\" --field-trial-handle=2172,i,11820039102356154019,15320928114201550116,262144 --disable-features=SpareRendererForSitePerProcess,WinDelaySpellcheckServiceInit,WinRetrieveSuggestionsOnlyOnDemand --variations-seed-version --mojo-platform-channel-handle=2168 /prefetch:11",
+          "WindowHandle": 0,
+          "WindowTitle": ""
+        },
+        {
+          "Pid": 16452,
+          "Session": 1,
+          "Exe": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe",
+          "CommandLine": "\"C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\" --type=renderer --user-data-dir=\"C:\\Users\\Aayush Kumar\\AppData\\Roaming\\darshan-player\" --app-user-model-id=com.darshan.player --app-path=\"C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\resources\\app.asar\" --enable-sandbox --video-capture-use-gpu-memory-buffer --lang=en-US --device-scale-factor=1.25 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=5 --time-ticks-at-unix-epoch=-1795914522899241 --launch-time-ticks=7639361574 --field-trial-handle=3656,i,11820039102356154019,15320928114201550116,262144 --disable-features=SpareRendererForSitePerProcess,WinDelaySpellcheckServiceInit,WinRetrieveSuggestionsOnlyOnDemand --variations-seed-version --mojo-platform-channel-handle=1804 /prefetch:1",
+          "WindowHandle": 0,
+          "WindowTitle": ""
+        }
+      ],
+      "health": {
+        "status": "healthy",
+        "appVersion": "1.0.0",
+        "uptime": 7701.265,
+        "lastScheduleSync": "2026-11-29T03:17:00.055Z",
+        "cacheUsage": {
+          "totalBytes": 268435456,
+          "usedBytes": 2970,
+          "freeBytes": 268432486,
+          "entryCount": 2,
+          "quarantinedCount": 0,
+          "usagePercent": 0.0011064112186431885,
+          "itemCount": 2
+        },
+        "offlineReplay": {
+          "requestQueue": {
+            "stats": {
+              "pendingItems": 0,
+              "pendingBytes": 0,
+              "dropped": 1,
+              "droppedBytes": 4325,
+              "compacted": 2,
+              "compactedBytes": 8645,
+              "lastDropReason": "max-retries-exceeded",
+              "lastDropAt": "2026-11-29T02:49:43.463Z",
+              "lastCompactionReason": "heartbeat-latest-state",
+              "lastCompactionAt": "2026-11-29T02:49:06.497Z",
+              "categories": {
+                "heartbeat": {
+                  "pendingItems": 0,
+                  "pendingBytes": 0,
+                  "dropped": 1,
+                  "compacted": 2
+                },
+                "screenshot": {
+                  "pendingItems": 0,
+                  "pendingBytes": 0,
+                  "dropped": 0,
+                  "compacted": 0
+                },
+                "command-ack": {
+                  "pendingItems": 0,
+                  "pendingBytes": 0,
+                  "dropped": 0,
+                  "compacted": 0
+                },
+                "default": {
+                  "pendingItems": 0,
+                  "pendingBytes": 0,
+                  "dropped": 0,
+                  "compacted": 0
+                }
+              }
+            },
+            "budgets": {
+              "totalMaxItems": 256,
+              "totalMaxBytes": 2684355,
+              "categories": {
+                "heartbeat": {
+                  "maxItems": 24,
+                  "maxBytes": 262144,
+                  "replayBatchSize": 4,
+                  "replayDelayMs": [
+                    50,
+                    150
+                  ]
+                },
+                "screenshot": {
+                  "maxItems": 4,
+                  "maxBytes": 2684355,
+                  "replayBatchSize": 1,
+                  "replayDelayMs": [
+                    250,
+                    500
+                  ]
+                },
+                "command-ack": {
+                  "maxItems": 128,
+                  "maxBytes": 262144,
+                  "replayBatchSize": 8,
+                  "replayDelayMs": [
+                    50,
+                    150
+                  ]
+                },
+                "default": {
+                  "maxItems": 64,
+                  "maxBytes": 524288,
+                  "replayBatchSize": 6,
+                  "replayDelayMs": [
+                    100,
+                    250
+                  ]
+                }
+              }
+            },
+            "oldestAgeSeconds": {
+              "all": 0,
+              "heartbeat": 0,
+              "screenshot": 0,
+              "command-ack": 0,
+              "default": 0
+            }
+          },
+          "proofOfPlay": {
+            "stats": {
+              "bufferItems": 1,
+              "bufferBytes": 427,
+              "spoolFiles": 0,
+              "spoolBytes": 0,
+              "droppedEvents": 0,
+              "droppedBytes": 0,
+              "compactedEvents": 0,
+              "compactedBytes": 0
+            },
+            "budgets": {
+              "maxBufferEvents": 100,
+              "maxBufferBytes": 524288,
+              "maxSpoolFiles": 32,
+              "maxSpoolBytes": 5368709,
+              "maxSpoolEventsPerFile": 50,
+              "maxReplayBatchSize": 25
+            }
+          }
+        },
+        "lastErrors": [],
+        "systemStats": {
+          "cpuUsage": 27.5,
+          "cpuCores": 8,
+          "cpuLoad1m": 0,
+          "cpuLoad5m": 0,
+          "cpuLoad15m": 0,
+          "memoryUsage": 3977195520,
+          "memoryTotal": 6255276032,
+          "memoryFree": 2278080512,
+          "diskUsage": 191999475712,
+          "diskTotal": 509522997248,
+          "diskFree": 317523521536,
+          "uptime": 7701.265,
+          "networkInterfaces": [
+            {
+              "name": "Wi-Fi",
+              "address": "2401:4900:8fd0:844b:2804:d54:dcfd:4eb",
+              "netmask": "ffff:ffff:ffff:ffff::",
+              "family": "IPv6",
+              "internal": false
+            },
+            {
+              "name": "Wi-Fi",
+              "address": "2401:4900:8fd0:844b:d805:168e:a942:8757",
+              "netmask": "ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff",
+              "family": "IPv6",
+              "internal": false
+            },
+            {
+              "name": "Wi-Fi",
+              "address": "fe80::dc01:5cdf:704c:63a",
+              "netmask": "ffff:ffff:ffff:ffff::",
+              "family": "IPv6",
+              "internal": false
+            },
+            {
+              "name": "Wi-Fi",
+              "address": "192.168.1.3",
+              "netmask": "255.255.255.0",
+              "family": "IPv4",
+              "internal": false
+            },
+            {
+              "name": "Loopback Pseudo-Interface 1",
+              "address": "::1",
+              "netmask": "ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff",
+              "family": "IPv6",
+              "internal": true
+            },
+            {
+              "name": "Loopback Pseudo-Interface 1",
+              "address": "127.0.0.1",
+              "netmask": "255.0.0.0",
+              "family": "IPv4",
+              "internal": true
+            }
+          ],
+          "primaryNetworkInterface": "Wi-Fi",
+          "primaryNetworkAddress": "192.168.1.3",
+          "displayCount": 1,
+          "displays": [
+            {
+              "id": "platform:1542600385",
+              "width": 1920,
+              "height": 1080,
+              "refresh_rate_hz": 60,
+              "orientation": "landscape",
+              "connected": true
+            }
+          ],
+          "hostname": "LAPTOP-U0GRIOQL",
+          "osVersion": "win32 10.0.26300"
+        },
+        "timestamp": "2026-11-29T03:17:04.202Z"
+      },
+      "original_report_sha256": "d73f2929025df1d90f3f95f4ed6aa0e757f3ed4fab2af519155619ef31261ade"
+    },
+    "final19b-take-down-blue": {
+      "report": "observe-20261129T031712642Z.json",
+      "report_sha256": "706dc534e37d5546412bd566a7bfa748203010601b8552560ce7530811c06792",
+      "image": "desktop-20261129T031712642Z.png",
+      "image_sha256": "78f3db1ecd34d20a1bea264d5fb593eef8a2cf277ae0e9d62da4bf588e7d915e",
+      "timestamp": "2026-11-29T03:17:12.6428164Z",
+      "center_rgb": [
+        30,
+        75,
+        220
+      ],
+      "processes": [
+        {
+          "Pid": 13908,
+          "Session": 1,
+          "Exe": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe",
+          "CommandLine": "\"C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\" ",
+          "WindowHandle": 984222,
+          "WindowTitle": "DARSHAN Player"
+        },
+        {
+          "Pid": 4188,
+          "Session": 1,
+          "Exe": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe",
+          "CommandLine": "\"C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\" --type=gpu-process --user-data-dir=\"C:\\Users\\Aayush Kumar\\AppData\\Roaming\\darshan-player\" --gpu-preferences=UAAAAAAAAADgAAAEAAAAAAAAAAAAAAAAAABgAAEAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAEAAAAAAAAAAIAAAAAAAAAAgAAAAAAAAA --field-trial-handle=1960,i,11820039102356154019,15320928114201550116,262144 --disable-features=SpareRendererForSitePerProcess,WinDelaySpellcheckServiceInit,WinRetrieveSuggestionsOnlyOnDemand --variations-seed-version --mojo-platform-channel-handle=1948 /prefetch:2",
+          "WindowHandle": 0,
+          "WindowTitle": ""
+        },
+        {
+          "Pid": 716,
+          "Session": 1,
+          "Exe": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe",
+          "CommandLine": "\"C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\" --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=none --user-data-dir=\"C:\\Users\\Aayush Kumar\\AppData\\Roaming\\darshan-player\" --field-trial-handle=2172,i,11820039102356154019,15320928114201550116,262144 --disable-features=SpareRendererForSitePerProcess,WinDelaySpellcheckServiceInit,WinRetrieveSuggestionsOnlyOnDemand --variations-seed-version --mojo-platform-channel-handle=2168 /prefetch:11",
+          "WindowHandle": 0,
+          "WindowTitle": ""
+        },
+        {
+          "Pid": 16452,
+          "Session": 1,
+          "Exe": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe",
+          "CommandLine": "\"C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\" --type=renderer --user-data-dir=\"C:\\Users\\Aayush Kumar\\AppData\\Roaming\\darshan-player\" --app-user-model-id=com.darshan.player --app-path=\"C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\resources\\app.asar\" --enable-sandbox --video-capture-use-gpu-memory-buffer --lang=en-US --device-scale-factor=1.25 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=5 --time-ticks-at-unix-epoch=-1795914522899241 --launch-time-ticks=7639361574 --field-trial-handle=3656,i,11820039102356154019,15320928114201550116,262144 --disable-features=SpareRendererForSitePerProcess,WinDelaySpellcheckServiceInit,WinRetrieveSuggestionsOnlyOnDemand --variations-seed-version --mojo-platform-channel-handle=1804 /prefetch:1",
+          "WindowHandle": 0,
+          "WindowTitle": ""
+        }
+      ],
+      "health": {
+        "status": "healthy",
+        "appVersion": "1.0.0",
+        "uptime": 7710.046,
+        "lastScheduleSync": "2026-11-29T03:17:00.055Z",
+        "cacheUsage": {
+          "totalBytes": 268435456,
+          "usedBytes": 2970,
+          "freeBytes": 268432486,
+          "entryCount": 2,
+          "quarantinedCount": 0,
+          "usagePercent": 0.0011064112186431885,
+          "itemCount": 2
+        },
+        "offlineReplay": {
+          "requestQueue": {
+            "stats": {
+              "pendingItems": 0,
+              "pendingBytes": 0,
+              "dropped": 1,
+              "droppedBytes": 4325,
+              "compacted": 2,
+              "compactedBytes": 8645,
+              "lastDropReason": "max-retries-exceeded",
+              "lastDropAt": "2026-11-29T02:49:43.463Z",
+              "lastCompactionReason": "heartbeat-latest-state",
+              "lastCompactionAt": "2026-11-29T02:49:06.497Z",
+              "categories": {
+                "heartbeat": {
+                  "pendingItems": 0,
+                  "pendingBytes": 0,
+                  "dropped": 1,
+                  "compacted": 2
+                },
+                "screenshot": {
+                  "pendingItems": 0,
+                  "pendingBytes": 0,
+                  "dropped": 0,
+                  "compacted": 0
+                },
+                "command-ack": {
+                  "pendingItems": 0,
+                  "pendingBytes": 0,
+                  "dropped": 0,
+                  "compacted": 0
+                },
+                "default": {
+                  "pendingItems": 0,
+                  "pendingBytes": 0,
+                  "dropped": 0,
+                  "compacted": 0
+                }
+              }
+            },
+            "budgets": {
+              "totalMaxItems": 256,
+              "totalMaxBytes": 2684355,
+              "categories": {
+                "heartbeat": {
+                  "maxItems": 24,
+                  "maxBytes": 262144,
+                  "replayBatchSize": 4,
+                  "replayDelayMs": [
+                    50,
+                    150
+                  ]
+                },
+                "screenshot": {
+                  "maxItems": 4,
+                  "maxBytes": 2684355,
+                  "replayBatchSize": 1,
+                  "replayDelayMs": [
+                    250,
+                    500
+                  ]
+                },
+                "command-ack": {
+                  "maxItems": 128,
+                  "maxBytes": 262144,
+                  "replayBatchSize": 8,
+                  "replayDelayMs": [
+                    50,
+                    150
+                  ]
+                },
+                "default": {
+                  "maxItems": 64,
+                  "maxBytes": 524288,
+                  "replayBatchSize": 6,
+                  "replayDelayMs": [
+                    100,
+                    250
+                  ]
+                }
+              }
+            },
+            "oldestAgeSeconds": {
+              "all": 0,
+              "heartbeat": 0,
+              "screenshot": 0,
+              "command-ack": 0,
+              "default": 0
+            }
+          },
+          "proofOfPlay": {
+            "stats": {
+              "bufferItems": 2,
+              "bufferBytes": 854,
+              "spoolFiles": 0,
+              "spoolBytes": 0,
+              "droppedEvents": 0,
+              "droppedBytes": 0,
+              "compactedEvents": 0,
+              "compactedBytes": 0
+            },
+            "budgets": {
+              "maxBufferEvents": 100,
+              "maxBufferBytes": 524288,
+              "maxSpoolFiles": 32,
+              "maxSpoolBytes": 5368709,
+              "maxSpoolEventsPerFile": 50,
+              "maxReplayBatchSize": 25
+            }
+          }
+        },
+        "lastErrors": [],
+        "systemStats": {
+          "cpuUsage": 20.5,
+          "cpuCores": 8,
+          "cpuLoad1m": 0,
+          "cpuLoad5m": 0,
+          "cpuLoad15m": 0,
+          "memoryUsage": 3967893504,
+          "memoryTotal": 6255276032,
+          "memoryFree": 2287382528,
+          "diskUsage": 191999606784,
+          "diskTotal": 509522997248,
+          "diskFree": 317523390464,
+          "uptime": 7710.046,
+          "networkInterfaces": [
+            {
+              "name": "Wi-Fi",
+              "address": "2401:4900:8fd0:844b:2804:d54:dcfd:4eb",
+              "netmask": "ffff:ffff:ffff:ffff::",
+              "family": "IPv6",
+              "internal": false
+            },
+            {
+              "name": "Wi-Fi",
+              "address": "2401:4900:8fd0:844b:d805:168e:a942:8757",
+              "netmask": "ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff",
+              "family": "IPv6",
+              "internal": false
+            },
+            {
+              "name": "Wi-Fi",
+              "address": "fe80::dc01:5cdf:704c:63a",
+              "netmask": "ffff:ffff:ffff:ffff::",
+              "family": "IPv6",
+              "internal": false
+            },
+            {
+              "name": "Wi-Fi",
+              "address": "192.168.1.3",
+              "netmask": "255.255.255.0",
+              "family": "IPv4",
+              "internal": false
+            },
+            {
+              "name": "Loopback Pseudo-Interface 1",
+              "address": "::1",
+              "netmask": "ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff",
+              "family": "IPv6",
+              "internal": true
+            },
+            {
+              "name": "Loopback Pseudo-Interface 1",
+              "address": "127.0.0.1",
+              "netmask": "255.0.0.0",
+              "family": "IPv4",
+              "internal": true
+            }
+          ],
+          "primaryNetworkInterface": "Wi-Fi",
+          "primaryNetworkAddress": "192.168.1.3",
+          "displayCount": 1,
+          "displays": [
+            {
+              "id": "platform:1542600385",
+              "width": 1920,
+              "height": 1080,
+              "refresh_rate_hz": 60,
+              "orientation": "landscape",
+              "connected": true
+            }
+          ],
+          "hostname": "LAPTOP-U0GRIOQL",
+          "osVersion": "win32 10.0.26300"
+        },
+        "timestamp": "2026-11-29T03:17:12.983Z"
+      },
+      "original_report_sha256": "c3cb9228cfb8366b215a8332a03fc80f0b939364f38bd27ec5a6d543e6648bfd"
+    },
+    "final19b-emergency-active": {
+      "report": "observe-20261129T031746549Z.json",
+      "report_sha256": "e7a0f4cbe2af3ac4cbff16e53a6b85c54d307fcaba8e42c24d92307f75eea02c",
+      "image": "desktop-20261129T031746549Z.png",
+      "image_sha256": "b664d942a6a6dee9a921262d0d89580d66f3f6e677d1096775036db2e4153039",
+      "timestamp": "2026-11-29T03:17:46.5576961Z",
+      "center_rgb": [
+        100,
+        40,
+        32
+      ],
+      "processes": [
+        {
+          "Pid": 13908,
+          "Session": 1,
+          "Exe": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe",
+          "CommandLine": "\"C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\" ",
+          "WindowHandle": 984222,
+          "WindowTitle": "DARSHAN Player"
+        },
+        {
+          "Pid": 4188,
+          "Session": 1,
+          "Exe": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe",
+          "CommandLine": "\"C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\" --type=gpu-process --user-data-dir=\"C:\\Users\\Aayush Kumar\\AppData\\Roaming\\darshan-player\" --gpu-preferences=UAAAAAAAAADgAAAEAAAAAAAAAAAAAAAAAABgAAEAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAEAAAAAAAAAAIAAAAAAAAAAgAAAAAAAAA --field-trial-handle=1960,i,11820039102356154019,15320928114201550116,262144 --disable-features=SpareRendererForSitePerProcess,WinDelaySpellcheckServiceInit,WinRetrieveSuggestionsOnlyOnDemand --variations-seed-version --mojo-platform-channel-handle=1948 /prefetch:2",
+          "WindowHandle": 0,
+          "WindowTitle": ""
+        },
+        {
+          "Pid": 716,
+          "Session": 1,
+          "Exe": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe",
+          "CommandLine": "\"C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\" --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=none --user-data-dir=\"C:\\Users\\Aayush Kumar\\AppData\\Roaming\\darshan-player\" --field-trial-handle=2172,i,11820039102356154019,15320928114201550116,262144 --disable-features=SpareRendererForSitePerProcess,WinDelaySpellcheckServiceInit,WinRetrieveSuggestionsOnlyOnDemand --variations-seed-version --mojo-platform-channel-handle=2168 /prefetch:11",
+          "WindowHandle": 0,
+          "WindowTitle": ""
+        },
+        {
+          "Pid": 16452,
+          "Session": 1,
+          "Exe": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe",
+          "CommandLine": "\"C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\" --type=renderer --user-data-dir=\"C:\\Users\\Aayush Kumar\\AppData\\Roaming\\darshan-player\" --app-user-model-id=com.darshan.player --app-path=\"C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\resources\\app.asar\" --enable-sandbox --video-capture-use-gpu-memory-buffer --lang=en-US --device-scale-factor=1.25 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=5 --time-ticks-at-unix-epoch=-1795914522899241 --launch-time-ticks=7639361574 --field-trial-handle=3656,i,11820039102356154019,15320928114201550116,262144 --disable-features=SpareRendererForSitePerProcess,WinDelaySpellcheckServiceInit,WinRetrieveSuggestionsOnlyOnDemand --variations-seed-version --mojo-platform-channel-handle=1804 /prefetch:1",
+          "WindowHandle": 0,
+          "WindowTitle": ""
+        }
+      ],
+      "health": {
+        "status": "healthy",
+        "appVersion": "1.0.0",
+        "uptime": 7743.953,
+        "lastScheduleSync": "2026-11-29T03:17:42.996Z",
+        "cacheUsage": {
+          "totalBytes": 268435456,
+          "usedBytes": 2970,
+          "freeBytes": 268432486,
+          "entryCount": 2,
+          "quarantinedCount": 0,
+          "usagePercent": 0.0011064112186431885,
+          "itemCount": 2
+        },
+        "offlineReplay": {
+          "requestQueue": {
+            "stats": {
+              "pendingItems": 1,
+              "pendingBytes": 4447,
+              "dropped": 1,
+              "droppedBytes": 4325,
+              "compacted": 4,
+              "compactedBytes": 17411,
+              "lastDropReason": "max-retries-exceeded",
+              "lastDropAt": "2026-11-29T02:49:43.463Z",
+              "lastCompactionReason": "heartbeat-latest-state",
+              "lastCompactionAt": "2026-11-29T03:17:43.633Z",
+              "categories": {
+                "heartbeat": {
+                  "pendingItems": 1,
+                  "pendingBytes": 4447,
+                  "dropped": 1,
+                  "compacted": 4
+                },
+                "screenshot": {
+                  "pendingItems": 0,
+                  "pendingBytes": 0,
+                  "dropped": 0,
+                  "compacted": 0
+                },
+                "command-ack": {
+                  "pendingItems": 0,
+                  "pendingBytes": 0,
+                  "dropped": 0,
+                  "compacted": 0
+                },
+                "default": {
+                  "pendingItems": 0,
+                  "pendingBytes": 0,
+                  "dropped": 0,
+                  "compacted": 0
+                }
+              }
+            },
+            "budgets": {
+              "totalMaxItems": 256,
+              "totalMaxBytes": 2684355,
+              "categories": {
+                "heartbeat": {
+                  "maxItems": 24,
+                  "maxBytes": 262144,
+                  "replayBatchSize": 4,
+                  "replayDelayMs": [
+                    50,
+                    150
+                  ]
+                },
+                "screenshot": {
+                  "maxItems": 4,
+                  "maxBytes": 2684355,
+                  "replayBatchSize": 1,
+                  "replayDelayMs": [
+                    250,
+                    500
+                  ]
+                },
+                "command-ack": {
+                  "maxItems": 128,
+                  "maxBytes": 262144,
+                  "replayBatchSize": 8,
+                  "replayDelayMs": [
+                    50,
+                    150
+                  ]
+                },
+                "default": {
+                  "maxItems": 64,
+                  "maxBytes": 524288,
+                  "replayBatchSize": 6,
+                  "replayDelayMs": [
+                    100,
+                    250
+                  ]
+                }
+              }
+            },
+            "oldestAgeSeconds": {
+              "all": 3.256,
+              "heartbeat": 3.256,
+              "screenshot": 0,
+              "command-ack": 0,
+              "default": 0
+            }
+          },
+          "proofOfPlay": {
+            "stats": {
+              "bufferItems": 2,
+              "bufferBytes": 854,
+              "spoolFiles": 0,
+              "spoolBytes": 0,
+              "droppedEvents": 0,
+              "droppedBytes": 0,
+              "compactedEvents": 0,
+              "compactedBytes": 0
+            },
+            "budgets": {
+              "maxBufferEvents": 100,
+              "maxBufferBytes": 524288,
+              "maxSpoolFiles": 32,
+              "maxSpoolBytes": 5368709,
+              "maxSpoolEventsPerFile": 50,
+              "maxReplayBatchSize": 25
+            }
+          }
+        },
+        "lastErrors": [],
+        "systemStats": {
+          "cpuUsage": 23.38,
+          "cpuCores": 8,
+          "cpuLoad1m": 0,
+          "cpuLoad5m": 0,
+          "cpuLoad15m": 0,
+          "memoryUsage": 3925975040,
+          "memoryTotal": 6255276032,
+          "memoryFree": 2329300992,
+          "diskUsage": 191999709184,
+          "diskTotal": 509522997248,
+          "diskFree": 317523288064,
+          "uptime": 7743.953,
+          "networkInterfaces": [
+            {
+              "name": "Wi-Fi",
+              "address": "2401:4900:8fd0:844b:2804:d54:dcfd:4eb",
+              "netmask": "ffff:ffff:ffff:ffff::",
+              "family": "IPv6",
+              "internal": false
+            },
+            {
+              "name": "Wi-Fi",
+              "address": "2401:4900:8fd0:844b:d805:168e:a942:8757",
+              "netmask": "ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff",
+              "family": "IPv6",
+              "internal": false
+            },
+            {
+              "name": "Wi-Fi",
+              "address": "fe80::dc01:5cdf:704c:63a",
+              "netmask": "ffff:ffff:ffff:ffff::",
+              "family": "IPv6",
+              "internal": false
+            },
+            {
+              "name": "Wi-Fi",
+              "address": "192.168.1.3",
+              "netmask": "255.255.255.0",
+              "family": "IPv4",
+              "internal": false
+            },
+            {
+              "name": "Loopback Pseudo-Interface 1",
+              "address": "::1",
+              "netmask": "ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff",
+              "family": "IPv6",
+              "internal": true
+            },
+            {
+              "name": "Loopback Pseudo-Interface 1",
+              "address": "127.0.0.1",
+              "netmask": "255.0.0.0",
+              "family": "IPv4",
+              "internal": true
+            }
+          ],
+          "primaryNetworkInterface": "Wi-Fi",
+          "primaryNetworkAddress": "192.168.1.3",
+          "displayCount": 1,
+          "displays": [
+            {
+              "id": "platform:1542600385",
+              "width": 1920,
+              "height": 1080,
+              "refresh_rate_hz": 60,
+              "orientation": "landscape",
+              "connected": true
+            }
+          ],
+          "hostname": "LAPTOP-U0GRIOQL",
+          "osVersion": "win32 10.0.26300"
+        },
+        "timestamp": "2026-11-29T03:17:46.889Z"
+      },
+      "original_report_sha256": "55adcc90e5cf0d896c8946fbb273f011ef4a0d3bfecb876b930a9adfb925df0e"
+    },
+    "final19b-emergency-clear-blue": {
+      "report": "observe-20261129T031755598Z.json",
+      "report_sha256": "eb11547de13824aa340e8faee1b014795c984628a8a1e3f4f89f1d4842b83066",
+      "image": "desktop-20261129T031755598Z.png",
+      "image_sha256": "78f3db1ecd34d20a1bea264d5fb593eef8a2cf277ae0e9d62da4bf588e7d915e",
+      "timestamp": "2026-11-29T03:17:55.5980044Z",
+      "center_rgb": [
+        30,
+        75,
+        220
+      ],
+      "processes": [
+        {
+          "Pid": 13908,
+          "Session": 1,
+          "Exe": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe",
+          "CommandLine": "\"C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\" ",
+          "WindowHandle": 984222,
+          "WindowTitle": "DARSHAN Player"
+        },
+        {
+          "Pid": 4188,
+          "Session": 1,
+          "Exe": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe",
+          "CommandLine": "\"C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\" --type=gpu-process --user-data-dir=\"C:\\Users\\Aayush Kumar\\AppData\\Roaming\\darshan-player\" --gpu-preferences=UAAAAAAAAADgAAAEAAAAAAAAAAAAAAAAAABgAAEAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAEAAAAAAAAAAIAAAAAAAAAAgAAAAAAAAA --field-trial-handle=1960,i,11820039102356154019,15320928114201550116,262144 --disable-features=SpareRendererForSitePerProcess,WinDelaySpellcheckServiceInit,WinRetrieveSuggestionsOnlyOnDemand --variations-seed-version --mojo-platform-channel-handle=1948 /prefetch:2",
+          "WindowHandle": 0,
+          "WindowTitle": ""
+        },
+        {
+          "Pid": 716,
+          "Session": 1,
+          "Exe": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe",
+          "CommandLine": "\"C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\" --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=none --user-data-dir=\"C:\\Users\\Aayush Kumar\\AppData\\Roaming\\darshan-player\" --field-trial-handle=2172,i,11820039102356154019,15320928114201550116,262144 --disable-features=SpareRendererForSitePerProcess,WinDelaySpellcheckServiceInit,WinRetrieveSuggestionsOnlyOnDemand --variations-seed-version --mojo-platform-channel-handle=2168 /prefetch:11",
+          "WindowHandle": 0,
+          "WindowTitle": ""
+        },
+        {
+          "Pid": 16452,
+          "Session": 1,
+          "Exe": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe",
+          "CommandLine": "\"C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\" --type=renderer --user-data-dir=\"C:\\Users\\Aayush Kumar\\AppData\\Roaming\\darshan-player\" --app-user-model-id=com.darshan.player --app-path=\"C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\resources\\app.asar\" --enable-sandbox --video-capture-use-gpu-memory-buffer --lang=en-US --device-scale-factor=1.25 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=5 --time-ticks-at-unix-epoch=-1795914522899241 --launch-time-ticks=7639361574 --field-trial-handle=3656,i,11820039102356154019,15320928114201550116,262144 --disable-features=SpareRendererForSitePerProcess,WinDelaySpellcheckServiceInit,WinRetrieveSuggestionsOnlyOnDemand --variations-seed-version --mojo-platform-channel-handle=1804 /prefetch:1",
+          "WindowHandle": 0,
+          "WindowTitle": ""
+        }
+      ],
+      "health": {
+        "status": "healthy",
+        "appVersion": "1.0.0",
+        "uptime": 7753,
+        "lastScheduleSync": "2026-11-29T03:17:42.996Z",
+        "cacheUsage": {
+          "totalBytes": 268435456,
+          "usedBytes": 2970,
+          "freeBytes": 268432486,
+          "entryCount": 2,
+          "quarantinedCount": 0,
+          "usagePercent": 0.0011064112186431885,
+          "itemCount": 2
+        },
+        "offlineReplay": {
+          "requestQueue": {
+            "stats": {
+              "pendingItems": 1,
+              "pendingBytes": 4447,
+              "dropped": 1,
+              "droppedBytes": 4325,
+              "compacted": 4,
+              "compactedBytes": 17411,
+              "lastDropReason": "max-retries-exceeded",
+              "lastDropAt": "2026-11-29T02:49:43.463Z",
+              "lastCompactionReason": "heartbeat-latest-state",
+              "lastCompactionAt": "2026-11-29T03:17:43.633Z",
+              "categories": {
+                "heartbeat": {
+                  "pendingItems": 1,
+                  "pendingBytes": 4447,
+                  "dropped": 1,
+                  "compacted": 4
+                },
+                "screenshot": {
+                  "pendingItems": 0,
+                  "pendingBytes": 0,
+                  "dropped": 0,
+                  "compacted": 0
+                },
+                "command-ack": {
+                  "pendingItems": 0,
+                  "pendingBytes": 0,
+                  "dropped": 0,
+                  "compacted": 0
+                },
+                "default": {
+                  "pendingItems": 0,
+                  "pendingBytes": 0,
+                  "dropped": 0,
+                  "compacted": 0
+                }
+              }
+            },
+            "budgets": {
+              "totalMaxItems": 256,
+              "totalMaxBytes": 2684355,
+              "categories": {
+                "heartbeat": {
+                  "maxItems": 24,
+                  "maxBytes": 262144,
+                  "replayBatchSize": 4,
+                  "replayDelayMs": [
+                    50,
+                    150
+                  ]
+                },
+                "screenshot": {
+                  "maxItems": 4,
+                  "maxBytes": 2684355,
+                  "replayBatchSize": 1,
+                  "replayDelayMs": [
+                    250,
+                    500
+                  ]
+                },
+                "command-ack": {
+                  "maxItems": 128,
+                  "maxBytes": 262144,
+                  "replayBatchSize": 8,
+                  "replayDelayMs": [
+                    50,
+                    150
+                  ]
+                },
+                "default": {
+                  "maxItems": 64,
+                  "maxBytes": 524288,
+                  "replayBatchSize": 6,
+                  "replayDelayMs": [
+                    100,
+                    250
+                  ]
+                }
+              }
+            },
+            "oldestAgeSeconds": {
+              "all": 12.297,
+              "heartbeat": 12.297,
+              "screenshot": 0,
+              "command-ack": 0,
+              "default": 0
+            }
+          },
+          "proofOfPlay": {
+            "stats": {
+              "bufferItems": 3,
+              "bufferBytes": 1281,
+              "spoolFiles": 0,
+              "spoolBytes": 0,
+              "droppedEvents": 0,
+              "droppedBytes": 0,
+              "compactedEvents": 0,
+              "compactedBytes": 0
+            },
+            "budgets": {
+              "maxBufferEvents": 100,
+              "maxBufferBytes": 524288,
+              "maxSpoolFiles": 32,
+              "maxSpoolBytes": 5368709,
+              "maxSpoolEventsPerFile": 50,
+              "maxReplayBatchSize": 25
+            }
+          }
+        },
+        "lastErrors": [],
+        "systemStats": {
+          "cpuUsage": 22.77,
+          "cpuCores": 8,
+          "cpuLoad1m": 0,
+          "cpuLoad5m": 0,
+          "cpuLoad15m": 0,
+          "memoryUsage": 3923902464,
+          "memoryTotal": 6255276032,
+          "memoryFree": 2331373568,
+          "diskUsage": 191999795200,
+          "diskTotal": 509522997248,
+          "diskFree": 317523202048,
+          "uptime": 7753,
+          "networkInterfaces": [
+            {
+              "name": "Wi-Fi",
+              "address": "2401:4900:8fd0:844b:2804:d54:dcfd:4eb",
+              "netmask": "ffff:ffff:ffff:ffff::",
+              "family": "IPv6",
+              "internal": false
+            },
+            {
+              "name": "Wi-Fi",
+              "address": "2401:4900:8fd0:844b:d805:168e:a942:8757",
+              "netmask": "ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff",
+              "family": "IPv6",
+              "internal": false
+            },
+            {
+              "name": "Wi-Fi",
+              "address": "fe80::dc01:5cdf:704c:63a",
+              "netmask": "ffff:ffff:ffff:ffff::",
+              "family": "IPv6",
+              "internal": false
+            },
+            {
+              "name": "Wi-Fi",
+              "address": "192.168.1.3",
+              "netmask": "255.255.255.0",
+              "family": "IPv4",
+              "internal": false
+            },
+            {
+              "name": "Loopback Pseudo-Interface 1",
+              "address": "::1",
+              "netmask": "ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff",
+              "family": "IPv6",
+              "internal": true
+            },
+            {
+              "name": "Loopback Pseudo-Interface 1",
+              "address": "127.0.0.1",
+              "netmask": "255.0.0.0",
+              "family": "IPv4",
+              "internal": true
+            }
+          ],
+          "primaryNetworkInterface": "Wi-Fi",
+          "primaryNetworkAddress": "192.168.1.3",
+          "displayCount": 1,
+          "displays": [
+            {
+              "id": "platform:1542600385",
+              "width": 1920,
+              "height": 1080,
+              "refresh_rate_hz": 60,
+              "orientation": "landscape",
+              "connected": true
+            }
+          ],
+          "hostname": "LAPTOP-U0GRIOQL",
+          "osVersion": "win32 10.0.26300"
+        },
+        "timestamp": "2026-11-29T03:17:55.930Z"
+      },
+      "original_report_sha256": "95d11252f2d9e2fdae4fb80f9af2130dc3e0a70024f6bed622dd75decfe04498"
+    },
+    "final19b-production-live-opt-in-blue": {
+      "report": "observe-20261129T031827824Z.json",
+      "report_sha256": "36ef1dc5c6a314838ec73f3870a0d64a81f4dd8f23490141141c5cccf1e158ca",
+      "image": "desktop-20261129T031827824Z.png",
+      "image_sha256": "a30ef9c96480b86da010078f62d52adc36858b8fe62545b0cecfca527b51a17c",
+      "timestamp": "2026-11-29T03:18:27.8440926Z",
+      "center_rgb": [
+        30,
+        75,
+        220
+      ],
+      "processes": [
+        {
+          "Pid": 2156,
+          "Session": 1,
+          "Exe": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe",
+          "CommandLine": "\"C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\" ",
+          "WindowHandle": 918504,
+          "WindowTitle": "DARSHAN Player"
+        },
+        {
+          "Pid": 12100,
+          "Session": 1,
+          "Exe": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe",
+          "CommandLine": "\"C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\" --type=gpu-process --user-data-dir=\"C:\\Users\\Aayush Kumar\\AppData\\Roaming\\darshan-player\" --gpu-preferences=UAAAAAAAAADgAAAEAAAAAAAAAAAAAAAAAABgAAEAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAEAAAAAAAAAAIAAAAAAAAAAgAAAAAAAAA --field-trial-handle=1996,i,11324019307285514092,9267168382739797195,262144 --disable-features=SpareRendererForSitePerProcess,WinDelaySpellcheckServiceInit,WinRetrieveSuggestionsOnlyOnDemand --variations-seed-version --mojo-platform-channel-handle=1988 /prefetch:2",
+          "WindowHandle": 0,
+          "WindowTitle": ""
+        },
+        {
+          "Pid": 904,
+          "Session": 1,
+          "Exe": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe",
+          "CommandLine": "\"C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\" --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=none --user-data-dir=\"C:\\Users\\Aayush Kumar\\AppData\\Roaming\\darshan-player\" --field-trial-handle=2192,i,11324019307285514092,9267168382739797195,262144 --disable-features=SpareRendererForSitePerProcess,WinDelaySpellcheckServiceInit,WinRetrieveSuggestionsOnlyOnDemand --variations-seed-version --mojo-platform-channel-handle=2188 /prefetch:11",
+          "WindowHandle": 0,
+          "WindowTitle": ""
+        },
+        {
+          "Pid": 12984,
+          "Session": 1,
+          "Exe": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe",
+          "CommandLine": "\"C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\" --type=renderer --user-data-dir=\"C:\\Users\\Aayush Kumar\\AppData\\Roaming\\darshan-player\" --app-user-model-id=com.darshan.player --app-path=\"C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\resources\\app.asar\" --enable-sandbox --video-capture-use-gpu-memory-buffer --lang=en-US --device-scale-factor=1.25 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=4 --time-ticks-at-unix-epoch=-1795914522901474 --launch-time-ticks=7780238583 --field-trial-handle=3116,i,11324019307285514092,9267168382739797195,262144 --disable-features=SpareRendererForSitePerProcess,WinDelaySpellcheckServiceInit,WinRetrieveSuggestionsOnlyOnDemand --variations-seed-version --mojo-platform-channel-handle=3112 /prefetch:1",
+          "WindowHandle": 0,
+          "WindowTitle": ""
+        }
+      ],
+      "health": {
+        "status": "healthy",
+        "appVersion": "1.0.0",
+        "uptime": 7785.25,
+        "cacheUsage": {
+          "totalBytes": 268435456,
+          "usedBytes": 1485,
+          "freeBytes": 268433971,
+          "entryCount": 1,
+          "quarantinedCount": 0,
+          "usagePercent": 0.0005532056093215942,
+          "itemCount": 1
+        },
+        "offlineReplay": {
+          "requestQueue": {
+            "stats": {
+              "pendingItems": 0,
+              "pendingBytes": 0,
+              "dropped": 2,
+              "droppedBytes": 8772,
+              "compacted": 4,
+              "compactedBytes": 17411,
+              "lastDropReason": "max-retries-exceeded",
+              "lastDropAt": "2026-11-29T03:18:26.657Z",
+              "lastCompactionReason": "heartbeat-latest-state",
+              "lastCompactionAt": "2026-11-29T03:17:43.633Z",
+              "categories": {
+                "heartbeat": {
+                  "pendingItems": 0,
+                  "pendingBytes": 0,
+                  "dropped": 2,
+                  "compacted": 4
+                },
+                "screenshot": {
+                  "pendingItems": 0,
+                  "pendingBytes": 0,
+                  "dropped": 0,
+                  "compacted": 0
+                },
+                "command-ack": {
+                  "pendingItems": 0,
+                  "pendingBytes": 0,
+                  "dropped": 0,
+                  "compacted": 0
+                },
+                "default": {
+                  "pendingItems": 0,
+                  "pendingBytes": 0,
+                  "dropped": 0,
+                  "compacted": 0
+                }
+              }
+            },
+            "budgets": {
+              "totalMaxItems": 256,
+              "totalMaxBytes": 2684355,
+              "categories": {
+                "heartbeat": {
+                  "maxItems": 24,
+                  "maxBytes": 262144,
+                  "replayBatchSize": 4,
+                  "replayDelayMs": [
+                    50,
+                    150
+                  ]
+                },
+                "screenshot": {
+                  "maxItems": 4,
+                  "maxBytes": 2684355,
+                  "replayBatchSize": 1,
+                  "replayDelayMs": [
+                    250,
+                    500
+                  ]
+                },
+                "command-ack": {
+                  "maxItems": 128,
+                  "maxBytes": 262144,
+                  "replayBatchSize": 8,
+                  "replayDelayMs": [
+                    50,
+                    150
+                  ]
+                },
+                "default": {
+                  "maxItems": 64,
+                  "maxBytes": 524288,
+                  "replayBatchSize": 6,
+                  "replayDelayMs": [
+                    100,
+                    250
+                  ]
+                }
+              }
+            },
+            "oldestAgeSeconds": {
+              "all": 0,
+              "heartbeat": 0,
+              "screenshot": 0,
+              "command-ack": 0,
+              "default": 0
+            }
+          },
+          "proofOfPlay": {
+            "stats": {
+              "bufferItems": 0,
+              "bufferBytes": 0,
+              "spoolFiles": 0,
+              "spoolBytes": 0,
+              "droppedEvents": 0,
+              "droppedBytes": 0,
+              "compactedEvents": 0,
+              "compactedBytes": 0
+            },
+            "budgets": {
+              "maxBufferEvents": 100,
+              "maxBufferBytes": 524288,
+              "maxSpoolFiles": 32,
+              "maxSpoolBytes": 5368709,
+              "maxSpoolEventsPerFile": 50,
+              "maxReplayBatchSize": 25
+            }
+          }
+        },
+        "lastErrors": [],
+        "systemStats": {
+          "cpuUsage": 26.71,
+          "cpuCores": 8,
+          "cpuLoad1m": 0,
+          "cpuLoad5m": 0,
+          "cpuLoad15m": 0,
+          "memoryUsage": 3882156032,
+          "memoryTotal": 6255276032,
+          "memoryFree": 2373120000,
+          "diskUsage": 192000106496,
+          "diskTotal": 509522997248,
+          "diskFree": 317522890752,
+          "uptime": 7785.25,
+          "networkInterfaces": [
+            {
+              "name": "Wi-Fi",
+              "address": "2401:4900:8fd0:844b:2804:d54:dcfd:4eb",
+              "netmask": "ffff:ffff:ffff:ffff::",
+              "family": "IPv6",
+              "internal": false
+            },
+            {
+              "name": "Wi-Fi",
+              "address": "2401:4900:8fd0:844b:d805:168e:a942:8757",
+              "netmask": "ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff",
+              "family": "IPv6",
+              "internal": false
+            },
+            {
+              "name": "Wi-Fi",
+              "address": "fe80::dc01:5cdf:704c:63a",
+              "netmask": "ffff:ffff:ffff:ffff::",
+              "family": "IPv6",
+              "internal": false
+            },
+            {
+              "name": "Wi-Fi",
+              "address": "192.168.1.3",
+              "netmask": "255.255.255.0",
+              "family": "IPv4",
+              "internal": false
+            },
+            {
+              "name": "Loopback Pseudo-Interface 1",
+              "address": "::1",
+              "netmask": "ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff",
+              "family": "IPv6",
+              "internal": true
+            },
+            {
+              "name": "Loopback Pseudo-Interface 1",
+              "address": "127.0.0.1",
+              "netmask": "255.0.0.0",
+              "family": "IPv4",
+              "internal": true
+            }
+          ],
+          "primaryNetworkInterface": "Wi-Fi",
+          "primaryNetworkAddress": "192.168.1.3",
+          "displayCount": 1,
+          "displays": [
+            {
+              "id": "platform:1542600385",
+              "width": 1920,
+              "height": 1080,
+              "refresh_rate_hz": 60,
+              "orientation": "landscape",
+              "connected": true
+            }
+          ],
+          "hostname": "LAPTOP-U0GRIOQL",
+          "osVersion": "win32 10.0.26300"
+        },
+        "timestamp": "2026-11-29T03:18:28.173Z"
+      },
+      "original_report_sha256": "21cae1cc79579fb0392f272490dd9e2475b4e274178c1bfba40a3a4dcf17037e"
+    },
+    "final19b-config-restored-blue": {
+      "report": "observe-20261129T031918757Z.json",
+      "report_sha256": "f0fb4c2c5b14965d37714d7e39895a29fed824aa9526ba0e6ee900c74559131f",
+      "image": "desktop-20261129T031918757Z.png",
+      "image_sha256": "78f3db1ecd34d20a1bea264d5fb593eef8a2cf277ae0e9d62da4bf588e7d915e",
+      "timestamp": "2026-11-29T03:19:18.7576699Z",
+      "center_rgb": [
+        30,
+        75,
+        220
+      ],
+      "processes": [
+        {
+          "Pid": 14144,
+          "Session": 1,
+          "Exe": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe",
+          "CommandLine": "\"C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\" ",
+          "WindowHandle": 984040,
+          "WindowTitle": "DARSHAN Player"
+        },
+        {
+          "Pid": 11220,
+          "Session": 1,
+          "Exe": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe",
+          "CommandLine": "\"C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\" --type=gpu-process --user-data-dir=\"C:\\Users\\Aayush Kumar\\AppData\\Roaming\\darshan-player\" --gpu-preferences=UAAAAAAAAADgAAAEAAAAAAAAAAAAAAAAAABgAAEAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAEAAAAAAAAAAIAAAAAAAAAAgAAAAAAAAA --field-trial-handle=1948,i,12554040559474503974,17937745605548687655,262144 --disable-features=SpareRendererForSitePerProcess,WinDelaySpellcheckServiceInit,WinRetrieveSuggestionsOnlyOnDemand --variations-seed-version --mojo-platform-channel-handle=1936 /prefetch:2",
+          "WindowHandle": 0,
+          "WindowTitle": ""
+        },
+        {
+          "Pid": 16492,
+          "Session": 1,
+          "Exe": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe",
+          "CommandLine": "\"C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\" --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=none --user-data-dir=\"C:\\Users\\Aayush Kumar\\AppData\\Roaming\\darshan-player\" --field-trial-handle=2040,i,12554040559474503974,17937745605548687655,262144 --disable-features=SpareRendererForSitePerProcess,WinDelaySpellcheckServiceInit,WinRetrieveSuggestionsOnlyOnDemand --variations-seed-version --mojo-platform-channel-handle=2016 /prefetch:11",
+          "WindowHandle": 0,
+          "WindowTitle": ""
+        },
+        {
+          "Pid": 2260,
+          "Session": 1,
+          "Exe": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe",
+          "CommandLine": "\"C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\" --type=renderer --user-data-dir=\"C:\\Users\\Aayush Kumar\\AppData\\Roaming\\darshan-player\" --app-user-model-id=com.darshan.player --app-path=\"C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\resources\\app.asar\" --enable-sandbox --video-capture-use-gpu-memory-buffer --lang=en-US --device-scale-factor=1.25 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=4 --time-ticks-at-unix-epoch=-1795914522898282 --launch-time-ticks=7830909336 --field-trial-handle=3164,i,12554040559474503974,17937745605548687655,262144 --disable-features=SpareRendererForSitePerProcess,WinDelaySpellcheckServiceInit,WinRetrieveSuggestionsOnlyOnDemand --variations-seed-version --mojo-platform-channel-handle=3160 /prefetch:1",
+          "WindowHandle": 0,
+          "WindowTitle": ""
+        }
+      ],
+      "health": {
+        "status": "healthy",
+        "appVersion": "1.0.0",
+        "uptime": 7836.203,
+        "cacheUsage": {
+          "totalBytes": 268435456,
+          "usedBytes": 1485,
+          "freeBytes": 268433971,
+          "entryCount": 1,
+          "quarantinedCount": 0,
+          "usagePercent": 0.0005532056093215942,
+          "itemCount": 1
+        },
+        "offlineReplay": {
+          "requestQueue": {
+            "stats": {
+              "pendingItems": 0,
+              "pendingBytes": 0,
+              "dropped": 2,
+              "droppedBytes": 8772,
+              "compacted": 4,
+              "compactedBytes": 17411,
+              "lastDropReason": "max-retries-exceeded",
+              "lastDropAt": "2026-11-29T03:18:26.657Z",
+              "lastCompactionReason": "heartbeat-latest-state",
+              "lastCompactionAt": "2026-11-29T03:17:43.633Z",
+              "categories": {
+                "heartbeat": {
+                  "pendingItems": 0,
+                  "pendingBytes": 0,
+                  "dropped": 2,
+                  "compacted": 4
+                },
+                "screenshot": {
+                  "pendingItems": 0,
+                  "pendingBytes": 0,
+                  "dropped": 0,
+                  "compacted": 0
+                },
+                "command-ack": {
+                  "pendingItems": 0,
+                  "pendingBytes": 0,
+                  "dropped": 0,
+                  "compacted": 0
+                },
+                "default": {
+                  "pendingItems": 0,
+                  "pendingBytes": 0,
+                  "dropped": 0,
+                  "compacted": 0
+                }
+              }
+            },
+            "budgets": {
+              "totalMaxItems": 256,
+              "totalMaxBytes": 2684355,
+              "categories": {
+                "heartbeat": {
+                  "maxItems": 24,
+                  "maxBytes": 262144,
+                  "replayBatchSize": 4,
+                  "replayDelayMs": [
+                    50,
+                    150
+                  ]
+                },
+                "screenshot": {
+                  "maxItems": 4,
+                  "maxBytes": 2684355,
+                  "replayBatchSize": 1,
+                  "replayDelayMs": [
+                    250,
+                    500
+                  ]
+                },
+                "command-ack": {
+                  "maxItems": 128,
+                  "maxBytes": 262144,
+                  "replayBatchSize": 8,
+                  "replayDelayMs": [
+                    50,
+                    150
+                  ]
+                },
+                "default": {
+                  "maxItems": 64,
+                  "maxBytes": 524288,
+                  "replayBatchSize": 6,
+                  "replayDelayMs": [
+                    100,
+                    250
+                  ]
+                }
+              }
+            },
+            "oldestAgeSeconds": {
+              "all": 0,
+              "heartbeat": 0,
+              "screenshot": 0,
+              "command-ack": 0,
+              "default": 0
+            }
+          },
+          "proofOfPlay": {
+            "stats": {
+              "bufferItems": 0,
+              "bufferBytes": 0,
+              "spoolFiles": 0,
+              "spoolBytes": 0,
+              "droppedEvents": 0,
+              "droppedBytes": 0,
+              "compactedEvents": 0,
+              "compactedBytes": 0
+            },
+            "budgets": {
+              "maxBufferEvents": 100,
+              "maxBufferBytes": 524288,
+              "maxSpoolFiles": 32,
+              "maxSpoolBytes": 5368709,
+              "maxSpoolEventsPerFile": 50,
+              "maxReplayBatchSize": 25
+            }
+          }
+        },
+        "lastErrors": [],
+        "systemStats": {
+          "cpuUsage": 36.67,
+          "cpuCores": 8,
+          "cpuLoad1m": 0,
+          "cpuLoad5m": 0,
+          "cpuLoad15m": 0,
+          "memoryUsage": 3946319872,
+          "memoryTotal": 6255276032,
+          "memoryFree": 2308956160,
+          "diskUsage": 192001224704,
+          "diskTotal": 509522997248,
+          "diskFree": 317521772544,
+          "uptime": 7836.203,
+          "networkInterfaces": [
+            {
+              "name": "Wi-Fi",
+              "address": "2401:4900:8fd0:844b:2804:d54:dcfd:4eb",
+              "netmask": "ffff:ffff:ffff:ffff::",
+              "family": "IPv6",
+              "internal": false
+            },
+            {
+              "name": "Wi-Fi",
+              "address": "2401:4900:8fd0:844b:d805:168e:a942:8757",
+              "netmask": "ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff",
+              "family": "IPv6",
+              "internal": false
+            },
+            {
+              "name": "Wi-Fi",
+              "address": "fe80::dc01:5cdf:704c:63a",
+              "netmask": "ffff:ffff:ffff:ffff::",
+              "family": "IPv6",
+              "internal": false
+            },
+            {
+              "name": "Wi-Fi",
+              "address": "192.168.1.3",
+              "netmask": "255.255.255.0",
+              "family": "IPv4",
+              "internal": false
+            },
+            {
+              "name": "Loopback Pseudo-Interface 1",
+              "address": "::1",
+              "netmask": "ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff",
+              "family": "IPv6",
+              "internal": true
+            },
+            {
+              "name": "Loopback Pseudo-Interface 1",
+              "address": "127.0.0.1",
+              "netmask": "255.0.0.0",
+              "family": "IPv4",
+              "internal": true
+            }
+          ],
+          "primaryNetworkInterface": "Wi-Fi",
+          "primaryNetworkAddress": "192.168.1.3",
+          "displayCount": 1,
+          "displays": [
+            {
+              "id": "platform:1542600385",
+              "width": 1920,
+              "height": 1080,
+              "refresh_rate_hz": 60,
+              "orientation": "landscape",
+              "connected": true
+            }
+          ],
+          "hostname": "LAPTOP-U0GRIOQL",
+          "osVersion": "win32 10.0.26300"
+        },
+        "timestamp": "2026-11-29T03:19:19.140Z"
+      },
+      "original_report_sha256": "4cd8ba78b0bd7826438dbf43b0f3a46408046c3b0b30eea3f6abf5fa1bc1fba8"
+    },
+    "final19b-reboot-autostart-blue": {
+      "report": "observe-20261129T032246790Z.json",
+      "report_sha256": "c8f67dbcac366edf00dc5904e6094e7be5bb94d5818757b47cfefaf9eaa822a0",
+      "image": "desktop-20261129T032246790Z.png",
+      "image_sha256": "4aeb38c75a2e405c6a46ac4a4141072af1d5ccf59a25a6f7655633659f899eae",
+      "timestamp": "2026-11-29T03:22:46.7907584Z",
+      "center_rgb": [
+        12,
+        12,
+        12
+      ],
+      "processes": [
+        {
+          "Pid": 15968,
+          "Session": 1,
+          "Exe": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe",
+          "CommandLine": "\"C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\" ",
+          "WindowHandle": 131646,
+          "WindowTitle": "DARSHAN Player"
+        },
+        {
+          "Pid": 16152,
+          "Session": 1,
+          "Exe": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe",
+          "CommandLine": "\"C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\" --type=gpu-process --user-data-dir=\"C:\\Users\\Aayush Kumar\\AppData\\Roaming\\darshan-player\" --gpu-preferences=UAAAAAAAAADgAAAEAAAAAAAAAAAAAAAAAABgAAEAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAEAAAAAAAAAAIAAAAAAAAAAgAAAAAAAAA --field-trial-handle=1864,i,635615383526252610,17889688408079525645,262144 --disable-features=SpareRendererForSitePerProcess,WinDelaySpellcheckServiceInit,WinRetrieveSuggestionsOnlyOnDemand --variations-seed-version --mojo-platform-channel-handle=1904 /prefetch:2",
+          "WindowHandle": 0,
+          "WindowTitle": ""
+        },
+        {
+          "Pid": 16172,
+          "Session": 1,
+          "Exe": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe",
+          "CommandLine": "\"C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\" --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=none --user-data-dir=\"C:\\Users\\Aayush Kumar\\AppData\\Roaming\\darshan-player\" --field-trial-handle=2132,i,635615383526252610,17889688408079525645,262144 --disable-features=SpareRendererForSitePerProcess,WinDelaySpellcheckServiceInit,WinRetrieveSuggestionsOnlyOnDemand --variations-seed-version --mojo-platform-channel-handle=2016 /prefetch:11",
+          "WindowHandle": 0,
+          "WindowTitle": ""
+        },
+        {
+          "Pid": 16296,
+          "Session": 1,
+          "Exe": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe",
+          "CommandLine": "\"C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\" --type=renderer --user-data-dir=\"C:\\Users\\Aayush Kumar\\AppData\\Roaming\\darshan-player\" --app-user-model-id=com.darshan.player --app-path=\"C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\resources\\app.asar\" --enable-sandbox --video-capture-use-gpu-memory-buffer --lang=en-US --device-scale-factor=1.25 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=4 --time-ticks-at-unix-epoch=-1795922492895064 --launch-time-ticks=52525617 --field-trial-handle=2848,i,635615383526252610,17889688408079525645,262144 --disable-features=SpareRendererForSitePerProcess,WinDelaySpellcheckServiceInit,WinRetrieveSuggestionsOnlyOnDemand --variations-seed-version --mojo-platform-channel-handle=2844 /prefetch:1",
+          "WindowHandle": 0,
+          "WindowTitle": ""
+        }
+      ],
+      "health": {
+        "status": "healthy",
+        "appVersion": "1.0.0",
+        "uptime": 74.25,
+        "cacheUsage": {
+          "totalBytes": 268435456,
+          "usedBytes": 1485,
+          "freeBytes": 268433971,
+          "entryCount": 1,
+          "quarantinedCount": 0,
+          "usagePercent": 0.0005532056093215942,
+          "itemCount": 1
+        },
+        "offlineReplay": {
+          "requestQueue": {
+            "stats": {
+              "pendingItems": 0,
+              "pendingBytes": 0,
+              "dropped": 2,
+              "droppedBytes": 8772,
+              "compacted": 4,
+              "compactedBytes": 17411,
+              "lastDropReason": "max-retries-exceeded",
+              "lastDropAt": "2026-11-29T03:18:26.657Z",
+              "lastCompactionReason": "heartbeat-latest-state",
+              "lastCompactionAt": "2026-11-29T03:17:43.633Z",
+              "categories": {
+                "heartbeat": {
+                  "pendingItems": 0,
+                  "pendingBytes": 0,
+                  "dropped": 2,
+                  "compacted": 4
+                },
+                "screenshot": {
+                  "pendingItems": 0,
+                  "pendingBytes": 0,
+                  "dropped": 0,
+                  "compacted": 0
+                },
+                "command-ack": {
+                  "pendingItems": 0,
+                  "pendingBytes": 0,
+                  "dropped": 0,
+                  "compacted": 0
+                },
+                "default": {
+                  "pendingItems": 0,
+                  "pendingBytes": 0,
+                  "dropped": 0,
+                  "compacted": 0
+                }
+              }
+            },
+            "budgets": {
+              "totalMaxItems": 256,
+              "totalMaxBytes": 2684355,
+              "categories": {
+                "heartbeat": {
+                  "maxItems": 24,
+                  "maxBytes": 262144,
+                  "replayBatchSize": 4,
+                  "replayDelayMs": [
+                    50,
+                    150
+                  ]
+                },
+                "screenshot": {
+                  "maxItems": 4,
+                  "maxBytes": 2684355,
+                  "replayBatchSize": 1,
+                  "replayDelayMs": [
+                    250,
+                    500
+                  ]
+                },
+                "command-ack": {
+                  "maxItems": 128,
+                  "maxBytes": 262144,
+                  "replayBatchSize": 8,
+                  "replayDelayMs": [
+                    50,
+                    150
+                  ]
+                },
+                "default": {
+                  "maxItems": 64,
+                  "maxBytes": 524288,
+                  "replayBatchSize": 6,
+                  "replayDelayMs": [
+                    100,
+                    250
+                  ]
+                }
+              }
+            },
+            "oldestAgeSeconds": {
+              "all": 0,
+              "heartbeat": 0,
+              "screenshot": 0,
+              "command-ack": 0,
+              "default": 0
+            }
+          },
+          "proofOfPlay": {
+            "stats": {
+              "bufferItems": 0,
+              "bufferBytes": 0,
+              "spoolFiles": 0,
+              "spoolBytes": 0,
+              "droppedEvents": 0,
+              "droppedBytes": 0,
+              "compactedEvents": 0,
+              "compactedBytes": 0
+            },
+            "budgets": {
+              "maxBufferEvents": 100,
+              "maxBufferBytes": 524288,
+              "maxSpoolFiles": 32,
+              "maxSpoolBytes": 5368709,
+              "maxSpoolEventsPerFile": 50,
+              "maxReplayBatchSize": 25
+            }
+          }
+        },
+        "lastErrors": [],
+        "systemStats": {
+          "cpuUsage": 20.48,
+          "cpuCores": 8,
+          "cpuLoad1m": 0,
+          "cpuLoad5m": 0,
+          "cpuLoad15m": 0,
+          "memoryUsage": 4456812544,
+          "memoryTotal": 6255276032,
+          "memoryFree": 1798463488,
+          "diskUsage": 191870148608,
+          "diskTotal": 509522997248,
+          "diskFree": 317652848640,
+          "uptime": 74.25,
+          "networkInterfaces": [
+            {
+              "name": "Wi-Fi",
+              "address": "2401:4900:8fd0:844b:2804:d54:dcfd:4eb",
+              "netmask": "ffff:ffff:ffff:ffff::",
+              "family": "IPv6",
+              "internal": false
+            },
+            {
+              "name": "Wi-Fi",
+              "address": "2401:4900:8fd0:844b:6ca3:c349:f20c:49b3",
+              "netmask": "ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff",
+              "family": "IPv6",
+              "internal": false
+            },
+            {
+              "name": "Wi-Fi",
+              "address": "fe80::dc01:5cdf:704c:63a",
+              "netmask": "ffff:ffff:ffff:ffff::",
+              "family": "IPv6",
+              "internal": false
+            },
+            {
+              "name": "Wi-Fi",
+              "address": "192.168.1.3",
+              "netmask": "255.255.255.0",
+              "family": "IPv4",
+              "internal": false
+            },
+            {
+              "name": "Loopback Pseudo-Interface 1",
+              "address": "::1",
+              "netmask": "ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff",
+              "family": "IPv6",
+              "internal": true
+            },
+            {
+              "name": "Loopback Pseudo-Interface 1",
+              "address": "127.0.0.1",
+              "netmask": "255.0.0.0",
+              "family": "IPv4",
+              "internal": true
+            }
+          ],
+          "primaryNetworkInterface": "Wi-Fi",
+          "primaryNetworkAddress": "192.168.1.3",
+          "displayCount": 1,
+          "displays": [
+            {
+              "id": "platform:4048014988",
+              "width": 1920,
+              "height": 1080,
+              "refresh_rate_hz": 60,
+              "orientation": "landscape",
+              "connected": true
+            }
+          ],
+          "hostname": "LAPTOP-U0GRIOQL",
+          "osVersion": "win32 10.0.26300"
+        },
+        "timestamp": "2026-11-29T03:22:47.193Z"
+      },
+      "original_report_sha256": "88b664f31a0f57e65d8644a3dc9a4ce897b73ac3c83bdd3f925ce0a5acb0f243"
+    }
+  },
+  "reboot_capture_scope": "Blue visible behind the QA console; center pixel is console black, not evidence of player blank. User confirmed blue automatically; no timing/all-pixel claim.",
+  "automatic_uninstall_observation": "Uninstaller exit0 removed executables, but current-user registration and two exact-target shortcuts remained. Ownership-verified QA cleanup removed those; not claimed as a passing complete automatic-uninstall test."
+}

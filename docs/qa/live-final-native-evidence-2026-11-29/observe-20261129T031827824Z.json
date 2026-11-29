@@ -1,0 +1,664 @@
+{
+  "Timestamp": "2026-11-29T03:18:27.8440926Z",
+  "ObserverSession": 1,
+  "UserInteractive": true,
+  "Processes": [
+    {
+      "Pid": 2156,
+      "Session": 1,
+      "Exe": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe",
+      "CommandLine": "\"C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\" ",
+      "WindowHandle": 918504,
+      "WindowTitle": "DARSHAN Player"
+    },
+    {
+      "Pid": 12100,
+      "Session": 1,
+      "Exe": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe",
+      "CommandLine": "\"C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\" --type=gpu-process --user-data-dir=\"C:\\Users\\Aayush Kumar\\AppData\\Roaming\\darshan-player\" --gpu-preferences=UAAAAAAAAADgAAAEAAAAAAAAAAAAAAAAAABgAAEAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAEAAAAAAAAAAIAAAAAAAAAAgAAAAAAAAA --field-trial-handle=1996,i,11324019307285514092,9267168382739797195,262144 --disable-features=SpareRendererForSitePerProcess,WinDelaySpellcheckServiceInit,WinRetrieveSuggestionsOnlyOnDemand --variations-seed-version --mojo-platform-channel-handle=1988 /prefetch:2",
+      "WindowHandle": 0,
+      "WindowTitle": ""
+    },
+    {
+      "Pid": 904,
+      "Session": 1,
+      "Exe": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe",
+      "CommandLine": "\"C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\" --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=none --user-data-dir=\"C:\\Users\\Aayush Kumar\\AppData\\Roaming\\darshan-player\" --field-trial-handle=2192,i,11324019307285514092,9267168382739797195,262144 --disable-features=SpareRendererForSitePerProcess,WinDelaySpellcheckServiceInit,WinRetrieveSuggestionsOnlyOnDemand --variations-seed-version --mojo-platform-channel-handle=2188 /prefetch:11",
+      "WindowHandle": 0,
+      "WindowTitle": ""
+    },
+    {
+      "Pid": 12984,
+      "Session": 1,
+      "Exe": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe",
+      "CommandLine": "\"C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\" --type=renderer --user-data-dir=\"C:\\Users\\Aayush Kumar\\AppData\\Roaming\\darshan-player\" --app-user-model-id=com.darshan.player --app-path=\"C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\resources\\app.asar\" --enable-sandbox --video-capture-use-gpu-memory-buffer --lang=en-US --device-scale-factor=1.25 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=4 --time-ticks-at-unix-epoch=-1795914522901474 --launch-time-ticks=7780238583 --field-trial-handle=3116,i,11324019307285514092,9267168382739797195,262144 --disable-features=SpareRendererForSitePerProcess,WinDelaySpellcheckServiceInit,WinRetrieveSuggestionsOnlyOnDemand --variations-seed-version --mojo-platform-channel-handle=3112 /prefetch:1",
+      "WindowHandle": 0,
+      "WindowTitle": ""
+    }
+  ],
+  "Run": [
+    {
+      "Name": "OneDrive",
+      "Kind": "String",
+      "Value": "\"C:\\Program Files\\Microsoft OneDrive\\OneDrive.exe\" /background"
+    },
+    {
+      "Name": "RiotClient",
+      "Kind": "String",
+      "Value": "C:\\Riot Games\\Riot Client\\RiotClientServices.exe --launch-background-mode"
+    },
+    {
+      "Name": "Microsoft.Lists",
+      "Kind": "String",
+      "Value": "C:\\Program Files\\Microsoft OneDrive\\26.212.1029.0006\\OneDrive.Sync.Service.exe"
+    },
+    {
+      "Name": "MicrosoftEdgeAutoLaunch_4EDBB45CBED392A1CCAD6023370E0F0C",
+      "Kind": "String",
+      "Value": "\"C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe\" --win-session-start"
+    },
+    {
+      "Name": "EADM",
+      "Kind": "String",
+      "Value": "\"C:\\Program Files\\Electronic Arts\\EA Desktop\\EA Desktop\\EALauncher.exe\" -silentOs"
+    },
+    {
+      "Name": "GoogleChromeAutoLaunch_B9DEF458C5907C53FD0179F236F27BC0",
+      "Kind": "String",
+      "Value": "\"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe\" --no-startup-window /prefetch:5"
+    },
+    {
+      "Name": "com.darshan.player",
+      "Kind": "String",
+      "Value": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe"
+    }
+  ],
+  "AppDataDirectories": [
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Roaming\\.minecraft",
+      "CreationTimeUtc": "/Date(1791534689039)/",
+      "LastWriteTimeUtc": "/Date(1794419304392)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Roaming\\Adobe",
+      "CreationTimeUtc": "/Date(1791412551376)/",
+      "LastWriteTimeUtc": "/Date(1791412551376)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Roaming\\BioshockHD",
+      "CreationTimeUtc": "/Date(1794200014518)/",
+      "LastWriteTimeUtc": "/Date(1794200014518)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Roaming\\Code",
+      "CreationTimeUtc": "/Date(1791390855687)/",
+      "LastWriteTimeUtc": "/Date(1794154201801)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Roaming\\com.seelen.seelen-ui",
+      "CreationTimeUtc": "/Date(1794198898600)/",
+      "LastWriteTimeUtc": "/Date(1794199021726)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Roaming\\darshan-player",
+      "CreationTimeUtc": "/Date(1795897911367)/",
+      "LastWriteTimeUtc": "/Date(1795922302899)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Roaming\\EA",
+      "CreationTimeUtc": "/Date(1794950022631)/",
+      "LastWriteTimeUtc": "/Date(1794950022635)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Roaming\\EAAntiCheat.Installer.Tool",
+      "CreationTimeUtc": "/Date(1794949970366)/",
+      "LastWriteTimeUtc": "/Date(1794949970366)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Roaming\\GitHub CLI",
+      "CreationTimeUtc": "/Date(1791391700667)/",
+      "LastWriteTimeUtc": "/Date(1791391700668)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Roaming\\Goldberg SocialClub Emu Saves",
+      "CreationTimeUtc": "/Date(1791915903296)/",
+      "LastWriteTimeUtc": "/Date(1791915903297)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Roaming\\GSE Saves",
+      "CreationTimeUtc": "/Date(1793969881357)/",
+      "LastWriteTimeUtc": "/Date(1793969881469)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Roaming\\java",
+      "CreationTimeUtc": "/Date(1791534745193)/",
+      "LastWriteTimeUtc": "/Date(1791534745194)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Roaming\\Microsoft",
+      "CreationTimeUtc": "/Date(1791412483410)/",
+      "LastWriteTimeUtc": "/Date(1795773530505)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Roaming\\Opera Software",
+      "CreationTimeUtc": "/Date(1793608995103)/",
+      "LastWriteTimeUtc": "/Date(1793608995103)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Roaming\\qBittorrent",
+      "CreationTimeUtc": "/Date(1793335222818)/",
+      "LastWriteTimeUtc": "/Date(1795881357272)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Roaming\\Riot Client",
+      "CreationTimeUtc": "/Date(1794065430791)/",
+      "LastWriteTimeUtc": "/Date(1794289946787)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Roaming\\riot-client-ux",
+      "CreationTimeUtc": "/Date(1794065430623)/",
+      "LastWriteTimeUtc": "/Date(1794318932200)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Roaming\\RustDesk",
+      "CreationTimeUtc": "/Date(1795067840073)/",
+      "LastWriteTimeUtc": "/Date(1795067840469)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Roaming\\Sekiro",
+      "CreationTimeUtc": "/Date(1793894426730)/",
+      "LastWriteTimeUtc": "/Date(1793894572565)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Roaming\\sklauncher",
+      "CreationTimeUtc": "/Date(1792677957422)/",
+      "LastWriteTimeUtc": "/Date(1792677959825)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Roaming\\Thonny",
+      "CreationTimeUtc": "/Date(1795890694791)/",
+      "LastWriteTimeUtc": "/Date(1795890702732)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Roaming\\vlc",
+      "CreationTimeUtc": "/Date(1791432269443)/",
+      "LastWriteTimeUtc": "/Date(1795341198826)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Activision",
+      "CreationTimeUtc": "/Date(1793730396485)/",
+      "LastWriteTimeUtc": "/Date(1793730396485)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Local\\AMD",
+      "CreationTimeUtc": "/Date(1791412549129)/",
+      "LastWriteTimeUtc": "/Date(1791372945852)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Application Data",
+      "CreationTimeUtc": "/Date(1791412483588)/",
+      "LastWriteTimeUtc": "/Date(1791412483588)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Backup",
+      "CreationTimeUtc": "/Date(1791388216479)/",
+      "LastWriteTimeUtc": "/Date(1791388216479)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Local\\cache",
+      "CreationTimeUtc": "/Date(1794942405665)/",
+      "LastWriteTimeUtc": "/Date(1794942405665)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Local\\CEF",
+      "CreationTimeUtc": "/Date(1791458483127)/",
+      "LastWriteTimeUtc": "/Date(1791458483127)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Local\\com.epicgames.eglv2",
+      "CreationTimeUtc": "/Date(1795866678702)/",
+      "LastWriteTimeUtc": "/Date(1795866708050)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Local\\com.seelen.seelen-ui",
+      "CreationTimeUtc": "/Date(1794198898565)/",
+      "LastWriteTimeUtc": "/Date(1794198914756)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Comms",
+      "CreationTimeUtc": "/Date(1791359840828)/",
+      "LastWriteTimeUtc": "/Date(1791359840995)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Local\\ConnectedDevicesPlatform",
+      "CreationTimeUtc": "/Date(1791412548699)/",
+      "LastWriteTimeUtc": "/Date(1791362032322)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Local\\copilot",
+      "CreationTimeUtc": "/Date(1791390928848)/",
+      "LastWriteTimeUtc": "/Date(1794143745948)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Local\\CrashDumps",
+      "CreationTimeUtc": "/Date(1791458443952)/",
+      "LastWriteTimeUtc": "/Date(1795896509807)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Local\\CrashReportClient",
+      "CreationTimeUtc": "/Date(1791467636159)/",
+      "LastWriteTimeUtc": "/Date(1791467636159)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Local\\D3DSCache",
+      "CreationTimeUtc": "/Date(1791412557180)/",
+      "LastWriteTimeUtc": "/Date(1795918807310)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Local\\darshan-player-updater",
+      "CreationTimeUtc": "/Date(1795897626470)/",
+      "LastWriteTimeUtc": "/Date(1795897626487)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Local\\DARSHAN-TDQA-20261129-recheck",
+      "CreationTimeUtc": "/Date(1795893884587)/",
+      "LastWriteTimeUtc": "/Date(1795922306452)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Local\\DBG",
+      "CreationTimeUtc": "/Date(1791467636459)/",
+      "LastWriteTimeUtc": "/Date(1791467636459)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Dispatch",
+      "CreationTimeUtc": "/Date(1795633762730)/",
+      "LastWriteTimeUtc": "/Date(1795633762730)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Local\\EAConnect_microsoft",
+      "CreationTimeUtc": "/Date(1794942397553)/",
+      "LastWriteTimeUtc": "/Date(1794942397553)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Local\\EADesktop",
+      "CreationTimeUtc": "/Date(1794942511519)/",
+      "LastWriteTimeUtc": "/Date(1794942511519)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Local\\EALaunchHelper",
+      "CreationTimeUtc": "/Date(1794943888507)/",
+      "LastWriteTimeUtc": "/Date(1794943888507)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Electronic Arts",
+      "CreationTimeUtc": "/Date(1794942334541)/",
+      "LastWriteTimeUtc": "/Date(1794942334542)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Epic Games",
+      "CreationTimeUtc": "/Date(1791458477307)/",
+      "LastWriteTimeUtc": "/Date(1795866683321)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Local\\FromSoftware",
+      "CreationTimeUtc": "/Date(1793809421384)/",
+      "LastWriteTimeUtc": "/Date(1793809421384)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Local\\GitHub CLI",
+      "CreationTimeUtc": "/Date(1791391612168)/",
+      "LastWriteTimeUtc": "/Date(1791391612168)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Google",
+      "CreationTimeUtc": "/Date(1791387253321)/",
+      "LastWriteTimeUtc": "/Date(1791387253321)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Local\\History",
+      "CreationTimeUtc": "/Date(1791412483588)/",
+      "LastWriteTimeUtc": "/Date(1791412483588)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Lenovo",
+      "CreationTimeUtc": "/Date(1791412851208)/",
+      "LastWriteTimeUtc": "/Date(1791412943416)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Microsoft",
+      "CreationTimeUtc": "/Date(1791412483424)/",
+      "LastWriteTimeUtc": "/Date(1793715120798)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Local\\npm-cache",
+      "CreationTimeUtc": "/Date(1795878157889)/",
+      "LastWriteTimeUtc": "/Date(1795878157953)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Origin",
+      "CreationTimeUtc": "/Date(1794942508404)/",
+      "LastWriteTimeUtc": "/Date(1794942511888)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Package Cache",
+      "CreationTimeUtc": "/Date(1792557604686)/",
+      "LastWriteTimeUtc": "/Date(1792557945123)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Packages",
+      "CreationTimeUtc": "/Date(1791412549095)/",
+      "LastWriteTimeUtc": "/Date(1795867767871)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Local\\pip",
+      "CreationTimeUtc": "/Date(1792573159295)/",
+      "LastWriteTimeUtc": "/Date(1792573159295)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Local\\PlaceholderTileLogoFolder",
+      "CreationTimeUtc": "/Date(1791413653473)/",
+      "LastWriteTimeUtc": "/Date(1794216268644)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Plutonium",
+      "CreationTimeUtc": "/Date(1792511199536)/",
+      "LastWriteTimeUtc": "/Date(1792511821246)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs",
+      "CreationTimeUtc": "/Date(1791359723496)/",
+      "LastWriteTimeUtc": "/Date(1795897619542)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Publishers",
+      "CreationTimeUtc": "/Date(1791412624906)/",
+      "LastWriteTimeUtc": "/Date(1791871039579)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Python",
+      "CreationTimeUtc": "/Date(1792558761579)/",
+      "LastWriteTimeUtc": "/Date(1792558767794)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Local\\qBittorrent",
+      "CreationTimeUtc": "/Date(1793335222818)/",
+      "LastWriteTimeUtc": "/Date(1793335232227)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Riot Games",
+      "CreationTimeUtc": "/Date(1793633217408)/",
+      "LastWriteTimeUtc": "/Date(1794319182373)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Rockstar Games",
+      "CreationTimeUtc": "/Date(1793358899156)/",
+      "LastWriteTimeUtc": "/Date(1793358899156)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Local\\rustdesk",
+      "CreationTimeUtc": "/Date(1795067837739)/",
+      "LastWriteTimeUtc": "/Date(1795067839709)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Local\\SKIDROW",
+      "CreationTimeUtc": "/Date(1793818832069)/",
+      "LastWriteTimeUtc": "/Date(1793818832069)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Steam",
+      "CreationTimeUtc": "/Date(1793938339500)/",
+      "LastWriteTimeUtc": "/Date(1793938480531)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Temp",
+      "CreationTimeUtc": "/Date(1791412483415)/",
+      "LastWriteTimeUtc": "/Date(1795922304620)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Local\\Temporary Internet Files",
+      "CreationTimeUtc": "/Date(1791412483588)/",
+      "LastWriteTimeUtc": "/Date(1791412483588)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Local\\thonny-aayush",
+      "CreationTimeUtc": "/Date(1795890697809)/",
+      "LastWriteTimeUtc": "/Date(1795890697809)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Local\\UnrealEngine",
+      "CreationTimeUtc": "/Date(1791458322465)/",
+      "LastWriteTimeUtc": "/Date(1795633762738)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Local\\UnrealEngineLauncher",
+      "CreationTimeUtc": "/Date(1793937679275)/",
+      "LastWriteTimeUtc": "/Date(1793937679275)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Local\\VALORANT",
+      "CreationTimeUtc": "/Date(1794069489236)/",
+      "LastWriteTimeUtc": "/Date(1794069489237)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Local\\VirtualStore",
+      "CreationTimeUtc": "/Date(1791412550723)/",
+      "LastWriteTimeUtc": "/Date(1791412550723)/"
+    },
+    {
+      "FullName": "C:\\Users\\Aayush Kumar\\AppData\\Local\\WindowsOobeAppHost",
+      "CreationTimeUtc": "/Date(1792734179942)/",
+      "LastWriteTimeUtc": "/Date(1792734179942)/"
+    }
+  ],
+  "DesktopCapture": {
+    "Scope": "Interactive session desktop pixels; physical panel/audio not proved",
+    "Path": "C:\\Users\\Aayush Kumar\\AppData\\Local\\DARSHAN-TDQA-20261129-recheck\\.tdqa-control\\desktop-20261129T031827824Z.png",
+    "Bounds": {
+      "Left": 0,
+      "Width": 1536,
+      "Top": 0,
+      "Height": 864
+    }
+  },
+  "Health": {
+    "status": "healthy",
+    "appVersion": "1.0.0",
+    "uptime": 7785.25,
+    "cacheUsage": {
+      "totalBytes": 268435456,
+      "usedBytes": 1485,
+      "freeBytes": 268433971,
+      "entryCount": 1,
+      "quarantinedCount": 0,
+      "usagePercent": 0.0005532056093215942,
+      "itemCount": 1
+    },
+    "offlineReplay": {
+      "requestQueue": {
+        "stats": {
+          "pendingItems": 0,
+          "pendingBytes": 0,
+          "dropped": 2,
+          "droppedBytes": 8772,
+          "compacted": 4,
+          "compactedBytes": 17411,
+          "lastDropReason": "max-retries-exceeded",
+          "lastDropAt": "2026-11-29T03:18:26.657Z",
+          "lastCompactionReason": "heartbeat-latest-state",
+          "lastCompactionAt": "2026-11-29T03:17:43.633Z",
+          "categories": {
+            "heartbeat": {
+              "pendingItems": 0,
+              "pendingBytes": 0,
+              "dropped": 2,
+              "compacted": 4
+            },
+            "screenshot": {
+              "pendingItems": 0,
+              "pendingBytes": 0,
+              "dropped": 0,
+              "compacted": 0
+            },
+            "command-ack": {
+              "pendingItems": 0,
+              "pendingBytes": 0,
+              "dropped": 0,
+              "compacted": 0
+            },
+            "default": {
+              "pendingItems": 0,
+              "pendingBytes": 0,
+              "dropped": 0,
+              "compacted": 0
+            }
+          }
+        },
+        "budgets": {
+          "totalMaxItems": 256,
+          "totalMaxBytes": 2684355,
+          "categories": {
+            "heartbeat": {
+              "maxItems": 24,
+              "maxBytes": 262144,
+              "replayBatchSize": 4,
+              "replayDelayMs": [
+                50,
+                150
+              ]
+            },
+            "screenshot": {
+              "maxItems": 4,
+              "maxBytes": 2684355,
+              "replayBatchSize": 1,
+              "replayDelayMs": [
+                250,
+                500
+              ]
+            },
+            "command-ack": {
+              "maxItems": 128,
+              "maxBytes": 262144,
+              "replayBatchSize": 8,
+              "replayDelayMs": [
+                50,
+                150
+              ]
+            },
+            "default": {
+              "maxItems": 64,
+              "maxBytes": 524288,
+              "replayBatchSize": 6,
+              "replayDelayMs": [
+                100,
+                250
+              ]
+            }
+          }
+        },
+        "oldestAgeSeconds": {
+          "all": 0,
+          "heartbeat": 0,
+          "screenshot": 0,
+          "command-ack": 0,
+          "default": 0
+        }
+      },
+      "proofOfPlay": {
+        "stats": {
+          "bufferItems": 0,
+          "bufferBytes": 0,
+          "spoolFiles": 0,
+          "spoolBytes": 0,
+          "droppedEvents": 0,
+          "droppedBytes": 0,
+          "compactedEvents": 0,
+          "compactedBytes": 0
+        },
+        "budgets": {
+          "maxBufferEvents": 100,
+          "maxBufferBytes": 524288,
+          "maxSpoolFiles": 32,
+          "maxSpoolBytes": 5368709,
+          "maxSpoolEventsPerFile": 50,
+          "maxReplayBatchSize": 25
+        }
+      }
+    },
+    "lastErrors": [],
+    "systemStats": {
+      "cpuUsage": 26.71,
+      "cpuCores": 8,
+      "cpuLoad1m": 0,
+      "cpuLoad5m": 0,
+      "cpuLoad15m": 0,
+      "memoryUsage": 3882156032,
+      "memoryTotal": 6255276032,
+      "memoryFree": 2373120000,
+      "diskUsage": 192000106496,
+      "diskTotal": 509522997248,
+      "diskFree": 317522890752,
+      "uptime": 7785.25,
+      "networkInterfaces": [
+        {
+          "name": "Wi-Fi",
+          "address": "2401:4900:8fd0:844b:2804:d54:dcfd:4eb",
+          "netmask": "ffff:ffff:ffff:ffff::",
+          "family": "IPv6",
+          "internal": false
+        },
+        {
+          "name": "Wi-Fi",
+          "address": "2401:4900:8fd0:844b:d805:168e:a942:8757",
+          "netmask": "ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff",
+          "family": "IPv6",
+          "internal": false
+        },
+        {
+          "name": "Wi-Fi",
+          "address": "fe80::dc01:5cdf:704c:63a",
+          "netmask": "ffff:ffff:ffff:ffff::",
+          "family": "IPv6",
+          "internal": false
+        },
+        {
+          "name": "Wi-Fi",
+          "address": "192.168.1.3",
+          "netmask": "255.255.255.0",
+          "family": "IPv4",
+          "internal": false
+        },
+        {
+          "name": "Loopback Pseudo-Interface 1",
+          "address": "::1",
+          "netmask": "ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff",
+          "family": "IPv6",
+          "internal": true
+        },
+        {
+          "name": "Loopback Pseudo-Interface 1",
+          "address": "127.0.0.1",
+          "netmask": "255.0.0.0",
+          "family": "IPv4",
+          "internal": true
+        }
+      ],
+      "primaryNetworkInterface": "Wi-Fi",
+      "primaryNetworkAddress": "192.168.1.3",
+      "displayCount": 1,
+      "displays": [
+        {
+          "id": "platform:1542600385",
+          "width": 1920,
+          "height": 1080,
+          "refresh_rate_hz": 60,
+          "orientation": "landscape",
+          "connected": true
+        }
+      ],
+      "hostname": "LAPTOP-U0GRIOQL",
+      "osVersion": "win32 10.0.26300"
+    },
+    "timestamp": "2026-11-29T03:18:28.173Z"
+  },
+  "HealthError": null
+}

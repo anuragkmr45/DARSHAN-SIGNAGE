@@ -1,0 +1,23 @@
+{
+  "status": "LINUX_NATIVE_INFRASTRUCTURE_CLEANED",
+  "time": "2026-11-29T03:35:27.393417+00:00",
+  "removed_containers": [
+    {
+      "id": "e428f64bec6f5440eb02bed5476e7ba3104e4e706e937665badb430719a33391",
+      "name": "darshan-native-pg-4ef74c187e",
+      "owner_label": "darshan-native-followon-li0uocrs"
+    },
+    {
+      "id": "0393fc8252675e4a3c09f9b0a3395f1e5b34d2324bf6bb6e641302810e5884cd",
+      "name": "darshan-native-minio-4ef74c187e",
+      "owner_label": "darshan-native-followon-li0uocrs"
+    }
+  ],
+  "owned_server_dependencies_absent": true,
+  "owned_native_followon_root_absent": true,
+  "native_fixture_absent": true,
+  "original_linux_private_key_unchanged_during_cleanup": true,
+  "original_linux_public_certificate_recovery": "UNRESOLVED; no backup/approved renewal authority",
+  "preserved_private_backup_root": "/home/hexmon/.local/share/darshan-qa-preserved-20261129",
+  "unowned_or_preexisting_tools_and_outputs": "Preserved"
+}

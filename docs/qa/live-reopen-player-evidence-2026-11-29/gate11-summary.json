@@ -1,0 +1,56 @@
+{
+  "source": "19b52ac239318bab945dc01b50e8932b46d9ec7a",
+  "worker_pid": 8160,
+  "status": "PASS",
+  "ended_utc": "2026-11-29T03:12:56.7573807Z",
+  "gates": [
+    {
+      "gate": "build",
+      "exit_code": 0
+    },
+    {
+      "gate": "test:unit",
+      "exit_code": 0
+    },
+    {
+      "gate": "test:integration",
+      "exit_code": 0
+    },
+    {
+      "gate": "test:fault",
+      "exit_code": 0
+    },
+    {
+      "gate": "package:win",
+      "exit_code": 0
+    }
+  ],
+  "unit": {
+    "passed": 666,
+    "pending": 9
+  },
+  "integration": {
+    "passed": 29
+  },
+  "fault": {
+    "passed": 22,
+    "authority_subset_passed": 38
+  },
+  "focused_reopen_lifecycle": {
+    "passed": 19,
+    "exit_code": 0
+  },
+  "focused_reopen_and_late_first_window": {
+    "passed": 5,
+    "exit_code": 0
+  },
+  "canceled_gate10": "CANCELED_INVALID_CANDIDATE; no release qualification claimed",
+  "source_files_verified_post_gate": 223,
+  "source_mismatches": [],
+  "scope": "Native Windows build/canonical tests/NSIS; installed reopen and physical/SFU observations tracked separately.",
+  "installer": {
+    "file": "qa-artifacts/windows-final-2026-11-29/19b52ac/DARSHAN-Player Setup 1.0.0.exe",
+    "bytes": 105165417,
+    "sha256": "305bcf4d2f53aeb415f4cae9ec77a10495cfd6c6b43beb556f958be2f3aac1c5"
+  }
+}

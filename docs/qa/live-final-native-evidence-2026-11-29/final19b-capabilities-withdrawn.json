@@ -1,0 +1,13 @@
+{
+  "device_id": "49c799ca-d1a4-4c95-a140-8311e684fef4",
+  "features": [
+    "message_emergency_v1",
+    "webcontents_view_v1",
+    "pdf_page_selection_v1"
+  ],
+  "trusted": true,
+  "source": "REST_SIGNED",
+  "observed_at": "2026-11-29T03:19:19.818Z",
+  "runtime_session_sha256": "cac99c53fb81243422333af57d3f6cb5277346071c931252626c311ec5708465",
+  "last_heartbeat_at_db_utc": "2026-11-29 03:19:19.818"
+}

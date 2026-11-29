@@ -1,0 +1,390 @@
+{
+  "fixture": "/tmp/darshan-native-windows-qa-y18775nd",
+  "database": "darshan_native_d362fd35751d_test",
+  "api_base": "https://192.168.1.9:34443",
+  "media_base": "https://192.168.1.9:34444",
+  "device_id": "49c799ca-d1a4-4c95-a140-8311e684fef4",
+  "last_publish": {
+    "message": "Schedule published successfully",
+    "schedule_id": "b4561e29-5a8c-44f0-a4e0-a8d0d476eee0",
+    "publish_id": "bc7f4be1-9625-43bf-a056-e9a9940ac113",
+    "snapshot_id": "dbdfd0e9-4a33-4564-a923-c9c6c81f676a",
+    "targets": 1,
+    "resolved_screen_ids": [
+      "49c799ca-d1a4-4c95-a140-8311e684fef4"
+    ]
+  },
+  "snapshot": {
+    "device_id": "49c799ca-d1a4-4c95-a140-8311e684fef4",
+    "content_state": "scheduled",
+    "server_time": "2026-11-29T03:17:17.329Z",
+    "representation_revision": "9bc501bfe0813c09b085fcf7ee515ffdf721b875e74e71eb22f412f69f97068f",
+    "playback_control": {
+      "version": 1,
+      "complete": true,
+      "device_id": "49c799ca-d1a4-4c95-a140-8311e684fef4",
+      "deployment_id": "native-qa-d362fd35751d",
+      "generation": "1",
+      "epoch": "956f67af-fcd9-4c35-8997-7f3e02b66151",
+      "revision": "67",
+      "issued_at": "2026-11-29T03:17:17.282Z",
+      "valid_until": "2026-11-29T03:19:17.282Z",
+      "selection": {
+        "kind": "default",
+        "media_id": "2479e663-269e-4118-a59c-e8443fee48f8",
+        "version": "2fcdfa1d616b81f53c8fe5f1d2c3d311f3fa85c0ebc3dd9424a022aafbcf6f23"
+      },
+      "next_selection": null,
+      "next_transition_at": null,
+      "reported_publication": null,
+      "receipt_token": "[REDACTED]"
+    },
+    "default_media_version": "2fcdfa1d616b81f53c8fe5f1d2c3d311f3fa85c0ebc3dd9424a022aafbcf6f23",
+    "publish": {
+      "publish_id": "9c1ff964-c6f4-4475-a632-70f086172e98",
+      "schedule_id": "5cb4c89f-d9c1-45be-a7d2-915e5e2e578e",
+      "snapshot_id": "7bd0c9c0-c838-4b73-8730-a9b30cb470fb",
+      "published_at": "2026-11-28T20:56:02.475Z",
+      "reservation_version": null,
+      "selection_reason": "latest_publish"
+    },
+    "snapshot": {
+      "notes": null,
+      "targets": {
+        "screen_ids": [
+          "49c799ca-d1a4-4c95-a140-8311e684fef4"
+        ],
+        "screen_group_ids": [],
+        "resolved_screen_ids": [
+          "49c799ca-d1a4-4c95-a140-8311e684fef4"
+        ]
+      },
+      "schedule": {
+        "id": "5cb4c89f-d9c1-45be-a7d2-915e5e2e578e",
+        "name": "NATIVE QA A 6b0f226f",
+        "items": [
+          {
+            "id": "406635c5-0062-40e4-9f67-106397b8ac9b",
+            "end_at": "2026-11-28T20:56:22.312Z",
+            "priority": 0,
+            "start_at": "2026-11-28T20:55:52.312Z",
+            "screen_ids": [
+              "49c799ca-d1a4-4c95-a140-8311e684fef4"
+            ],
+            "source_kind": "PRESENTATION",
+            "presentation": {
+              "id": "225dd244-828a-424d-aed5-af887152f488",
+              "name": "NATIVE QA A",
+              "items": [
+                {
+                  "id": "d5f53060-8b4f-4f31-9cbb-c67b2ff97a0b",
+                  "media": {
+                    "id": "355196db-2f34-41b1-8085-7ae103399c2c",
+                    "name": "NATIVE QA A",
+                    "size": 1485,
+                    "type": "IMAGE",
+                    "width": 640,
+                    "height": 360,
+                    "sha256": "1f632b2832d5ca5cbbcc49a0b2201e7d4eda0fd22ae5fb7613cef4bb22c15166",
+                    "status": "READY",
+                    "filename": "NATIVE QA A",
+                    "media_url": "[SIGNED_URL_REDACTED]",
+                    "created_at": "2026-11-28T19:26:41.734Z",
+                    "created_by": "00000000-0000-0000-0000-000000000001",
+                    "page_count": null,
+                    "source_url": null,
+                    "updated_at": "2026-11-28T19:26:41.734Z",
+                    "content_type": "image/png",
+                    "display_name": "NATIVE QA A",
+                    "ready_object_id": "c259f6a8-4c68-4c3e-99b0-da2160bdf85a",
+                    "fallback_media_url": null,
+                    "ready_object_sha256": "1f632b2832d5ca5cbbcc49a0b2201e7d4eda0fd22ae5fb7613cef4bb22c15166",
+                    "fallback_media_sha256": null,
+                    "ready_reference_status": "FROZEN",
+                    "fallback_media_revision": null,
+                    "ready_object_created_at": "2026-11-28T19:26:41.728Z",
+                    "fallback_media_captured_at": null,
+                    "webpage_preview_last_error": null,
+                    "webpage_preview_refresh_status": null,
+                    "url": "[SIGNED_URL_REDACTED]",
+                    "fallback_url": null,
+                    "media_type": "IMAGE"
+                  },
+                  "order": 0,
+                  "media_id": "355196db-2f34-41b1-8085-7ae103399c2c",
+                  "page_number": null,
+                  "duration_seconds": 30
+                }
+              ],
+              "slots": [],
+              "layout": null,
+              "description": null
+            },
+            "presentation_id": "225dd244-828a-424d-aed5-af887152f488",
+            "screen_group_ids": []
+          }
+        ],
+        "end_at": "2026-11-28T20:56:22.312Z",
+        "start_at": "2026-11-28T20:55:52.312Z",
+        "timezone": null,
+        "is_active": true,
+        "description": null
+      },
+      "publish_id": "9c1ff964-c6f4-4475-a632-70f086172e98",
+      "published_at": "2026-11-28T20:56:02.486Z"
+    },
+    "media_urls": {
+      "355196db-2f34-41b1-8085-7ae103399c2c": "[SIGNED_URL_REDACTED]"
+    },
+    "media_assets": {
+      "355196db-2f34-41b1-8085-7ae103399c2c": {
+        "id": "355196db-2f34-41b1-8085-7ae103399c2c",
+        "name": "NATIVE QA A",
+        "type": "IMAGE",
+        "playback_url": "[SIGNED_URL_REDACTED]",
+        "preview_url": "[SIGNED_URL_REDACTED]",
+        "content_type": "image/png",
+        "source_content_type": null,
+        "status": "READY",
+        "page_count": null,
+        "sha256": "1f632b2832d5ca5cbbcc49a0b2201e7d4eda0fd22ae5fb7613cef4bb22c15166",
+        "size": 1485,
+        "ready_object_id": "c259f6a8-4c68-4c3e-99b0-da2160bdf85a",
+        "ready_object_sha256": "1f632b2832d5ca5cbbcc49a0b2201e7d4eda0fd22ae5fb7613cef4bb22c15166",
+        "ready_object_created_at": "2026-11-28T19:26:41.728Z",
+        "ready_reference_status": "FROZEN",
+        "fallback_revision": null,
+        "fallback_sha256": null,
+        "fallback_captured_at": null
+      }
+    },
+    "emergency": null,
+    "default_media": {
+      "media_id": "2479e663-269e-4118-a59c-e8443fee48f8",
+      "id": "2479e663-269e-4118-a59c-e8443fee48f8",
+      "name": "NATIVE QA default",
+      "display_name": "NATIVE QA default",
+      "filename": "NATIVE QA default",
+      "type": "IMAGE",
+      "status": "READY",
+      "content_type": "image/png",
+      "source_content_type": null,
+      "source_url": null,
+      "size": 1485,
+      "sha256": "c70bf4e769ca942c22de67a3c4215a3b470c3fb8725866db6918ee947d90c43c",
+      "ready_object_id": "26cc84b1-7b64-47e6-87bc-f0820a48387e",
+      "ready_object_sha256": "c70bf4e769ca942c22de67a3c4215a3b470c3fb8725866db6918ee947d90c43c",
+      "ready_object_created_at": "2026-11-28T19:26:41.833Z",
+      "width": 640,
+      "height": 360,
+      "page_count": null,
+      "created_by": "00000000-0000-0000-0000-000000000001",
+      "created_at": "2026-11-28T19:26:41.837Z",
+      "updated_at": "2026-11-28T19:26:41.837Z",
+      "media_url": "[SIGNED_URL_REDACTED]",
+      "fallback_media_url": null,
+      "fallback_media_revision": null,
+      "fallback_media_sha256": null,
+      "fallback_media_captured_at": null,
+      "webpage_preview_refresh_status": null,
+      "webpage_preview_last_error": null,
+      "playback_url": "[SIGNED_URL_REDACTED]",
+      "preview_url": "[SIGNED_URL_REDACTED]",
+      "fallback_revision": null,
+      "fallback_sha256": null,
+      "fallback_captured_at": null
+    },
+    "default_media_resolution": {
+      "source": "GLOBAL",
+      "aspect_ratio": "16:9",
+      "availability": "AVAILABLE"
+    }
+  },
+  "operation_parent_publish_id": "bc7f4be1-9625-43bf-a056-e9a9940ac113",
+  "operation": {
+    "operation_id": "fccff3a3-e6eb-4568-9a42-b54c8fa64e93",
+    "authority_status": "WITHDRAWN",
+    "committed_at": "2026-11-29T03:17:07.894Z",
+    "actor_id": "00000000-0000-0000-0000-000000000001",
+    "reason": "Native Windows QA observed withdrawal",
+    "delivery_generation": 0,
+    "target_counts": {
+      "total": 1,
+      "confirmed": 1,
+      "missing": 0,
+      "pending": 0
+    },
+    "targets": [
+      {
+        "screen_id": "49c799ca-d1a4-4c95-a140-8311e684fef4",
+        "name": "NATIVE QA d362fd35751d",
+        "status": "RENDERER_APPLIED",
+        "required_revision": "66",
+        "control_accepted_at": "2026-11-29T03:17:08.508Z",
+        "renderer_applied_at": "2026-11-29T03:17:08.508Z",
+        "replacement_ready_at": "2026-11-29T03:17:08.889Z"
+      }
+    ],
+    "restricted_in_page": 0,
+    "next_cursor": null,
+    "allowed_actions": {
+      "reconcile": "/api/v1/publishes/bc7f4be1-9625-43bf-a056-e9a9940ac113/playback-transitions/fccff3a3-e6eb-4568-9a42-b54c8fa64e93/reconcile"
+    }
+  },
+  "withdrawal_history": [
+    {
+      "publish_id": "bf94a1cf-8dd2-4b9c-801d-e90601f5a51f",
+      "operation_id": "292d11ac-5aee-4ff3-ad00-d2f51ba03619",
+      "result": {
+        "id": "bf94a1cf-8dd2-4b9c-801d-e90601f5a51f",
+        "schedule_id": "6a6e9b4a-db5d-4348-8798-8a46f57c4263",
+        "snapshot_id": "01074f75-014a-479b-9862-61034dff7227",
+        "published_by": "00000000-0000-0000-0000-000000000001",
+        "schedule_request_id": null,
+        "status": "TAKEN_DOWN",
+        "taken_down_at": "2026-11-28T20:41:39.185Z",
+        "taken_down_by": "00000000-0000-0000-0000-000000000001",
+        "takedown_reason": "Native Windows QA observed withdrawal",
+        "published_at": "2026-11-28T20:39:07.891Z",
+        "resolved_screen_ids": [
+          "49c799ca-d1a4-4c95-a140-8311e684fef4"
+        ],
+        "operation_id": "292d11ac-5aee-4ff3-ad00-d2f51ba03619",
+        "authority_status": "WITHDRAWN",
+        "message": "Withdrawal saved. Check per-screen delivery status for player confirmation."
+      }
+    },
+    {
+      "publish_id": "1681f266-b7ea-4563-87f1-29c85a55cf3d",
+      "operation_id": "61b7df17-bd8a-4e71-a206-33887b9abde1",
+      "result": {
+        "id": "1681f266-b7ea-4563-87f1-29c85a55cf3d",
+        "schedule_id": "ed6b56bc-d14e-46a9-9e69-f130ff7d06bd",
+        "snapshot_id": "11727f12-b64d-43d1-8763-831bcb7ed01e",
+        "published_by": "00000000-0000-0000-0000-000000000001",
+        "schedule_request_id": null,
+        "status": "TAKEN_DOWN",
+        "taken_down_at": "2026-11-28T20:48:00.281Z",
+        "taken_down_by": "00000000-0000-0000-0000-000000000001",
+        "takedown_reason": "Native Windows QA observed withdrawal",
+        "published_at": "2026-11-28T20:45:33.090Z",
+        "resolved_screen_ids": [
+          "49c799ca-d1a4-4c95-a140-8311e684fef4"
+        ],
+        "operation_id": "61b7df17-bd8a-4e71-a206-33887b9abde1",
+        "authority_status": "WITHDRAWN",
+        "message": "Withdrawal saved. Check per-screen delivery status for player confirmation."
+      }
+    },
+    {
+      "publish_id": "2aae0930-df66-473f-9e6a-251065c51200",
+      "operation_id": "45e62bba-c58a-4c62-8d38-53fcc828912c",
+      "result": {
+        "id": "2aae0930-df66-473f-9e6a-251065c51200",
+        "schedule_id": "06fec482-779c-4478-8138-b804fb4b3086",
+        "snapshot_id": "01342c59-1e4e-4c77-9012-97f4ce55c789",
+        "published_by": "00000000-0000-0000-0000-000000000001",
+        "schedule_request_id": null,
+        "status": "TAKEN_DOWN",
+        "taken_down_at": "2026-11-28T20:48:52.508Z",
+        "taken_down_by": "00000000-0000-0000-0000-000000000001",
+        "takedown_reason": "Native Windows QA observed withdrawal",
+        "published_at": "2026-11-28T20:48:25.099Z",
+        "resolved_screen_ids": [
+          "49c799ca-d1a4-4c95-a140-8311e684fef4"
+        ],
+        "operation_id": "45e62bba-c58a-4c62-8d38-53fcc828912c",
+        "authority_status": "WITHDRAWN",
+        "message": "Withdrawal saved. Check per-screen delivery status for player confirmation."
+      }
+    },
+    {
+      "publish_id": "be1769fb-593f-4281-b6f5-cc71d8703c68",
+      "operation_id": "3c0a176f-dfaf-433d-abf6-2bc4b42ade47",
+      "result": {
+        "id": "be1769fb-593f-4281-b6f5-cc71d8703c68",
+        "schedule_id": "9f0183eb-4532-43ae-a13f-7df76da57d89",
+        "snapshot_id": "06ff78a9-184d-4986-aa0c-a724c18809ea",
+        "published_by": "00000000-0000-0000-0000-000000000001",
+        "schedule_request_id": null,
+        "status": "TAKEN_DOWN",
+        "taken_down_at": "2026-11-28T20:51:10.302Z",
+        "taken_down_by": "00000000-0000-0000-0000-000000000001",
+        "takedown_reason": "Native Windows QA observed withdrawal",
+        "published_at": "2026-11-28T20:50:35.766Z",
+        "resolved_screen_ids": [
+          "49c799ca-d1a4-4c95-a140-8311e684fef4"
+        ],
+        "operation_id": "3c0a176f-dfaf-433d-abf6-2bc4b42ade47",
+        "authority_status": "WITHDRAWN",
+        "message": "Withdrawal saved. Check per-screen delivery status for player confirmation."
+      }
+    },
+    {
+      "publish_id": "7b08c49d-f68b-44af-867e-219ed184d238",
+      "operation_id": "a8e5aa26-9a8e-4758-b5d6-6629c932b34c",
+      "result": {
+        "id": "7b08c49d-f68b-44af-867e-219ed184d238",
+        "schedule_id": "d7e24ef5-de84-4131-82bd-f9a8049c5d3a",
+        "snapshot_id": "2c55f69f-b2d6-48bf-924e-60bad9690c79",
+        "published_by": "00000000-0000-0000-0000-000000000001",
+        "schedule_request_id": null,
+        "status": "TAKEN_DOWN",
+        "taken_down_at": "2026-11-28T20:52:49.954Z",
+        "taken_down_by": "00000000-0000-0000-0000-000000000001",
+        "takedown_reason": "Native Windows QA observed withdrawal",
+        "published_at": "2026-11-28T20:52:06.384Z",
+        "resolved_screen_ids": [
+          "49c799ca-d1a4-4c95-a140-8311e684fef4"
+        ],
+        "operation_id": "a8e5aa26-9a8e-4758-b5d6-6629c932b34c",
+        "authority_status": "WITHDRAWN",
+        "message": "Withdrawal saved. Check per-screen delivery status for player confirmation."
+      }
+    },
+    {
+      "publish_id": "09b776d6-0c39-4a09-b1ba-63dc4ae6824c",
+      "operation_id": "625d0026-b831-4a01-b5f9-34e3cd6b3e27",
+      "result": {
+        "id": "09b776d6-0c39-4a09-b1ba-63dc4ae6824c",
+        "schedule_id": "9b5b241a-e570-413f-87b4-cc3bafa2980b",
+        "snapshot_id": "c7d07a15-14f8-4444-a865-70a1494e7e02",
+        "published_by": "00000000-0000-0000-0000-000000000001",
+        "schedule_request_id": null,
+        "status": "TAKEN_DOWN",
+        "taken_down_at": "2026-11-29T02:48:25.507Z",
+        "taken_down_by": "00000000-0000-0000-0000-000000000001",
+        "takedown_reason": "Native Windows QA observed withdrawal",
+        "published_at": "2026-11-29T02:47:54.084Z",
+        "resolved_screen_ids": [
+          "49c799ca-d1a4-4c95-a140-8311e684fef4"
+        ],
+        "operation_id": "625d0026-b831-4a01-b5f9-34e3cd6b3e27",
+        "authority_status": "WITHDRAWN",
+        "message": "Withdrawal saved. Check per-screen delivery status for player confirmation."
+      }
+    },
+    {
+      "publish_id": "bc7f4be1-9625-43bf-a056-e9a9940ac113",
+      "operation_id": "fccff3a3-e6eb-4568-9a42-b54c8fa64e93",
+      "result": {
+        "id": "bc7f4be1-9625-43bf-a056-e9a9940ac113",
+        "schedule_id": "b4561e29-5a8c-44f0-a4e0-a8d0d476eee0",
+        "snapshot_id": "dbdfd0e9-4a33-4564-a923-c9c6c81f676a",
+        "published_by": "00000000-0000-0000-0000-000000000001",
+        "schedule_request_id": null,
+        "status": "TAKEN_DOWN",
+        "taken_down_at": "2026-11-29T03:17:07.894Z",
+        "taken_down_by": "00000000-0000-0000-0000-000000000001",
+        "takedown_reason": "Native Windows QA observed withdrawal",
+        "published_at": "2026-11-29T03:16:56.839Z",
+        "resolved_screen_ids": [
+          "49c799ca-d1a4-4c95-a140-8311e684fef4"
+        ],
+        "operation_id": "fccff3a3-e6eb-4568-9a42-b54c8fa64e93",
+        "authority_status": "WITHDRAWN",
+        "message": "Withdrawal saved. Check per-screen delivery status for player confirmation."
+      }
+    }
+  ]
+}

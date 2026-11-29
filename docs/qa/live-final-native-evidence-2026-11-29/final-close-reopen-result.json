@@ -1,0 +1,11 @@
+{
+  "Source": "19b52ac239318bab945dc01b50e8932b46d9ec7a",
+  "RelaunchTask": "DARSHAN-TDQA-6c4c92cef48f4a629e067eca87817bb4",
+  "Before": {
+    "Window": 787614,
+    "Pid": 13908
+  },
+  "AsarHash": "82BD3A50874C2B981D1AD040C3F0F118F4E01B5C7502B6FACE3582A98D7BBB0A",
+  "Time": "2026-11-29T03:16:00.3398834Z",
+  "CloseMainWindowResult": true
+}

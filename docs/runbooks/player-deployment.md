@@ -392,3 +392,45 @@ Default media changes are delayed:
 - Do not copy runtime identity state between devices.
 - Review support bundles/logs before sharing externally.
 - For stolen-device resistant playback, use the secure offline playback policy only after real-device QA.
+
+## Windows installed-profile behavior and current qualification
+
+The normal Windows profile registers per-user login startup through
+`src/main/services/autostart.ts`. Reboot testing therefore includes signing in;
+startup is not a pre-login desktop service. Preserve the same configuration
+selector, device state and mTLS identity when upgrading.
+
+The paired player selects currently authorized scheduled content or its approved
+default. Cached bytes alone do not authorize stale scheduled playback. An
+unpaired profile shows pairing; absence of an authorized available selection can
+show the no-content surface. A permitted cached default loaded asynchronously
+must notify the current renderer; a matching persisted version does not imply
+that a fresh process already installed that default.
+
+Closing the main window retains the process. A second launch must restore the
+existing window or recreate a missing/destroyed window after initial startup
+finishes. Readiness restoration uses idempotent `PlayerFlow.initialize(window)`
+so a first window closed during startup cannot omit event listeners.
+
+Current developer qualification is recorded in the Take Down checkpoint and
+source/hash-bound evidence. Source73d7b2b passed all required automated player
+gates and native startup/default, Take Down and message-emergency checks, but
+failed close/reopen. The corrected19b52ac candidate passed five focused tests and all required
+automated gates (666unit/9pending,29integration,22+38fault,NSIS). Exact installed
+Windows11 startup/default, close/reopen, Take Down, message emergency/clear and
+strict production Live signed-capability enable/withdrawal passed. Reboot/sign-in also passed: the user observed automatic blue content; a new
+boot, Explorer-parented exact binary and unchanged identity/configuration were
+verified without manual launch tasks. Confirmed task-owned cleanup completed,
+including removal of the QA-only installation. The final installer is retained. Do not qualify
+the corrected candidate using an older installer. Windows10, real joined Live
+RTP/multiple receivers and representative deployment/soak qualification remain
+external gates.
+
+Cleanup observation: this QA uninstall returned0 and removed both executables,
+but left its exact current-user uninstall registration and two shortcuts.
+Ownership-verified cleanup removed them. This is recorded as an observation,
+not a passing complete automatic-uninstall qualification. Preserve original
+user profiles and shared tools; retain private certificate/configuration
+backups outside disposable QA roots. Parse file JSON before serializing
+PowerShell diagnostics: provider-decorated `Get-Content` strings can expand
+filesystem/provider metadata recursively.

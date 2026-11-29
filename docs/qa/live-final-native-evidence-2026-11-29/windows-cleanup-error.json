@@ -1,0 +1,5 @@
+{
+  "Stack": "at <ScriptBlock>, C:\\Users\\Aayush Kumar\\AppData\\Local\\DARSHAN-TDQA-20261129-recheck\\cleanup-windows-runtime.ps1: line 25\r\nat <ScriptBlock>, <No file>: line 2",
+  "Error": "Owned uninstall entry still present",
+  "Time": "2026-11-29T03:25:00.0571705Z"
+}

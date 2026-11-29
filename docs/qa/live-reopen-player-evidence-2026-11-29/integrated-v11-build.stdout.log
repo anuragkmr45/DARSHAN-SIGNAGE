@@ -1,0 +1,31 @@
+
+> darshan-player@1.0.0 build
+> npm run build:main && npm run prepare:renderer && node scripts/remove-source-maps.js
+
+
+> darshan-player@1.0.0 build:main
+> tsc -p tsconfig.main.json
+
+
+> darshan-player@1.0.0 prepare:renderer
+> npm run build:renderer && npm run bundle:renderer && npm run copy-assets
+
+
+> darshan-player@1.0.0 build:renderer
+> tsc -p tsconfig.renderer.json
+
+
+> darshan-player@1.0.0 bundle:renderer
+> node scripts/build-renderer.js
+
+✓ Renderer scripts bundled successfully
+
+> darshan-player@1.0.0 copy-assets
+> node scripts/copy-assets.js
+
+Copying assets...
+  C:\Users\Aayush Kumar\AppData\Local\DARSHAN-TDQA-20261129-recheck\source\darshan-player\src\renderer\index.html -> C:\Users\Aayush Kumar\AppData\Local\DARSHAN-TDQA-20261129-recheck\source\darshan-player\dist\renderer\index.html
+  C:\Users\Aayush Kumar\AppData\Local\DARSHAN-TDQA-20261129-recheck\source\darshan-player\config.json -> C:\Users\Aayush Kumar\AppData\Local\DARSHAN-TDQA-20261129-recheck\source\darshan-player\dist\main\config.json
+  C:\Users\Aayush Kumar\AppData\Local\DARSHAN-TDQA-20261129-recheck\source\darshan-player\node_modules\pdfjs-dist\legacy\build\pdf.worker.mjs -> C:\Users\Aayush Kumar\AppData\Local\DARSHAN-TDQA-20261129-recheck\source\darshan-player\dist\renderer\pdf.worker.mjs
+✓ Assets copied successfully
+Removed 1 player source map/declaration artifact(s) from dist

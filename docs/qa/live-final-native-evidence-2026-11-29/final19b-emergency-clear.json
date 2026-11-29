@@ -1,0 +1,30 @@
+{
+  "cleared": [
+    {
+      "id": "8d6524ce-e4e2-4815-872b-a413d43272fe",
+      "triggered_by": "00000000-0000-0000-0000-000000000001",
+      "message": "NATIVE QA EMERGENCY d362fd35751d",
+      "severity": "HIGH",
+      "created_at": "2026-11-29T03:17:41.649Z",
+      "triggered_at": "2026-11-29T03:17:41.649Z",
+      "cleared_at": "2026-11-29T03:17:50.841Z",
+      "cleared_by": "00000000-0000-0000-0000-000000000001",
+      "expires_at": "2026-11-29T03:19:41.577Z",
+      "clear_reason": "Owned native QA d362fd35751d cleanup",
+      "audit_note": "Owned native QA d362fd35751d",
+      "emergency_type_id": null,
+      "media_id": null,
+      "media_url": null,
+      "screen_ids": [
+        "49c799ca-d1a4-4c95-a140-8311e684fef4"
+      ],
+      "screen_group_ids": [],
+      "target_all": false,
+      "kind": "MESSAGE",
+      "active": false,
+      "version": "8d6524ce-e4e2-4815-872b-a413d43272fe:2",
+      "scope": "SCREEN",
+      "is_active": false
+    }
+  ]
+}

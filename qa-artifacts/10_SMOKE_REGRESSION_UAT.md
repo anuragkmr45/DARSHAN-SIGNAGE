@@ -116,3 +116,22 @@ as explicit site gates. The local Firefox retry has been dropped from the
 developer plan because the host isolated before its test window. The BQ-027
 release browser matrix remains independent QA for real Chrome/Edge; no Firefox
 support or pass is claimed.
+
+
+## Added LIVE / corrected Windows candidate handoff —2026-11-29
+
+Catalog:256 cases/254 mappings/58 risks. All `LIVE-ADD01..12` and `WIN-REOPEN-01..02` human rows remain **Not Tested**. Existing human evidence is unchanged.
+
+Current scoped developer evidence for corrected source **19b52ac**: build and canonical Windows gates passed **666 unit passing /9 pending**, **29 integration**, **22 fault +38 authority**, and **NSIS packaging**. Pending tests are not passes. Lead-reported exact-installed Windows11 checks passed fresh startup/default BLUE without administrator refresh, close/reopen BLUE, Take Down with RENDERER_APPLIED plus BLUE, and emergency clear to BLUE. Strict production LIVE capability signed REST enable→withdrawal passed. These checks do not prove joined LIVE RTP or physical microphone/shared audio. **Targeted reboot/autostart PASS:** user confirmed automatic BLUE; a new boot, Explorer-parented exact binary, no manual launch tasks and unchanged identity/configuration corroborated it. Confirmed task-owned cleanup completed on both hosts; installer/evidence/private identity and diagnostics retained. This does not close the full human/native/external matrix.
+
+| Planned smoke/UAT packet | Action after access and authority exist | Required observation |
+| --- | --- | --- |
+| `LIVE-ADD01/02/07/08` | Join real presenter/receivers; expire one admission; hold renewal and delayed old callbacks/proofs | Exact teardown then fresh identity; healthy peers uninterrupted; queued reconnect cancels on Stop/logout/deadline; stale authority never revokes/replaces a valid winner |
+| `LIVE-ADD03/04/05` | Use static/low-rate and audio media; clear/corrupt fallback; promote successive windows | Heartbeat/first-frame/media health remain distinct; stale READY fails closed; protected verified fallback restores before LIVE; no frame/audio claim from backend state |
+| `LIVE-ADD06/12` | In one SPA select101st/201st fallback, fail/retry later page, refresh remote source/fallback/status during dirty/frozen review | Current data without reload; draft, selected targets, journal and frozen acknowledgment/approval retained |
+| `LIVE-ADD09/10/11` | Use production strict-TLS signed capability opt-in/withdrawal; measure idle/wake/active behavior; Take Down then disable after exact confirmation | Eligibility stays backend-owned; active deadlines hold; ordinary/default verified and media teardown exact before compatible disable; history/schema retained |
+| `WIN-REOPEN-01/02` | Use exact installed package; close/relaunch/minimize; close during initial connectivity then reattach; finish reboot after sign-in/SSH | One correct window; first bindings installed once; current BLUE/ordinary/default restored without administrator refresh or identity/security change |
+
+Runnable next handoff: (1) retain the recorded exact19b52ac reboot/autostart and owned-cleanup evidence; (2) obtain missing authorized Windows10 and representative six-role/OBS/25-physical-receiver environment; (3) freeze matched artifacts, site capacity/compatibility/soak profile and physical-media observers; (4) run the packets above with case IDs, candidate hashes, exact receipts and separate physical observations; (5) record human execution only when actually performed. Do not infer production/pilot authority or re-request unavailable hardware as if it had been supplied. Original Linux identity-material recovery needs its explicit authority/source evidence before it can close.
+
+The goal counter remains **8/15 complete,7 partial/open planned work packages**: original loops0–6 plus added LIVE Loop1 are scoped complete; original loops7–9, added LIVE Loops2–4 and final acceptance/cleanup remain open. It is not a test or feature-completion percentage.

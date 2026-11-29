@@ -268,3 +268,22 @@ The earlier explicit Stop/fallback evidence remains separate. See the same
 [dated developer ledger](evidence/live-broadcast-developer-verification-2026-11-03.md).
 Physical audio/display, supported browser/OS matrix, cross-VM operation,
 capacity and independent QA remain unchecked.
+
+
+## Added LIVE / Windows lifecycle gates —2026-11-29
+
+Catalog totals:256 cases /254 mappings /58 risks. New14 human rows remain Not Tested; existing human fields unchanged.
+
+- [ ] Execute `LIVE-ADD01..12` for the exact matched candidate using the issue ledger and each row's source/test references; keep API/controller evidence distinct from joined-media/native/physical/fleet acceptance.
+- [ ] Execute `WIN-REOPEN-01` actual close/relaunch/minimized/duplicate-window behavior and `WIN-REOPEN-02` close-before-initialize/late-first-window/idempotent bindings on the exact installed package.
+- [ ] Complete external native/media/fleet acceptance; targeted19b52ac Windows11 reboot/autostart passed. Corrected19b52ac canonical integration/fault/package and scoped installed checks now passed as detailed below;9 pending units remain pending.
+- [ ] Keep Windows10/six-role/OBS/joined RTP/physical microphone/shared audio/25receiver/soak and authorized pilot gates open where resources or authority are missing.
+
+[Rollback readiness](../docs/implementation/live-added-rollback-readiness-2026-11-29.md) is prepared guidance, not an executed deployment or pilot authorization.
+
+
+### Current developer checkpoint override —2026-11-29
+
+Current scoped developer evidence for corrected source **19b52ac**: build and canonical Windows gates passed **666 unit passing /9 pending**, **29 integration**, **22 fault +38 authority**, and **NSIS packaging**. Pending tests are not passes. Lead-reported exact-installed Windows11 checks passed fresh startup/default BLUE without administrator refresh, close/reopen BLUE, Take Down with RENDERER_APPLIED plus BLUE, and emergency clear to BLUE. Strict production LIVE capability signed REST enable→withdrawal passed. These checks do not prove joined LIVE RTP or physical microphone/shared audio. **Targeted reboot/autostart PASS:** user confirmed automatic BLUE; a new boot, Explorer-parented exact binary, no manual launch tasks and unchanged identity/configuration corroborated it. Confirmed task-owned cleanup completed on both hosts; installer/evidence/private identity and diagnostics retained. This does not close the full human/native/external matrix.
+
+The goal counter remains **8/15 complete,7 partial/open planned work packages**: original loops0–6 plus added LIVE Loop1 are scoped complete; original loops7–9, added LIVE Loops2–4 and final acceptance/cleanup remain open. It is not a test or feature-completion percentage.

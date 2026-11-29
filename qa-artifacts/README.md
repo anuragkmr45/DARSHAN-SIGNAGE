@@ -1,6 +1,6 @@
 # DARSHAN Human QA Planning Package
 
-> **Take Down/CMS freshness planning, 2026-11-28:** the [implementation plan](../docs/implementation/take-down-reliability-plan-2026-11-28.md) and [75 planned regression cases](../docs/qa/take-down-reliability-test-plan-2026-11-28.md) belong to the single `codex/take-down-reliability` branch, based on `a706834e`. Implementation and developer validation are active. All75 cases are appended to the master CSV and traceability matrix; the catalog has242 cases,240 traceability rows and57 risks. Historical human execution fields remain unchanged. Scoped Windows11 checks passed; remaining acceptance work is recorded in [developer evidence](../docs/qa/take-down-developer-evidence-2026-11-28.json) and the [current completion audit](../docs/qa/take-down-completion-audit-2026-11-28.md).
+> **Take Down/CMS freshness planning, 2026-11-28:** the [implementation plan](../docs/implementation/take-down-reliability-plan-2026-11-28.md) and [75 planned regression cases](../docs/qa/take-down-reliability-test-plan-2026-11-28.md) belong to the single `codex/take-down-reliability` branch, based on `a706834e`. Implementation and developer validation are active. All75 cases are appended to the master CSV and traceability matrix; the catalog now has256 cases,254 traceability rows and58 risks (including the2026-11-29 addition below). Historical human execution fields remain unchanged. Scoped Windows11 checks passed; remaining acceptance work is recorded in [developer evidence](../docs/qa/take-down-developer-evidence-2026-11-28.json) and the [current completion audit](../docs/qa/take-down-completion-audit-2026-11-28.md).
 
 > **Current QA planning baseline — 2026-11-13:** local `release-01` at
 > `c89bd28`. The catalogue was incrementally reconciled with Screen/Group
@@ -120,10 +120,10 @@ The 2026-09-25 answer confirms administrator self-approval and direct publishing
 | `00_SYSTEM_UNDERSTANDING.md` | System understanding and 32 use cases | Provisional |
 | `01_BUSINESS_RULES.md` | Classified rules and business sources | BQ-014 availability/evidence semantics and BR-103..107 playback/recovery decisions are reconciled; all human QA gates remain explicit |
 | `02_BUSINESS_QUESTIONS.md` | Questions, answers, affected expectations | Source answers complete; site and business inputs still TBD |
-| `03_RISK_REGISTER.csv` | 57 scored risks and risk-to-test links | Includes R-54 withdrawal intent, R-55 player authority/recovery, R-56 CMS freshness and R-57 delivery/release evidence; human disposition remains open |
+| `03_RISK_REGISTER.csv` | 58 scored risks and risk-to-test links | Includes R-54 withdrawal intent, R-55 player authority/recovery, R-56 CMS freshness, R-57 delivery/release evidence and R-58 Windows renderer lifecycle; human disposition remains open |
 | `04_MASTER_TEST_CHECKLIST.md` | Product and cross-cutting testing checklist | Reconciled for the current release decisions; human execution remains open |
-| `05_TEST_CASES.csv` | 242 detailed, human-executable cases | 204 Not Tested, 30 Partially Tested and 8 historical Superseded; adds planned `TD-01..60` and `CMS-FRESH-01..15` |
-| `06_TRACEABILITY_MATRIX.csv` | 240 requirement/use-case-to-test/risk rows | Adds75 Take Down/CMS acceptance links; earlier rule and UAT mappings remain intact |
+| `05_TEST_CASES.csv` | 256 detailed, human-executable cases | 218 Not Tested, 30 Partially Tested and 8 historical Superseded; includes planned `TD-01..60`, `CMS-FRESH-01..15`, `LIVE-ADD01..12` and `WIN-REOPEN-01..02` |
+| `06_TRACEABILITY_MATRIX.csv` | 254 requirement/use-case-to-test/risk rows | Adds75 Take Down/CMS plus14 LIVE/Windows acceptance links; earlier mappings remain intact |
 | `07_SECURITY_CHECKLIST.md` | Authorized security verification plan, no execution | Provisional |
 | `08_PERFORMANCE_RELIABILITY_CHECKLIST.md` | Load, stress, spike, soak, resilience and recovery plans | Provisional |
 | `09_TEST_DATA_AND_ENVIRONMENT.md` | Data recipes, isolation, topology, tools, cleanup rules | Provisional |
@@ -219,3 +219,27 @@ The [Screen detail permission developer record](evidence/product-ui-screen-detai
 The [Screen aggregate scope developer record](evidence/product-ui-screen-aggregate-scope-developer-verification-2026-11-04.md) covers the Dashboard's accessible drill-down rows, Group membership filtering and no-ID socket sync. It keeps site-wide KPI semantics explicit and leaves matched-build role withdrawal and large-fleet QA open.
 
 The [chat member management developer record](evidence/product-ui-chat-members-developer-verification-2026-11-04.md) covers the new scoped roster, named CMS removal, stale denial and focused database/browser checks. Concurrent real-user withdrawal remains open in the master checklist.
+
+
+## Added LIVE / Windows lifecycle planning —2026-11-29
+
+Appended14 stable planned cases: `LIVE-ADD01..12` map to the [issue ledger](../docs/implementation/live-added-issue-ledger-2026-11-29.md); `WIN-REOPEN-01..02` cover actual closed-window relaunch and late-first-window bindings. Totals: **256 cases /254 mappings /58 risks**. The only new risk `R-58` covers retained-process/late-window lifecycle; other rows reuse existing LIVE risks. All14 new human rows are **Not Tested**, with blank Execution Evidence, Defect ID and Actual Result.
+
+All original57 risk rows,242 cases and240 mappings remain byte-for-byte file prefixes; every original field including human status/execution/defect/actual result is unchanged. Validation checked row equality, unique IDs, column widths, source/test paths and valid risk references. No product tests ran in this catalogue edit. The requested repository CSV format is retained without a workbook.
+
+Earlier planning checkpoint, superseded by final scoped evidence below: lead-reported `19b52ac` unit **666 passing /9 pending**, build PASS. Pending tests are not passes. Final integration/fault/package/exact-installed native gates remain pending at this planning checkpoint; older source passes do not qualify newer changes. Windows10/six-role/25physical receivers, joined RTP/OBS/physical audio and soak/pilot remain external gates, with no new deployment authority.
+
+Original byte-prefix preservation proof:
+
+- `03_RISK_REGISTER.csv`: 57→58 rows; original 29075 bytes SHA256 `744dba50b04a5eed54a4ec80fb6e0d3cd738084b0a0d939eff911ac3887fc330`.
+- `05_TEST_CASES.csv`: 242→256 rows; original 315600 bytes SHA256 `8df132f2b287f73758a7c915573a029158f1b30c766f61ae6f57deb142489038`.
+- `06_TRACEABILITY_MATRIX.csv`: 240→254 rows; original 108697 bytes SHA256 `b11bd3afcc4b449cffb8363f5e771e01ae8c9536458fac02d103920530087456`.
+
+
+### Current candidate / remaining handoff —2026-11-29
+
+Current scoped developer evidence for corrected source **19b52ac**: build and canonical Windows gates passed **666 unit passing /9 pending**, **29 integration**, **22 fault +38 authority**, and **NSIS packaging**. Pending tests are not passes. Lead-reported exact-installed Windows11 checks passed fresh startup/default BLUE without administrator refresh, close/reopen BLUE, Take Down with RENDERER_APPLIED plus BLUE, and emergency clear to BLUE. Strict production LIVE capability signed REST enable→withdrawal passed. These checks do not prove joined LIVE RTP or physical microphone/shared audio. **Targeted reboot/autostart PASS:** user confirmed automatic BLUE; a new boot, Explorer-parented exact binary, no manual launch tasks and unchanged identity/configuration corroborated it. Confirmed task-owned cleanup completed on both hosts; installer/evidence/private identity and diagnostics retained. This does not close the full human/native/external matrix.
+
+The goal counter remains **8/15 complete,7 partial/open planned work packages**: original loops0–6 plus added LIVE Loop1 are scoped complete; original loops7–9, added LIVE Loops2–4 and final acceptance/cleanup remain open. It is not a test or feature-completion percentage.
+
+The catalogue remains256 cases/254 mappings/58 risks. All14 added human cases remain Not Tested, and no existing CSV execution/result/defect/status field changed. Use the current appendices in08/10/12 for the remaining authorized-environment handoff; no additional hardware or production/pilot authority is inferred.

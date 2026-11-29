@@ -341,3 +341,11 @@ Whole-goal checklist now explicitly counts original10loops + added4Live + final 
 ### Accelerated LoopA/B follow-on02:50Z
 
 Gate9 source73d allmandatorygatesPASS; exactNSISupgradeidentityretained; startupdefaultblankfailure nowactualfreshprocessBLUEwithoutrefresh. NativeTakeDownandemergencyclearPASS. Newnativeclose→reopenfailure reproduced: processremainswithnullwindow, second-instancehandlerdoesnotrecreate. Playerfix/regressioninprogress, sourcefreeze liftedonlythisacceptanceblocker. Do notpromote73d tofinalreadyorcopyitsnativepassesontoanuninstallednewcandidate. CMS/backendownedcleanupdone; rootnativeandWindows retained. Counter8/15complete7open.
+
+### Reopen correction refinement03:05Z
+
+Actual73dclose/relaunchnullwindowRED→baa8eccminimalreopenhelper+4permanenttests;19focusedlifecyclePASS. Independentreviewcounterexample: closinginitialwindowbeforeFlow.initialize skipsrequiredlisteners; oldattach-onlyreadinessrestorecannotbindthem. Root19b52acreadinessrestorecallsidempotentinitialize; realFlowlatefirstwindow/event/idempotencytestadded. Newfocused5PASS3sec. IncompleteGate10canceledbeforepromotion, nofalsepass. Gate11source19b223hashverifiedfilesnowrunningmandatorysequentialbuild/unit/integration/fault/package. Rootnewupgrade/cleanuphelpersreviewedownershipguardsstrengthened; no extra production scope. Nativefinal/reboot/cleanupnext.
+
+### Accelerated LoopB/C targeted completion
+
+19b exactinstallednative freshdefault, close/reopen, signedTakeDownreceipt, emergencyclear, strictsignedcapabilityenable/withdrawal and user-confirmedExplorerautostart afternewboot PASS. Runtimecode frozen19b; laterdoc/QA-helper changesdo notchangeinstaller. Allmandatorygates666/9pending/29/22+38/NSISPASS. Exactownedcleanupfinishedbothhosts; finalinstaller/evidence/privatecertidentityconfigdiagnostics retained. Uninstallmetadata/shortcutsresidue observedandmanuallycleaned; no automatic-uninstallPASS inferred. QA256/254/58,14newhumanNotTested/originalfieldspreserved. Counter8/15complete7partial/open; externalqualificationandoriginalLinuxidentityrecoverystillblockwholegoal. No repeatedexternalaccessprobes; nextactionrequiresmissingqualifiedenvironment/authority.

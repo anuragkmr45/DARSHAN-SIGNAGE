@@ -1,0 +1,28 @@
+{
+  "candidate_runtime_and_tests_unchanged_since19b": true,
+  "later_player_delta": "AGENTS.md documentation only",
+  "retained_evidence_checksums_verified": 124,
+  "03_RISK_REGISTER.csv": {
+    "rows": 58,
+    "original_byte_prefix_unchanged": true
+  },
+  "05_TEST_CASES.csv": {
+    "rows": 256,
+    "original_byte_prefix_unchanged": true
+  },
+  "06_TRACEABILITY_MATRIX.csv": {
+    "rows": 254,
+    "original_byte_prefix_unchanged": true
+  },
+  "final_installer_hash_verified": true,
+  "owned_containers_absent": true,
+  "qa_cleanup_helper_python_syntax": "PASS (actual capped cleanup also executed successfully)",
+  "evidence_json_valid": true,
+  "whole_goal_work_packages": {
+    "complete": 8,
+    "total": 15,
+    "remaining": 7,
+    "count_unit": "Original10loops + added4Live loops + final acceptance, not feature/test percentage"
+  },
+  "remaining_release_acceptance": "Required external native/role/fleet/RTP/compatibility/recovery/monitoring/approved capacity-site/soak qualification and original Linux public identity recovery authority"
+}

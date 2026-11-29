@@ -1,0 +1,9 @@
+{
+  "Sid": "S-1-5-21-2505130960-925377443-632576160-1001",
+  "Root": "C:\\Users\\Aayush Kumar\\AppData\\Local\\DARSHAN-TDQA-20261129-recheck",
+  "Purpose": "darshan-current-windows-recheck",
+  "CreatedUtc": "2026-11-28T19:24:44.6028121Z",
+  "FileLockTask": "DARSHAN-TDQA-20261129-recheck-filelock",
+  "ObserverTask": "DARSHAN-TDQA-20261129-recheck-observe",
+  "GateTask": "DARSHAN-TDQA-20261129-recheck-gates"
+}
