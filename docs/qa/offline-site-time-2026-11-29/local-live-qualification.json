@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
-  "status": "OWNED_LIVE_PUBLICATION_TAKEN_DOWN_UNEXPECTED_HOST_READINESS_FAIL_CLOSED_PROVEN_DELAY_CAUSE_UNRESOLVED_NO_GO",
+  "status": "NO_GO_UNPLANNED_LOW_FPS_RECEIVER_RECONNECT",
   "prepared_at": "2026-11-29T09:49:35.491305+00:00",
   "scope": "Actual isolated Linux strict-production runtime with two physical Windows production receivers and generated-tab video/audio; site time SIMULATED_NOT_NTP. No fleet, six-role deployment, production NTP or long-run reliability qualification.",
-  "runtime_gate": "STOPPED_EVIDENCE_RETAINED; Linux heavy slot released",
+  "runtime_gate": "FINAL_NATIVE_PROBES_ENDED_OWNER_CLEANUP_PENDING",
   "plans": {
     "loopback": {
       "command": "node scripts/qa/site-time-local-live-rtp.mjs --run-owned-loopback-rtp",
@@ -93,7 +93,7 @@
     "pg_tls_changed": false,
     "native_api_stopped": false
   },
-  "updated_at": "2026-11-29T10:59:16.350047+00:00",
+  "updated_at": "2026-11-29T13:10:17.335944+00:00",
   "actual_transports": {
     "status": "TLS_TRANSPORTS_READY",
     "pg_authenticated_tls": {
@@ -3117,5 +3117,85 @@
     "thresholds": "1500msstaleness/gap and1000msenforcementunchanged",
     "causality_limit": "Nativeblockingregularfileflush strongestlocalizedcandidate; oldpresenterDBdelay remainsseparate/unresolved",
     "server_image_unchanged": "58d24b65713a01963768d86e2bdfa8ffa7a85f931271002ed9f7dee58d398160 /c987servercomponent"
+  },
+  "final_sprint_result": {
+    "updated_at": "2026-11-29T13:10:17.335944+00:00",
+    "release_decision": "NO-GO; no all19-package completion or global native LIVE pass",
+    "deployment_source": "d0afd98d98dab58e7720dfa91d525a82c2f38009",
+    "server_component_source": "c9875c3258bf6412b75cf7d034920127fc0e2664",
+    "server_image": "sha256:58d24b65713a01963768d86e2bdfa8ffa7a85f931271002ed9f7dee58d398160",
+    "server_runtime": "Actual original production ENTRYPOINT/package dist/index.js, no /app source overlay or TSX; parent server-tree equality guard",
+    "watchdog_source_sha256": "77ec13ecd06af41fb736e20320bd9bf42b635bf1a5616fd1135e69e66dc37ab9",
+    "case_matrix": [
+      {
+        "case": "Focused software and compiled payload",
+        "outcome": "PASS_SCOPED",
+        "evidence": "19 DB/time/startup tests,2 connection-error tests including real-PG terminated borrowed-client child; normal and production builds;28 watchdog tests and2 logging cases on actual helperPython3.11. Unchanged player313 gates reused."
+      },
+      {
+        "case": "Actual production compiled startup and strict local transports",
+        "outcome": "PASS_SCOPED",
+        "evidence": "Root actual readiness/all-PG-TLS gate; actual strict signed default GET200/1485B/expectedSHA after cold storage restoration. SIMULATED protected time, not actualNTP."
+      },
+      {
+        "case": "Two physical receivers and generated-tab video/audio",
+        "outcome": "OBSERVED_WITH_UNPLANNED_GAP",
+        "evidence": "Parent physical RTP/decode/audio observations; actual SFU1room/3participants and2publisher tracks. No uninterrupted global pass."
+      },
+      {
+        "case": "Static source20s",
+        "outcome": "SCOPED_SOURCE_MODE_OBSERVED",
+        "interval": "12:59:02.729Z to12:59:22.753Z",
+        "duration_seconds": 20.024,
+        "evidence": "Normal generated QA source control; backend current admission/run authority retained. Physical details remain parent evidence."
+      },
+      {
+        "case": "Low-FPS source20s receiver continuity",
+        "outcome": "FAIL_UNPLANNED_RECONNECT",
+        "interval": "12:59:22.775Z to12:59:42.809Z",
+        "duration_seconds": 20.034,
+        "receiver": ".3",
+        "track_muted_at": "12:59:23.242Z",
+        "fallback_at": "12:59:35.244Z",
+        "reason": "LIVE_NOT_RUNNING",
+        "same_admission_live_again_at": "12:59:38.246Z",
+        "admission_id": "7b459cdc-1185-4f68-987a-ea2c17c763fd",
+        "authority_evidence": "DBrunRUNNING/admissionACTIVE/renewalscontinue; controllerIDLE+teardowntrue withpositive~6834mslease at35.33, CONNECTEDsameID at37.333. No authority expiry/run stop/host gap; exact receiver/SDK/network/frame-watchdog initiator unresolved."
+      },
+      {
+        "case": "Matched failed CPU2 host-monitor exposure after asynchronous diagnostic logging fix",
+        "outcome": "PASS_SCOPED_NAMESPACE_EXPOSURE",
+        "ready_at": "2026-11-29T12:52:58.479Z",
+        "verified_at": "2026-11-29T13:09:23.673759+00:00",
+        "elapsed_monotonic_ms": 985194,
+        "target_ms": 947000,
+        "verified_https_health": 200,
+        "health_status": "ready",
+        "active_admissions_at_end": 0,
+        "profile": "Helper2CPU/384MiB; PG512MiB/1CPU. Mixed idle and joined exposure; not947s continuousRTP or CPU1 qualification. No new host-gap event; unchanged1500/1000ms deadlines."
+      },
+      {
+        "case": "Original helper CPU1 profile",
+        "outcome": "NOT_RUN_NOT_WAIVED",
+        "evidence": "No quota change from matched failedCPU2 profile; CPU1 long qualification remains open."
+      },
+      {
+        "case": "SessionB peer fault/emergency/joined TakeDown probes",
+        "outcome": "NOT_RUN_PREREQUISITE_AND_BUDGET",
+        "evidence": "Dependent uninterrupted baseline criterion failed in A2; B normally withdrawn, no joined TakeDown or fault-isolation pass claimed."
+      },
+      {
+        "case": "Actual site NTP/independent clocks/full six-role qualification",
+        "outcome": "NOT_QUALIFIED",
+        "evidence": "All protected site-time fixtures explicitlySIMULATED; one Linux kernel hosts services. No newVM/download/publicNTP or external deployment."
+      }
+    ],
+    "failure_history_preserved": [
+      "Original first presenter DB-time probe delay remains historically unresolved; later PG OOM child kills are proven but not exact first-delay cause.",
+      "Old synchronous logging c987 failure12:36 had watchdogmainD-state and helperIO full pressure; real full-pipe production-loopRED\u2192GREEN proves avoidable logging-backpressure path. Exact native blocked syscall was not captured.",
+      "PG fixture allocation256MiB/.5CPU\u2192512MiB/1CPU is recorded fixture change, not a product fix or first-cause claim."
+    ],
+    "privacy": "Only generated QA tab/tone for publishing; no microphone/user-desktop Live capture; no credentials/private keys exported here.",
+    "cleanup": "Current observer/service cleanup pending owner completion; all prior source-bound results remain historical."
   }
 }

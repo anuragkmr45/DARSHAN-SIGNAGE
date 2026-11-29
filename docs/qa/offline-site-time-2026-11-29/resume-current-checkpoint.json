@@ -1,11 +1,11 @@
 {
-  "at_utc": "2026-11-29T12:13:36.904390+00:00",
-  "goal_status_confirmed": "active",
+  "at_utc": "2026-11-29T13:08:43.755067+00:00",
+  "goal_status_confirmed": "active_until_explicit_sprint_pause",
   "branch": "codex/take-down-reliability",
   "completed_packages": 9,
   "total_packages": 19,
   "remaining_packages": 10,
-  "current_source": "665d0da97f07d2cde6fcf9483b835b58c5914b80",
+  "current_source": "d0afd98d98dab58e7720dfa91d525a82c2f38009",
   "receiver_runtime_source": "313b40640572d5f055963749a0da6b603388cd91",
   "receiver_asar_sha256": "15abffdc29d7dbbfbcd32d2824037de094265ceaad56e9f0ad75959f3802f8bf",
   "implemented_verified_focused": "Optional Docker inspection isolated from pinned host loop;26 focused regressionsPASS; actualtwo-receiverqualificationspending",
@@ -16,9 +16,9 @@
     "win3": "313identitypreserved+actualbluePASS; healthyvideo untilshared11:58failure,600sobservercompleted; installedfixturekept"
   },
   "historical_deadline": "Prior50-minuteexecutionwindowwaspaused; currentresumehasnonewdeadline. Noextensionofoldwindowclaimed.",
-  "release_decision": "NO-GO; nativeLivecontinuity failed beforeanyfault; localcausalrepro andavailableacceptance work remain. Externalqualificationgaps unchanged.",
+  "release_decision": "NO-GO",
   "new_local_gap": "Harness missingnativeDB3D000 confirmed: archive restoredwrongunitDB. CorrectactualnativeDBcreatedanddump restored; actualTLSclockagreementPASS offset-11.7ms/bound15.2ms. Runtime896 nowfullreadinessPASS. Separate productpreDBtimewait regressionpending.",
-  "pending_code_work": "LifetimeDBconnectionerror fix+boundeddiagnostics implemented;2realPG/helper and19focusedtestsPASS; normal+productionbuildPASS. Exactnewnativecandidate packaging/qualificationpending; originalfirstauthorizationdelay unresolved.",
+  "pending_code_work": "Native static/lowfps track-muted/fallback transition unresolved; runtimechangesfrozen13:00:51UTC. Hoststdout+borrowedDBclient fixes focusedPASS; no unverifiedruntimepatch promoted.",
   "external_only_gaps": [
     "Actual six-role staging/Proxmox+chrony/W32Time and managedpolicyqualification",
     "Windows10 hardware/supportqualification",
@@ -59,5 +59,28 @@
     "audience_count": 2,
     "published": "PASS normalAPI+frozenfallbackverified",
     "actual_joined_baseline": "PENDING; no continuitypassclaimed"
+  },
+  "local_exit": "LOCAL_INCOMPLETE",
+  "next_action": "Stagingcolleague mustresolve carriedlocalfailure beforeacceptance; complete missing nativeB and six-role qualification from19-package register",
+  "final_sprint": {
+    "t0_utc": "2026-11-29T12:30:51Z",
+    "runtime_change_stop_utc": "2026-11-29T13:00:51Z",
+    "substantive_stop_utc": "2026-11-29T13:14:51Z",
+    "pause_by_utc": "2026-11-29T13:18:51Z",
+    "hard_deadline_utc": "2026-11-29T13:20:51Z",
+    "counts": "9/19complete;10open; no criteriawaived"
+  },
+  "native_A2": {
+    "status": "FAIL_UNINTERRUPTED_BASELINE",
+    "actual_first_peer_live_utc": "2026-11-29T12:56:49.802Z",
+    "unplanned_gap": "Trackmuted duringstatic-to-lowfps segment thenfallback12:59:35.244/recovery38.246 sameadmission",
+    "backend_authority": "RunRUNNING, DBadmissionsACTIVE, positiveleases/renewals; rootcauseinitiatorunresolved",
+    "source_modes": "Static20s/lowfps20s/audioactive; noframeprogress-alone failure assumption"
+  },
+  "native_B": {
+    "status": "NOT_RUN_PREREQUISITE_FAILED",
+    "network_fault_applied": false,
+    "emergency_triggered": false,
+    "normal_publication_withdrawal": "API200; NOTjoinedTakeDownqualification"
   }
 }

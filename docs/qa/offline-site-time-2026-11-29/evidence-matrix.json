@@ -320,5 +320,14 @@
     "scope": "Actual21TCP PostgreSQL clients TLSv1.3 incl12PgBoss; zero observed plaintext (observer/Unix admin sockets excluded). Four production media-client realTLS contract cases PASS using SYNTHETIC terminal controller responses; no SFU/receiver authority mutation qualification.",
     "native_313_recovery": "PARTIAL_AUTOMATIC_RECOVERY_OBSERVED_NATIVE_CONTINUITY_UNRESOLVED_NO_GO",
     "pending_public_native_summary": "Root-owned exact native/backend summary pending; no broad PASS from preliminary frame/admission observations."
+  },
+  "current_release_decision": "NO-GO; currentnativeA2unplannedlowfpsfallback; BNOTRUN; staging/hardwaregapsunchanged",
+  "final_runtime_components": {
+    "combined": "d0afd98",
+    "server": "c9875c3258bf6412b75cf7d034920127fc0e2664",
+    "server_image": "sha256:58d24b65713a01963768d86e2bdfa8ffa7a85f931271002ed9f7dee58d398160",
+    "player": "313b40640572d5f055963749a0da6b603388cd91",
+    "asar_sha256": "15abffdc29d7dbbfbcd32d2824037de094265ceaad56e9f0ad75959f3802f8bf",
+    "host_watchdog_sha256": "77ec13ecd06af41fb736e20320bd9bf42b635bf1a5616fd1135e69e66dc37ab9"
   }
 }

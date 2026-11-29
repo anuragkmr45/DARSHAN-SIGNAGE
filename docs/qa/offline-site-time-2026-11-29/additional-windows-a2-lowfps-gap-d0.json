@@ -1,0 +1,244 @@
+{
+  "schema_version": 1,
+  "status": "FAIL_UNPLANNED_LOW_FPS_BASELINE_INTERRUPTION",
+  "overall_native_release_status": "NO_GO_NOT_CLEARED_BY_LATER_SCOPED_FUNCTIONAL_PROBES",
+  "combined_runtime_commit": "d0afd98d98dab58e7720dfa91d525a82c2f38009",
+  "backend_image_source_commit": "c9875c3258bf6412b75cf7d034920127fc0e2664",
+  "backend_image_id": "sha256:58d24b65713a01963768d86e2bdfa8ffa7a85f931271002ed9f7dee58d398160",
+  "player_source_commit": "313b40640572d5f055963749a0da6b603388cd91",
+  "player_asar_sha256": "15abffdc29d7dbbfbcd32d2824037de094265ceaad56e9f0ad75959f3802f8bf",
+  "scope": "Actual additional Windows receiver500ms read-only main status/DOM video/track sampler. No heap scan, forced GC, authority injection, receiver network fault, emergency, identity reset or manual reconnect during A2.",
+  "controlled_source_interval": {
+    "start": "2026-11-29T12:59:22.775Z",
+    "end": "2026-11-29T12:59:42.809Z",
+    "mode": "one frame per second",
+    "audio_active": "Reported by coordinator from separate publisher/source evidence; this receiver collector does not expose audio/RTP packet statistics"
+  },
+  "observed_points": {
+    "last_media_healthy_before_lowfps_mute": {
+      "at": "2026-11-29T12:59:22.741Z",
+      "targetId": "A2BE8EB3CB37CB8F470F94D491904907",
+      "sampleElapsedMs": 61,
+      "sample": {
+        "kind": "receiver",
+        "rendererUtc": "2026-11-29T12:59:22.312Z",
+        "rendererMonotonicMs": 177318,
+        "visibility": "visible",
+        "readyState": 4,
+        "width": 1920,
+        "height": 960,
+        "paused": false,
+        "ended": false,
+        "errorCode": null,
+        "currentTime": 173.227,
+        "decodedFrames": 787,
+        "droppedFrames": 10,
+        "track": {
+          "readyState": "live",
+          "muted": false,
+          "enabled": true
+        },
+        "mediaHealthPredicate": true
+      }
+    },
+    "first_lowfps_media_false": {
+      "at": "2026-11-29T12:59:23.242Z",
+      "targetId": "A2BE8EB3CB37CB8F470F94D491904907",
+      "sampleElapsedMs": 18,
+      "sample": {
+        "kind": "receiver",
+        "rendererUtc": "2026-11-29T12:59:22.777Z",
+        "rendererMonotonicMs": 177782.80000000447,
+        "visibility": "visible",
+        "readyState": 4,
+        "width": 1920,
+        "height": 960,
+        "paused": false,
+        "ended": false,
+        "errorCode": null,
+        "currentTime": 173.227,
+        "decodedFrames": 787,
+        "droppedFrames": 10,
+        "track": {
+          "readyState": "live",
+          "muted": true,
+          "enabled": true
+        },
+        "mediaHealthPredicate": false
+      }
+    },
+    "last_live_authority_phase_before_fallback": {
+      "at": "2026-11-29T12:59:34.744Z",
+      "targetId": "D2ACD5FC76BA1B7052B3506CCAD24D07",
+      "sampleElapsedMs": 72,
+      "sample": {
+        "kind": "ordinary",
+        "rendererUtc": "2026-11-29T12:59:34.333Z",
+        "rendererMonotonicMs": 3252821.1000000015,
+        "state": "PAIRED_RUNTIME",
+        "mode": "live",
+        "live": {
+          "phase": "LIVE",
+          "reason": "AUTHORIZED_FRAME",
+          "admissionId": "7b459cdc-1185-4f68-987a-ea2c17c763fd",
+          "runId": "ac2117ec-9f00-4f2e-b0c4-0e13935cc57e",
+          "generation": 1,
+          "fallbackReady": true
+        },
+        "rendererAgeMs": null,
+        "mediaAgeMs": null,
+        "agesScope": "Internal monotonic ages are not exposed by this unchanged runtime"
+      }
+    },
+    "last_receiver_before_disposal": {
+      "at": "2026-11-29T12:59:34.744Z",
+      "targetId": "A2BE8EB3CB37CB8F470F94D491904907",
+      "sampleElapsedMs": 72,
+      "sample": {
+        "kind": "receiver",
+        "rendererUtc": "2026-11-29T12:59:34.331Z",
+        "rendererMonotonicMs": 189337.1000000015,
+        "visibility": "visible",
+        "readyState": 4,
+        "width": 1920,
+        "height": 960,
+        "paused": false,
+        "ended": false,
+        "errorCode": null,
+        "currentTime": 184.279,
+        "decodedFrames": 792,
+        "droppedFrames": 10,
+        "track": {
+          "readyState": "live",
+          "muted": true,
+          "enabled": true
+        },
+        "mediaHealthPredicate": false
+      }
+    },
+    "first_fallback": {
+      "at": "2026-11-29T12:59:35.244Z",
+      "targetId": "D2ACD5FC76BA1B7052B3506CCAD24D07",
+      "sampleElapsedMs": 43,
+      "sample": {
+        "kind": "ordinary",
+        "rendererUtc": "2026-11-29T12:59:34.795Z",
+        "rendererMonotonicMs": 3253282.8999999985,
+        "state": "PAIRED_RUNTIME",
+        "mode": "live",
+        "live": {
+          "phase": "FALLBACK",
+          "reason": "LIVE_NOT_RUNNING",
+          "fallbackReady": true
+        },
+        "rendererAgeMs": null,
+        "mediaAgeMs": null,
+        "agesScope": "Internal monotonic ages are not exposed by this unchanged runtime"
+      }
+    },
+    "first_reconnecting": {
+      "at": "2026-11-29T12:59:36.245Z",
+      "targetId": "D2ACD5FC76BA1B7052B3506CCAD24D07",
+      "sampleElapsedMs": 40,
+      "sample": {
+        "kind": "ordinary",
+        "rendererUtc": "2026-11-29T12:59:35.787Z",
+        "rendererMonotonicMs": 3254274.8000000045,
+        "state": "PAIRED_RUNTIME",
+        "mode": "live",
+        "live": {
+          "phase": "CONNECTING",
+          "reason": "CONNECTING",
+          "admissionId": "7b459cdc-1185-4f68-987a-ea2c17c763fd",
+          "runId": "ac2117ec-9f00-4f2e-b0c4-0e13935cc57e",
+          "generation": 1,
+          "fallbackReady": true
+        },
+        "rendererAgeMs": null,
+        "mediaAgeMs": null,
+        "agesScope": "Internal monotonic ages are not exposed by this unchanged runtime"
+      }
+    },
+    "first_recovered_live": {
+      "at": "2026-11-29T12:59:38.246Z",
+      "targetId": "D2ACD5FC76BA1B7052B3506CCAD24D07",
+      "sampleElapsedMs": 42,
+      "sample": {
+        "kind": "ordinary",
+        "rendererUtc": "2026-11-29T12:59:37.804Z",
+        "rendererMonotonicMs": 3256292.3999999985,
+        "state": "PAIRED_RUNTIME",
+        "mode": "live",
+        "live": {
+          "phase": "LIVE",
+          "reason": "AUTHORIZED_FRAME",
+          "admissionId": "7b459cdc-1185-4f68-987a-ea2c17c763fd",
+          "runId": "ac2117ec-9f00-4f2e-b0c4-0e13935cc57e",
+          "generation": 1,
+          "fallbackReady": true
+        },
+        "rendererAgeMs": null,
+        "mediaAgeMs": null,
+        "agesScope": "Internal monotonic ages are not exposed by this unchanged runtime"
+      }
+    },
+    "first_recovered_receiver": {
+      "at": "2026-11-29T12:59:38.246Z",
+      "targetId": "E2F3D7556F10A89DC6C0CF5E5244B4C6",
+      "sampleElapsedMs": 38,
+      "sample": {
+        "kind": "receiver",
+        "rendererUtc": "2026-11-29T12:59:37.796Z",
+        "rendererMonotonicMs": 2185.10000000149,
+        "visibility": "visible",
+        "readyState": 4,
+        "width": 1920,
+        "height": 960,
+        "paused": false,
+        "ended": false,
+        "errorCode": null,
+        "currentTime": 0,
+        "decodedFrames": 1,
+        "droppedFrames": 0,
+        "track": {
+          "readyState": "live",
+          "muted": false,
+          "enabled": true
+        },
+        "mediaHealthPredicate": true
+      }
+    }
+  },
+  "interpretation": {
+    "media_health_false_precedes_main_fallback": true,
+    "same_admission_after_recovery": true,
+    "main_phase_live_is_not_fresh_media_evidence": true,
+    "root_cause": "UNDETERMINED; correlation with low-frame-rate interval does not establish a component cause",
+    "no_interruption_pass": false,
+    "ages": "rendererAgeMs/mediaAgeMs not exposed; remain null, no inferred internal ages"
+  },
+  "raw_observation_binding": {
+    "basename": "session-a2-d0-live-health.jsonl",
+    "captured_prefix_bytes": 785970,
+    "captured_prefix_sha256": "e45c1543d911d562c8bd610ef4ec13084485b6a980c343b3d81f0c200b146449",
+    "prefix_first_observation": "2026-11-29T12:56:49.802Z",
+    "prefix_last_observation": "2026-11-29T13:05:31.533Z",
+    "note": "Sampler was still active for the later Session B. This binds the captured prefix, not a claimed final file hash."
+  },
+  "foreground_proof": {
+    "observed_at": "2026-11-29T12:58:37.5022959Z",
+    "scope": "Actual composed desktop logical DPI1536x864 inspected generated LIVE pattern. No physical-monitor/audibility assertion.",
+    "private_image_sha256": "748fbda1b27eb4177a16e273082716a824f0ad1a939ce9aae3f6bfeb8863ba41"
+  },
+  "required_followup": "Reproduce and resolve the unplanned muted-track/fallback transition, then repeat unaffected low-frame-rate/static/dynamic acceptance and the dependent uninterrupted-isolation gate. No product change after frozen sprint cutoff.",
+  "final_raw_observation": {
+    "basename": "session-a2-d0-live-health.jsonl",
+    "bytes": 854582,
+    "sha256": "ef5943e6ec166866c671b89f2a260c99cd5b34622e92b1b1d22181be2d6f3e43",
+    "first_observation": "2026-11-29T12:56:49.802Z",
+    "last_observation": "2026-11-29T13:06:49.544Z",
+    "records": 1760,
+    "process_exit_code": 0,
+    "scope": "One600s observer spanning A2 and the later unjoined B policy; no duplicate observer"
+  }
+}

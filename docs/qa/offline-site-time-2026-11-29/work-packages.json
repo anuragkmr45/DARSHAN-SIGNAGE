@@ -138,23 +138,20 @@
       "verification": "Source313 gates PASS; native LIVE continuity unresolved; full package acceptance remains OPEN"
     }
   ],
-  "runtime_source_commit": "313b40640572d5f055963749a0da6b603388cd91",
+  "runtime_source_commit": "d0afd98d98dab58e7720dfa91d525a82c2f38009",
   "release_decision": "NO-GO",
-  "local_exit": "LOCAL INCOMPLETE",
-  "runtime_code": "Three confirmed fixes implemented; no further unverified runtime edits",
+  "local_exit": "LOCAL_INCOMPLETE_NATIVE_LOW_FPS_GAP_AND_B_NOT_RUN",
+  "runtime_code": "Host logging and DB recovery fixes implemented/focused-tested; unexplained native low-fps track-muted/fallback transition remains; runtime frozen at minute30",
   "latest_gates": {
-    "unit": 736,
-    "integration": 36,
-    "fault": 22,
-    "authority": 39,
-    "server_build": "PASS",
-    "server_production_build": "PASS",
-    "screens_dry_run": 12
+    "unchanged_player": "736/36/22/39 PASS (313/15ab source-qualified reuse)",
+    "server": "19 affected diagnostic tests+2 connection tests including realPG child PASS; normal+production builds PASS;12screen dry-run PASS atc987",
+    "watchdog": "28 focused PASS; helperPython3.11 logging2PASS; native exposure evidence pending finalrecord",
+    "cms": "10 actualimagechecksPASS"
   },
   "remaining_local": [
-    "Uninterrupted LIVE host/monitor stability not qualified; actual HOST_MONITOR_BOOTTIME_GAP stopped SFU",
-    "Emergency clear-to-Live same-window restoration not qualified",
-    "Final installed reboot/sign-in and physical idle-sleep prevention not newly qualified"
+    "Investigate low-fps track-muted/unplanned fallback12:59:23\u201338 on actualcombinedcandidate",
+    "Complete prerequisite-passing receiver fault/recovery/healthy-control/emergency-clear/TakeDown journey; B NOT RUN afterbaselineFAIL",
+    "Complete packaged-media fullentrypoint qualification and any missing platform-correct offline build prerequisites"
   ],
   "remaining_external": [
     "Actual approved LAN Proxmox/time hierarchy/domain and clock faults",

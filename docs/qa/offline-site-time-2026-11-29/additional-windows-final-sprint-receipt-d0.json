@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "recorded_at": "2026-11-29T13:07:47.611498+00:00",
+  "overall_status": "NO_GO_BASELINE_FAILURE_RETAINED",
+  "combined_runtime_commit": "d0afd98d98dab58e7720dfa91d525a82c2f38009",
+  "backend_image_source_commit": "c9875c3258bf6412b75cf7d034920127fc0e2664",
+  "backend_image_id": "sha256:58d24b65713a01963768d86e2bdfa8ffa7a85f931271002ed9f7dee58d398160",
+  "player_source_commit": "313b40640572d5f055963749a0da6b603388cd91",
+  "player_asar_sha256": "15abffdc29d7dbbfbcd32d2824037de094265ceaad56e9f0ad75959f3802f8bf",
+  "source_loss_return": {
+    "status": "PASS_SCOPED_SIMULATED_NOT_NTP",
+    "evidence": "additional-windows-source-return-c987/result.json"
+  },
+  "session_a": {
+    "status": "NOT_QUALIFIED_NO_JOINED_BASELINE",
+    "observer_exit_code": 0,
+    "earliest_observed_default": "2026-11-29T12:45:06.387Z",
+    "withdrawal": "Coordinator normal operator withdrawal; do not infer natural expiry or joined Take Down PASS from later default sample"
+  },
+  "session_a2": {
+    "status": "FAIL_UNPLANNED_LOW_FPS_INTERRUPTION",
+    "evidence": "additional-windows-a2-lowfps-gap-d0.json",
+    "later_functional_probes_cannot_clear_failure": true
+  },
+  "session_b": {
+    "receiver_fault": "NOT_RUN_BLOCKED_BY_FAILED_BASELINE",
+    "additional_emergency": "NOT_RUN_BLOCKED_BY_FAILED_BASELINE",
+    "fault_applied": false,
+    "emergency_triggered": false,
+    "joined_take_down_qualification": "NOT_CLAIMED"
+  },
+  "prepared_network_fault_final_read_only_proof": {
+    "rule_present": false,
+    "actual_fault_activated": false,
+    "profiles_unchanged": true,
+    "operation_id": "5041ff4970ba41e088c9fd8d12f6044e",
+    "restore_task_state": 3,
+    "status": "OBSERVED_NO_NEW_MUTATION",
+    "restorer": null
+  },
+  "additional_emergency_final_read_only_proof": {
+    "utc": "2026-11-29T13:07:23.373488+00:00",
+    "status": "NO_ADDITIONAL_RESUME_EMERGENCY_TRIGGERED",
+    "intent_file_exists": false,
+    "owned_additional_resume_emergency_rows": 0,
+    "trigger_calls_by_this_helper": 0
+  },
+  "observer": {
+    "basename": "session-a2-d0-live-health.jsonl",
+    "bytes": 854582,
+    "sha256": "ef5943e6ec166866c671b89f2a260c99cd5b34622e92b1b1d22181be2d6f3e43",
+    "first_observation": "2026-11-29T12:56:49.802Z",
+    "last_observation": "2026-11-29T13:06:49.544Z",
+    "records": 1760,
+    "process_exit_code": 0,
+    "scope": "One600s observer spanning A2 and the later unjoined B policy; no duplicate observer"
+  },
+  "retained_state": {
+    "player_installation": "RETAINED",
+    "same_host_private_identity_profile_cache": "RETAINED",
+    "protected_simulated_writer": "Samebounded20minute task; laststarted12:49:15.968Z, expectedterminal~13:09:16Z, no rearm planned",
+    "uninstall_or_reset": "NONE",
+    "prepared_firewall_tasks_and_protected_directory": "RETAINED_UNARMED; cleanup ownership remains recorded",
+    "private_material_in_public_receipt": false
+  },
+  "remaining_scope": "A2/native continuity unresolved. No NTP/UTC, physical monitor/audio, Win10,25-receiver or full19-package acceptance claim."
+}

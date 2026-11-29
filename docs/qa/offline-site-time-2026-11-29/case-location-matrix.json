@@ -8,7 +8,7 @@
     "remaining": 10
   },
   "observed_head": "313b40640572d5f055963749a0da6b603388cd91",
-  "current_release_decision": "CANDIDATE ONLY / NO-GO for full release:313 software/package and scoped paired patch pass; native LIVE continuity remains unresolved after automatic recovery observations. Handoff and external criteria remain independently open. Package count unchanged.",
+  "current_release_decision": "NO-GO; currentnativeA2unplannedlowfpsfallback; BNOTRUN; staging/hardwaregapsunchanged",
   "snapshot_precedence": {
     "authoritative_newer": {
       "path": "docs/qa/offline-site-time-2026-11-29/player-final-canonical-313b406-result.json",
@@ -1903,5 +1903,13 @@
     "missing_approved_artifact": [
       "Successful time-aware compatible rollback predecessor; current predecessor known defective and not approved"
     ]
+  },
+  "final_runtime_components": {
+    "combined": "d0afd98",
+    "server": "c9875c3258bf6412b75cf7d034920127fc0e2664",
+    "server_image": "sha256:58d24b65713a01963768d86e2bdfa8ffa7a85f931271002ed9f7dee58d398160",
+    "player": "313b40640572d5f055963749a0da6b603388cd91",
+    "asar_sha256": "15abffdc29d7dbbfbcd32d2824037de094265ceaad56e9f0ad75959f3802f8bf",
+    "host_watchdog_sha256": "77ec13ecd06af41fb736e20320bd9bf42b635bf1a5616fd1135e69e66dc37ab9"
   }
 }
