@@ -245,6 +245,65 @@ describe('Player Flow', () => {
     }
   })
 
+  for (const failBootstrap of [false, true]) it(`serializes bootstrap with recovery requested by its fresh authority response (${failBootstrap ? 'failed bootstrap retains recovery' : 'successful bootstrap and later expiry'})`, async () => {
+    const { getPlayerFlow } = require('../../../src/main/services/player-flow')
+    const { getDeviceStateStore } = require('../../../src/main/services/device-state-store')
+    const { getSecurePlaybackGuard } = require('../../../src/main/services/secure-playback-guard')
+    await getDeviceStateStore().update({ deviceId: '11111111-1111-4111-8111-111111111111', fingerprint: 'fixture-only' })
+    const stubs = createCompleteBootstrapStubs()
+    const flow = getPlayerFlow(), guard = getSecurePlaybackGuard()
+    sandbox.stub(stubs.pairingService, 'hasTrustworthyDeviceId').returns(true)
+    sandbox.stub(stubs.pairingService, 'fetchScreenshotPolicy').resolves(null)
+    sandbox.stub(flow, 'onSecurePlaybackPurgeRequested')
+    sandbox.stub(flow, 'startRuntimeLoops').resolves()
+    sandbox.stub(flow, 'startPairingStatusPolling')
+    let release!: () => void
+    const held = new Promise<void>(resolve => { release = resolve })
+    let entered!: () => void
+    const started = new Promise<void>(resolve => { entered = resolve })
+    stubs.snapshotManager.refreshSnapshot.callsFake(async (options: any) => {
+      const bootstrapRequest = stubs.snapshotManager.refreshSnapshot.callCount === 1
+      options.onSnapshotFetched?.()
+      // This is the real guard path used by SnapshotManager.acceptPlaybackControl.
+      // An expired restart anchor remains locked until bootstrap completes.
+      guard.markPlaybackAuthoritySuccess('playback-control', 120000)
+      entered()
+      await held
+      if (failBootstrap && bootstrapRequest) throw new Error('Snapshot persistence/media completion failed')
+      return { mode: 'empty', items: [] }
+    })
+    guard.requireFreshPlaybackAuthority('cached-authority-restart')
+    flow.bindSecurePlaybackGuard()
+    const bootstrap = flow.bootstrapAuthenticatedRuntime()
+    try {
+      await started
+      await new Promise(resolve => setImmediate(resolve))
+      expect(stubs.snapshotManager.refreshSnapshot.callCount, 'a control response must not start a competing snapshot refresh').to.equal(1)
+      release()
+      await bootstrap
+      expect(flow.getState()).to.equal('PAIRED_RUNTIME')
+      expect(guard.isPlaybackLocked()).to.equal(false)
+      if (failBootstrap) {
+        expect(stubs.snapshotManager.refreshSnapshot.callCount, 'pending recovery must execute after failed bootstrap').to.equal(2)
+        expect(flow.startRuntimeLoops.calledOnce, 'recovery must restart loops stopped by bootstrap failure').to.equal(true)
+      } else {
+        expect(stubs.snapshotManager.refreshSnapshot.callCount).to.equal(1)
+        guard.invalidatePlaybackAuthority('later-suspend')
+        guard.markBackendReachable('later-heartbeat')
+        await flow.secureRecoveryPromise
+        expect(stubs.snapshotManager.refreshSnapshot.callCount, 'future independent recovery remains enabled').to.equal(2)
+        expect(guard.isPlaybackLocked()).to.equal(false)
+      }
+    } finally {
+      release()
+      await bootstrap
+      await flow.secureRecoveryPromise
+      flow.unbindSecurePlaybackGuard()
+      guard.reset()
+      await flow.stop()
+    }
+  })
+
   it('refreshes a pending OTP without resetting the protected device identity', async () => {
     const { getPlayerFlow } = require('../../../src/main/services/player-flow')
     const { getPairingService } = require('../../../src/main/services/pairing-service')

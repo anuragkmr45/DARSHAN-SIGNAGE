@@ -94,6 +94,8 @@ export class PlayerFlow extends EventEmitter {
   private liveTransportRecoveryRequired = false
   private rendererDisposalFailed = false
   private stopping = false
+  private bootstrapPromise?: Promise<void>
+  private recoveryRequestedDuringBootstrap = false
   private fallbackTransition?: Promise<void>
   private fallbackRevision = 0
   private readonly bootstrapBackoff = new ExponentialBackoff(2000, 30000, 10, 0.2)
@@ -530,6 +532,27 @@ export class PlayerFlow extends EventEmitter {
   }
 
   private async bootstrapAuthenticatedRuntime(): Promise<void> {
+    if (this.bootstrapPromise) return await this.bootstrapPromise
+    // A control accepted during locked bootstrap emits recovery-requested.
+    // Bootstrap already owns that identity/snapshot revalidation; a competing
+    // refresh would supersede its snapshot and turn success into bootstrap failure.
+    if (this.secureRecoveryPromise) await this.secureRecoveryPromise
+    if (this.bootstrapPromise) return await this.bootstrapPromise
+    const bootstrap = this.performAuthenticatedBootstrap()
+    this.bootstrapPromise = bootstrap
+    try {
+      await bootstrap
+    } finally {
+      if (this.bootstrapPromise === bootstrap) this.bootstrapPromise = undefined
+      const recoveryPending = this.recoveryRequestedDuringBootstrap
+      this.recoveryRequestedDuringBootstrap = false
+      if (recoveryPending && !this.stopping && getSecurePlaybackGuard().isPlaybackLocked()) {
+        await this.startSecurePlaybackRecovery()
+      }
+    }
+  }
+
+  private async performAuthenticatedBootstrap(): Promise<void> {
     this.stopPairingTimers()
     this.stopBootstrapRetryTimer()
     this.bindSnapshotListener()
@@ -825,6 +848,10 @@ export class PlayerFlow extends EventEmitter {
   }
 
   private async startSecurePlaybackRecovery(): Promise<void> {
+    if (this.bootstrapPromise) {
+      this.recoveryRequestedDuringBootstrap = true
+      return
+    }
     if (this.secureRecoveryPromise) {
       return await this.secureRecoveryPromise
     }
@@ -870,6 +897,7 @@ export class PlayerFlow extends EventEmitter {
       guard.markBackendSuccess('secure-recovery-complete')
       this.securePlaybackPurgeCompleted = false
       this.bootstrapBackoff.reset()
+      await this.startRuntimeLoops()
       await this.transitionState('PAIRED_RUNTIME', {
         backendAvailable: true,
         online: true,
