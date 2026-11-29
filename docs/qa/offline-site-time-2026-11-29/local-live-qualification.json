@@ -3018,5 +3018,88 @@
       "darshan-server/src/runtime/bootstrap.ts": "be70fe1d2ad84e0495ad25cf867cd6c010de893f8bb9341de41c54d63ffb17a0",
       "darshan-server/src/runtime/bootstrap-time-recovery.unit.test.ts": "f899f59bfb8576ae5461861bafbeeab8d01c0fc524f838f4b8f6ce7242379b62"
     }
+  },
+  "resumed_native_665d0da": {
+    "status": "FAIL_FIRST_AUTHORIZATION_LATENCY_CAUSE_UNRESOLVED",
+    "source_commit": "665d0da97f07d2cde6fcf9483b835b58c5914b80",
+    "receiver_source": "313b40640572d5f055963749a0da6b603388cd91",
+    "receiver_asar_sha256": "15abffdc29d7dbbfbcd32d2824037de094265ceaad56e9f0ad75959f3802f8bf",
+    "no_fault_applied_or_prepared": true,
+    "baseline": {
+      "presenter_start_utc": "2026-11-29T11:56:42Z",
+      "peer_first_live_utc": "2026-11-29T11:56:48.479Z",
+      "primary_first_live_utc": "2026-11-29T11:56:53.856Z",
+      "scope": "Two actualphysicalWindows11 receivers; realjoinedSFU/video/audio observations; protectedsite-time SIMULATED, notNTP"
+    },
+    "first_transitions": [
+      {
+        "utc": "2026-11-29T11:58:19.209Z",
+        "event": "Last presenter authorization200;212ms"
+      },
+      {
+        "utc": "2026-11-29T11:58:22.006Z",
+        "event": "Presenter renewal started, canceled23.676; subsequentrenewalsfailed"
+      },
+      {
+        "utc": "2026-11-29T11:58:22.270Z",
+        "event": "API DB/siteagreement guard rejected measurement: offset338.85ms+bound449.56ms>500; protectedlocalhealthhealthy"
+      },
+      {
+        "utc": "2026-11-29T11:58:24.006Z",
+        "event": "Peer LIVE_DISCONNECTED afterhealthyvideo/unmutedtrack/477decodedframes at23.506"
+      },
+      {
+        "utc": "2026-11-29T11:58:25.876Z",
+        "event": "Primary fallback afterhealthytrack/video at25.376"
+      },
+      {
+        "utc": "2026-11-29T11:58:26.178Z",
+        "event": "Presenter WebSocket closed"
+      },
+      {
+        "utc": "2026-11-29T11:58:29.321Z",
+        "event": "Presenter EXPIRED"
+      },
+      {
+        "utc": "2026-11-29T11:59:02.857Z",
+        "event": "Backend run STOPPING/PRESENTER_AUTHORITY_EXPIRED, STOPPED03.356"
+      }
+    ],
+    "host_media_fence": "Media health200ready/same_node_fence true; watchdog/witness nohostgap/death; no receiverlocalmediahealthfailurebeforedisconnect",
+    "later_separate_failure": {
+      "utc": "2026-11-29T12:00:24.355Z",
+      "event": "PostgreSQL checkpointer SIG9;PID1survived/recovered25.768",
+      "pg_memory_limit_mib": 256,
+      "pg_tmpfs_data_limit_mib": 256,
+      "pg_cpu_quota": 0.5,
+      "cgroup_oom_kill": 2,
+      "cgroup_oom": 9,
+      "cgroup_memory_max_events": 57881,
+      "api_worker_exit": "Both exit1/unhandled pgClient error; OOMKilledfalse onrolecontainers",
+      "boundary": "LaterOOM doesnot byitselfprovethe first11:58authorizationdelay cause"
+    },
+    "first_delay_resources": "API0.985CPU-seconds/14s; APIcgroupthrottle+1.848s; noAPIoom; Windowsmainhealthytracks andno sampledCPUstarvation; directSQLobserver~4ms. Poolwaiting/PGintervalmetrics missing and beingadded beforetargetedrepro.",
+    "observer_timestamp_caveat": "ObserverUTC at_utc correct; pg timestamp-without-timezone was parsed underAsia/Kolkata and serialized5h30behind serverUTC. Interpretrawserver::text or explicitUTC in subsequentrecorder; notDBclockskew proof.",
+    "remaining": "Provefirstdelaycause; focusedcorrectfix ifneeded; nativefaultrecovery/healthy-peer/TakeDown andmatchingpayloadqualification remainopen",
+    "release_decision": "NO-GO"
+  },
+  "post_reproduction_connection_fix": {
+    "status": "FOCUSED_AND_BOTH_SERVER_BUILDS_PASS_NEW_NATIVE_REPRO_PENDING",
+    "cause": "Owned primarypool lacks lifetimeClient error listener; pgpool removesidle listener oncheckout, so failurewhileDrizzletransaction callbackawaits can emitunhandledClienterror",
+    "regression": {
+      "real_pg_child": "RED oldproductiondbchildexit1; GREEN childsurvives+transactionrejects+sentinelnotcommitted+deadbackendremoved+freshquery succeeds",
+      "tests_passed": 2,
+      "scope": "ActualisolatedownedPG backendPIDterminated; productioninitializeDatabase andDrizzletransaction; no production/pairedidentity mutation"
+    },
+    "fix": "Per-ownedPool/Client sanitizederror observation only; nativequery rejection and ownerfinally release remain; no implicitretry/globalexceptioncatch",
+    "diagnostics": {
+      "focused_tests_passed": 19,
+      "checks": "SameDrizzlequery/500ms envelope; exact500PASS/501reject; wall/monotonicfaultcases; safePGcode/private-message suppression andexplicitglobalpoolcounts",
+      "first_native_delay_cause": "StillUNRESOLVED pendingPGpressure/poolqueue-correlatedrepro"
+    },
+    "normal_build": "PASS",
+    "production_build": "PASS",
+    "unchanged_player": "313 ASAR15ab unchanged;736/36/22/39 earlierplayergates reused onlyunchangedcomponent",
+    "next": "Freeze source; buildonlychangedserverpayload offline; nextactualcompiledAPI/worker+twoWinreceiver run withPGincludedinresources"
   }
 }

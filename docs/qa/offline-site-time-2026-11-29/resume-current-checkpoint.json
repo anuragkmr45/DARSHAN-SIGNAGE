@@ -1,24 +1,24 @@
 {
-  "at_utc": "2026-11-29T11:46:23.091780+00:00",
+  "at_utc": "2026-11-29T12:13:36.904390+00:00",
   "goal_status_confirmed": "active",
   "branch": "codex/take-down-reliability",
   "completed_packages": 9,
   "total_packages": 19,
   "remaining_packages": 10,
-  "current_source": "896901c705f3bd9c7aab1cb6934b11987556db04",
+  "current_source": "665d0da97f07d2cde6fcf9483b835b58c5914b80",
   "receiver_runtime_source": "313b40640572d5f055963749a0da6b603388cd91",
   "receiver_asar_sha256": "15abffdc29d7dbbfbcd32d2824037de094265ceaad56e9f0ad75959f3802f8bf",
   "implemented_verified_focused": "Optional Docker inspection isolated from pinned host loop;26 focused regressionsPASS; actualtwo-receiverqualificationspending",
   "original_failure_cause": "UNRESOLVED. Earlier mainreceiverchurn precedes finalwatchdogreadinessloss. Newblockedinspectionrepro proves separate productdefect only.",
   "jobs": {
-    "ubuntu": "ActualstrictTLSAPI/worker/mediaready; protectedtimeSIMULATED, noNTPclaim; lightweightCPU/memorytimelinecapturing",
-    "win13": "Samehost313installrestorePASS; interactive launchGO",
-    "win3": "Basewrapper installfailure underinvestigation, noidentityreset, GUIheld"
+    "ubuntu": "Failednative665forensicsarchived, originalPG256MiB/.5CPUOOMconfirmedlater; runtimestoppedcontrolledbeforeSIMexpiry; newservercodebuilt, preparingchangedcompiledimageonly",
+    "win13": "313identitypreserved+autobluePASS; allobserverscompleted, Edgeprocessesabsent/profilekept; appinstalled; close/reopen preparedNOTRUN",
+    "win3": "313identitypreserved+actualbluePASS; healthyvideo untilshared11:58failure,600sobservercompleted; installedfixturekept"
   },
   "historical_deadline": "Prior50-minuteexecutionwindowwaspaused; currentresumehasnonewdeadline. Noextensionofoldwindowclaimed.",
-  "release_decision": "NO-GO: nativecontinuity unresolved; unchangedexternalgates preserved",
+  "release_decision": "NO-GO; nativeLivecontinuity failed beforeanyfault; localcausalrepro andavailableacceptance work remain. Externalqualificationgaps unchanged.",
   "new_local_gap": "Harness missingnativeDB3D000 confirmed: archive restoredwrongunitDB. CorrectactualnativeDBcreatedanddump restored; actualTLSclockagreementPASS offset-11.7ms/bound15.2ms. Runtime896 nowfullreadinessPASS. Separate productpreDBtimewait regressionpending.",
-  "pending_code_work": "PreDBlocalclock recovery fix implemented,23affectedtestsPASS,serverbuildrunning; nativevalidationpending. No confirmedcausefororiginalmainchurnyet.",
+  "pending_code_work": "LifetimeDBconnectionerror fix+boundeddiagnostics implemented;2realPG/helper and19focusedtestsPASS; normal+productionbuildPASS. Exactnewnativecandidate packaging/qualificationpending; originalfirstauthorizationdelay unresolved.",
   "external_only_gaps": [
     "Actual six-role staging/Proxmox+chrony/W32Time and managedpolicyqualification",
     "Windows10 hardware/supportqualification",
@@ -27,5 +27,37 @@
     "OriginalLinuxcertificate recoveryauthority/disposition",
     "Productionpilot/monitoring/rolloutrollback qualification"
   ],
-  "local_open": "Bothinstalledreceivers+presenter setup; correctedtwo-receiverLivecontinuity/faultisolation/TakeDown; compiledimageactualsmokes; finalreview+evidence/handoff+cleanup"
+  "local_open": "Bothinstalledreceivers+presenter setup; correctedtwo-receiverLivecontinuity/faultisolation/TakeDown; compiledimageactualsmokes; finalreview+evidence/handoff+cleanup",
+  "affected_checks": {
+    "watchdog": {
+      "tests": 26,
+      "result": "PASS",
+      "fault_scope": "SIMULATED blockedIO with productionmonitor"
+    },
+    "server": {
+      "tests": 23,
+      "normal_build": "PASS",
+      "production_build": "PASS"
+    },
+    "screens_dry_run": {
+      "assertions": 12,
+      "result": "PASS",
+      "source": "665d0da",
+      "environment": "ActualHTTP/WebSocket/PG/S3; existingisolatedtestmodelegacy-auth+memorybus+HTTPfixture;SIMULATEDsiteclock;separatefromnativeproductionTLS/signature/allPGTLSqualification",
+      "log_sha256": "a6d4029bb12fbf8f56a548a08492e9a9367ced4d1d909efad336accf6498ae7c"
+    },
+    "cms_image": {
+      "checks": 10,
+      "result": "PASS",
+      "image": "d0be9b63146deb99da93249bca9a3eb6b7a21a6018339c16400887a40550fd56",
+      "scope": "Actualimageentrypoint/static/prodconfig/MIME;stricttrustedHTTPS200/wrongCA502;DNSnameSANlocalhost"
+    }
+  },
+  "native_window": {
+    "start": "2026-11-29T11:55:22.191Z",
+    "end": "2026-11-29T12:05:22.191Z",
+    "audience_count": 2,
+    "published": "PASS normalAPI+frozenfallbackverified",
+    "actual_joined_baseline": "PENDING; no continuitypassclaimed"
+  }
 }

@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs';
 import { Pool, type PoolConfig } from 'pg';
 import { config as appConfig } from '@/config';
 import { assertTestRuntimeDatabase } from './test-database-safety.js';
+import { observeDatabaseConnectionErrors } from './connection-errors.js';
+import { createLogger } from '@/utils/logger';
 import * as schema from './schema.js';
 
 export type Database = NodePgDatabase<typeof schema>;
@@ -64,6 +66,10 @@ export async function initializeDatabase(): Promise<void> {
     caCertPath: appConfig.DATABASE_CA_CERT_PATH,
   }));
 
+  observeDatabaseConnectionErrors(pool, failure => {
+    createLogger('database').error(failure, 'PostgreSQL connection lost; affected work must fail and release its client');
+  });
+
   db = drizzle(pool, { schema });
 }
 
@@ -76,6 +82,13 @@ export function getDatabase(): Database {
 
 export function getDatabasePool() {
   return pool;
+}
+
+/** Read-only process-local pool counts. No client acquisition or connection data. */
+export function getDatabasePoolMetrics() {
+  if (!pool) return null;
+  const counts = { total: pool.totalCount, idle: pool.idleCount, waiting: pool.waitingCount };
+  return Object.values(counts).every(value => Number.isSafeInteger(value) && value >= 0) ? counts : null;
 }
 
 /**
