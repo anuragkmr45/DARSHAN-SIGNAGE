@@ -158,6 +158,84 @@ describe('Realtime Service', () => {
     expect(refresh.calledOnceWithExactly({ force: true })).to.equal(true)
   })
 
+  it('repairs a missing runtime default even when its durable desired version is unchanged after restart', async () => {
+    const { createHash } = require('crypto')
+    const { getConfigManager } = require('../../../src/common/config')
+    const { getDeviceStateStore } = require('../../../src/main/services/device-state-store')
+    const { getDefaultMediaService } = require('../../../src/main/services/settings/default-media-service')
+    const { getSettingsClient } = require('../../../src/main/services/settings/settings-client')
+    const { getPairingService } = require('../../../src/main/services/pairing-service')
+    const { getSnapshotManager } = require('../../../src/main/services/snapshot-manager')
+    const { RealtimeService } = require('../../../src/main/services/realtime-service')
+    const bytes = Buffer.from('owned verified runtime default')
+    const sha256 = createHash('sha256').update(bytes).digest('hex')
+    const mediaId = '2479e663-269e-4118-a59c-e8443fee48f8'
+    const version = 'persisted-default-version'
+    const mediaDir = path.join(getConfigManager().getConfig().cache.path, 'media')
+    fs.mkdirSync(mediaDir, { recursive: true })
+    fs.writeFileSync(path.join(mediaDir, `${mediaId}.__revision__.${sha256}.png`), bytes)
+    await getDeviceStateStore().update({ lastDesiredDefaultMediaVersion: version, lastDesiredStateVersion: 1 })
+    const service = getDefaultMediaService()
+    // The durable checkpoint does not imply this process installed its media.
+    service.fenceForPlaybackSelection({ kind: 'default', media_id: mediaId, version })
+    expect(service.getCurrent().media_id).to.equal(null)
+    const fetch = sandbox.stub(getSettingsClient(), 'getDefaultMedia').resolves({
+      source: 'GLOBAL', aspect_ratio: null, media_id: mediaId, version,
+      media: { id: mediaId, type: 'IMAGE', content_type: 'image/png', media_url: 'https://cdn.example.com/owned-runtime-default.png', sha256, size: bytes.length },
+    })
+    sandbox.stub(getPairingService(), 'isPairedDevice').returns(true)
+    sandbox.stub(getPairingService(), 'getDeviceId').returns('device-1')
+    sandbox.stub(getSnapshotManager(), 'refreshSnapshot').resolves({ mode: 'default', items: [] })
+    sandbox.stub(getSnapshotManager(), 'didLastRefreshSucceed').returns(true)
+    sandbox.stub(getSnapshotManager(), 'getPlaybackControl').returns({ selection: { kind: 'default', media_id: mediaId, version } })
+    const changed = sandbox.spy()
+    service.on('changed', changed)
+    await new RealtimeService().applyDesiredState({ device_id: 'device-1', state: {
+      state_version: 1, command_version: 0, snapshot_id: null, default_media_version: version, emergency_version: null,
+    } }, 'safety-poll')
+    expect(fetch.calledOnce, 'a durable desired checkpoint is not current-process default readiness').to.equal(true)
+    expect(service.getAcceptedVersion()).to.equal(version)
+    expect(service.getCurrent().media_id).to.equal(mediaId)
+    expect(service.getCurrent().media.local_path).to.be.a('string')
+    expect(changed.calledOnce).to.equal(true)
+  })
+
+  for (const scenario of ['signed-empty', 'security-lock', 'null-version', 'intentional-empty', 'different-signed-default']) it(`does not repair runtime default across ${scenario}`, async () => {
+    const { getDeviceStateStore } = require('../../../src/main/services/device-state-store')
+    const { getDefaultMediaService } = require('../../../src/main/services/settings/default-media-service')
+    const { getSettingsClient } = require('../../../src/main/services/settings/settings-client')
+    const { getPairingService } = require('../../../src/main/services/pairing-service')
+    const { getSnapshotManager } = require('../../../src/main/services/snapshot-manager')
+    const { getSecurePlaybackGuard } = require('../../../src/main/services/secure-playback-guard')
+    const { RealtimeService } = require('../../../src/main/services/realtime-service')
+    const version = scenario === 'null-version' ? null : 'persisted-default-version'
+    await getDeviceStateStore().update({ lastDesiredDefaultMediaVersion: version, lastDesiredStateVersion: 1 })
+    const service = getDefaultMediaService()
+    const fetch = sandbox.stub(getSettingsClient(), 'getDefaultMedia').resolves({ source: 'NONE', aspect_ratio: null, media_id: null, media: null, version })
+    sandbox.stub(getPairingService(), 'isPairedDevice').returns(true)
+    sandbox.stub(getPairingService(), 'getDeviceId').returns('device-1')
+    if (scenario === 'intentional-empty') {
+      await service.refreshNow('owned initial empty response', version)
+      expect(service.getAcceptedVersion()).to.equal(version)
+      fetch.resetHistory()
+    }
+    const selection = scenario === 'signed-empty' ? { kind: 'empty' }
+      : scenario === 'different-signed-default' ? { kind: 'default', media_id: 'new-B', version: 'new-version' }
+        : scenario === 'security-lock' ? { kind: 'default', media_id: 'old-A', version } : undefined
+    if (selection) service.fenceForPlaybackSelection(selection)
+    sandbox.stub(getSnapshotManager(), 'getPlaybackControl').returns(selection ? { selection } : undefined)
+    sandbox.stub(getSnapshotManager(), 'refreshSnapshot').resolves({ mode: 'empty', items: [] })
+    sandbox.stub(getSnapshotManager(), 'didLastRefreshSucceed').returns(true)
+    if (scenario === 'security-lock') sandbox.stub(getSecurePlaybackGuard(), 'isPlaybackLocked').returns(true)
+    const refresh = sandbox.spy(service, 'refreshNow')
+    await new RealtimeService().applyDesiredState({ device_id: 'device-1', state: {
+      state_version: 1, command_version: 0, snapshot_id: null, default_media_version: version, emergency_version: null,
+    } }, 'safety-poll')
+    expect(refresh.called, 'an extra runtime repair must preserve current authority and explicit empty state').to.equal(false)
+    expect(fetch.called).to.equal(false)
+    expect(service.getCurrent().media_id).to.equal(null)
+  })
+
   it('keeps realtime socket auth legacy-only by default', async () => {
     const { getConfigManager } = require('../../../src/common/config')
     const { buildRealtimeDeviceSocketAuth } = require('../../../src/main/services/realtime-service')

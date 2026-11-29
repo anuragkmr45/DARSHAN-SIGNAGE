@@ -16,6 +16,7 @@ import { getSnapshotManager } from './snapshot-manager'
 import { buildPlayerCapabilities } from './player-capabilities'
 import { getDisplayManager } from './display-manager'
 import { getLifecycleEvents } from './lifecycle-events'
+import { getSecurePlaybackGuard } from './secure-playback-guard'
 
 const logger = getLogger('realtime-service')
 const SOCKET_AUTH_NONCE_BYTES = 16
@@ -849,7 +850,20 @@ export class RealtimeService extends EventEmitter {
       }
     }
 
-    if (defaultMediaChanged) {
+    const defaultService = getDefaultMediaService()
+    const control = getSnapshotManager().getPlaybackControl()
+    const selectedDefault = control?.selection.kind === 'default' ? control.selection : undefined
+    const runtimeDefault = defaultService.getCurrent()
+    // Durable reconciliation checkpoints survive restart; current-process
+    // default state does not. Repair it without treating an intentional empty
+    // response or a different signed selection as missing default playback.
+    const repairRuntimeDefault = typeof state.default_media_version === 'string' && state.default_media_version.length > 0 &&
+      !getSecurePlaybackGuard().isPlaybackLocked() &&
+      (!control || (selectedDefault && selectedDefault.version === state.default_media_version)) &&
+      (defaultService.getAcceptedVersion() !== state.default_media_version ||
+        (selectedDefault ? runtimeDefault.media_id !== selectedDefault.media_id || !runtimeDefault.media
+          : runtimeDefault.source !== 'NONE' && (!runtimeDefault.media_id || !runtimeDefault.media)))
+    if (defaultMediaChanged || repairRuntimeDefault) {
       await getDefaultMediaService().refreshNow(`desired-state:${reason}`, state.default_media_version)
       if (!getDefaultMediaService().didLastRefreshSucceed()) {
         throw new Error('Default media refresh did not reach the backend')

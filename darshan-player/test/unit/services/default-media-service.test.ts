@@ -168,6 +168,87 @@ describe('Default Media Service', () => {
     expect(service.getCurrent().media_id).to.equal('B')
   })
 
+  for (const cancellation of [null, 'security', 'selection', 'listener-security', 'listener-selection', 'preexisting-security']) it(cancellation
+    ? `does not publish delayed startup cache after ${cancellation} fencing`
+    : 'publishes verified startup cache after the renderer initially received empty default media', async () => {
+    const { createHash } = require('crypto')
+    const cacheDir = path.join(tempDir, 'cache')
+    const mediaDir = path.join(cacheDir, 'media')
+    fs.mkdirSync(mediaDir, { recursive: true })
+    const bytes = Buffer.from('owned startup default fixture')
+    const sha256 = createHash('sha256').update(bytes).digest('hex')
+    const mediaId = '2479e663-269e-4118-a59c-e8443fee48f8'
+    const cacheKey = `${mediaId}.__revision__.${sha256}`
+    const cachedPath = path.join(mediaDir, `${cacheKey}.png`)
+    fs.writeFileSync(cachedPath, bytes)
+    fs.writeFileSync(path.join(cacheDir, 'default-media.json'), JSON.stringify({
+      source: 'GLOBAL', aspect_ratio: null, media_id: mediaId, version: 'owned-version',
+      media: { id: mediaId, type: 'IMAGE', content_type: 'image/png', media_url: 'https://cdn.example.com/owned-default.png', sha256, size: bytes.length },
+    }))
+    const { DefaultMediaService } = require('../../../src/main/services/settings/default-media-service')
+    const { getPairingService } = require('../../../src/main/services/pairing-service')
+    const { getSettingsClient } = require('../../../src/main/services/settings/settings-client')
+    const { getCacheManager } = require('../../../src/main/services/cache/cache-manager')
+    sandbox.stub(getPairingService(), 'isPairedDevice').returns(true)
+    sandbox.stub(getPairingService(), 'getDeviceId').returns('device-123')
+    sandbox.stub(getSettingsClient(), 'getDefaultMedia').rejects(new Error('owned bootstrap network unavailable'))
+    const cache = getCacheManager()
+    const verify = cache.getVerified.bind(cache)
+    let release
+    let verified
+    const held = new Promise<void>(resolve => { release = resolve })
+    const verificationDone = new Promise<void>(resolve => { verified = resolve })
+    const verifyStub = sandbox.stub(cache, 'getVerified').callsFake(async (...args) => {
+      await held
+      try { return await verify(...args) } finally { verified() }
+    })
+    const { getSecurePlaybackGuard } = require('../../../src/main/services/secure-playback-guard')
+    if (cancellation === 'preexisting-security') {
+      await require('../../../src/main/services/device-state-store').getDeviceStateStore().update({ playbackAuthority: {
+        generation: '11111111-1111-4111-8111-111111111111', epoch: '22222222-2222-4222-8222-222222222222', revision: '1',
+      } })
+      getSecurePlaybackGuard().requireFreshPlaybackAuthority('owned startup authority bootstrap')
+    }
+    const service = new DefaultMediaService()
+    const changed = sandbox.spy()
+    const window = { isDestroyed: () => false, webContents: { send: sandbox.spy() } }
+    service.on('changed', changed)
+    service.initialize(window)
+    service.on('changed', payload => {
+      if (payload.media_id !== mediaId) return
+      if (cancellation === 'listener-security') service.enterSecurityLock()
+      if (cancellation === 'listener-selection') service.fenceForPlaybackSelection({ kind: 'default', media_id: 'superseding-B', version: 'new-version' })
+    })
+    try {
+      expect(verifyStub.calledOnce, 'the normalized cached payload must enter real-byte verification').to.equal(true)
+      // This is the renderer's initial default-media:get IPC service path.
+      expect((await service.getDefaultMedia({ refresh: true })).media_id).to.equal(null)
+      expect(changed.called).to.equal(false)
+      if (cancellation === 'security') service.enterSecurityLock()
+      if (cancellation === 'selection') service.fenceForPlaybackSelection({ kind: 'default', media_id: 'superseding-B', version: 'new-version' })
+    } finally {
+      release()
+      if (verifyStub.called) await verificationDone
+      await flushAsync()
+      if (cancellation === 'preexisting-security') getSecurePlaybackGuard().reset()
+    }
+    if (cancellation?.startsWith('listener-')) {
+      expect(changed.called).to.equal(true)
+      expect(window.webContents.send.getCalls().some(call => call.args[0] === 'default-media:changed' && call.args[1].media_id === mediaId), 'a synchronous event listener fenced the cache before renderer IPC').to.equal(false)
+      return
+    }
+    if (cancellation) {
+      expect(service.getCurrent().media_id).to.equal(null)
+      expect(changed.called).to.equal(false)
+      expect(window.webContents.send.called).to.equal(false)
+      return
+    }
+    expect(service.getCurrent().media_id, 'real delivered bytes became available after the initial IPC response').to.equal(mediaId)
+    expect(service.getCurrent().media.local_path).to.equal(cachedPath)
+    expect(changed.calledOnce, 'PlayerFlow needs a new fallback presentation after delayed cache hydration').to.equal(true)
+    expect(window.webContents.send.calledOnceWithExactly('default-media:changed', service.getCurrent()), 'the already mounted renderer needs the populated default payload').to.equal(true)
+  })
+
   it('loads cached resolved default media and keeps it when refresh fails', async () => {
     const cacheDir = path.join(tempDir, 'cache')
     fs.mkdirSync(cacheDir, { recursive: true })

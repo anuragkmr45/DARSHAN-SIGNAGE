@@ -327,11 +327,22 @@ export class DefaultMediaService extends EventEmitter {
       const cached = normalizeDefaultMediaResponse(raw)
       const hydrated = await this.hydrateFromExistingCache(cached)
       if (generation !== this.refreshGeneration) return
+      // Verified bytes are not a fresh playback grant. A strict startup cache
+      // cannot populate the current default before authority bootstrap, or
+      // overwrite a different signed selection. Reconciliation repairs it.
+      if (this.strictMedia && (getSecurePlaybackGuard().isPlaybackLocked() || !this.selectedDefault ||
+        hydrated.media_id !== this.selectedDefault.media_id || hydrated.version !== this.selectedDefault.version)) return
       this.current = hydrated
       this.currentVerified = Boolean(immutableMediaDescriptor(hydrated.media) && hydrated.media?.local_path)
       if (hydrated.media_id) {
         logger.info({ mediaId: hydrated.media_id }, 'Loaded cached default media')
       }
+      // The first renderer request can finish before asynchronous verification.
+      // Publish the completed payload through the same event/IPC path as fetch.
+      this.emit('changed', hydrated)
+      if (generation !== this.refreshGeneration || this.current !== hydrated ||
+        (this.strictMedia && getSecurePlaybackGuard().isPlaybackLocked())) return
+      if (this.mainWindow && !this.mainWindow.isDestroyed()) this.mainWindow.webContents.send('default-media:changed', hydrated)
     } catch (error) {
       logger.warn({ error }, 'Failed to load cached default media')
     }

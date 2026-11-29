@@ -47,6 +47,7 @@ Renderer-only UI checks are not enough when lifecycle behavior changes.
 - Do not add renderer-derived identity state.
 
 ## Native Windows lessons from Take Down QA
+- Asynchronous startup-cache verification must publish its completed payload to both lifecycle listeners and the mounted renderer. Recheck generation/current ownership after synchronous listeners before IPC. A durable desired-version checkpoint does not establish that a restarted process has installed that version; reconcile missing current default media under the current signed selection while preserving intentional empty content and security locks.
 - npm scripts must quote globs and grep expressions with JSON-escaped double quotes, which work in both Windows CMD and POSIX shells. Unix single quotes reach Mocha literally under CMD. Verify canonical `npm run` gates on Windows; a direct Mocha invocation is separate evidence and cannot qualify a broken package script.
 - Cache purge must fence new reads/writes/pins and old prefetch continuations, join complete per-key mutations and released-owner pin verifications, and wait for actual reader/writer `close` events before deleting files. A stream's `destroyed` flag is insufficient. Shutdown cleanup must join an already active forced purge.
 - A playback guard status read can be the first deadline observer; publish that transition through the same event path as the timer so renderer disposal cannot be silently skipped.

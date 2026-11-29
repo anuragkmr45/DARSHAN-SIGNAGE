@@ -2149,7 +2149,71 @@
         "preboot_record_sha256": "ec2c51f3f43d863867657582851fc4d62f88b9b2180d28fe4e5ddd1c37bfd4ea",
         "task_removal_record_sha256": "a56aafc1a74a4184b32af5cace28cec1c795f6b6a20a5a84f3ca96c279f34bf8",
         "cleanup": "PENDING after current reboot/suspend round; installed isolated QA profile/backend must remain available until then."
+      },
+      "current_reboot": {
+        "status": "AUTOSTART_PROVED_STARTUP_CONTENT_UNRESOLVED",
+        "user_observation": "Player opened automatically after sign-in; No content assigned screen",
+        "main_pid": 16112,
+        "parent_name": "explorer.exe",
+        "parent_pid": 8904,
+        "session": 1,
+        "main_started_after_explorer_ms": 33101,
+        "owned_manual_tasks_at_first_inspection": 0,
+        "exe_asar_config_key_device_unchanged": true,
+        "diagnostics_shortcut": "User reports Ctrl+Shift+D opened nothing",
+        "finding": "Fresh matching blue default persisted after reboot; renderer standby remains unresolved. Verified cache completion notification regression reproduces assertion failure on actual Windows; first test-harness timeout retained separately. No candidate upgrade/refresh yet.",
+        "raw_sha256": {
+          "native-postboot-identity.json": "87a9791b42073ea598277bf412af65f5ccff787b0e761ffa42032b3b6d361021",
+          "native-postboot-inspect.json": "f85aafeb5d31bed8a49193f4a634d14be85cd88f7dc1914398b6ca8b66ddac6f",
+          "native-postboot-env.json": "5efd95bc4ae1b1772a902351950699b186e7f4a2a619ffade42db70df0e67095",
+          "observe-20261129T011231385Z.json": "50c19649a7a47df7a08720262fd2b530ba1bcb61443c8720db53e40c676e0fd9",
+          "startup-cache-red-result.json": "5e1c079c528b91f7ecb5ac6031d599cd00f16dd176446965406442a1bd235324",
+          "startup-cache-red.log": "910d7b4d6d1d8dd72530a87a4cf4b73dc9e0524e90eccaef0dd254db6cf44e81",
+          "startup-cache-red2-result.json": "db931cee2bbf26b2afc7906f76ba1ddce5f5c8a1cd9f707c20b147dfe6ec51e0",
+          "startup-cache-red2.log": "7521e788ba69f3f9a0e169aa160ee920d53e09fc0b1bfb6bfa2cbe58e8378665"
+        },
+        "cleanup": "PENDING; current resources required for correction/recheck"
       }
+    },
+    "startup_default_fix": {
+      "status": "FOCUSED_GREEN_BUILD_PASS_FULL_AND_INSTALLED_PENDING",
+      "native_observation": "Explorer auto-launch retains identity but rendererempty despite signedblue; actual3 backendheartbeats corroborate empty renderer selection with blue control.",
+      "regressions": {
+        "initial_harness_timeout": "Missing media_url invalidated fixture; no product claim",
+        "notification_red": "Meaningful assertion no changed event after actual verified cache hydrated",
+        "notification_green": "3/3 firstpacket",
+        "listener_red": "2/2 staleIPC assertions failed on preliminary fix",
+        "preexisting_lock_red": "Cachedblue became current under strict preexisting securitylock; meaningful assertion failure",
+        "preexisting_lock_harness_v1": "Malformed runner Mocha path failed before test execution; corrected V2 generated meaningful RED",
+        "durable_runtime_red": "Actual unchanged desiredversion skips missing runtime default refresh"
+      },
+      "final_focused": {
+        "tests": 37,
+        "exit": 0,
+        "build_exit": 0,
+        "new_cases": 12,
+        "assertions_timeouts_unchanged": true,
+        "ended_utc": "2026-11-29T01:28:06.2098723Z",
+        "ssh_observation": "90s observation timed out; same remote runner completed, terminal results collected without restarting"
+      },
+      "source_sha256": {
+        "src/main/services/settings/default-media-service.ts": "e73804598f504ed59c0187a9044e4114a86ec4cfc9c161b00dd1f4327701dfec",
+        "src/main/services/realtime-service.ts": "5064ac3d8d2e9182a2a2d783ed775a65e256c87d275aa18038529bbd13c9f3e5",
+        "test/unit/services/default-media-service.test.ts": "479afd2d63b005b37e4a23cb616624b93a6b0810cfcb473ac77c9e67e45c386b",
+        "test/unit/services/realtime-service.test.ts": "c714c6968d770c15644eb6bc39432d1ec58c0a62f5f3a80672cee15687324087"
+      },
+      "raw_sha256": {
+        "startup-green-packet.log": "9c780268ac673410f39ba922b88be0ebb21ed8d9514dbc99b989641a92f0a8b1",
+        "startup-green-build.log": "f59c3d794d7cfb5d6447f5379c63076a1c7ee1848266774032e897a628ee0e1e",
+        "startup-green-packet-result.json": "3729ac5d499feef50db78e5cf4278268c588c15e2f1e4f4229689c01010e781f",
+        "startup-packet-result.json": "3050f103aa3d6faad7bb4f7fe78a26fe8449fac0bf99c085a4e7d45e9595eb1f",
+        "startup-runtime-red.log": "4014301a241688fc648bec87a580af0fadcb31f5c90270dd4593296bad6a22bb",
+        "startup-listener-red.log": "833d4e64abddc9b61f3493f32a5fb755937a4ad506a39d0f830538556ebd7aac",
+        "startup-prelocked-red-v2.log": "94f33a8324d70ff451ba04933a646e62513c61d79d227288f8a836a97c9ecc27",
+        "postboot-backend-heartbeat-redacted.private.json": "6afc64c34ab21a428c6175a7864c1d8635f75bc955384f8499ddd6a0b5b8bfaf"
+      },
+      "review": "Root and independent transport specialist reviewed auth, selection/generation fences, legacy/empty behavior; no blocker. Legacy cache payload is not pixels; renderer/Flow lock guards remain authoritative.",
+      "cleanup": "PENDING current installed revalidation; no whole-goal acceptance"
     }
   }
 }
