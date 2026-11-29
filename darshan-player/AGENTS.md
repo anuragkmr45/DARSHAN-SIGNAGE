@@ -63,3 +63,5 @@ Renderer-only UI checks are not enough when lifecycle behavior changes.
 - Bound legacy secure freshness with independent monotonic elapsed time as well as wall time; reject future persisted anchors, invalidate known freshness on suspend, and never let a pairing seed/bare backend success renew a strict authority deadline. Preserve permissive policy behavior and immediate purge semantics.
 
 Pairing diagnostics IPC must preserve the local hostname returned by PairingService.runDiagnostics; renderer hostname diagnostics remain available even when the backend is unreachable. Focused regression: test/unit/main/diagnostics-hostname.test.ts executes the registered response mapping without Electron startup or profile access.
+
+Replacement/recovered windows must reapply display placement independently of the previous BrowserWindow. Production fullscreen/kiosk flags alone do not prove full monitor coverage: compare actual bounds with full display bounds after first show and recovery; a taskbar work-area rectangle can persist despite stale true flags. Keep per-window placement reset and post-show geometry regression coverage in display-manager.test.ts.

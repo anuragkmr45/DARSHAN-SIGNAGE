@@ -153,12 +153,21 @@ export class DisplayManager {
   }
 
   attachWindow(window: BrowserWindow): void {
+    if (this.window !== window) {
+      this.lastAppliedWindowSignature = ''
+      window.once('show', () => {
+        if (this.window === window && !window.isDestroyed()) void this.reconcileWindow()
+      })
+    }
     this.window = window
     void this.reconcileWindow()
   }
 
   detachWindow(window?: BrowserWindow): void {
-    if (!window || this.window === window) this.window = null
+    if (!window || this.window === window) {
+      this.window = null
+      this.lastAppliedWindowSignature = ''
+    }
   }
 
   getProfile(): DisplayProfileV1 {
@@ -319,19 +328,29 @@ export class DisplayManager {
       const bounds = output.bounds_dip
       const { getRuntimeWindowPolicy, getRuntimeMode } = await import('../runtime-mode.js')
       const { getConfigManager } = await import('../../common/config.js')
+      if (this.window !== window || window.isDestroyed() || this.profile.output !== output) return
       const policy = getRuntimeWindowPolicy(getRuntimeMode(getConfigManager().getConfig()))
       const target = policy.kiosk ? bounds : output.work_area_dip
       const width = policy.kiosk ? target.width : Math.min(target.width, 1440)
       const height = policy.kiosk ? target.height : Math.min(target.height, 900)
       const windowSignature = `${output.key}|${target.x},${target.y},${width},${height}|${policy.kiosk}`
-      const placementChanged = this.lastAppliedWindowSignature !== windowSignature
+      const actual = window.getBounds()
+      const geometryMismatch = policy.kiosk && (actual.x !== target.x || actual.y !== target.y || actual.width !== width || actual.height !== height)
+      const placementChanged = this.lastAppliedWindowSignature !== windowSignature || geometryMismatch
+      // A recreated/shown native window can retain fullscreen flags while its
+      // actual rectangle is clamped to the taskbar work area. Reset that state
+      // before applying full output bounds, then restore the locked policy.
+      if (geometryMismatch) {
+        if (window.isKiosk()) window.setKiosk(false)
+        if (window.isFullScreen()) window.setFullScreen(false)
+      }
       if (placementChanged) {
         window.setBounds({ x: target.x, y: target.y, width, height })
         this.lastAppliedWindowSignature = windowSignature
       }
       if (policy.kiosk) {
-        if (!window.isFullScreen()) window.setFullScreen(true)
-        if (!window.isKiosk()) window.setKiosk(true)
+        if (placementChanged || !window.isFullScreen()) window.setFullScreen(true)
+        if (placementChanged || !window.isKiosk()) window.setKiosk(true)
       } else {
         if (window.isKiosk()) window.setKiosk(false)
         if (window.isFullScreen()) window.setFullScreen(false)
