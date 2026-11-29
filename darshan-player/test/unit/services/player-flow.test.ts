@@ -8,13 +8,29 @@ const { createTempDir, cleanupTempDir } = require('../../helpers/test-utils.ts')
 describe('Player Flow', () => {
   let tempDir: string
   let sandbox: sinon.SinonSandbox
+  let inheritedPlayerEnvironment: Record<string, string | undefined>
+  const isPlayerEnvironment = (key: string) => /^(DARSHAN|HEXMON|SIGNHEX|SIGNAGE)_/i.test(key)
+  const assertFixturePath = (candidate: string) => {
+    const relative = path.relative(path.resolve(tempDir), path.resolve(candidate))
+    expect(relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative),
+      `Player Flow fixture path escaped its owned root: ${candidate}`).to.equal(true)
+  }
 
   beforeEach(function () {
     this.timeout(20_000)
     sandbox = sinon.createSandbox()
     tempDir = createTempDir('player-flow-test-')
-
-    process.env.HEXMON_CONFIG_PATH = path.join(tempDir, 'config.json')
+    // Native QA/login environments may point at a real paired profile. Remove
+    // all inherited player overrides before importing any service singleton.
+    inheritedPlayerEnvironment = Object.fromEntries(Object.entries(process.env).filter(([key]) => isPlayerEnvironment(key)))
+    for (const key of Object.keys(inheritedPlayerEnvironment)) delete process.env[key]
+    process.env.DARSHAN_RUNTIME_ROOT = tempDir
+    process.env.DARSHAN_CONFIG_PATH = process.env.HEXMON_CONFIG_PATH = path.join(tempDir, 'config.json')
+    process.env.DARSHAN_CACHE_PATH = path.join(tempDir, 'cache')
+    process.env.DARSHAN_MTLS_CERT_DIR = tempDir
+    process.env.DARSHAN_MTLS_CERT_PATH = path.join(tempDir, 'client.crt')
+    process.env.DARSHAN_MTLS_KEY_PATH = path.join(tempDir, 'client.key')
+    process.env.DARSHAN_MTLS_CA_PATH = path.join(tempDir, 'ca.crt')
     const testConfig = {
       apiBase: 'https://api-test.darshan.com',
       wsUrl: 'wss://api-test.darshan.com/ws',
@@ -44,21 +60,31 @@ describe('Player Flow', () => {
         delete require.cache[key]
       }
     })
+    const paths = require('../../../src/common/platform-paths').resolveRuntimePaths()
+    for (const candidate of [paths.runtimeRoot, paths.configPath, paths.cachePath, paths.certDir]) assertFixturePath(candidate)
+    const configManager = require('../../../src/common/config').getConfigManager()
+    const config = configManager.getConfig()
+    for (const candidate of [configManager.getConfigPath(), config.cache.path, config.mtls.certPath, config.mtls.keyPath,
+      config.mtls.caPath, path.join(path.dirname(configManager.getConfigPath()), 'device-state.json')]) assertFixturePath(candidate)
     // Cold graph compilation belongs to fixture setup. A test that changes
     // persisted configuration below must also apply it to this loaded fixture.
     require('../../../src/main/services/player-flow')
+    assertFixturePath(require('../../../src/main/services/device-state-store').getDeviceStateStore().statePath)
   })
 
   afterEach(() => {
-    sandbox.restore()
-    cleanupTempDir(tempDir)
-    delete process.env.HEXMON_CONFIG_PATH
-
-    Object.keys(require.cache).forEach((key) => {
-      if (normalizeModulePath(key).includes('src/main/services') || normalizeModulePath(key).includes('src/common')) {
-        delete require.cache[key]
-      }
-    })
+    try {
+      sandbox.restore()
+      cleanupTempDir(tempDir)
+      Object.keys(require.cache).forEach((key) => {
+        if (normalizeModulePath(key).includes('src/main/services') || normalizeModulePath(key).includes('src/common')) {
+          delete require.cache[key]
+        }
+      })
+    } finally {
+      for (const key of Object.keys(process.env)) if (isPlayerEnvironment(key)) delete process.env[key]
+      Object.assign(process.env, inheritedPlayerEnvironment)
+    }
   })
 
   function createCompleteBootstrapStubs() {
