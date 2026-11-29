@@ -10,119 +10,154 @@
     {
       "id": 1,
       "status": "SIMULATED",
-      "implementation": "IN PROGRESS",
-      "evidence": [],
+      "implementation": "IMPLEMENTED; final canonical and installed-candidate verification pending",
+      "evidence": [
+        "root-provision-contract-final",
+        "windows-policy"
+      ],
       "release_scope": "original user numbered requirement 1",
       "requirement": "Protected versioned pre-auth site configuration, explicit source",
-      "qualification": "NOT RUN on actual site; local evidence cannot qualify deployment"
+      "qualification": "Actual site/native OS synchronization and original external release gates NOT RUN; see evidence-matrix.json for available assertions"
     },
     {
       "id": 2,
-      "status": "NOT RUN",
-      "implementation": "IN PROGRESS",
-      "evidence": [],
+      "status": "SIMULATED",
+      "implementation": "IMPLEMENTED; final canonical and installed-candidate verification pending",
+      "evidence": [
+        "root-provision-contract-final",
+        "windows-policy"
+      ],
       "release_scope": "original user numbered requirement 2",
       "requirement": "Offline Proxmox/Linux/Windows provisioning and verification",
-      "qualification": "NOT RUN on actual site; local evidence cannot qualify deployment"
+      "qualification": "Actual site/native OS synchronization and original external release gates NOT RUN; see evidence-matrix.json for available assertions"
     },
     {
       "id": 3,
-      "status": "NOT RUN",
-      "implementation": "IN PROGRESS",
-      "evidence": [],
+      "status": "SIMULATED",
+      "implementation": "IMPLEMENTED; final canonical and installed-candidate verification pending",
+      "evidence": [
+        "windows-patch-fixture"
+      ],
       "release_scope": "original user numbered requirement 3",
       "requirement": "Existing-install offline patch, repair/repeat/rollback preservation",
-      "qualification": "NOT RUN on actual site; local evidence cannot qualify deployment"
+      "qualification": "Actual site/native OS synchronization and original external release gates NOT RUN; see evidence-matrix.json for available assertions"
     },
     {
       "id": 4,
       "status": "SIMULATED",
-      "implementation": "IN PROGRESS",
-      "evidence": [],
+      "implementation": "IMPLEMENTED; final canonical and installed-candidate verification pending",
+      "evidence": [
+        "windows-policy"
+      ],
       "release_scope": "original user numbered requirement 4",
       "requirement": "Windows domain and effective organisation policy integration",
-      "qualification": "NOT RUN on actual site; local evidence cannot qualify deployment"
+      "qualification": "Actual site/native OS synchronization and original external release gates NOT RUN; see evidence-matrix.json for available assertions"
     },
     {
       "id": 5,
-      "status": "NOT RUN",
-      "implementation": "IN PROGRESS",
-      "evidence": [],
+      "status": "SIMULATED",
+      "implementation": "IMPLEMENTED; final canonical and installed-candidate verification pending",
+      "evidence": [
+        "windows-policy"
+      ],
       "release_scope": "original user numbered requirement 5",
       "requirement": "Normal-user application; privileged approved synchronization only",
-      "qualification": "NOT RUN on actual site; local evidence cannot qualify deployment"
+      "qualification": "Actual site/native OS synchronization and original external release gates NOT RUN; see evidence-matrix.json for available assertions"
     },
     {
       "id": 6,
       "status": "SIMULATED",
-      "implementation": "IN PROGRESS",
-      "evidence": [],
+      "implementation": "IMPLEMENTED; final canonical and installed-candidate verification pending",
+      "evidence": [
+        "root-contract",
+        "windows-peer"
+      ],
       "release_scope": "original user numbered requirement 6",
       "requirement": "Shared boot-bound time-health contract; UTC accuracy distinction",
-      "qualification": "NOT RUN on actual site; local evidence cannot qualify deployment"
+      "qualification": "Actual site/native OS synchronization and original external release gates NOT RUN; see evidence-matrix.json for available assertions"
     },
     {
       "id": 7,
       "status": "NOT RUN",
-      "implementation": "IN PROGRESS",
-      "evidence": [],
+      "implementation": "IMPLEMENTED; final canonical and installed-candidate verification pending",
+      "evidence": [
+        "root-contract",
+        "windows-peer"
+      ],
       "release_scope": "original user numbered requirement 7",
       "requirement": "Fresh actual measured synchronization, no service-marker inference",
-      "qualification": "NOT RUN on actual site; local evidence cannot qualify deployment"
+      "qualification": "Actual site/native OS synchronization and original external release gates NOT RUN; see evidence-matrix.json for available assertions"
     },
     {
       "id": 8,
       "status": "SIMULATED",
-      "implementation": "IN PROGRESS",
-      "evidence": [],
+      "implementation": "IMPLEMENTED; final canonical and installed-candidate verification pending",
+      "evidence": [
+        "pairing-approval-final",
+        "player-snapshot-final"
+      ],
       "release_scope": "original user numbered requirement 8",
       "requirement": "Time gate before OTP consumption/replacement install; secure exact resume",
-      "qualification": "NOT RUN on actual site; local evidence cannot qualify deployment"
+      "qualification": "Actual site/native OS synchronization and original external release gates NOT RUN; see evidence-matrix.json for available assertions"
     },
     {
       "id": 9,
       "status": "SIMULATED",
-      "implementation": "IN PROGRESS",
-      "evidence": [],
+      "implementation": "IMPLEMENTED; final canonical and installed-candidate verification pending",
+      "evidence": [
+        "pairing-approval-final",
+        "player-D"
+      ],
       "release_scope": "original user numbered requirement 9",
       "requirement": "Clock versus credential classification; identity-preserving single owner",
-      "qualification": "NOT RUN on actual site; local evidence cannot qualify deployment"
+      "qualification": "Actual site/native OS synchronization and original external release gates NOT RUN; see evidence-matrix.json for available assertions"
     },
     {
       "id": 10,
-      "status": "NOT RUN",
-      "implementation": "IN PROGRESS",
-      "evidence": [],
+      "status": "SIMULATED",
+      "implementation": "IMPLEMENTED; final canonical and installed-candidate verification pending",
+      "evidence": [
+        "server-build-checkpoint"
+      ],
       "release_scope": "original user numbered requirement 10",
       "requirement": "Automatic container restart time gate; diagnostics available",
-      "qualification": "NOT RUN on actual site; local evidence cannot qualify deployment"
+      "qualification": "Actual site/native OS synchronization and original external release gates NOT RUN; see evidence-matrix.json for available assertions"
     },
     {
       "id": 11,
       "status": "SIMULATED",
-      "implementation": "IN PROGRESS",
-      "evidence": [],
+      "implementation": "IMPLEMENTED; final canonical and installed-candidate verification pending",
+      "evidence": [
+        "screens-real-services",
+        "player-D"
+      ],
       "release_scope": "original user numbered requirement 11",
       "requirement": "Signed media/processing/shared leases/cleanup time safety",
-      "qualification": "NOT RUN on actual site; local evidence cannot qualify deployment"
+      "qualification": "Actual site/native OS synchronization and original external release gates NOT RUN; see evidence-matrix.json for available assertions"
     },
     {
       "id": 12,
       "status": "SIMULATED",
-      "implementation": "IN PROGRESS",
-      "evidence": [],
+      "implementation": "IMPLEMENTED; final canonical and installed-candidate verification pending",
+      "evidence": [
+        "pairing-approval-final",
+        "player-D"
+      ],
       "release_scope": "original user numbered requirement 12",
       "requirement": "Take Down fences/certificate/OTP/monotonic authority preserved",
-      "qualification": "NOT RUN on actual site; local evidence cannot qualify deployment"
+      "qualification": "Actual site/native OS synchronization and original external release gates NOT RUN; see evidence-matrix.json for available assertions"
     },
     {
       "id": 13,
       "status": "SIMULATED",
-      "implementation": "IN PROGRESS",
-      "evidence": [],
+      "implementation": "IMPLEMENTED; final canonical and installed-candidate verification pending",
+      "evidence": [
+        "root-contract",
+        "player-D"
+      ],
       "release_scope": "original user numbered requirement 13",
       "requirement": "Bounded jittered retries; source loss and recovery/offline limits",
-      "qualification": "NOT RUN on actual site; local evidence cannot qualify deployment"
+      "qualification": "Actual site/native OS synchronization and original external release gates NOT RUN; see evidence-matrix.json for available assertions"
     }
   ]
 }

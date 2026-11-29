@@ -236,10 +236,19 @@ describe('Player Flow', () => {
     const flow = getPlayerFlow()
     const stubs = createCompleteBootstrapStubs()
     const clock = sandbox.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date', 'performance'] })
-    const random = sandbox.stub(Math, 'random').returns(0.5)
-    random.onFirstCall().returns(0); random.onSecondCall().returns(1)
+    // Other owned services may also use jitter during lifecycle events. Scope
+    // controlled randomness to this backoff while exercising its real formula.
+    const getDelay = flow.siteTimeBackoff.getDelay.bind(flow.siteTimeBackoff)
+    const jitterSamples = [0, 1, 0.5, 0.5, 0.5]
+    sandbox.stub(flow.siteTimeBackoff, 'getDelay').callsFake(() => {
+      const random = sandbox.stub(Math, 'random').returns(jitterSamples.shift() ?? 0.5)
+      try { return getDelay() } finally { random.restore() }
+    })
     const read = sandbox.stub(getSiteTimeHealth(), 'refresh').resolves({ required: true, status: 'unavailable', reason: 'SOURCE_UNAVAILABLE',
       expected_source: '10.0.0.2', actual_source: null, offset_ms: null, error_bound_ms: null, sample_age_ms: null, utc_accuracy: 'unknown' })
+    // Challenge unrelated jitter between this timer's scheduled attempts. It
+    // must not consume the deterministic samples belonging to this backoff.
+    sandbox.stub(stubs.snapshotManager, 'refreshRevocations').callsFake(async () => { Math.random(); return false })
     try {
       await flow.start()
       expect(read.callCount).to.equal(1)

@@ -560,6 +560,9 @@ describe('Realtime Service', () => {
     const { getCommandProcessor } = require('../../../src/main/services/command-processor')
     const { getHttpClient } = require('../../../src/main/services/network/http-client')
     const { getDeviceStateStore } = require('../../../src/main/services/device-state-store')
+    sandbox.stub(require('../../../src/main/services/site-time-health').getSiteTimeHealth(), 'refresh').resolves({
+      required: true, status: 'healthy', reason: 'SYNCHRONIZED', utc_accuracy: 'site-relative',
+    })
 
     const transport = new FakeRealtimeTransport()
     const commandProcessor = getCommandProcessor()
@@ -582,9 +585,16 @@ describe('Realtime Service', () => {
     })
 
     const realtimeService = new RealtimeService(transport)
+    const handleHelloAck = sandbox.spy(realtimeService, 'handleHelloAck')
     realtimeService.start()
-    await new Promise((resolve) => setImmediate(resolve))
-    await new Promise((resolve) => setImmediate(resolve))
+    // start binds the transport (and deliberately removes old listeners)
+    // before its async connection resolves and this fake emits HELLO_ACK.
+    const helloAck = new Promise(resolve => transport.once('HELLO_ACK', resolve))
+    await helloAck
+    // Reconciliation now includes protected time-policy IO. An event-loop turn
+    // does not establish completion of the operation started by HELLO_ACK.
+    expect(handleHelloAck.calledOnce, 'the actual registered HELLO_ACK handler must run').to.equal(true)
+    await handleHelloAck.firstCall.returnValue
 
     expect(transport.events[0].event).to.equal('HELLO')
     expect(transport.events[0].payload).to.include({
