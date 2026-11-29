@@ -1,0 +1,30 @@
+{
+  "source": "77441dde2a357ba767f0507fe01c5ac9da64ed51",
+  "installer_sha256": "3f69f91ad6a51546e8e3ce89b94ba331a33de4baac7432efd1d3262dd5f911da",
+  "asar_sha256": "48d2d739e8f694dc1dc378ef156e92754312d1b849479b7aed4301b22032d9ee",
+  "host": "ANURAGKMR45",
+  "windows": "11 Home Single Language 26300",
+  "native_final_pass": [
+    "Automatic blue after actual reboot/sign-in, user-confirmed, Explorer parent and no helper launch",
+    "Renderer crash recovers blue at full1920x1080, mainPID7868 retained",
+    "WM_CLOSE then ordinary reopen returns blue at full1920x1080 in1.562s with same mainPID",
+    "Scheduled A red then Take Down returns blue, independent actual renderer/replacement receipts",
+    "Same restored current-host device/private key survives upgrade/reboot",
+    "User S3 sleep/wake transient backend-unreachable then blue recovery"
+  ],
+  "component_evidence_reused_from": "be989af: unchanged renderer/media PDF pages/video+audio/emergency preemption+clear/screenshot+PoP; no final774 full replay claim",
+  "idle_sleep": {
+    "code": "Existing PowerManager prevent-display-sleep defaulttrue/startup/watchdog/release",
+    "native": "powercfg DISPLAY Electron, SYSTEMNone, no overrides",
+    "implementation": "Chromium130 Windows ApplyBlock intentionally DISPLAY-only for Win11; SYSTEM additionally on Win10/below",
+    "source": "https://chromium.googlesource.com/chromium/src/+/130.0.6723.191/services/device/wake_lock/power_save_blocker/power_save_blocker_win.cc",
+    "limitation": "Manual OS Sleep overrides; no timed idle-duration physical qualification claimed"
+  },
+  "work_packages": {
+    "complete": 8,
+    "total": 15,
+    "remaining": 7
+  },
+  "code_work_pending": "No confirmed product defect pending",
+  "cleanup": "Both Windows QA installations removed; old host already released; replacement runtime/uninstall PASS, outer deletion helper completed; Linux owned fixtures/containers/dependencies/stages removed and verified. Final independent SSH inventory after outer deletion could not run because cleanup had closed task master; no renewed credentials requested."
+}

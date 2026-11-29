@@ -1,0 +1,12 @@
+{
+    "Status":  "PASS",
+    "ExitCode":  0,
+    "StartedUtc":  "2026-11-29T06:21:49.5861660Z",
+    "EndedUtc":  "2026-11-29T06:21:51.1832296Z",
+    "InstallDirectory":  "C:\\Users\\anura_5ead20p\\AppData\\Local\\Programs\\darshan-player",
+    "UninstallerSha256":  "B43DC90E9896529DE5FD298468A62152E3C26A17EF72EAA22EC36D2536DAFF28",
+    "SynchronousArguments":  "/currentuser /S _?=C:\\Users\\anura_5ead20p\\AppData\\Local\\Programs\\darshan-player",
+    "ExecutableAbsent":  true,
+    "UninstallRegistrationAbsent":  true,
+    "AppDataDeletionRequested":  false
+}

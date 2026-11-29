@@ -1,0 +1,34 @@
+{
+  "runtime_source": "911dbc72610b9b1c334fde0189d2b8d2e1a8351a",
+  "final_source": "77441dde2a357ba767f0507fe01c5ac9da64ed51",
+  "authority_race": {
+    "trigger": "Locked bootstrap accepts fresh authority and synchronously requests another recovery refresh",
+    "cause": "Bootstrap and recovery competed; snapshot sequence supersession returned without shared success before bootstrap checked it",
+    "regression": "Actual PlayerFlow plus real guard event; old2refreshes instead1 RED,3focusedcasesGREEN; wholeaffectedfile41PASS isolated Linux and Windows",
+    "fix": "One bootstrap/recovery owner; retain recovery intent on failure; restart stopped runtime loops; freshness/identity guards retained"
+  },
+  "fixture_incident": {
+    "scope": "Only current goal-owned Windows QA profile",
+    "trigger": "Windows test worker inherited DARSHAN config/cache/root/cert selectors while test used only legacy HEXMON fixture config",
+    "result": "7 behavioral failures; QA certificates/key deleted and config changed by identity-clear test paths",
+    "restoration": "Verified same-host archive SHA f457836001fd9d9fcc8fa2eef8c1cc730fd9116e13b4b0c6b96f2d76a738f730; original QA key/cert bytes and device ID restored; affected state preserved privately; no cached playback restored; fresh authority required",
+    "fix": "Clear process player aliases; set canonical temp runtime/config/cache/cert paths before singleton graph; assert actual paths; restore process environment; protected native-profile before/after hashes",
+    "regression": "Inherited sentinel fulltree unchanged across41tests; Windows41PASS and NativeProfileUnchanged true"
+  },
+  "native_final_startup": {
+    "status": "PASS",
+    "asar_sha256": "48d2d739e8f694dc1dc378ef156e92754312d1b849479b7aed4301b22032d9ee",
+    "timestamp": "2026-11-29T06:05:36.3246050Z",
+    "main_pid": 5272,
+    "foreground_pid": 5272,
+    "win32_bounds": [
+      0,
+      0,
+      1920,
+      1080
+    ],
+    "visible": "Blue default, no Recovery Required overlay",
+    "pairing_identity": "Same restored current-host identity; no old Windows host keys copied"
+  },
+  "remaining": "Task-owned new Windows/Linux cleanup and external qualification; exact final reboot/renderer recovery/reopen/Take Down passed"
+}

@@ -1,0 +1,9 @@
+{
+  "owned_fixture_absent": true,
+  "owned_stages_absent": true,
+  "containers_removed": [
+    "4fc34969380856b4f02d3f8889ae6080e592c74583c4f48fec0b74d17a68b28d",
+    "e3dc38ddef818434a1e5da373133e351710ffaf0232423da5aff5b823ed7dc65"
+  ],
+  "time": "2026-11-29T06:23:47.645114+00:00"
+}

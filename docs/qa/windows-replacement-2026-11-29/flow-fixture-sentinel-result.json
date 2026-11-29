@@ -1,0 +1,25 @@
+{
+  "sentinel": "/tmp/darshan-replacement-qa-20261129/flow-owned-sentinel-dF334A",
+  "status": 0,
+  "signal": null,
+  "before": {
+    "cache/last-snapshot.json": "79202546fd23c41dd351a107b196d950693b950f4542c7d5bc8b1e55eacb5c08",
+    "certs/ca.crt": "e1ad9c089162cbf77afaac8cff7d20e2dcfbfc51ba3d63cb623f8081ff2c2748",
+    "certs/client.crt": "db9f35969e6125ae8a1faddd46eefa9e5b9ead9121ad24c6af9ca82c14a583a5",
+    "certs/client.key": "c4cb11dfba5e4e9a82b3d71d59daf4fb8098bd6b2caec2439e764067edf16350",
+    "config.json": "5141d68fa7ce8fcdce9e0f90eb44e711146bf91cabf5f5b3e9423b97716215d3",
+    "device-state.json": "650b427dd40e0aa0344e8ceac5ed02c6e16353f3fc36d9a0a893e25a09a8154f",
+    "site-profile.json": "7c01f05ff7d6612ab6c28401798566be1dfeb80d0e61d2fe35c1732eafead3f7"
+  },
+  "after": {
+    "cache/last-snapshot.json": "79202546fd23c41dd351a107b196d950693b950f4542c7d5bc8b1e55eacb5c08",
+    "certs/ca.crt": "e1ad9c089162cbf77afaac8cff7d20e2dcfbfc51ba3d63cb623f8081ff2c2748",
+    "certs/client.crt": "db9f35969e6125ae8a1faddd46eefa9e5b9ead9121ad24c6af9ca82c14a583a5",
+    "certs/client.key": "c4cb11dfba5e4e9a82b3d71d59daf4fb8098bd6b2caec2439e764067edf16350",
+    "config.json": "5141d68fa7ce8fcdce9e0f90eb44e711146bf91cabf5f5b3e9423b97716215d3",
+    "device-state.json": "650b427dd40e0aa0344e8ceac5ed02c6e16353f3fc36d9a0a893e25a09a8154f",
+    "site-profile.json": "7c01f05ff7d6612ab6c28401798566be1dfeb80d0e61d2fe35c1732eafead3f7"
+  },
+  "unchanged": true,
+  "log": "/tmp/darshan-replacement-qa-20261129/bootstrap-recovery-full-flow-sentinel.log"
+}

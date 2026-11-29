@@ -1,0 +1,110 @@
+{
+  "collected_at": "2026-11-29T05:15:29.859817+00:00",
+  "scope": {
+    "fixture_id": "94599b4021a1",
+    "device_id": "bcd5e5fa-fe5d-4bd0-8b7e-fda68744467b",
+    "publish_ids": [
+      "7503c7a9-248f-4d2c-be92-f94ca9b18351"
+    ],
+    "since": "2026-11-29T05:13:54+00:00",
+    "baseline_used": true,
+    "baseline_instance_count": 0
+  },
+  "reads_only": true,
+  "physical_display_or_audio_verified": false,
+  "record_semantics": "Player-reported server-persisted PoP and schedule facts; no physical display/audio inference.",
+  "bounds": {
+    "max_pages": 3,
+    "max_rows": 300,
+    "max_response_bytes": 2000000,
+    "pop_total_screen_rows_in_range": 4,
+    "truncated": false
+  },
+  "proof_records": [
+    {
+      "id": "f25749a8-0698-4f90-bfce-119209fb6165",
+      "screen_id": "bcd5e5fa-fe5d-4bd0-8b7e-fda68744467b",
+      "media_id": "57612ad2-4014-40b4-ac3f-5d5c91480da0",
+      "presentation_id": "961810ca-5ea7-43e4-94bb-d26bb68763ff",
+      "schedule_id": "961810ca-5ea7-43e4-94bb-d26bb68763ff",
+      "publish_id": "7503c7a9-248f-4d2c-be92-f94ca9b18351",
+      "scene_id": null,
+      "slot_id": null,
+      "item_id": "57612ad2-4014-40b4-ac3f-5d5c91480da0",
+      "page_number": null,
+      "playback_instance_id": "f1eb43de-7090-4b78-bbc7-5f64d1a17854",
+      "started_at": "2026-11-29T05:14:28.144Z",
+      "ended_at": "2026-11-29T05:14:38.098Z",
+      "completed": true,
+      "created_at": "2026-11-29T05:14:55.720Z"
+    },
+    {
+      "id": "c3aae93b-983b-4c17-bd54-57e853b1e703",
+      "screen_id": "bcd5e5fa-fe5d-4bd0-8b7e-fda68744467b",
+      "media_id": "2a4ef7e3-6a02-443d-b36b-b87fd4892f4b",
+      "presentation_id": "961810ca-5ea7-43e4-94bb-d26bb68763ff",
+      "schedule_id": "961810ca-5ea7-43e4-94bb-d26bb68763ff",
+      "publish_id": "7503c7a9-248f-4d2c-be92-f94ca9b18351",
+      "scene_id": "scene:ced59c33-6f19-49bf-b567-3261bf0c7a01",
+      "slot_id": "main",
+      "item_id": "1d9dd510-9ff3-4b97-8f5e-8c5cc7516b71",
+      "page_number": null,
+      "playback_instance_id": "152431d8-b7a0-4f8b-a700-96d28e677660",
+      "started_at": "2026-11-29T05:13:55.348Z",
+      "ended_at": "2026-11-29T05:14:27.901Z",
+      "completed": false,
+      "created_at": "2026-11-29T05:14:55.515Z"
+    },
+    {
+      "id": "0cfe86c0-ef13-4bd5-a2d0-40215a0228ff",
+      "screen_id": "bcd5e5fa-fe5d-4bd0-8b7e-fda68744467b",
+      "media_id": "2a4ef7e3-6a02-443d-b36b-b87fd4892f4b",
+      "presentation_id": "961810ca-5ea7-43e4-94bb-d26bb68763ff",
+      "schedule_id": "961810ca-5ea7-43e4-94bb-d26bb68763ff",
+      "publish_id": "7503c7a9-248f-4d2c-be92-f94ca9b18351",
+      "scene_id": "scene:ced59c33-6f19-49bf-b567-3261bf0c7a01",
+      "slot_id": "main",
+      "item_id": "1d9dd510-9ff3-4b97-8f5e-8c5cc7516b71",
+      "page_number": null,
+      "playback_instance_id": "0795ca66-5ef4-44ba-8167-96ebbe0ac7b0",
+      "started_at": "2026-11-29T05:13:54.739Z",
+      "ended_at": "2026-11-29T05:13:55.156Z",
+      "completed": true,
+      "created_at": "2026-11-29T05:14:55.135Z"
+    }
+  ],
+  "schedule_report_rows": [
+    {
+      "publish_id": "7503c7a9-248f-4d2c-be92-f94ca9b18351",
+      "schedule_id": "961810ca-5ea7-43e4-94bb-d26bb68763ff",
+      "target_id": "bcd5e5fa-fe5d-4bd0-8b7e-fda68744467b",
+      "target_type": "screen",
+      "published_at": "2026-11-29T05:13:54.148Z",
+      "taken_down_at": "2026-11-29T05:15:19.365Z",
+      "schedule_start_at": "2026-11-29T05:13:43.968Z",
+      "schedule_end_at": "2026-11-29T13:13:53.968Z",
+      "lifecycle_status": "Taken down",
+      "target_status": "SUCCESS",
+      "target_error": null,
+      "applied_at": "2026-11-29T05:13:54.962Z",
+      "proof_observed": true,
+      "proof_observed_at": "2026-11-29T05:14:28.144Z"
+    }
+  ],
+  "facts_by_publication": [
+    {
+      "publish_id": "7503c7a9-248f-4d2c-be92-f94ca9b18351",
+      "scoped_pop_rows": 3,
+      "new_valid_instance_ids": [
+        "0795ca66-5ef4-44ba-8167-96ebbe0ac7b0",
+        "152431d8-b7a0-4f8b-a700-96d28e677660",
+        "f1eb43de-7090-4b78-bbc7-5f64d1a17854"
+      ],
+      "new_ended_rows": 3,
+      "new_completed_true_rows": 2,
+      "observed_page_numbers": [],
+      "matching_schedule_report_rows": 1,
+      "requirement_met_for_reported_records": true
+    }
+  ]
+}

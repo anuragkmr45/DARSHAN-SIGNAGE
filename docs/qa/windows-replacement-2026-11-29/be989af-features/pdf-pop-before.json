@@ -1,0 +1,54 @@
+{
+  "collected_at": "2026-11-29T05:12:43.680429+00:00",
+  "scope": {
+    "fixture_id": "94599b4021a1",
+    "device_id": "bcd5e5fa-fe5d-4bd0-8b7e-fda68744467b",
+    "publish_ids": [
+      "8dcbef91-d9f3-471b-ae61-5a4aaa411339"
+    ],
+    "since": "2026-11-29T05:12:28+00:00",
+    "baseline_used": false,
+    "baseline_instance_count": 0
+  },
+  "reads_only": true,
+  "physical_display_or_audio_verified": false,
+  "record_semantics": "Player-reported server-persisted PoP and schedule facts; no physical display/audio inference.",
+  "bounds": {
+    "max_pages": 3,
+    "max_rows": 300,
+    "max_response_bytes": 2000000,
+    "pop_total_screen_rows_in_range": 0,
+    "truncated": false
+  },
+  "proof_records": [],
+  "schedule_report_rows": [
+    {
+      "publish_id": "8dcbef91-d9f3-471b-ae61-5a4aaa411339",
+      "schedule_id": "47dc1665-ad52-429e-9399-5ccfa286872d",
+      "target_id": "bcd5e5fa-fe5d-4bd0-8b7e-fda68744467b",
+      "target_type": "screen",
+      "published_at": "2026-11-29T05:12:28.291Z",
+      "taken_down_at": null,
+      "schedule_start_at": "2026-11-29T05:12:18.153Z",
+      "schedule_end_at": "2026-11-29T13:12:28.153Z",
+      "lifecycle_status": "ACTIVE",
+      "target_status": "SUCCESS",
+      "target_error": null,
+      "applied_at": "2026-11-29T05:12:29.380Z",
+      "proof_observed": false,
+      "proof_observed_at": null
+    }
+  ],
+  "facts_by_publication": [
+    {
+      "publish_id": "8dcbef91-d9f3-471b-ae61-5a4aaa411339",
+      "scoped_pop_rows": 0,
+      "new_valid_instance_ids": [],
+      "new_ended_rows": 0,
+      "new_completed_true_rows": 0,
+      "observed_page_numbers": [],
+      "matching_schedule_report_rows": 1,
+      "requirement_met_for_reported_records": false
+    }
+  ]
+}

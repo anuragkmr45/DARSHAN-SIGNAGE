@@ -1,0 +1,43 @@
+{
+  "backend_paused_utc": "2026-11-29T05:20:52.655779+00:00",
+  "backend_resumed_utc": "2026-11-29T05:21:07.766638+00:00",
+  "observer_exit": 0,
+  "observer_result": {
+    "report": "/tmp/darshan-replacement-qa-20261129/observe-20261129T052100430Z.json",
+    "timestamp": "2026-11-29T05:21:00.9948488Z",
+    "session": 1,
+    "interactive": true,
+    "processes": [
+      {
+        "pid": 2840,
+        "session": 1,
+        "window": 0
+      },
+      {
+        "pid": 5552,
+        "session": 1,
+        "window": 0
+      },
+      {
+        "pid": 8300,
+        "session": 1,
+        "window": 0
+      },
+      {
+        "pid": 10028,
+        "session": 1,
+        "window": 852980
+      },
+      {
+        "pid": 15264,
+        "session": 1,
+        "window": 0
+      }
+    ],
+    "image": "/tmp/darshan-replacement-qa-20261129/desktop-20261129T052100430Z.png",
+    "health_keys": [],
+    "health_error": "Not queried by lightweight observer"
+  },
+  "capture_within_backend_pause": true,
+  "actual_asar_sha256": "0D8264E7C230F00FBEFE1F85435217552741C9532266ACA44BA2E4C3DDC9C6FF"
+}

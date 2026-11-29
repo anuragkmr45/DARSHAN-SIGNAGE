@@ -1,0 +1,25 @@
+{
+    "CurrentBootUtc":  "2026-11-29T06:12:00.5000000Z",
+    "Source":  "77441dde2a357ba767f0507fe01c5ac9da64ed51",
+    "PowerRequests":  "DISPLAY:\r\n[PROCESS] \\Device\\HarddiskVolume3\\Users\\anura_5ead20p\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe\r\nElectron\r\n\r\nSYSTEM:\r\nNone.\r\n\r\nAWAYMODE:\r\nNone.\r\n\r\nEXECUTION:\r\nNone.\r\n\r\nPERFBOOST:\r\nNone.\r\n\r\nACTIVELOCKSCREEN:\r\nNone.\r\n\r\n",
+    "PowerOverrides":  "[SERVICE]\r\n\r\n[PROCESS]\r\n\r\n[DRIVER]\r\n\r\n",
+    "KeyUnchanged":  true,
+    "Events":  [
+                   {
+                       "Id":  107,
+                       "Utc":  "2026-11-29T06:06:55.9887604Z",
+                       "ProviderName":  "Microsoft-Windows-Kernel-Power"
+                   },
+                   {
+                       "Id":  42,
+                       "Utc":  "2026-11-29T06:06:54.3543632Z",
+                       "ProviderName":  "Microsoft-Windows-Kernel-Power"
+                   },
+                   {
+                       "Id":  1,
+                       "Utc":  "2026-11-29T06:07:28.1077376Z",
+                       "ProviderName":  "Microsoft-Windows-Power-Troubleshooter"
+                   }
+               ],
+    "Utc":  "2026-11-29T06:14:17.5328439Z"
+}

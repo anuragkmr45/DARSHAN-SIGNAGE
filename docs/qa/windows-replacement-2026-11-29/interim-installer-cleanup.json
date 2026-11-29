@@ -1,0 +1,20 @@
+[
+  {
+    "path": "qa-artifacts/windows-final-2026-11-29/19b52ac/DARSHAN-Player Setup 1.0.0.exe",
+    "sha256": "305bcf4d2f53aeb415f4cae9ec77a10495cfd6c6b43beb556f958be2f3aac1c5",
+    "bytes": 105165417,
+    "reason": "Superseded task-owned installer; source/gate/build/native evidence retained; final77441dd retained"
+  },
+  {
+    "path": "qa-artifacts/windows-final-2026-11-29/be989af/DARSHAN-Player Setup 1.0.0.exe",
+    "sha256": "4e4698e11556b053b642b54ce5536a3ef576497a3db172c8bd1b38e5abdeec0a",
+    "bytes": 105165494,
+    "reason": "Superseded task-owned installer; source/gate/build/native evidence retained; final77441dd retained"
+  },
+  {
+    "path": "qa-artifacts/windows-final-2026-11-29/3929c0c/DARSHAN-Player Setup 1.0.0.exe",
+    "sha256": "3ff60a7345c4d1bc203bb8b20916d205f1b17f97abec50eb4dce36a875dd02f2",
+    "bytes": 105165417,
+    "reason": "Superseded task-owned installer; source/gate/build/native evidence retained; final77441dd retained"
+  }
+]

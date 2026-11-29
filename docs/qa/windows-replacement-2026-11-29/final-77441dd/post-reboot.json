@@ -1,0 +1,46 @@
+{
+    "Source":  "77441dde2a357ba767f0507fe01c5ac9da64ed51",
+    "BootChanged":  true,
+    "AsarHashMatches":  true,
+    "MainProcesses":  [
+                          {
+                              "Pid":  7868,
+                              "ParentPid":  3864,
+                              "ParentName":  "explorer.exe",
+                              "Session":  1,
+                              "StartedUtc":  "2026-11-29T06:13:28.5514350Z"
+                          }
+                      ],
+    "ManualTasks":  [
+                        {
+                            "Name":  "DARSHAN-TDQA-ed254e31519740f0bde32ff7504a5a9a",
+                            "TriggerCount":  0,
+                            "LastRunUtc":  "2026-11-29T06:03:58.0000000Z",
+                            "State":  "Ready"
+                        },
+                        {
+                            "Name":  "DARSHAN-TDQA-REPLACEMENT-20261129-build",
+                            "TriggerCount":  0,
+                            "LastRunUtc":  "2026-11-29T05:55:54.0000000Z",
+                            "State":  "Ready"
+                        },
+                        {
+                            "Name":  "DARSHAN-TDQA-REPLACEMENT-20261129-observe",
+                            "TriggerCount":  0,
+                            "LastRunUtc":  "2026-11-29T06:05:27.0000000Z",
+                            "State":  "Ready"
+                        },
+                        {
+                            "Name":  "DARSHAN-TDQA-REPLACEMENT-20261129-upgrade",
+                            "TriggerCount":  0,
+                            "LastRunUtc":  "2026-11-29T05:56:02.0000000Z",
+                            "State":  "Ready"
+                        }
+                    ],
+    "Utc":  "2026-11-29T06:14:01.6540978Z",
+    "PairedDeviceUnchanged":  true,
+    "ExeHashMatches":  true,
+    "KeyUnchanged":  true,
+    "PreviousBootUtc":  "2026-11-29T03:05:58.7281950Z",
+    "CurrentBootUtc":  "2026-11-29T06:12:00.5000000Z"
+}

@@ -1,0 +1,53 @@
+{
+    "Processes":  [
+                      {
+                          "Pid":  3032,
+                          "Session":  1,
+                          "Exe":  "C:\\Users\\anura_5ead20p\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe",
+                          "WindowHandle":  0,
+                          "WindowTitle":  ""
+                      },
+                      {
+                          "Pid":  4744,
+                          "Session":  1,
+                          "Exe":  "C:\\Users\\anura_5ead20p\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe",
+                          "WindowHandle":  0,
+                          "WindowTitle":  ""
+                      },
+                      {
+                          "Pid":  6480,
+                          "Session":  1,
+                          "Exe":  "C:\\Users\\anura_5ead20p\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe",
+                          "WindowHandle":  0,
+                          "WindowTitle":  ""
+                      },
+                      {
+                          "Pid":  7868,
+                          "Session":  1,
+                          "Exe":  "C:\\Users\\anura_5ead20p\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe",
+                          "WindowHandle":  197068,
+                          "WindowTitle":  "DARSHAN Player"
+                      }
+                  ],
+    "HealthError":  "Not queried by lightweight observer",
+    "ObserverSession":  1,
+    "WindowGeometry":  {
+                           "ForegroundPid":  7868,
+                           "Left":  0,
+                           "Bottom":  1080,
+                           "Top":  0,
+                           "Right":  1920,
+                           "ForegroundWindow":  197068,
+                           "ForegroundName":  "DARSHAN-Player"
+                       },
+    "Timestamp":  "2026-11-29T06:19:07.9264299Z",
+    "AsarSha256":  "48D2D739E8F694DC1DC378EF156E92754312D1B849479B7AED4301B22032D9EE",
+    "Health":  null,
+    "UserInteractive":  true,
+    "DesktopCapture":  {
+                           "Scope":  "Signed-in session desktop pixels; physical panel not proven",
+                           "Path":  "C:\\Users\\anura_5ead20p\\AppData\\Local\\DARSHAN-TDQA-REPLACEMENT-20261129\\.tdqa-control\\desktop-20261129T061907546Z.png",
+                           "Width":  1920,
+                           "Height":  1080
+                       }
+}

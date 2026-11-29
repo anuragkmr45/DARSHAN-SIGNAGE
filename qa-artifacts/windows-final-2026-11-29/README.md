@@ -1,5 +1,5 @@
-Current targeted Windows11 candidate: `19b52ac/`, source `19b52ac239318bab945dc01b50e8932b46d9ec7a`.
+Current targeted Windows11 candidate: 77441dd/ (source77441dde2a357ba767f0507fe01c5ac9da64ed51), version1.0.0. Root installer is a hard link to this exact final artifact.
 
-Installer SHA256: `305bcf4d2f53aeb415f4cae9ec77a10495cfd6c6b43beb556f958be2f3aac1c5`.
+SHA256: 3f69f91ad6a51546e8e3ce89b94ba331a33de4baac7432efd1d3262dd5f911da
 
-The root-level installer is the superseded73d7b2b diagnostic candidate that failed close/reopen. It is retained for diagnosis and is not the current candidate. Evidence and limitations are in `docs/qa/live-final-native-evidence-2026-11-29/`. The QA installation was removed after verification. No production-readiness or full external-matrix pass is claimed.
+Canonical baseline gates and affected focused/native gates are source-scoped in docs/qa/windows-replacement-2026-11-29/final-77441dd/summary.json and bootstrap-fixture-followup.json. Prior 34pass/7fail profile-isolation incident is retained; isolated final41pass supersedes that invalid execution. Targeted reboot, recovery, reopen and Take Down passed on exact installed final candidate. PDF/video/audio/emergency/PoP component evidence explicitly reused from unchanged components. External qualification remains unavailable; no production-readiness claim.

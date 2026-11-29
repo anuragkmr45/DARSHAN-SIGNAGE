@@ -394,3 +394,12 @@ For optimal performance:
 - Monitor system resources
 - Adjust cache size based on content needs
 - Use appropriate bandwidth budget settings
+
+
+## Windows startup and idle power — verified 2026-11-29
+
+The normal per-user startup entry opens the player after Windows sign-in; it is not a pre-login service. Exact candidate77441dd reached blue default automatically after reboot on Windows11. A paired identity survives an upgrade and reboot. Network recovery after manual sleep can briefly show backend-unreachable before fresh authority restores content.
+
+The normal application initializes PowerManager with preventBlanking=true by default and a scoped Electron prevent-display-sleep request, monitored by its watchdog and released at quit. Chromium130 intentionally requests DISPLAY alone on Windows11 (SYSTEM is additionally requested on older Windows). A live powercfg /requests DISPLAY Electron entry with SYSTEM None is expected on this Windows11 implementation. This source/native-request proof does not claim a measured long idle-duration test. Explicit user Sleep, lid/power actions remain controlled by Windows. See [the pinned Chromium implementation](https://chromium.googlesource.com/chromium/src/+/130.0.6723.191/services/device/wake_lock/power_save_blocker/power_save_blocker_win.cc).
+
+Network Diagnostics includes the OS hostname; the get-diagnostics IPC mapping must preserve it even while backend access fails. Device ID rows are hidden from the player UI; pairing identity remains internal. Evidence: docs/qa/windows-replacement-2026-11-29/final-77441dd and hostname-installed-evidence.json.

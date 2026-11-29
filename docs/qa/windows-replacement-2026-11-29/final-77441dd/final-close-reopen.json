@@ -1,0 +1,38 @@
+{
+    "Status":  "PASS",
+    "Source":  "77441dde2a357ba767f0507fe01c5ac9da64ed51",
+    "StartedUtc":  "2026-11-29T06:17:55.3606025Z",
+    "Action":  "WM_CLOSE then one ordinary launch of exact installed EXE",
+    "SpontaneousRecreationClaimed":  false,
+    "BlueRequiresPixelReview":  true,
+    "Before":  {
+                   "Pid":  7868,
+                   "Session":  1,
+                   "Exe":  "C:\\Users\\anura_5ead20p\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe",
+                   "StartedUtc":  "2026-11-29T06:13:28.5514354Z",
+                   "WindowHandle":  131872,
+                   "WindowTitle":  "DARSHAN Player"
+               },
+    "After":  {
+                  "Pid":  7868,
+                  "Session":  1,
+                  "Exe":  "C:\\Users\\anura_5ead20p\\AppData\\Local\\Programs\\darshan-player\\DARSHAN-Player.exe",
+                  "StartedUtc":  "2026-11-29T06:13:28.5514354Z",
+                  "WindowHandle":  197068,
+                  "WindowTitle":  "DARSHAN Player"
+              },
+    "ClosePosted":  true,
+    "OldWindowGone":  true,
+    "LauncherPid":  11384,
+    "LauncherExited":  false,
+    "ReopenElapsedMs":  1562,
+    "CaptureRequested":  true,
+    "CaptureError":  null,
+    "Error":  null,
+    "ResultPath":  "C:\\Users\\anura_5ead20p\\AppData\\Local\\DARSHAN-TDQA-REPLACEMENT-20261129\\.tdqa-control\\close-reopen-20261129T061755313Z-f81366a65c664fa6a52caf61cc38e3b6.json",
+    "ObserverSession":  1,
+    "Sid":  "S-1-5-21-3378848287-1484816004-2080472138-1002",
+    "ExeSha256":  "D359941549CE6F9BD1ACA2DE1E70D4F42BF5B749E531EE1828AA5BC6BB2E8F3D",
+    "AsarSha256":  "48D2D739E8F694DC1DC378EF156E92754312D1B849479B7AED4301B22032D9EE",
+    "EndedUtc":  "2026-11-29T06:18:02.9173797Z"
+}

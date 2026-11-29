@@ -1,0 +1,30 @@
+{
+  "operation_id": "48969fc1-0553-49f6-bbfa-8b92cd3ab462",
+  "authority_status": "WITHDRAWN",
+  "committed_at": "2026-11-29T06:18:54.920Z",
+  "actor_id": "00000000-0000-0000-0000-000000000001",
+  "reason": "Native Windows QA observed withdrawal",
+  "delivery_generation": 0,
+  "target_counts": {
+    "total": 1,
+    "confirmed": 1,
+    "missing": 0,
+    "pending": 0
+  },
+  "targets": [
+    {
+      "screen_id": "bcd5e5fa-fe5d-4bd0-8b7e-fda68744467b",
+      "name": "NATIVE QA 94599b4021a1",
+      "status": "RENDERER_APPLIED",
+      "required_revision": "29",
+      "control_accepted_at": "2026-11-29T06:18:55.843Z",
+      "renderer_applied_at": "2026-11-29T06:18:55.843Z",
+      "replacement_ready_at": "2026-11-29T06:18:56.248Z"
+    }
+  ],
+  "restricted_in_page": 0,
+  "next_cursor": null,
+  "allowed_actions": {
+    "reconcile": "/api/v1/publishes/86ec0c0c-4565-45a9-b945-6af9949f32bb/playback-transitions/48969fc1-0553-49f6-bbfa-8b92cd3ab462/reconcile"
+  }
+}

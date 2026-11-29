@@ -1,0 +1,14 @@
+{
+  "source": "be989af21e84eef7e242e51729b27c8b836deb63",
+  "version": "1.0.0",
+  "installer_sha256": "4e4698e11556b053b642b54ce5536a3ef576497a3db172c8bd1b38e5abdeec0a",
+  "installed_asar_sha256": "0d8264e7c230f00fbefe1f85435217552741c9532266aca44ba2e4c3ddc9c6ff",
+  "timestamp": "2026-11-29T05:11:11.9921249Z",
+  "session": 1,
+  "interactive": true,
+  "screenshot_sha256": "c4c95a797039249bec0f694fdde399b33ef6760d4ee82c36d8eb6b6a6523dfec",
+  "observed": "Network Diagnostics bottom Hostname row anuragkmr45, green indicator; no visible pairing Device ID row. Packaged HTML also verifies both Device ID rows absent.",
+  "method": "Actual installed-candidate signed-in desktop capture; not simulated; auxiliary fresh unpaired process-only profile to view pairing diagnostics; main paired key/cert/config unchanged",
+  "status": "PASS",
+  "raw_screenshot": "Private task evidence; unexpired pairing code is not committed"
+}

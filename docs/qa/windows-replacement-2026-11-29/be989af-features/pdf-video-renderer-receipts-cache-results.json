@@ -1,0 +1,240 @@
+{
+  "observed_at": "2026-11-29T05:16:59.382796+00:00",
+  "screen_id": "bcd5e5fa-fe5d-4bd0-8b7e-fda68744467b",
+  "operations": [
+    {
+      "id": "71d052a0-5438-4f53-82d1-e093f0d16e2b",
+      "publish_ids": [
+        "7503c7a9-248f-4d2c-be92-f94ca9b18351"
+      ],
+      "latest_generation": 0,
+      "committed_at_utc": "2026-11-29T05:15:19.365Z",
+      "targets": [
+        {
+          "screen_id": "bcd5e5fa-fe5d-4bd0-8b7e-fda68744467b",
+          "generation": 0,
+          "is_current_generation": true,
+          "required_revision": "22",
+          "status": "RENDERER_APPLIED",
+          "control_accepted_at": "2026-11-29 05:15:20.102",
+          "renderer_applied_at": "2026-11-29 05:15:20.102",
+          "replacement_ready_at": "2026-11-29 05:15:20.473",
+          "attempts": 0
+        }
+      ],
+      "receipts": [
+        {
+          "screen_id": "bcd5e5fa-fe5d-4bd0-8b7e-fda68744467b",
+          "generation": 0,
+          "phase": "RENDERER_APPLIED",
+          "authority_generation": "1",
+          "authority_epoch": "52036ed4-3c31-4735-92fe-c0f383de664a",
+          "authority_revision": "23",
+          "runtime_session_id": "d6fdd30d-88b2-435a-b1ab-cfa904467821",
+          "content_epoch": "571894c7-1957-45cd-a68c-4314f796a06a",
+          "selection": {
+            "kind": "empty"
+          },
+          "observed_at_db_utc": "2026-11-29 05:15:20.096"
+        },
+        {
+          "screen_id": "bcd5e5fa-fe5d-4bd0-8b7e-fda68744467b",
+          "generation": 0,
+          "phase": "REPLACEMENT_READY",
+          "authority_generation": "1",
+          "authority_epoch": "52036ed4-3c31-4735-92fe-c0f383de664a",
+          "authority_revision": "23",
+          "runtime_session_id": "d6fdd30d-88b2-435a-b1ab-cfa904467821",
+          "content_epoch": "571894c7-1957-45cd-a68c-4314f796a06a",
+          "selection": {
+            "kind": "default",
+            "version": "07356b10a15d5875c2371f072e9da753f436ba8ff359371a73b18ec88d3fb997",
+            "media_id": "46a3e32e-3d4c-4475-95c5-fcd12c17aa8d"
+          },
+          "observed_at_db_utc": "2026-11-29 05:15:20.469"
+        }
+      ],
+      "api_operation": {
+        "operation_id": "71d052a0-5438-4f53-82d1-e093f0d16e2b",
+        "authority_status": "WITHDRAWN",
+        "committed_at": "2026-11-29T05:15:19.365Z",
+        "actor_id": "00000000-0000-0000-0000-000000000001",
+        "reason": "Native Windows QA observed withdrawal",
+        "delivery_generation": 0,
+        "target_counts": {
+          "total": 1,
+          "confirmed": 1,
+          "missing": 0,
+          "pending": 0
+        },
+        "targets": [
+          {
+            "screen_id": "bcd5e5fa-fe5d-4bd0-8b7e-fda68744467b",
+            "name": "NATIVE QA 94599b4021a1",
+            "status": "RENDERER_APPLIED",
+            "required_revision": "22",
+            "control_accepted_at": "2026-11-29T05:15:20.102Z",
+            "renderer_applied_at": "2026-11-29T05:15:20.102Z",
+            "replacement_ready_at": "2026-11-29T05:15:20.473Z"
+          }
+        ],
+        "restricted_in_page": 0,
+        "next_cursor": null,
+        "allowed_actions": {
+          "reconcile": "/api/v1/publishes/7503c7a9-248f-4d2c-be92-f94ca9b18351/playback-transitions/71d052a0-5438-4f53-82d1-e093f0d16e2b/reconcile"
+        }
+      },
+      "current_counts": {
+        "targets": 1,
+        "renderer_applied": 1,
+        "replacement_ready": 1
+      }
+    },
+    {
+      "id": "82aed71a-d04f-44b4-b00c-22a98e8548dd",
+      "publish_ids": [
+        "8dcbef91-d9f3-471b-ae61-5a4aaa411339"
+      ],
+      "latest_generation": 0,
+      "committed_at_utc": "2026-11-29T05:13:53.751Z",
+      "targets": [
+        {
+          "screen_id": "bcd5e5fa-fe5d-4bd0-8b7e-fda68744467b",
+          "generation": 0,
+          "is_current_generation": true,
+          "required_revision": "11",
+          "status": "RENDERER_APPLIED",
+          "control_accepted_at": "2026-11-29 05:13:54.072",
+          "renderer_applied_at": "2026-11-29 05:13:54.073",
+          "replacement_ready_at": "2026-11-29 05:13:56.143",
+          "attempts": 0
+        }
+      ],
+      "receipts": [
+        {
+          "screen_id": "bcd5e5fa-fe5d-4bd0-8b7e-fda68744467b",
+          "generation": 0,
+          "phase": "RENDERER_APPLIED",
+          "authority_generation": "1",
+          "authority_epoch": "52036ed4-3c31-4735-92fe-c0f383de664a",
+          "authority_revision": "12",
+          "runtime_session_id": "d6fdd30d-88b2-435a-b1ab-cfa904467821",
+          "content_epoch": "682957de-ea53-4d1f-b919-e7e219c955aa",
+          "selection": {
+            "kind": "empty"
+          },
+          "observed_at_db_utc": "2026-11-29 05:13:54.069"
+        },
+        {
+          "screen_id": "bcd5e5fa-fe5d-4bd0-8b7e-fda68744467b",
+          "generation": 0,
+          "phase": "REPLACEMENT_READY",
+          "authority_generation": "1",
+          "authority_epoch": "52036ed4-3c31-4735-92fe-c0f383de664a",
+          "authority_revision": "15",
+          "runtime_session_id": "d6fdd30d-88b2-435a-b1ab-cfa904467821",
+          "content_epoch": "682957de-ea53-4d1f-b919-e7e219c955aa",
+          "selection": {
+            "kind": "scheduled",
+            "publish_id": "7503c7a9-248f-4d2c-be92-f94ca9b18351",
+            "snapshot_id": "c681a9ab-4a81-4bdf-a15b-9140e6f353af"
+          },
+          "observed_at_db_utc": "2026-11-29 05:13:56.139"
+        }
+      ],
+      "api_operation": {
+        "operation_id": "82aed71a-d04f-44b4-b00c-22a98e8548dd",
+        "authority_status": "WITHDRAWN",
+        "committed_at": "2026-11-29T05:13:53.751Z",
+        "actor_id": "00000000-0000-0000-0000-000000000001",
+        "reason": "Native Windows QA observed withdrawal",
+        "delivery_generation": 0,
+        "target_counts": {
+          "total": 1,
+          "confirmed": 1,
+          "missing": 0,
+          "pending": 0
+        },
+        "targets": [
+          {
+            "screen_id": "bcd5e5fa-fe5d-4bd0-8b7e-fda68744467b",
+            "name": "NATIVE QA 94599b4021a1",
+            "status": "RENDERER_APPLIED",
+            "required_revision": "11",
+            "control_accepted_at": "2026-11-29T05:13:54.072Z",
+            "renderer_applied_at": "2026-11-29T05:13:54.073Z",
+            "replacement_ready_at": "2026-11-29T05:13:56.143Z"
+          }
+        ],
+        "restricted_in_page": 0,
+        "next_cursor": null,
+        "allowed_actions": {
+          "reconcile": "/api/v1/publishes/8dcbef91-d9f3-471b-ae61-5a4aaa411339/playback-transitions/82aed71a-d04f-44b4-b00c-22a98e8548dd/reconcile"
+        }
+      },
+      "current_counts": {
+        "targets": 1,
+        "renderer_applied": 1,
+        "replacement_ready": 1
+      }
+    }
+  ],
+  "scope": "Actual native software renderer receipt ledger/API evidence; not generic command ACK or independent physical-display proof.",
+  "cache_commands": [
+    {
+      "request_file": "cache-clear-20261129T051538Z.json",
+      "id": "14512b0d-f90c-4aef-a0cb-0898d62c505e",
+      "request_payload": {
+        "force": false
+      },
+      "actual_recent": [
+        {
+          "id": "14512b0d-f90c-4aef-a0cb-0898d62c505e",
+          "type": "CLEAR_CACHE",
+          "status": "COMPLETED",
+          "lifecycle_status": "ACKED_SUCCESS",
+          "created_at": "2026-11-29T05:15:38.131Z",
+          "completed_at": "2026-11-29T05:15:39.110Z",
+          "acknowledged_at": "2026-11-29T05:15:39.110Z",
+          "result_payload": {
+            "error": null,
+            "message": "Cache cleared",
+            "success": true,
+            "processed_at": "2026-11-29T05:15:37.987Z",
+            "result_payload": null,
+            "acknowledged_at": "2026-11-29T05:15:39.110Z"
+          },
+          "last_error": null
+        }
+      ]
+    },
+    {
+      "request_file": "cache-force-20261129T051618Z.json",
+      "id": "a4295903-7c04-4b50-bc53-0fc1e0768f79",
+      "request_payload": {
+        "force": true
+      },
+      "actual_recent": [
+        {
+          "id": "a4295903-7c04-4b50-bc53-0fc1e0768f79",
+          "type": "CLEAR_CACHE",
+          "status": "FAILED",
+          "lifecycle_status": "ACKED_FAILURE",
+          "created_at": "2026-11-29T05:16:18.185Z",
+          "completed_at": "2026-11-29T05:16:19.064Z",
+          "acknowledged_at": "2026-11-29T05:16:19.064Z",
+          "result_payload": {
+            "error": "Rate limited",
+            "message": null,
+            "success": false,
+            "processed_at": "2026-11-29T05:16:17.942Z",
+            "result_payload": null,
+            "acknowledged_at": "2026-11-29T05:16:19.064Z"
+          },
+          "last_error": "Rate limited"
+        }
+      ]
+    }
+  ],
+  "cache_scope": "Actual command result only; cache contents/physical purge require separate observed filesystem/product evidence."
+}

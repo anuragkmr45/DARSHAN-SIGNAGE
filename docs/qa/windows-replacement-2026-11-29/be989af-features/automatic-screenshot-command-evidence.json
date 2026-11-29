@@ -1,0 +1,127 @@
+{
+  "observed_at": "2026-11-29T05:16:06.648103+00:00",
+  "screen_id": "bcd5e5fa-fe5d-4bd0-8b7e-fda68744467b",
+  "requests": {
+    "policy-on-20261129T051227Z.json": {
+      "command_id": "23d1dcf0-ce92-4c71-9597-a8bd137b9c9a",
+      "screen_id": "bcd5e5fa-fe5d-4bd0-8b7e-fda68744467b",
+      "screenshot_enabled": true,
+      "screenshot_interval_seconds": 60
+    },
+    "screenshot-20261129T051227Z.json": {
+      "command_id": "9a332cd6-de1f-44bf-9a10-6b116a6b480c",
+      "screen_id": "bcd5e5fa-fe5d-4bd0-8b7e-fda68744467b",
+      "screenshot_enabled": null,
+      "screenshot_interval_seconds": null
+    },
+    "policy-off-20261129T051519Z.json": {
+      "command_id": "cd3e606b-020e-483e-8e0f-d6c7666a9dba",
+      "screen_id": "bcd5e5fa-fe5d-4bd0-8b7e-fda68744467b",
+      "screenshot_enabled": false,
+      "screenshot_interval_seconds": null
+    }
+  },
+  "commands": [
+    {
+      "id": "cd3e606b-020e-483e-8e0f-d6c7666a9dba",
+      "type": "SET_SCREENSHOT_INTERVAL",
+      "status": "COMPLETED",
+      "lifecycle_status": "ACKED_SUCCESS",
+      "created_at": "2026-11-29T05:15:19.541Z",
+      "acknowledged_at": "2026-11-29T05:15:20.222Z",
+      "completed_at": "2026-11-29T05:15:20.222Z",
+      "expires_at": "2026-11-30T05:15:19.556Z",
+      "result_payload": {
+        "error": null,
+        "message": "Screenshot capture disabled",
+        "success": true,
+        "processed_at": "2026-11-29T05:15:19.063Z",
+        "result_payload": null,
+        "acknowledged_at": "2026-11-29T05:15:20.222Z"
+      },
+      "last_error": null
+    },
+    {
+      "id": "23d1dcf0-ce92-4c71-9597-a8bd137b9c9a",
+      "type": "SET_SCREENSHOT_INTERVAL",
+      "status": "COMPLETED",
+      "lifecycle_status": "ACKED_SUCCESS",
+      "created_at": "2026-11-29T05:12:27.982Z",
+      "acknowledged_at": "2026-11-29T05:12:29.130Z",
+      "completed_at": "2026-11-29T05:12:29.130Z",
+      "expires_at": "2026-11-30T05:12:27.996Z",
+      "result_payload": {
+        "error": null,
+        "message": "Screenshot interval updated to 60000ms",
+        "success": true,
+        "processed_at": "2026-11-29T05:12:27.989Z",
+        "result_payload": null,
+        "acknowledged_at": "2026-11-29T05:12:29.130Z"
+      },
+      "last_error": null
+    },
+    {
+      "id": "9a332cd6-de1f-44bf-9a10-6b116a6b480c",
+      "type": "SCREENSHOT",
+      "status": "COMPLETED",
+      "lifecycle_status": "ACKED_SUCCESS",
+      "created_at": "2026-11-29T05:12:27.802Z",
+      "acknowledged_at": "2026-11-29T05:12:28.265Z",
+      "completed_at": "2026-11-29T05:12:28.265Z",
+      "expires_at": "2026-11-29T05:14:27.760Z",
+      "result_payload": {
+        "error": null,
+        "message": "Screenshot captured",
+        "success": true,
+        "processed_at": "2026-11-29T05:12:27.168Z",
+        "result_payload": {
+          "objectKey": "device-screenshots/bcd5e5fa-fe5d-4bd0-8b7e-fda68744467b/1795929147079-f800c8c1-7cf8-472f-9206-74f3e0c80693.png"
+        },
+        "acknowledged_at": "2026-11-29T05:12:28.265Z"
+      },
+      "last_error": null
+    }
+  ],
+  "database_read_only": {
+    "screenshots": [
+      {
+        "id": "a7b87041-98ca-4030-aee0-3308a5c24614",
+        "storage_object_id": "f800c8c1-7cf8-472f-9206-74f3e0c80693",
+        "captured_at_utc": "2026-11-29T05:12:27.079Z"
+      },
+      {
+        "id": "cf52fd28-4a94-45c2-91ec-d012bc747000",
+        "storage_object_id": "a13e6a56-512e-49a7-b114-522fc7b621c0",
+        "captured_at_utc": "2026-11-29T05:12:51.465Z"
+      },
+      {
+        "id": "0f11c68e-feab-43a1-8203-45390eb43037",
+        "storage_object_id": "59e52809-43bc-4778-ad1e-4caa16f0ecd1",
+        "captured_at_utc": "2026-11-29T05:13:51.683Z"
+      },
+      {
+        "id": "d2fee03f-7dfb-41b8-9837-9f720fd4096d",
+        "storage_object_id": "f858f9f6-cdfd-42c7-bd52-0e6cce743adc",
+        "captured_at_utc": "2026-11-29T05:14:51.897Z"
+      }
+    ],
+    "manual_screenshot_commands": [
+      {
+        "id": "9a332cd6-de1f-44bf-9a10-6b116a6b480c",
+        "type": "SCREENSHOT",
+        "status": "COMPLETED",
+        "created_at_utc": "2026-11-29T05:12:27.802Z"
+      }
+    ],
+    "policy": {
+      "enabled": false,
+      "interval_seconds": null
+    }
+  },
+  "capture_intervals_seconds": [
+    24.386,
+    60.218,
+    60.214
+  ],
+  "scope": "Native screenshot upload cadence and exact command/policy evidence; no physical/timing guarantee."
+}

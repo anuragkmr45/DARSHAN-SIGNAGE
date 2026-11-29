@@ -1,0 +1,17 @@
+{
+    "BaselineEnvironmentRestored":  true,
+    "Time":  "2026-11-29T06:21:55.2444628Z",
+    "Sid":  "S-1-5-21-3378848287-1484816004-2080472138-1002",
+    "UpdaterAbsent":  true,
+    "ProgramAbsent":  true,
+    "OwnedProcessAbsent":  true,
+    "Status":  "PASS",
+    "CandidateRunAbsent":  true,
+    "TasksAbsent":  true,
+    "ProfileAbsent":  true,
+    "Root":  "C:\\Users\\anura_5ead20p\\AppData\\Local\\DARSHAN-TDQA-REPLACEMENT-20261129",
+    "Hostname":  "ANURAGKMR45",
+    "RuntimeHelper":  "owned paths/env/Run restored",
+    "Uninstaller":  "synchronous NSIS _?= helper",
+    "OuterRootRetainedForProof":  true
+}

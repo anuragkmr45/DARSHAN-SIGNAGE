@@ -1,0 +1,29 @@
+{
+  "observed_at": "2026-11-29T05:18:10.755072+00:00",
+  "request_file": "cache-force-20261129T051729Z.json",
+  "id": "a3bc5d6e-ae2e-47c5-b75b-453f02eb96e3",
+  "request_payload": {
+    "force": true
+  },
+  "actual_recent": [
+    {
+      "id": "a3bc5d6e-ae2e-47c5-b75b-453f02eb96e3",
+      "type": "CLEAR_CACHE",
+      "status": "COMPLETED",
+      "lifecycle_status": "ACKED_SUCCESS",
+      "created_at": "2026-11-29T05:17:29.429Z",
+      "completed_at": "2026-11-29T05:17:30.094Z",
+      "acknowledged_at": "2026-11-29T05:17:30.094Z",
+      "result_payload": {
+        "error": null,
+        "message": "Cache cleared",
+        "success": true,
+        "processed_at": "2026-11-29T05:17:28.983Z",
+        "result_payload": null,
+        "acknowledged_at": "2026-11-29T05:17:30.094Z"
+      },
+      "last_error": null
+    }
+  ],
+  "scope": "Separate legitimate post-cooldown forced-clear command result; earlier rate-limited failure retained. Renderer crash was after normal clear, before this forced-clear; no causal crash-after-force or physical filesystem proof claimed."
+}

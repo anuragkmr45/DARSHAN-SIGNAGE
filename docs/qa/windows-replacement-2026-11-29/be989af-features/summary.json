@@ -1,0 +1,48 @@
+{
+  "source": "be989af21e84eef7e242e51729b27c8b836deb63",
+  "installed_asar_sha256": "0d8264e7c230f00fbefe1f85435217552741c9532266aca44ba2e4c3ddc9c6ff",
+  "host": "ANURAGKMR45/192.168.1.13",
+  "user_physical_confirmations": {
+    "pdf_pages1and2_alternate": true,
+    "moving_video_and_audible_tone": true,
+    "message_emergency_preempts_video_and_tone": true,
+    "clear_emergency_restores_video_and_tone": true,
+    "take_down_returns_blue_and_stops_video_and_tone": true
+  },
+  "actual_data": {
+    "pdf_pop_rows": 24,
+    "pdf_pages": [
+      1,
+      2
+    ],
+    "video_pop_rows": 3,
+    "pdf_takedown_renderer_applied": 1,
+    "video_takedown_renderer_applied": 1,
+    "uploaded_png_dimensions": [
+      1920,
+      1080
+    ],
+    "automatic_screenshot_cadence_seconds": [
+      60.218,
+      60.214
+    ],
+    "automatic_policy_disabled_and_acknowledged": true
+  },
+  "recovery": {
+    "controlled_renderer_kill_pid": 5448,
+    "main_pid_retained": 10028,
+    "replacement_renderer_pid": 8280,
+    "visible_blue_restored": true,
+    "close_then_ordinary_reopen_same_main_pid": true,
+    "new_hwnd": 852980,
+    "reopen_elapsed_ms": 1216,
+    "full_display_coverage": "FAILED: actual foreground Win32 rect1920x1008 vs desktop1920x1080; taskbar work area persisted. Fix3929c0c built separately; new native verification pending."
+  },
+  "limits": [
+    "Before-flush PDF query0 was pending, not a missing-reporting defect; actual idle flush55\u201365seconds followed by backlog12\u201318seconds",
+    "First forced cache command was rate-limited after40seconds; only post60-second cooldown command succeeded",
+    "Cache ACK does not independently prove filesystem deletion; following reopen painted actual blue",
+    "Renderer crash occurred after normal cache clear and BEFORE successful forced clear; original request reason text is corrected by this record",
+    "No multi-machine/RTP/Windows10/site-deployment qualification claimed"
+  ]
+}

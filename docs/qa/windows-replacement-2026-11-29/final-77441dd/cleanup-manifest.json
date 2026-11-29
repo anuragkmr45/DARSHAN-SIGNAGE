@@ -1,0 +1,24 @@
+{
+  "windows": {
+    "runtime_verified": "runtime-cleanup-proof.json",
+    "uninstall_verified": "uninstall-result.json",
+    "outer_helper_completed": "windows-outer-cleanup.json",
+    "post_outer_independent_inventory": "NOT RUN: cleanup closed the task-owned SSH master before final read-only command; no repeated authentication requested",
+    "retained_exception": "Private final identity/config/certificate/log backup retained on development host; unrelated user applications, documents and SSH server preserved"
+  },
+  "linux": {
+    "paths_absent": {
+      "/tmp/darshan-replacement-qa-20261129": true,
+      "/tmp/darshan-windows-feature-qa-euuafh7j": true,
+      "/tmp/darshan-native-windows-qa-7wzurg4a": true,
+      "darshan-server/node_modules": true,
+      "darshan-player/node_modules": true
+    },
+    "containers_absent": [
+      "4fc34969380856b4f02d3f8889ae6080e592c74583c4f48fec0b74d17a68b28d",
+      "e3dc38ddef818434a1e5da373133e351710ffaf0232423da5aff5b823ed7dc65"
+    ],
+    "retained": "Final installer/checksums/source/public evidence/private diagnostic and identity backups; pre-existing tools/images/dist/original Linux profile"
+  },
+  "external_gates": "Unchanged; no additional attempts"
+}
