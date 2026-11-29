@@ -362,10 +362,14 @@ The [additional user scope](live-added-scope-2026-11-29.md) is part of this SAME
 
 Execution checklist (not passed by planning):
 
-- [ ] Loop1: specialist code-truth findings map, permanent failing regressions, minimal independent fixes, focused checks and cross-review.
+- [x] Loop1: specialist code-truth findings map, permanent failing regressions, minimal independent fixes, focused checks and cross-review.
 - [ ] Loop2: integrate PostgreSQL/API/controller/media/player/CMS behavior; challenge revision races, response loss/duplicates/restarts and healthy-receiver isolation; prepare native/SFU fixtures within existing authority.
 - [ ] Loop3: integrated candidate required builds, canonical player unit/integration/fault, actual backend DB/routes, CMS browser and real SFU/media tests. Production-mode packaged Windows against actual CMS/server/data/media/OBS/Valkey; receiver1/9/10/25 and reject above25; requested network, renewal, takeover, cache, successive schedule, lifecycle/display/audio/ordinary/offline/pairing/screenshot/reporting matrix. No mock or skip promoted to physical verification.
 - [ ] Loop4: artifacts, config preflight before restart, security-preserving rollback, Take Down→confirmed ordinary/default→disableLive with retained compatible schema/protocol. Pilot expansion/soak only where separately authorized; no new production authority inferred.
 - [ ] Final: every original+added acceptance gate supported; exact owned cleanup on both hosts; unavailable Windows10/six-role/SFU/fleet/approved profiles/monitoring/site identity recovery remains explicit, never waived.
 
 Concurrency: exclusive component owners above; shared contracts/root evidence edited by lead after interface messages. Current constrained Linux host cannot host heavy six-role/fleet runs; use existing bounded disposable validation or identified remote hardware. Every issue ledger entry records trigger, expected result, cause, fix, evidence and remaining risk; evidence reuse requires source/scope match.
+
+## Whole-goal counter —2026-11-29
+
+Count unit: planned work packages, not individual tests or feature percentage. The original ten loops, added four Live loops and final acceptance/cleanup checkpoint total15. Original implementation loops0–6 and added Live Loop1 have completed their scoped implementation/regression/review exits:8 complete,7 remaining. Original loops7–9, added Live loops2–4 and final checkpoint remain partial/open. Passing an implementation loop does not qualify later changed source or close representative release acceptance. All12 added Live defects have implemented corrections and focused regressions; combined/native qualification remains open. Refresh this same counter after completed laps.

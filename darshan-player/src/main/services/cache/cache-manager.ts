@@ -1360,7 +1360,7 @@ export class CacheManager {
   }
 
   private async verifyPinOwner(key: string, state: CachePinOwnerState): Promise<CachePinReadiness> {
-    state.verified ??= new Map()
+    const verified = (state.verified ??= new Map())
     const assets: CachePinAssetReadiness[] = new Array(state.assets.length)
     let index = 0
     const worker = async (): Promise<void> => {
@@ -1371,7 +1371,7 @@ export class CacheManager {
         assets[current] = this.publishedPins.get(key) === state
           ? await this.verifyPinAsset(key, state, asset)
           : { cacheKey: asset.cacheKey, status: 'CANCELLED' }
-        if (assets[current]!.status !== 'READY') state.verified.delete(asset.cacheKey)
+        if (assets[current]!.status !== 'READY') verified.delete(asset.cacheKey)
       }
     }
     // Follow the existing prefetch concurrency policy; never impose a smaller

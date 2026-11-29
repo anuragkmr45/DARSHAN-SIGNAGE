@@ -137,7 +137,7 @@ describe('LIVE publishing and approval against an independently owned PostgreSQL
   beforeAll(async () => {
     assertDedicatedTestDatabase(config.DATABASE_URL, 'Read-only authoring fixture source');
     const url = new URL(config.DATABASE_URL);
-    expect(['127.0.0.1', 'localhost', '[::1]']).toContain(url.hostname); expect(url.port).toBe('55455');
+    expect(['127.0.0.1', 'localhost', '[::1]']).toContain(url.hostname); expect(url.port).toBe(process.env.DARSHAN_LIVE_TEST_PG_PORT ?? '55455');
     source = new Pool({ connectionString: config.DATABASE_URL, max: 1,
       options: '-c default_transaction_read_only=on -c search_path=pg_catalog -c statement_timeout=5000' });
     url.pathname = '/postgres'; adminPool = new Pool({ connectionString: url.toString(), max: 1 });
@@ -245,6 +245,27 @@ describe('LIVE publishing and approval against an independently owned PostgreSQL
       conditions:{presenter_user_id:'$user.id',owner_department_id:'$user.department_id'}}],departmentA);
     await pool.query('UPDATE roles SET permissions=$2 WHERE id=$1',[presenter.roleId,{grants:[],inherits:[inherited.roleId]}]);
     const allowed=await preflight(d);expect(allowed.statusCode,allowed.body).toBe(200);expect(await counts()).toEqual(before);
+  });
+  it.each([1,9,10,25,26])('enforces the configured resolved LIVE audience boundary at actual API preflight: %i screens',async count=>{
+    const d=await seed({group:true}),ids=[d.screen];
+    for(let index=1;index<count;index++){
+      const id=randomUUID();ids.push(id);
+      await pool.query('INSERT INTO screens(id,name,device_info) VALUES($1,$2,$3)',
+        [id,`Owned boundary receiver ${index}`,{player_capabilities:{features:['live_broadcast_v1']}}]);
+      await pool.query('INSERT INTO screen_group_members(group_id,screen_id) VALUES($1,$2)',[d.group,id]);
+    }
+    const before=await counts(),response=await preflight(d);
+    if(count<=25){
+      expect(response.statusCode,response.body).toBe(200);
+      expect(response.json().items).toHaveLength(1);
+      expect(response.json().items[0].screen_ids).toEqual([...ids].sort());
+      expect(response.json().approval_fingerprint).toMatch(/^[a-f0-9]{64}$/);
+    }else{
+      expect(response.statusCode,response.body).toBe(422);
+      expect(response.json().error).toMatchObject({code:'LIVE_AUDIENCE_LIMIT',details:{target_count:26,maximum:25}});
+    }
+    // Preflight must remain read-only on both admitted and rejected cardinalities.
+    expect(await counts()).toEqual(before);
   });
   it('requires fresh direct review and commits frozen snapshot, screen reservations and capacity together',async()=>{
     const d=await seed(),before=await counts();

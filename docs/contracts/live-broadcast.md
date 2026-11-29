@@ -259,8 +259,10 @@ the same node-scoped transaction lock. If an authenticated current-epoch death
 witness reaches the Backend before the first health sample, it creates an
 already-dead node record; later health cannot revive or reuse that identity.
 An existing node UUID cannot be rebound to a different managed instance,
-endpoint, epoch or previously observed-dead process. A witness from an old
-epoch or for mismatched recorded boot metadata fails closed.
+endpoint, epoch or previously observed-dead process. An authenticated witness from an older epoch is accepted only for an already
+recorded exact node/epoch/managed-instance identity. Unknown historical boots
+and mismatched metadata fail closed. Replays cannot retire a replacement boot
+or release its capacity.
 
 Restore stops live, invalidates admissions, rotates external authority
 epoch/signing material and reconciles old rooms before new starts. Authenticate
@@ -278,7 +280,10 @@ reported frame is not proof of physical-display viewing; live observations must
 not invent proof-of-play for media that never rendered.
 While a receiver remains authorized, it refreshes its current observation at
 most once every five seconds on renderer heartbeat; a one-time first-frame
-report must not become stale during healthy continuous playback.
+report must not become stale during healthy continuous playback. Renderer
+heartbeat, first decoded frame and current media health are separate signals.
+Heartbeat alone cannot renew a media-health claim; a static or low-frame-rate
+track does not require continuous frame-counter advancement.
 
 The ordinary player keeps its approved fallback visible until the isolated
 receiver has a current-track decoded frame (`loadeddata` with current media

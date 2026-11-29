@@ -98,3 +98,17 @@ revisions, concurrent edit/submission, group replacement and retained history.
 CMS tests cover retry serialization, account separation, UTC persistence and
 prepared preview parity. Running CMS journeys against the built API and
 independent human QA remain required before closing the corresponding loop.
+
+## Reconnect, discovery and read-only refresh
+
+Occurrence discovery consumes the API pagination total and fetches later pages;
+a partial or failed page is not a complete audience/occurrence view. Idle
+discovery backs off with jitter, while active work and known near boundaries
+retain timely polling and realtime wakeups. This does not change reporting's
+separate polling contract.
+
+A presenter disconnect during renewal queues reconnection until the outstanding
+request settles. Stop, logout, disposal, attempt, window and lease fences still
+prevent a late grant from restarting publication. Source/fallback/status refresh
+refetches relevant queries without reloading the document or replacing dirty
+drafts, frozen approval selections or acknowledgements.
