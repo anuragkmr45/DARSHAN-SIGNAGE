@@ -44,6 +44,47 @@ describe('Normal player LIVE coordinator ownership and deadlines', () => {
     expect(view.connect.calledOnce).to.equal(true)
     return callbacks[0]
   }
+  it('retires a never-ticketed admission after bounded 503s and automatically requests a fresh identity in the same run', async () => {
+    const replacement = '21234567-1234-4234-8234-123456789abc'
+    const initial = await client.create(occurrence, state.run)
+    client.create.resetHistory()
+    client.create.callsFake(async () => ({ ...initial, admission_id: client.create.callCount === 1 ? ADMISSION : replacement }))
+    client.grant.callsFake(async (_action, _occ, admission) => {
+      if (admission.admission_id === ADMISSION) throw new LiveAuthorityError('LIVE_MEDIA_UNAVAILABLE', 503)
+      return { ...admission, status: 'AUTHORIZED', lease_ms: 10000, window_remaining_ms: 60000 - clock.now,
+        renew_after_ms: 3000, signaling: { url: 'wss://media.example.test', ticket: 'fresh-ticket' } }
+    })
+    begin(); await clock.tickAsync(1000)
+    expect(client.create.callCount).to.equal(1)
+    expect(client.grant.called).to.equal(true)
+    expect(view.connect.called).to.equal(false)
+    await clock.tickAsync(13000)
+    expect(client.create.callCount, 'a503 with no granted lease cannot retain a local admission forever').to.be.greaterThan(1)
+    expect(view.connect.calledOnce).to.equal(true)
+    expect(view.connect.firstCall.args[0]).to.include({ admission_id: replacement, run_id: RUN, generation: 1 })
+    expect(output.identityFailure.called).to.equal(false)
+  })
+  it('fences a late first ticket after its pending admission deadline while the replacement connects', async () => {
+    const replacement = '21234567-1234-4234-8234-123456789abc', held = waitingValue()
+    const initial = await client.create(occurrence, state.run)
+    client.create.resetHistory()
+    client.create.callsFake(async () => ({ ...initial, admission_id: client.create.callCount === 1 ? ADMISSION : replacement }))
+    client.grant.callsFake(async (_action, _occ, admission) => {
+      const grant = { ...admission, status: 'AUTHORIZED', lease_ms: 10000, window_remaining_ms: 60000 - clock.now,
+        renew_after_ms: 3000, signaling: { url: 'wss://media.example.test', ticket: 'fixture-ticket' } }
+      if (admission.admission_id === ADMISSION) { await held.promise; return grant }
+      return grant
+    })
+    try {
+      begin(); await clock.tickAsync(14000)
+      expect(view.connect.calledOnce, 'pending network work must not prevent bounded receiver recovery').to.equal(true)
+      expect(view.connect.firstCall.args[0].admission_id).to.equal(replacement)
+      held.resolve(); await clock.tickAsync(0)
+      expect(view.connect.callCount, 'an obsolete first ticket cannot attach a second renderer').to.equal(1)
+      expect(coordinator.getStatus().admissionId).to.equal(replacement)
+      expect(output.identityFailure.called).to.equal(false)
+    } finally { held.resolve(); await clock.tickAsync(0) }
+  })
   it('does not mistake a responsive renderer heartbeat for ongoing healthy video', async () => {
     const receiver = await connected()
     receiver.observe({ kind: 'first-frame', view_epoch: 'view' })

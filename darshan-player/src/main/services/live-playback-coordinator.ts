@@ -39,6 +39,9 @@ export class LivePlaybackCoordinator {
   private boundaryVerified = false
   private nextOccurrence?: { occurrence: LiveOccurrence; start: number; end: number }
   private authorityDeadline = 0
+  // Admission identity is not a lease. Bound first-ticket preparation separately
+  // so unavailable responses cannot pin an obsolete admission indefinitely.
+  private pendingTicketDeadline = 0
   private admission?: LiveAdmissionIdentity
   private proof?: PreparedLiveFallback['proof']
   private fallbackReady = false
@@ -176,6 +179,7 @@ export class LivePlaybackCoordinator {
         this.invalidate('LIVE_WINDOW_ENDED'); this.active = undefined; this.boundary = 0
         this.release(); this.wake(); return
       }
+      if (this.pendingTicketDeadline > 0 && this.pendingTicketDeadline <= now) { this.reconnect('LIVE_TICKET_UNAVAILABLE'); return }
       if (this.authorityDeadline > 0 && this.authorityDeadline <= now) { this.reconnect('LIVE_LEASE_EXPIRED'); return }
       if (this.rendererPulse !== undefined && this.rendererPulse + 4000 <= now) { this.reconnect('LIVE_RENDERER_UNRESPONSIVE'); return }
       if (this.phase === 'LIVE' && (this.mediaHealthyAt === undefined || this.mediaHealthyAt + 5000 <= now)) { this.reconnect('LIVE_MEDIA_UNAVAILABLE'); return }
@@ -201,7 +205,7 @@ export class LivePlaybackCoordinator {
     this.timer = undefined
     // Destroy the context and all audio before reporting fallback ownership.
     this.options.view.destroy()
-    this.admission = undefined; this.authorityDeadline = 0; this.rendererPulse = undefined; this.mediaHealthyAt = undefined; this.lastObservationAt = 0
+    this.admission = undefined; this.authorityDeadline = 0; this.pendingTicketDeadline = 0; this.rendererPulse = undefined; this.mediaHealthyAt = undefined; this.lastObservationAt = 0
     this.connected = false; this.audio = 'NONE'; this.activationPending = false; this.reason = reason
   }
   private select(occurrence: LiveOccurrence, deadline: number): void {
@@ -349,7 +353,7 @@ export class LivePlaybackCoordinator {
         const pending = await this.authority.create(active, run, this.proof, task.controller.signal)
         if (this.task !== task || epoch !== this.epoch || this.boundary <= this.now()) return
         if (pending.occurrence_id !== state.occurrence_id) throw new LiveAuthorityError('INVALID_LIVE_AUTHORITY')
-        this.admission = pending; nextDelay = 500
+        this.admission = pending; this.pendingTicketDeadline = this.now() + 10000; nextDelay = 500
         return
       }
       const requesting = this.now()
@@ -357,6 +361,7 @@ export class LivePlaybackCoordinator {
       const action = this.authorityDeadline > this.now() ? 'renew' : 'ticket'
       const grant = await this.authority.grant(action, active, this.admission, this.proof, task.controller.signal)
       if (this.task !== task || epoch !== this.epoch || this.boundary <= this.now()) return
+      if (action === 'ticket' && this.pendingTicketDeadline <= this.now()) { this.reconnect('LIVE_TICKET_UNAVAILABLE'); return }
       if (action === 'renew' && this.authorityDeadline <= this.now()) { this.reconnect('LIVE_LEASE_EXPIRED'); return }
       // Measure from request start, never response receipt. A slow response
       // consumes its lease rather than granting extra seconds of playback.
@@ -366,6 +371,7 @@ export class LivePlaybackCoordinator {
       const deadline = Math.min(this.boundary, requesting + grant.lease_ms)
       if (deadline <= this.now()) throw new LiveAuthorityError('LIVE_LEASE_EXPIRED')
       this.authorityDeadline = deadline
+      this.pendingTicketDeadline = 0
       if (action === 'ticket') {
         const admission = this.admission
         this.phase = 'CONNECTING'; this.reason = 'CONNECTING'; this.connectingAt = this.now()

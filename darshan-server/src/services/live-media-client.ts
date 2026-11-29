@@ -32,7 +32,8 @@ const base = () => {
 };
 export function liveMediaEndpointFingerprint() { return createHash('sha256').update(base().origin).digest('hex'); }
 
-async function request(path: string, method: 'GET' | 'POST' | 'DELETE', body?: object): Promise<unknown> {
+class TerminalAdmissionResponse extends Error {}
+async function request(path: string, method: 'GET' | 'POST' | 'DELETE', body?: object, confirmTerminal = false): Promise<unknown> {
   const origin = base(), secret = readPrivateLiveFile(config.DARSHAN_LIVE_MEDIA_CONTROL_SECRET_FILE!).bytes.toString('utf8').trim();
   if (secret.length < 32 || secret.length > 512 || /[\r\n\0]/.test(secret)) throw liveError('LIVE_MEDIA_UNAVAILABLE', 'Live media credential is unavailable.', 503);
   let ca: Buffer | undefined;
@@ -55,6 +56,11 @@ async function request(path: string, method: 'GET' | 'POST' | 'DELETE', body?: o
         if (settled) return;
         // No redirects or diagnostic/raw error-body propagation; media errors
         // may contain a transient credential and must never reach logs/clients.
+        // A 404/410 is only a hint to query the exact assigned identity. Its body
+        // is never parsed or trusted as teardown evidence.
+        if ((response.statusCode === 404 || response.statusCode === 410) && confirmTerminal) {
+          settled = true; reject(new TerminalAdmissionResponse()); return;
+        }
         if (response.statusCode === 404) {
           settled = true; reject(liveError('LIVE_MEDIA_NOT_FOUND', 'The assigned media endpoint did not find that identity.', 404)); return;
         }
@@ -73,6 +79,14 @@ const viewSchema = z.object({ protocol_version: z.literal(1), node_instance_id: 
   run_id: liveUuid.optional(), generation: z.number().int().positive().optional(), admission_id: liveUuid.optional(),
   state: z.string(), teardown_confirmed: z.boolean(), lease_ms: z.number().int().nonnegative().optional(),
   window_remaining_ms: z.number().int().nonnegative().optional(), ticket: z.string().optional(), signal_url: z.string().optional() }).passthrough();
+function assignedView(value: unknown, fence: LiveMediaFence) {
+  const result = viewSchema.safeParse(value);
+  if (!result.success || result.data.node_instance_id !== fence.node_instance_id || result.data.authority_epoch !== fence.authority_epoch ||
+      result.data.run_id !== fence.run_id || result.data.generation !== fence.generation || (fence.id && result.data.admission_id !== fence.id)) {
+    throw liveError('LIVE_MEDIA_FENCE_MISMATCH', 'Live media did not confirm the assigned run identity.', 503);
+  }
+  return result.data;
+}
 export const liveMediaClient: LiveMediaTransport = {
   async discover() {
     const result = liveMediaHealthSchema.safeParse(await request('/internal/health', 'GET'));
@@ -88,11 +102,25 @@ export const liveMediaClient: LiveMediaTransport = {
         : kind === 'ADMISSION_STATUS' ? `/internal/admissions/${id}`
         : `/internal/admissions/${id}${kind === 'REVOKE_ADMISSION' ? '' : kind === 'RENEW' ? '/renew' : '/ticket'}`;
     const method = kind === 'RUN_STATUS' || kind === 'ADMISSION_STATUS' ? 'GET' : kind === 'REVOKE_ADMISSION' ? 'DELETE' : 'POST';
-    const result = viewSchema.safeParse(await request(path, method, method === 'GET' ? undefined : fence));
-    if (!result.success || result.data.node_instance_id !== fence.node_instance_id || result.data.authority_epoch !== fence.authority_epoch ||
-        result.data.run_id !== fence.run_id || result.data.generation !== fence.generation || (id && result.data.admission_id !== id)) {
-      throw liveError('LIVE_MEDIA_FENCE_MISMATCH', 'Live media did not confirm the assigned run identity.', 503);
+    try {
+      return assignedView(await request(path, method, method === 'GET' ? undefined : fence,
+        kind === 'RENEW' || kind === 'TICKET'), fence);
+    } catch (error) {
+      if (!(error instanceof TerminalAdmissionResponse)) throw error;
+      if (!id) throw liveError('LIVE_MEDIA_UNAVAILABLE', 'Live media service did not confirm the operation.', 503);
+      let status: unknown;
+      try { status = await request(`/internal/admissions/${id}`, 'GET'); }
+      catch { throw liveError('LIVE_MEDIA_UNAVAILABLE', 'Live media service did not confirm the operation.', 503); }
+      const confirmed = assignedView(status, fence);
+      if (confirmed.state !== 'REVOKED' || !confirmed.teardown_confirmed || confirmed.lease_ms !== 0) {
+        throw liveError('LIVE_MEDIA_UNAVAILABLE', 'Live media service did not confirm the operation.', 503);
+      }
+      // The caller returns LIVE_REVOKED (410), allowing bounded fresh-admission
+      // recovery. Never forward a transient credential from a terminal status.
+      return { protocol_version: confirmed.protocol_version, node_instance_id: confirmed.node_instance_id,
+        authority_epoch: confirmed.authority_epoch, run_id: confirmed.run_id, generation: confirmed.generation,
+        admission_id: confirmed.admission_id, state: 'REVOKED', teardown_confirmed: true, lease_ms: 0,
+        window_remaining_ms: confirmed.window_remaining_ms };
     }
-    return result.data;
   },
 };

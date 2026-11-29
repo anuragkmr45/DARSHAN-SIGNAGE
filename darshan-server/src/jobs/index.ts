@@ -9,7 +9,7 @@ import { promises as fs } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { and, eq, gte, inArray, isNull, lte, or, sql } from 'drizzle-orm';
-import { getDatabase, schema } from '@/db';
+import { createDatabasePoolConfig, getDatabase, schema } from '@/db';
 import { config as appConfig } from '@/config';
 import { abortMultipartUpload, deleteObject, getObject, putObject } from '@/s3';
 import { createLogger } from '@/utils/logger';
@@ -292,7 +292,11 @@ export async function initializeJobs(): Promise<PgBoss> {
   }
 
   boss = new PgBoss({
-    connectionString: appConfig.DATABASE_URL,
+    ...createDatabasePoolConfig({
+      connectionString: appConfig.DATABASE_URL,
+      tlsEnabled: appConfig.DATABASE_TLS_ENABLED,
+      caCertPath: appConfig.DATABASE_CA_CERT_PATH,
+    }),
     schema: appConfig.PG_BOSS_SCHEMA,
     archiveCompletedAfterSeconds: 60 * 60 * 24 * 7, // 7 days
     deleteAfterDays: 30, // 30 days
