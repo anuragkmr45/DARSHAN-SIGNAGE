@@ -1,3 +1,4 @@
+import { assertCertificateTimeCertain,assertSiteTimeHealthy,getSiteTimeHealth } from '@/services/site-time-health';
 import { FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { desc, eq } from 'drizzle-orm';
@@ -24,6 +25,8 @@ type DeviceAuthOptions = {
   allowUserToken?: boolean;
   /** Trusted route policy; never derive this option from request headers. */
   requireSignature?: boolean;
+  /** ONLY negative-authority read routes: never commands, leases, selection or admission. */
+  negativeAuthorityOnly?: boolean;
 };
 
 const getDeviceRequestUrl = (request: FastifyRequest) => request.raw.url || request.url || '/';
@@ -54,7 +57,7 @@ export async function authenticateDeviceOrThrow(
   }
 
   const configuredAuthMode = resolveDeviceAuthMode();
-  const authMode = options.requireSignature ? 'signature' : configuredAuthMode;
+  const authMode = options.requireSignature || options.negativeAuthorityOnly ? 'signature' : configuredAuthMode;
   const signatureHeaders = parseDeviceRequestSignatureHeaders(request.headers as Record<string, string | string[] | undefined>);
   const hasSignatureHeaders = hasAnySignatureHeader(signatureHeaders);
   const allowUserToken = options.allowUserToken === true && options.requireSignature !== true;
@@ -112,12 +115,6 @@ export async function authenticateDeviceOrThrow(
           revoked_at: cert.revoked_at?.toISOString?.() ?? cert.revoked_at ?? null,
         });
       }
-      if (cert.expires_at && cert.expires_at.getTime() <= Date.now()) {
-        throw AppError.forbidden('Device credentials expired', {
-          reason: 'DEVICE_CREDENTIALS_EXPIRED',
-          expires_at: cert.expires_at.toISOString(),
-        });
-      }
 
       if (authMode === 'signature' || hasSignatureHeaders) {
         if (!hasCompleteSignatureHeaders(signatureHeaders)) {
@@ -139,14 +136,6 @@ export async function authenticateDeviceOrThrow(
           });
         }
 
-        const maxSkewMs = resolveDeviceAuthSignatureMaxSkewSeconds() * 1000;
-        if (Math.abs(Date.now() - signatureTimestamp) > maxSkewMs) {
-          throw AppError.forbidden('Device request signature expired', {
-            reason: 'DEVICE_SIGNATURE_EXPIRED',
-            timestamp: signatureHeaders.timestamp,
-          });
-        }
-
         const isValidSignature = verifyDeviceRequestSignature({
           method: request.method,
           url: getDeviceRequestUrl(request),
@@ -162,6 +151,19 @@ export async function authenticateDeviceOrThrow(
             reason: 'DEVICE_SIGNATURE_INVALID',
           });
         }
+        const maxSkewMs = resolveDeviceAuthSignatureMaxSkewSeconds() * 1000;
+        if (Math.abs(Date.now() - signatureTimestamp) > maxSkewMs && !options.negativeAuthorityOnly) {
+          assertSiteTimeHealthy();
+          throw AppError.forbidden('Device request signature expired', {reason:'DEVICE_SIGNATURE_EXPIRED',timestamp:signatureHeaders.timestamp});
+        }
+      }
+      if (cert.expires_at && cert.expires_at.getTime() <= Date.now() &&
+          !(options.negativeAuthorityOnly && getSiteTimeHealth().utc_accuracy !== 'verified')) {
+        assertCertificateTimeCertain('device_certificate_expired');
+        throw AppError.forbidden('Device credentials expired', {
+          reason: 'DEVICE_CREDENTIALS_EXPIRED',
+          expires_at: cert.expires_at.toISOString(),
+        });
       }
 
       const [screen] = await db

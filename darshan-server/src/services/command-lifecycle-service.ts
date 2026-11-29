@@ -1,3 +1,4 @@
+import { assertDatabaseTimeHealthy } from '@/services/database-time-health';
 import { randomUUID } from 'crypto';
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { config } from '@/config';
@@ -528,6 +529,7 @@ export async function createDeviceCommand(input: CreateDeviceCommandInput) {
 }
 
 export async function claimDeviceCommands(deviceId: string): Promise<ClaimedDeviceCommand[]> {
+  await assertDatabaseTimeHealthy();
   const db = getDatabase();
   return await db.transaction(async (tx) => {
     const now = new Date();

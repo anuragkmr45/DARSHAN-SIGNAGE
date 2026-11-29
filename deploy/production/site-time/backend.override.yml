@@ -1,0 +1,9 @@
+# Apply only with the approved production backend compose and its normal TLS inputs.
+# Bind directories, not health.json inode: collectors publish by atomic replacement.
+services:
+  api:
+    environment:
+      DARSHAN_SITE_TIME_CONFIG: /etc/darshan/site-time.json
+    volumes:
+      - /etc/darshan:/etc/darshan:ro
+      - /var/lib/darshan/site-time:/var/lib/darshan/site-time:ro

@@ -11,6 +11,7 @@ const logger = getLogger('player-metrics')
 
 const PLAYER_STATES: PlayerState[] = [
   'BOOT',
+  'TIME_SYNC_WAITING',
   'LOCAL_IDENTITY_PRESENT',
   'BOOTSTRAP_AUTH',
   'OFFLINE_USING_LAST_VALID_PAIRING',

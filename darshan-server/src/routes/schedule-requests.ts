@@ -1,3 +1,4 @@
+import { assertDatabaseTimeHealthy } from '@/services/database-time-health';
 import { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { subject } from '@casl/ability';
@@ -632,6 +633,7 @@ async function expandScheduleRequests(
 }
 
 export async function scheduleRequestRoutes(fastify: FastifyInstance) {
+  const timeSensitive=new Set([apiEndpoints.scheduleRequests.create,apiEndpoints.scheduleRequests.approve,apiEndpoints.scheduleRequests.publish]);fastify.addHook('preHandler',async request=>{if(request.method==='POST'&&timeSensitive.has(request.routeOptions.url ?? ''))await assertDatabaseTimeHealthy();});
   const repo = createScheduleRequestRepository();
   const scheduleRepo = createScheduleRepository();
   const scheduleItemRepo = createScheduleItemRepository();

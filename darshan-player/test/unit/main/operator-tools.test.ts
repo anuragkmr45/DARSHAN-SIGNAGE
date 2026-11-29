@@ -204,6 +204,22 @@ describe('operator reset tooling', () => {
     expect(serialized).not.to.contain('socket-fragment')
   })
 
+  it('doctor reports required unhealthy site time as a nonzero installation health check without changing identity', async () => {
+    const seeded = seedRuntime()
+    const pairing = require('../../../src/main/services/pairing-service').getPairingService()
+    const original = pairing.runDiagnostics
+    pairing.runDiagnostics = async () => ({ hostname: 'owned-host', ipAddresses: [], dnsResolution: false, apiReachable: false,
+      timeHealth: { required: true, status: 'waiting', reason: 'NO_SAMPLE', expected_source: '10.0.0.2', actual_source: null,
+        offset_ms: null, error_bound_ms: null, sample_age_ms: null, utc_accuracy: 'unknown' } })
+    const before = fs.readFileSync(seeded.config.mtls.keyPath)
+    try {
+      const { code, payload } = await captureJson(() => require('../../../src/main/services/operator-tools').runDoctor())
+      expect(code).to.equal(2)
+      expect(payload.network.timeHealth).to.include({ status: 'waiting', reason: 'NO_SAMPLE', utc_accuracy: 'unknown' })
+      expect(fs.readFileSync(seeded.config.mtls.keyPath).equals(before)).to.equal(true)
+    } finally { pairing.runDiagnostics = original }
+  })
+
   it('redacts credentialed URLs from doctor network output', async () => {
     process.env.DARSHAN_API_BASE_URL =
       'https://doctor-user:doctor-pass@localhost:3000/api?token=doctor-token#doctor-fragment'

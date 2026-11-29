@@ -1,12 +1,16 @@
+import { assertDatabaseTimeHealthy,getRuntimeTimeHealth } from '@/services/database-time-health';
+import { assertCertificateTimeCertain,assertSiteTimeHealthy } from '@/services/site-time-health';
+import { findPairingCompletion, savePairingCompletion } from '@/services/pairing-completion';
 import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
-import { createHash, randomBytes, randomInt, randomUUID } from 'crypto';
+import { createHash, createPublicKey, timingSafeEqual, randomBytes, randomInt, randomUUID, X509Certificate } from 'crypto';
 import { readFile } from 'fs/promises';
 import { and, eq, sql } from 'drizzle-orm';
 import { config } from '@/config';
 import { createDevicePairingRepository } from '@/db/repositories/device-pairing';
 import { createDeviceCertificateRepository } from '@/db/repositories/device-certificate';
 import { createScreenRepository } from '@/db/repositories/screen';
+import { authenticateDeviceOrThrow } from '@/middleware/device-auth';
 import { extractTokenFromHeader, verifyAccessToken } from '@/auth/jwt';
 import { defineAbilityFor } from '@/rbac';
 import { createLogger } from '@/utils/logger';
@@ -105,7 +109,8 @@ const generatePairingCodeSchema = z.object({
 const completePairingSchema = z.object({
   pairing_code: z.string().min(1),
   csr: z.string().min(1), // Certificate Signing Request
-});
+  device_id:z.string().uuid().optional(),completion_request_id:z.string().uuid().optional(),pairing_credential:pairingCredentialSchema.optional(),
+}).superRefine((value,ctx)=>{const count=[value.device_id,value.completion_request_id,value.pairing_credential].filter(Boolean).length;if(count!==0&&count!==3)ctx.addIssue({code:'custom',message:'Completion resume requires device_id, completion_request_id and pairing_credential together'});});
 
 const requestPairingSchema = z.object({
   device_label: z.string().optional(),
@@ -116,7 +121,9 @@ const requestPairingSchema = z.object({
   orientation: z.enum(['portrait', 'landscape']).optional(),
   model: z.string().optional(),
   codecs: z.array(z.string()).optional(),
-  device_info: z.record(z.any()).optional(),
+  // Approval is exclusively written by the authenticated CMS confirmation path.
+  // Device facts remain extensible, but may never seed server-owned pairing state.
+  device_info: z.record(z.any()).transform(value => { const facts = { ...value }; delete facts.pairing; return facts; }).optional(),
   display_profile_v1: displayProfileV1Schema.optional(),
   pairing_credential: pairingCredentialSchema.optional(),
 });
@@ -149,7 +156,15 @@ const revokePairingSchema = z.object({
 });
 
 export async function devicePairingRoutes(fastify: FastifyInstance) {
+  const timeSensitive=new Set([apiEndpoints.devicePairing.request,apiEndpoints.devicePairing.generate,apiEndpoints.devicePairing.renew,apiEndpoints.devicePairing.confirm,apiEndpoints.devicePairing.complete,apiEndpoints.devicePairing.startRecovery]);
+  fastify.addHook('preHandler',async request=>{if(request.method==='POST'&&timeSensitive.has(request.routeOptions.url ?? '')){assertSiteTimeHealthy();await assertDatabaseTimeHealthy();}});
   const db = getDatabase();
+  const credentialFrom = (request: FastifyRequest) => pairingCredentialSchema.safeParse(request.headers['x-darshan-pairing-credential']);
+  const credentialMatches = (credential: string, hash: string) => {
+    const actual = createHash('sha256').update(credential, 'hex').digest('hex');
+    return actual.length === hash.length && timingSafeEqual(Buffer.from(actual), Buffer.from(hash));
+  };
+  const publicKeyDigest = (pem: string) => createHash('sha256').update(createPublicKey(pem).export({type:'spki',format:'der'})).digest('hex');
   const pairingRepo = createDevicePairingRepository();
   const certificateRepo = createDeviceCertificateRepository();
   const screenRepo = createScreenRepository();
@@ -597,12 +612,24 @@ export async function devicePairingRoutes(fastify: FastifyInstance) {
         const query = pairingStatusQuerySchema.parse(request.query);
         const diagnostics = await buildRecoveryDiagnostics(query.device_id);
         const confirmed = diagnostics.active_pairing?.confirmed === true;
+        const credential = credentialFrom(request);
+        const [session] = await db.select().from(schema.devicePairingSessions).where(eq(schema.devicePairingSessions.device_id,query.device_id)).limit(1);
+        let mayReadCode = credential.success && Boolean(session && credentialMatches(credential.data,session.credential_hash));
+        if (!mayReadCode && (request.headers['x-device-serial'] || request.headers['x-device-signature'])) {
+          await authenticateDeviceOrThrow(request,query.device_id,{requireSignature:true,allowUserToken:false});
+          mayReadCode = true;
+        }
+        // A UUID is an identifier, never the secret needed to discover an OTP.
+        // Public diagnostics remain usable without disclosing the approval code.
+        const activePairing = diagnostics.active_pairing ? {...diagnostics.active_pairing} : null;
+        if (activePairing && !mayReadCode) delete (activePairing as Partial<typeof activePairing>).pairing_code;
 
         return reply.send({
           device_id: query.device_id,
+          time_health:await getRuntimeTimeHealth(),
           paired: Boolean(diagnostics.screen) || confirmed,
           confirmed,
-          active_pairing: diagnostics.active_pairing,
+          active_pairing: activePairing,
           screen: diagnostics.screen,
           diagnostics: diagnostics.recovery,
           certificate: diagnostics.certificate,
@@ -735,12 +762,16 @@ export async function devicePairingRoutes(fastify: FastifyInstance) {
         }
         const data = completePairingSchema.parse(request.body);
 
-        // Find pairing by code
+        const resume=data.device_id&&data.completion_request_id&&data.pairing_credential?{deviceId:data.device_id,requestId:data.completion_request_id,credential:data.pairing_credential,csr:data.csr}:undefined;
+        if(resume){const prior=await db.transaction(async tx=>{await lockPairingDevice(tx,resume.deviceId);return findPairingCompletion(tx,resume);});if(prior)return reply.status(CREATED).send(prior);}
+        // Find the original approval only for the first completion. A replay
+        // is addressed by the bound receipt above, never by reusable OTP state.
         const pairing = await pairingRepo.findByCode(data.pairing_code);
         if (!pairing) {
-          throw AppError.notFound('Invalid or expired pairing code');
+          throw AppError.notFound('Invalid or expired pairing code',resume?{reason:'PAIRING_COMPLETION_UNAVAILABLE'}:undefined);
         }
         const { deviceId } = validateConfirmedPairing(pairing);
+        if(resume&&resume.deviceId!==deviceId)throw AppError.conflict('Completion device identity mismatch',{reason:'PAIRING_COMPLETION_CONFLICT'});
 
         const csr = data.csr.trim();
         if (!csr.startsWith('-----BEGIN CERTIFICATE REQUEST-----') || !csr.endsWith('-----END CERTIFICATE REQUEST-----')) {
@@ -776,6 +807,8 @@ export async function devicePairingRoutes(fastify: FastifyInstance) {
           }
           throw err;
         }
+        const issuer=new X509Certificate(caCert),issuerTimeError=Date.parse(issuer.validFrom)>Date.now()?'pairing_ca_not_yet_valid':Date.parse(issuer.validTo)<=Date.now()?'pairing_ca_expired':null;
+        if(issuerTimeError){assertCertificateTimeCertain(issuerTimeError);throw new AppError({statusCode:503,code:'CA_CERTIFICATE_TIME_INVALID',message:'The device issuing CA is outside its verified validity window.'});}
         const expiresAt = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000);
         const issuedCertificate = issueDeviceCertificateFromCsr({
           csrPem: csr,
@@ -786,8 +819,10 @@ export async function devicePairingRoutes(fastify: FastifyInstance) {
         const certificatePem = issuedCertificate.certificatePem;
         const deviceSerial = issuedCertificate.serialNumber;
 
-        await db.transaction(async (tx) => {
+        const racedCompletion=await db.transaction(async (tx) => {
           await lockPairingDevice(tx, deviceId);
+          assertSiteTimeHealthy();await assertDatabaseTimeHealthy(tx);
+          if(resume){const prior=await findPairingCompletion(tx,resume);if(prior)return prior;}
           const currentPairing = await pairingRepo.findActiveById(pairing.id, tx);
           if (!currentPairing) {
             throw AppError.conflict('This pairing code is no longer active. Generate a fresh pairing code and try again.');
@@ -795,6 +830,28 @@ export async function devicePairingRoutes(fastify: FastifyInstance) {
 
           const { deviceId: currentDeviceId, pairingInfo, screenName, screenLocation } =
             validateConfirmedPairing(currentPairing);
+
+          const [session] = await tx.select().from(schema.devicePairingSessions).where(eq(schema.devicePairingSessions.device_id,currentDeviceId)).limit(1);
+          const headerCredential = credentialFrom(request);
+          const credential = resume?.credential ?? (headerCredential.success ? headerCredential.data : undefined);
+          if (resume && headerCredential.success && headerCredential.data !== resume.credential) throw AppError.forbidden('Pairing credential mismatch',{reason:'PAIRING_CREDENTIAL_INVALID'});
+          const bound = Boolean(session && credential && credentialMatches(credential,session.credential_hash));
+          if (!bound && (session || (pairingInfo.pairing as any)?.mode === 'RECOVERY')) {
+            // Legacy migration may establish a fresh binder only under a new
+            // approved recovery, the current valid key, and a request-bound CSR.
+            if (!resume || (pairingInfo.pairing as any)?.mode !== 'RECOVERY') throw AppError.forbidden('Protected pairing credential required',{reason:'PAIRING_CREDENTIAL_INVALID'});
+            await authenticateDeviceOrThrow(request,currentDeviceId,{requireSignature:true,allowUserToken:false});
+            const certificateId = request.device?.certificateId;
+            if (!certificateId) throw AppError.unauthorized('Existing signed device identity required');
+            const [certificate] = await tx.select().from(schema.deviceCertificates).where(eq(schema.deviceCertificates.id,certificateId)).limit(1);
+            const keyHash = publicKeyDigest(csrDetails.publicKeyPem);
+            const expectedBinding = createHash('sha256').update(JSON.stringify([currentDeviceId,resume.requestId,createHash('sha256').update(resume.credential).digest('hex'),keyHash])).digest('hex');
+            const suppliedBinding = (request.query as Record<string,unknown>)?.recovery_binding;
+            if (!certificate?.public_key_pem || certificate.is_revoked || certificate.revoked_at || !certificate.expires_at || certificate.expires_at.getTime()<=Date.now() || publicKeyDigest(certificate.public_key_pem)!==keyHash || suppliedBinding!==expectedBinding) throw AppError.forbidden('Recovery must bind the current device key and exact completion request',{reason:'PAIRING_RECOVERY_PROOF_INVALID'});
+            const hash = createHash('sha256').update(resume.credential,'hex').digest('hex');
+            if (session) await tx.update(schema.devicePairingSessions).set({credential_hash:hash}).where(eq(schema.devicePairingSessions.device_id,currentDeviceId));
+            else await tx.insert(schema.devicePairingSessions).values({device_id:currentDeviceId,credential_hash:hash});
+          }
 
           const consumedPairing = await pairingRepo.markAsUsedIfActive(currentPairing.id, tx);
           if (!consumedPairing) {
@@ -855,12 +912,15 @@ export async function devicePairingRoutes(fastify: FastifyInstance) {
               tx
             );
           }
+          if(resume)await savePairingCompletion(tx,resume,{pairingId:pairing.id,serial:deviceSerial,caCertificate:caCert});
+          return null;
         });
+        if(racedCompletion)return reply.status(CREATED).send(racedCompletion);
 
         const pairingProfile = (pairing.device_info as Record<string, unknown> | null)?.display_profile_v1;
         const parsedPairingProfile = displayProfileV1Schema.safeParse(pairingProfile);
         if (parsedPairingProfile.success) {
-          await recordDisplayProfile(deviceId, parsedPairingProfile.data);
+          await recordDisplayProfile(deviceId, parsedPairingProfile.data).catch(error=>logger.warn({error,deviceId},'Pairing committed; display profile reporting will retry on heartbeat'));
         }
 
         logger.info(
@@ -874,6 +934,7 @@ export async function devicePairingRoutes(fastify: FastifyInstance) {
 
         return reply.status(CREATED).send({
           success: true,
+          ...(resume?{completion_request_id:resume.requestId}:{}),
           message: 'Device pairing completed. Certificate issued.',
           device_id: deviceId,
           certificate: certificatePem,

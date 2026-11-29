@@ -1,3 +1,4 @@
+import { assertDatabaseTimeHealthy } from '@/services/database-time-health';
 import { HeadBucketCommand } from '@aws-sdk/client-s3';
 import { sql } from 'drizzle-orm';
 import { config as appConfig } from '@/config';
@@ -13,7 +14,7 @@ export type ReadinessState = 'ok' | 'failed' | 'not_required';
 export type ReadinessReport = {
   ready: boolean;
   timestamp: string;
-  checks: Record<'database' | 'migrations' | 'bootstrap' | 'minio' | 'valkey' | 'worker' | 'playback_authority', ReadinessState>;
+  checks: Record<'database' | 'migrations' | 'bootstrap' | 'minio' | 'valkey' | 'worker' | 'playback_authority' | 'site_time', ReadinessState>;
 };
 
 function failed<T>(operation: Promise<T>): Promise<ReadinessState> {
@@ -87,7 +88,7 @@ async function verifyWorker() {
 }
 
 export async function collectReadiness(): Promise<ReadinessReport> {
-  const [database, migrations, bootstrap, minio, valkey, worker, playback_authority] = await Promise.all([
+  const [database, migrations, bootstrap, minio, valkey, worker, playback_authority, site_time] = await Promise.all([
     failed(getDatabase().execute(sql`SELECT 1`)),
     failed(verifyMigrationLedger()),
     failed(verifyBootstrap()),
@@ -95,8 +96,9 @@ export async function collectReadiness(): Promise<ReadinessReport> {
     verifyValkey(),
     failed(verifyWorker()),
     ordinaryAuthorityEnabled() ? failed(assertOrdinaryAuthorityReady()) : Promise.resolve('not_required' as const),
+    failed(assertDatabaseTimeHealthy()),
   ]);
-  const checks = { database, migrations, bootstrap, minio, valkey, worker, playback_authority };
+  const checks = { database, migrations, bootstrap, minio, valkey, worker, playback_authority, site_time };
   return {
     ready: Object.values(checks).every((state) => state === 'ok' || state === 'not_required'),
     timestamp: new Date().toISOString(),

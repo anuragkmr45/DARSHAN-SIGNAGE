@@ -237,6 +237,7 @@ export interface ScreenshotPolicyResponse {
 // Player lifecycle state machine
 export type PlayerState =
   | 'BOOT'
+  | 'TIME_SYNC_WAITING'
   | 'LOCAL_IDENTITY_PRESENT'
   | 'BOOTSTRAP_AUTH'
   | 'OFFLINE_USING_LAST_VALID_PAIRING'
@@ -271,6 +272,7 @@ export interface PlayerStatus {
   securityLock?: PlayerSecurityLockStatus
   contentEpoch?: string
   contentUnavailableReason?: string
+  timeHealth?: import('./site-time-health').SiteTimeHealth
   live?: import('./live-playback').LivePlaybackStatus
 }
 
@@ -866,6 +868,7 @@ export interface CommandResult {
 // ============================================================================
 
 export interface DiagnosticsInfo {
+  timeHealth?: import('./site-time-health').SiteTimeHealth
   deviceId: string
   ipAddress: string
   ipAddresses?: string[]
@@ -891,6 +894,9 @@ export interface DiagnosticsInfo {
 export interface PairingRequest {
   pairing_code: string
   csr: string
+  device_id?: string
+  completion_request_id?: string
+  pairing_credential?: string
   device_info?: DeviceInfo
 }
 
@@ -1052,11 +1058,13 @@ export interface CommandExecutionRecord {
 
 export interface DeviceStateRecord {
   playbackAuthority?: import('./playback-control').AuthorityWatermark
+  playbackRevocation?: import('./playback-control').PlaybackRevocation
   lifecycleState?: PlayerState
   deviceId?: string
   pairingCode?: string
   pairingExpiresAt?: string
   pairingGeneration?: number
+  activePairingId?: string
   pendingRenewalRequestId?: string
   activePairingMode?: ActivePairingMode
   fingerprint?: string
@@ -1097,6 +1105,9 @@ export type BackendErrorCode =
   | 'CA_CERT_MISSING'
   | 'INTERNAL_ERROR'
   | 'NETWORK_ERROR'
+  | 'TIME_SYNC_REQUIRED'
+  | 'PAIRING_COMPLETION_CONFLICT'
+  | 'PAIRING_COMPLETION_REVOKED'
   | BackendPairingValidationStatus
 
 export interface BackendErrorPayload {

@@ -1,6 +1,12 @@
 const { expect } = require('chai')
 
 describe('player content source policy', () => {
+  it('keeps cached fallback and schedules hidden while site time is required before bootstrap', () => {
+    const { resolvePlayerContentSource } = require('../../../src/common/player-content-source')
+    for (const mode of ['empty', 'default', 'offline', 'normal']) {
+      expect(resolvePlayerContentSource({ state: 'TIME_SYNC_WAITING', mode, online: false })).to.equal('none')
+    }
+  })
   it('never reveals ordinary default underneath a LIVE window or behind its receiver', () => {
     const { resolvePlayerContentSource } = require('../../../src/common/player-content-source')
     for (const phase of ['UNAVAILABLE', 'PREPARING_FALLBACK', 'LIVE', 'SUSPENDED']) {

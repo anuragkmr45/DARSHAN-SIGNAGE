@@ -26,6 +26,10 @@ export interface RendererAuthorityObservation extends RendererAuthorityRequest {
 }
 export function isPlaybackSelection(value: unknown): value is PlaybackSelection { return selection(value) }
 export interface AuthorityWatermark { generation: string; epoch: string; revision: string }
+export interface PlaybackRevocation extends AuthorityWatermark {
+  version: 1; device_id: string; deployment_id: string; publish_id: string; snapshot_id: string; revoked: true
+  signature_algorithm: 'RSA-SHA256'; signature: string
+}
 export function playbackSelectionKey(value: PlaybackSelection): string {
   switch (value.kind) {
     case 'scheduled': return JSON.stringify([value.kind, value.publish_id, value.snapshot_id])

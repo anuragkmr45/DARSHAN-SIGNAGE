@@ -3,6 +3,7 @@
  */
 
 import { EventEmitter } from 'events'
+import { getSiteTimeHealth } from './site-time-health'
 import * as fs from 'fs'
 import * as path from 'path'
 import { pathToFileURL } from 'url'
@@ -13,6 +14,8 @@ import { CacheError, DeviceApiError, LayoutScene, PlaybackMode, TimelineItem } f
 import { atomicWrite, ensureDir } from '../../common/utils'
 import { getHttpClient } from './network/http-client'
 import { getPairingService } from './pairing-service'
+import { getCertificateManager } from './cert-manager'
+import { validatePlaybackRevocation } from './playback-revocation'
 import { getCacheManager, buildRevisionedCacheKey, type PublishedCachePinOwner, type CachePinAsset } from './cache/cache-manager'
 import { immutableMediaDescriptor } from '../../common/media-integrity'
 import { NormalizedSnapshot, parseSnapshotResponse } from './snapshot-parser'
@@ -22,7 +25,7 @@ import { getHeartbeatService } from './telemetry/heartbeat'
 import { NormalizedScheduleWindow, evaluateScheduleWindows } from './snapshot-evaluator'
 import type { LiveOccurrence } from '../../common/live-playback'
 import { LiveFallbackCache, type PreparedLiveFallback } from './live-fallback-cache'
-import { validatePlaybackControl, playbackSelectionKey, type PlaybackControl, type PlaybackReceipt, type PlaybackSelection } from '../../common/playback-control'
+import { validatePlaybackControl, playbackSelectionKey, type PlaybackControl, type PlaybackReceipt, type PlaybackSelection, type AuthorityWatermark, type PlaybackRevocation } from '../../common/playback-control'
 import { getDeviceStateStore } from './device-state-store'
 import { getContentOwner } from './playback/content-owner'
 import { getDefaultMediaService } from './settings/default-media-service'
@@ -80,6 +83,8 @@ export class SnapshotManager extends EventEmitter {
   private fetchSequence = 0
   private acceptedPersisted = false
   private authority?: PlaybackControl
+  private revocationFence?: PlaybackRevocation
+  private revocationRequest?: Promise<boolean>
   private cachedAuthorityRequiresBootstrap = false
   private playbackReceipt?: PlaybackReceipt
   private rendererReplacementReady = false
@@ -111,6 +116,11 @@ export class SnapshotManager extends EventEmitter {
     this.snapshotPath = path.join(config.cache.path, 'last-snapshot.json')
     ensureDir(path.dirname(this.snapshotPath), 0o755)
     this.observeCacheInvalidation()
+    const savedRevocation = getDeviceStateStore().getState().playbackRevocation
+    if (savedRevocation) {
+      try { this.revocationFence = this.verifyRevocation(savedRevocation, savedRevocation.publish_id, savedRevocation.snapshot_id) }
+      catch { getSecurePlaybackGuard().requireFreshPlaybackAuthority('invalid-persisted-revocation') }
+    }
     this.loadCachedSnapshot()
   }
 
@@ -174,14 +184,93 @@ export class SnapshotManager extends EventEmitter {
     return playlist?.publishId && playlist.snapshotId ? { publish_id: playlist.publishId, snapshot_id: playlist.snapshotId } : undefined
   }
 
+  private currentWatermark(): AuthorityWatermark | undefined {
+    let current: AuthorityWatermark | undefined
+    for (const candidate of [getDeviceStateStore().getState().playbackAuthority, this.authority, this.revocationFence]) {
+      if (candidate && (!current || BigInt(candidate.generation) > BigInt(current.generation) ||
+        (candidate.generation === current.generation && candidate.epoch === current.epoch && BigInt(candidate.revision) > BigInt(current.revision)))) current = candidate
+    }
+    return current
+  }
+
+  private revocationTarget(): { publish_id: string; snapshot_id: string } | undefined {
+    return this.authority?.selection.kind === 'scheduled'
+      ? { publish_id: this.authority.selection.publish_id, snapshot_id: this.authority.selection.snapshot_id } : this.getReportedPublication()
+  }
+
+  private verifyRevocation(value: unknown, publishId: string, snapshotId: string, watermark?: AuthorityWatermark): PlaybackRevocation {
+    const deviceId = getPairingService().getDeviceId()
+    const deploymentId = getConfigManager().getConfig().environment?.deploymentId ?? this.authority?.deployment_id ??
+      getDeviceStateStore().getState().lastValidatedServerIdentity?.deploymentId
+    if (!deviceId || !deploymentId) throw new Error('Negative authority requires a bound device/deployment')
+    return validatePlaybackRevocation(value, { deviceId, deploymentId, publishId, snapshotId, watermark,
+      caCertificate: fs.readFileSync(getCertificateManager().getCertificatePaths().ca) })
+  }
+
+  acceptPlaybackRevocation(value: unknown): boolean {
+    const target = this.revocationTarget(), watermark = this.currentWatermark()
+    if (!target || !watermark) return false
+    const proof = this.verifyRevocation(value, target.publish_id, target.snapshot_id, watermark)
+    if (this.revocationFence?.generation === proof.generation && this.revocationFence.epoch === proof.epoch &&
+      this.revocationFence.revision === proof.revision && this.revocationFence.publish_id === proof.publish_id &&
+      this.revocationFence.snapshot_id === proof.snapshot_id) return true
+    this.revocationFence = proof
+    this.refreshGeneration++; this.fetchSequence++
+    this.futurePreparation?.abort()
+    this.representationEtag = undefined
+    this.currentSnapshot = undefined
+    this.playbackReceipt = undefined
+    this.rendererReplacementReady = false
+    this.lastRefreshSucceeded = false
+    if (this.currentPlaylist?.mode !== 'emergency') {
+      this.authority = undefined
+      this.currentPlaylist = { mode: 'empty', items: [], unavailableReason: 'Publication withdrawn; waiting for current authority' }
+      this.releaseOrdinaryPin()
+      getDefaultMediaService().fenceForPlaybackSelection({ kind: 'empty' })
+      // No positive control accompanies this disposal, so it cannot produce a
+      // positive renderer receipt or install any replacement selection.
+      this.emit('authority-fenced', undefined)
+      this.fenceObsoletePlaylist('Publication withdrawn; waiting for current authority')
+    }
+    void getDeviceStateStore().update({ playbackAuthority: { generation: proof.generation, epoch: proof.epoch, revision: proof.revision },
+      playbackRevocation: proof }).catch(() => logger.warn('Negative playback authority persistence degraded'))
+    return true
+  }
+
+  async refreshRevocations(): Promise<boolean> {
+    if (this.revocationRequest) return await this.revocationRequest
+    const target = this.revocationTarget(), deviceId = getPairingService().getDeviceId()
+    if (!target || !deviceId || !this.currentWatermark()) return false
+    const fingerprint = getDeviceStateStore().getState().fingerprint
+    const request = (async () => {
+      try {
+        const response = await getHttpClient().get<{ playback_revocation?: unknown }>(`/api/v1/device/${deviceId}/revocations?${new URLSearchParams(target)}`, { timeout: 1500, retry: false })
+        const current = this.revocationTarget()
+        if (getPairingService().getDeviceId() !== deviceId || getDeviceStateStore().getState().fingerprint !== fingerprint ||
+          !current || current.publish_id !== target.publish_id || current.snapshot_id !== target.snapshot_id || !response.playback_revocation) return false
+        return this.acceptPlaybackRevocation(response.playback_revocation)
+      } catch (error) {
+        if (error instanceof DeviceApiError && (error.code === 'FORBIDDEN' || error.code === 'UNAUTHORIZED')) {
+          getLifecycleEvents().emitRuntimeAuthFailure({ source: 'snapshot', error })
+        }
+        logger.debug('No usable negative playback authority was received')
+        return false
+      }
+    })()
+    this.revocationRequest = request
+    try { return await request } finally { if (this.revocationRequest === request) this.revocationRequest = undefined }
+  }
+
   /** Accept database-derived control before any disk or replacement-media work. */
   acceptPlaybackControl(value: unknown, request: { elapsedMs: number; reported?: { publish_id: string; snapshot_id: string } }): boolean {
     const deviceId = getPairingService().getDeviceId()
     if (!deviceId) throw new Error('Playback control requires device identity')
-    const watermark = this.authority ?? getDeviceStateStore().getState().playbackAuthority
+    const watermark = this.currentWatermark()
     const { control, leaseRemainingMs } = validatePlaybackControl(value, { deviceId,
       deploymentId: getConfigManager().getConfig().environment?.deploymentId,
       previous: watermark, reported: request.reported, requestElapsedMs: request.elapsedMs, nowMs: Date.now() })
+    if (control.selection.kind === 'scheduled' && this.revocationFence?.publish_id === control.selection.publish_id &&
+      this.revocationFence.snapshot_id === control.selection.snapshot_id) throw new Error('A revoked publication cannot be authorized again')
     const previousAuthority = this.authority
     const sameAuthority = this.authority && this.authority.generation === control.generation && this.authority.epoch === control.epoch &&
       this.authority.revision === control.revision && playbackSelectionKey(this.authority.selection) === playbackSelectionKey(control.selection)
@@ -432,6 +521,7 @@ export class SnapshotManager extends EventEmitter {
     this.refreshGeneration += 1
     this.fetchSequence += 1
     this.authority = undefined
+    this.revocationFence = undefined
     this.cachedAuthorityRequiresBootstrap = false
     this.playbackReceipt = undefined
     this.rendererReplacementReady = false
@@ -516,6 +606,7 @@ export class SnapshotManager extends EventEmitter {
       if (getPairingService().getDeviceId() !== deviceId || getDeviceStateStore().getState().fingerprint !== requestFingerprint) {
         return finish(this.currentPlaylist ?? null, 'Identity changed during snapshot request')
       }
+      await getSiteTimeHealth().assertHealthy()
 
       if (response.status === 304 && this.currentSnapshot && requestedSnapshot === this.currentSnapshot) {
         if (sequence !== this.fetchSequence) return finish(this.currentPlaylist ?? null)
@@ -617,6 +708,7 @@ export class SnapshotManager extends EventEmitter {
       const playlist = await this.completeSnapshotMedia(normalized, generation, persisted, ready => { mediaReady = ready })
       return finish(playlist, persisted ? undefined : 'Snapshot persistence degraded')
     } catch (error: any) {
+      if (error instanceof DeviceApiError && error.code === 'TIME_SYNC_REQUIRED') await this.refreshRevocations()
       if (sequence !== this.fetchSequence || generation !== this.refreshGeneration) {
         logger.debug({ generation }, 'Discarding stale snapshot refresh failure')
         return finish(this.currentPlaylist ?? null)

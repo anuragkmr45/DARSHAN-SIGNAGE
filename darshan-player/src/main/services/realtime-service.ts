@@ -11,6 +11,7 @@ import { getDeviceStateStore } from './device-state-store'
 import { getHttpClient } from './network/http-client'
 import { getPairingService } from './pairing-service'
 import { getDefaultMediaService } from './settings/default-media-service'
+import { getSiteTimeHealth } from './site-time-health'
 import { createTransportHttpsAgent } from './network/transport-tls'
 import { getSnapshotManager } from './snapshot-manager'
 import { buildPlayerCapabilities } from './player-capabilities'
@@ -540,6 +541,7 @@ export class RealtimeService extends EventEmitter {
         throw new Error('Invalid desired-state response')
       }
 
+      await getSiteTimeHealth().assertHealthy()
       if (desired.playback_control !== undefined) getSnapshotManager().acceptPlaybackControl(desired.playback_control, { elapsedMs: performance.now() - started, reported })
       else if (getSnapshotManager().hasAcceptedPlaybackControl()) throw new Error('Playback control downgrade rejected')
 
@@ -548,6 +550,7 @@ export class RealtimeService extends EventEmitter {
       return desired
     } catch (error) {
       this.reconciliationFailureCount += 1
+      if (error instanceof DeviceApiError && error.code === 'TIME_SYNC_REQUIRED') await getSnapshotManager().refreshRevocations()
       logger.warn({ error, reason }, 'Desired-state reconciliation failed')
       if (error instanceof DeviceApiError &&
           (error.code === 'NOT_FOUND' || error.code === 'UNAUTHORIZED' || error.code === 'FORBIDDEN')) {

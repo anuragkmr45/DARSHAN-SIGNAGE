@@ -183,12 +183,27 @@ export class CertificateManager {
         logger.info('Using existing private key')
       } else {
         const keyPair = await this.generateKeyPair()
-        privateKey = keyPair.privateKey
-
-        // Store private key with secure permissions
-        await atomicWrite(this.keyPath, privateKey)
-        fs.chmodSync(this.keyPath, 0o600)
-        logger.info({ keyPath: this.keyPath }, 'Private key stored securely')
+        // Publish exclusively: another process may have generated/published a
+        // CSR while this asynchronous key generation was running. Reuse its
+        // winner; never replace a key already bound to an approved receipt.
+        ensureDir(path.dirname(this.keyPath), 0o700)
+        const temporary = `${this.keyPath}.${crypto.randomUUID()}.tmp`
+        let handle: fs.promises.FileHandle | undefined
+        try {
+          handle = await fs.promises.open(temporary, 'wx', 0o600)
+          await handle.writeFile(keyPair.privateKey, 'utf8')
+          await handle.sync()
+          await handle.close(); handle = undefined
+          try { await fs.promises.link(temporary, this.keyPath) }
+          catch (error) {
+            if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw new Error('Private-key exclusive publication failed; existing identity was preserved')
+          }
+        } finally {
+          await handle?.close()
+          if (fs.existsSync(temporary)) await fs.promises.unlink(temporary)
+        }
+        privateKey = fs.readFileSync(this.keyPath, 'utf8')
+        logger.info({ keyPath: this.keyPath }, 'Published or reused the exclusive private key')
       }
 
       // Derive public key from private key

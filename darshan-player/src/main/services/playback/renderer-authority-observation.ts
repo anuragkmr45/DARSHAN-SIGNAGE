@@ -26,7 +26,7 @@ export function createOrdinaryDisposalHandler(deps: {
   sendHeartbeat: () => Promise<unknown>
   recoverWindow: (window: BrowserWindow) => void
   onError: (error: unknown) => void
-}): (control: PlaybackControl) => Promise<void> {
+}): (control: PlaybackControl | undefined) => Promise<void> {
   return async control => {
     try {
       const window = deps.getWindow()
@@ -50,7 +50,7 @@ export function createOrdinaryDisposalHandler(deps: {
       }
       if (deps.owner.getEpoch() !== epoch) return
       window.webContents.setAudioMuted(false)
-      if (deps.acknowledgeDisposal(control, epoch)) await deps.sendHeartbeat()
+      if (control && deps.acknowledgeDisposal(control, epoch)) await deps.sendHeartbeat()
     } catch (error) { deps.onError(error) }
   }
 }

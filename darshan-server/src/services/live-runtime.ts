@@ -1,3 +1,5 @@
+import { assertDatabaseTimeHealthy } from '@/services/database-time-health';
+import { assertSiteTimeHealthy } from '@/services/site-time-health';
 import { randomUUID, createHash } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 import { subject } from '@casl/ability';
@@ -373,6 +375,7 @@ async function observeLiveMediaNode(tx: DbExecutor, health: LiveMediaHealth) {
   }
 }
 export async function startLiveRun(payload: Payload, id: string, input: { request_id: string; runtime_session_id: string; expected_authority_epoch: string; expected_control_revision: number; expected_item_fingerprint: string }, media: LiveMediaTransport = liveMediaClient) {
+  assertSiteTimeHealthy();await assertDatabaseTimeHealthy();
   const replay = await withLiveOccurrence({ occurrenceId: id }, payload, false, async context => {
     assertExpectedEpoch(input.expected_authority_epoch);
     if (!isPresenter(context)) throw liveError('FORBIDDEN', 'Only the currently authorized assigned presenter can start.', 403);
@@ -533,6 +536,7 @@ export async function getDeviceLiveState(device: Device, publishId: string, item
 }
 export async function createLiveAdmission(selector: Selector, payload: Payload | undefined,
   input: { request_id: string; runtime_session_id: string; run_id?: string; generation?: number; fallback?: LiveFallbackReadiness }, device?: Device) {
+  assertSiteTimeHealthy();await assertDatabaseTimeHealthy();
   const result = await withLiveOccurrence(selector, payload, true, async context => {
     await assertPublished(context);
     const run = assertRun(context, input.run_id, input.generation);
@@ -617,6 +621,7 @@ const fenceFor = (run: Run, revision: number, id?: string): LiveMediaFence => ({
 export async function renewOrTicketLiveAdmission(payload: Payload | undefined, id: string,
   input: { request_id: string; runtime_session_id: string; run_id: string; generation: number; fallback?: LiveFallbackReadiness },
   kind: 'RENEW' | 'TICKET', device?: Device, media: LiveMediaTransport = liveMediaClient) {
+  assertSiteTimeHealthy();await assertDatabaseTimeHealthy();
   const occurrenceId = await occurrenceForAdmission(id);
   const prepared = await withLiveOccurrence({ occurrenceId }, payload, false, async context => {
     await assertPublished(context); const run = assertRun(context, input.run_id, input.generation);
@@ -656,6 +661,7 @@ export async function renewOrTicketLiveAdmission(payload: Payload | undefined, i
   });
 }
 export async function verifyLiveMediaAuthority(input: LiveAuthorityCheck) {
+  assertSiteTimeHealthy();await assertDatabaseTimeHealthy();
   if (input.authority_epoch !== requireLiveAuthorityEpoch().epoch_id) return { ...input, allowed: false as const };
   const occurrenceId = await occurrenceForRun(input.run_id).catch(() => null);
   if (!occurrenceId) return { ...input, allowed: false as const };

@@ -14,6 +14,7 @@ export function resolvePlayerContentSource(status: PlayerStatus): 'schedule' | '
 
   if (
     status.state === 'BOOT' ||
+    status.state === 'TIME_SYNC_WAITING' ||
     status.state === 'LOCAL_IDENTITY_PRESENT' ||
     status.state === 'BOOTSTRAP_AUTH' ||
     status.state === 'RECOVERY_REQUIRED' ||

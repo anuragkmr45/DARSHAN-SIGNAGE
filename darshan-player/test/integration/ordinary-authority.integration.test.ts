@@ -48,10 +48,32 @@ describe('Ordinary complete authority integration', () => {
     Object.keys(require.cache).forEach(key => { if (normalizeModulePath(key).includes('src/main/services') || normalizeModulePath(key).includes('src/common')) delete require.cache[key] })
   })
 
-  for (const pathKind of ['snapshot', 'deferred emergency', 'default service']) {
+  for (const pathKind of ['snapshot', 'deferred emergency', 'default service', 'time-corrected snapshot']) {
     for (const repaired of [true, false]) {
+      if (pathKind === 'time-corrected snapshot' && !repaired) continue
       it(`TD-37 ${pathKind} performs one fresh URL read after object403 and ${repaired ? 'installs verified bytes' : 'stops when the fresh URL also expires'}`, async () => {
         const body = Buffer.from('fresh-media')
+        if (pathKind === 'time-corrected snapshot') {
+          // A corrected site clock and fresh collector measurement do not make
+          // a previously signed object URL valid again. Exercise real HTTP,
+          // immutable byte verification and the normal bounded descriptor retry.
+          const originalNow = Date.now.bind(Date)
+          sandbox.stub(Date, 'now').callsFake(() => originalNow() + 600000)
+          const os = require('os')
+          const sampledUptime = os.uptime() * 1000
+          const sampledUTC = new Date(Date.now()).toISOString()
+          const timeModule = require('../../src/main/services/site-time-health')
+          const policy = { schema_version: 1, revision: 'corrected-site', site_id: 'owned-site', expected_source: '10.0.0.2',
+            health_file: path.join(folder, 'owned-time-health.json'), max_offset_ms: 500, max_error_bound_ms: 500, max_sample_age_ms: 90000 }
+          const time = new timeModule.SiteTimeHealthService({ mode: () => 'production', configPath: () => path.join(folder, 'owned-site-time.json'),
+            uptimeMs: () => os.uptime() * 1000, bootId: async () => 'owned-corrected-boot', wallNow: () => Date.now(),
+            readProtectedJson: async filename => filename === policy.health_file ? { schema_version: 1, config_revision: policy.revision,
+              expected_source: policy.expected_source, actual_source: policy.expected_source, offset_ms: 0, error_bound_ms: 1,
+              sampled_at_utc: sampledUTC, host_boot_id: 'owned-corrected-boot', sampled_uptime_ms: sampledUptime,
+              status: 'healthy', reason: 'SYNCHRONIZED', utc_accuracy: 'site-relative' } : policy })
+          sandbox.stub(timeModule, 'getSiteTimeHealth').returns(time)
+          await time.assertHealthy()
+        }
         let reads = 0, downloads = 0
         const reported = { publish_id: mediaC, snapshot_id: epoch }
         snapshots.currentPlaylist = { mode: 'normal', publishId: mediaC, snapshotId: epoch, items: [{ id: 'old-A', type: 'message' }] }
@@ -61,7 +83,11 @@ describe('Ordinary complete authority integration', () => {
           if (request.method !== 'GET') { request.resume(); response.writeHead(200, { 'Content-Type': 'application/json' }); response.end('{"success":true}'); return }
           if (request.url.startsWith('/asset/')) {
             downloads++
-            if (request.url === '/asset/1' || !repaired) { response.writeHead(403); response.end('expired'); return }
+            if (request.url === '/asset/1' || !repaired) {
+              response.writeHead(403, { 'Content-Type': 'application/xml' })
+              response.end(`<Error><Code>${pathKind === 'deferred emergency' ? 'RequestExpired' : 'RequestTimeTooSkewed'}</Code></Error>`)
+              return
+            }
             response.writeHead(200, { 'Content-Type': 'image/png' }); response.end(body); return
           }
           reads++
@@ -102,6 +128,181 @@ describe('Ordinary complete authority integration', () => {
       })
     }
   }
+
+  it('counts time-health admission work before anchoring a heartbeat authority boundary', async () => {
+    const clock = sandbox.useFakeTimers({ now: Date.parse('2026-11-29T00:00:00Z'), toFake: ['Date', 'performance', 'setTimeout', 'clearTimeout'] })
+    const reported = { publish_id: mediaC, snapshot_id: epoch }
+    snapshots.currentPlaylist = { mode: 'normal', publishId: mediaC, snapshotId: epoch, items: [{ id: 'A', type: 'message' }] }
+    let release
+    const held = new Promise(resolve => { release = resolve })
+    sandbox.stub(require('../../src/main/services/site-time-health').getSiteTimeHealth(), 'assertHealthy').callsFake(() => held)
+    sandbox.stub(require('../../src/main/services/realtime-service').getRealtimeService(), 'reconcileDesiredState').resolves()
+    const frame = control({ selection: { kind: 'scheduled', ...reported }, reported_publication: { ...reported, authorized: true },
+      next_transition_at: new Date(Date.now() + 500).toISOString() })
+    const receiving = require('../../src/main/services/telemetry/heartbeat').getHeartbeatService().consumeAuthorityAndCommands({ playback_control: frame },
+      { applied_publish_id: mediaC, applied_snapshot_id: epoch }, 0)
+    try {
+      clock.tick(400)
+      release(); await receiving
+      expect(snapshots.getCurrentPlaylist().items[0]?.id).to.equal('A')
+      clock.tick(99)
+      expect(snapshots.getCurrentPlaylist().items[0]?.id).to.equal('A')
+      clock.tick(1)
+      expect(snapshots.getCurrentPlaylist().items, 'admission IO must not move the server boundary later').to.deep.equal([])
+    } finally { release(); await receiving; snapshots.clearIdentityBoundState(); require('../../src/main/services/secure-playback-guard').getSecurePlaybackGuard().reset(); clock.restore() }
+  })
+
+  it('journey D fences signed withdrawn A while time waits, preserves its lease budget and requires fresh positive authority for receipts', async () => {
+    const crypto = require('crypto'), os = require('os')
+    const ca = require('../helpers/test-utils').createTestCertificateAuthority()
+    const certificates = require('../../src/main/services/cert-manager').getCertificateManager()
+    await certificates.generateCSR({ deviceId: device, hostname: 'owned-journey-D' })
+    fs.writeFileSync(certificates.getCertificatePaths().ca, ca.certPem)
+    const store = require('../../src/main/services/device-state-store').getDeviceStateStore()
+    await store.update({ deviceId: device, fingerprint: 'owned-journey-serial' })
+    let healthy = true, revoked = false, replacement = false
+    let sampled = os.uptime() * 1000, sampledUTC = new Date().toISOString()
+    const timeModule = require('../../src/main/services/site-time-health')
+    const policy = { schema_version: 1, revision: 'journey-D', site_id: 'owned-site', expected_source: '10.0.0.2',
+      health_file: path.join(folder, 'time.json'), max_offset_ms: 500, max_error_bound_ms: 500, max_sample_age_ms: 90000 }
+    const time = new timeModule.SiteTimeHealthService({ mode: () => 'production', configPath: () => path.join(folder, 'site.json'),
+      uptimeMs: () => os.uptime() * 1000, bootId: async () => 'owned-D-boot', wallNow: Date.now,
+      readProtectedJson: async filename => filename === policy.health_file ? { schema_version: 1, config_revision: policy.revision,
+        expected_source: policy.expected_source, actual_source: healthy ? policy.expected_source : null, offset_ms: healthy ? 0 : null,
+        error_bound_ms: healthy ? 1 : null, sampled_at_utc: sampledUTC, sampled_uptime_ms: sampled, host_boot_id: 'owned-D-boot',
+        status: healthy ? 'healthy' : 'unavailable', reason: healthy ? 'SYNCHRONIZED' : 'SOURCE_UNAVAILABLE', utc_accuracy: 'site-relative' } : policy })
+    sandbox.stub(timeModule, 'getSiteTimeHealth').returns(time)
+    const pair = { publish_id: mediaB, snapshot_id: mediaC }
+    const proof = { version: 1, device_id: device, deployment_id: 'authority-test', generation: '1', epoch, revision: '2',
+      ...pair, revoked: true, signature_algorithm: 'RSA-SHA256' }
+    const signature = crypto.sign('RSA-SHA256', Buffer.from('darshan/playback-revocation/v1\0' + JSON.stringify([
+      1, device, 'authority-test', '1', epoch, '2', mediaB, mediaC, true])), ca.keyPem).toString('base64')
+    server = http.createServer((request, response) => {
+      response.setHeader('Content-Type', 'application/json')
+      if (request.url.includes('/revocations?')) {
+        expect(request.headers['x-device-auth-version']).to.equal('v1')
+        expect(request.headers['x-device-signature']).to.be.a('string')
+        response.end(JSON.stringify({ success: true, playback_revocation: revoked ? { ...proof, signature } : null })); return
+      }
+      if (request.method !== 'GET') { request.resume(); response.end('{"success":true}'); return }
+      const frame = control({ revision: replacement ? '3' : '1', selection: replacement ? { kind: 'empty' } : { kind: 'scheduled', ...pair },
+        reported_publication: request.url.includes('reported_publish_id') ? { ...pair, authorized: true } : null })
+      response.end(JSON.stringify(replacement ? { playback_control: frame, content_state: 'empty', snapshot: null } : {
+        playback_control: frame, content_state: 'scheduled', publish: pair,
+        snapshot: { id: mediaC, publish_id: mediaB, items: [{ id: 'A', kind: 'MESSAGE', message: 'A', display_ms: 10000 }] },
+      }))
+    })
+    server.on('connection', socket => { sockets.add(socket); socket.on('close', () => sockets.delete(socket)) })
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
+    base = `http://127.0.0.1:${server.address().port}`
+    require('../../src/common/config').getConfigManager().updateConfig({ apiBase: base })
+    const httpModule = require('../../src/main/services/network/http-client')
+    sandbox.stub(httpModule, 'getHttpClient').returns(new httpModule.HttpClient())
+    const flow = require('../../src/main/services/player-flow').getPlayerFlow()
+    const owner = require('../../src/main/services/playback/content-owner').getContentOwner()
+    const engine = require('../../src/main/services/playback/playback-engine').getPlaybackEngine()
+    const disposal = require('../../src/main/services/playback/renderer-authority-observation')
+    const send = sandbox.spy((channel, value) => { if (channel === 'playback-owner:dispose') queueMicrotask(() => owner.acknowledge(501, value)) })
+    const window = { isDestroyed: () => false, webContents: { id: 501, isDestroyed: () => false, send, setAudioMuted: sandbox.spy() } }
+    owner.attach(window); engine.initialize(window)
+    flow.mainWindow = window; flow.bindSnapshotListener(); flow.bindSecurePlaybackGuard()
+    sandbox.stub(flow, 'onSecurePlaybackPurgeRequested')
+    await flow.transitionState('PAIRED_RUNTIME')
+    const acknowledge = sandbox.spy((frame, contentEpoch) => snapshots.acknowledgeOrdinaryDisposal(frame, contentEpoch))
+    const heartbeat = sandbox.spy(async () => {})
+    snapshots.on('authority-fenced', disposal.createOrdinaryDisposalHandler({ getWindow: () => window, owner,
+      hasCurrentRendererEvidence: () => false, acknowledgeDisposal: acknowledge, sendHeartbeat: heartbeat,
+      recoverWindow: () => { throw new Error('Unexpected healthy renderer recovery') }, onError: error => { throw error } }))
+    let release, entered
+    const held = new Promise(resolve => { release = resolve }), preparing = new Promise(resolve => { entered = resolve })
+    let late, restarted
+    try {
+      await snapshots.refreshSnapshot()
+      expect(snapshots.getCurrentPlaylist().items[0].id).to.equal('A')
+      const originalPrepare = snapshots.cacheSnapshotMedia.bind(snapshots)
+      sandbox.stub(snapshots, 'cacheSnapshotMedia').callsFake(async snapshot => {
+        if (snapshot.snapshotId === mediaC) { entered(); await held }
+        return await originalPrepare(snapshot)
+      })
+      late = snapshots.refreshSnapshot()
+      await preparing
+      const guard = require('../../src/main/services/secure-playback-guard').getSecurePlaybackGuard()
+      const deadline = guard.authorityDeadline
+      healthy = false; await time.refresh(); await flow.recheckSiteTime()
+      expect(snapshots.getCurrentPlaylist().items[0].id, 'source loss alone preserves current permit').to.equal('A')
+      revoked = true; await flow.recheckSiteTime()
+      await Promise.resolve(); await Promise.resolve()
+      expect(snapshots.getCurrentPlaylist().items).to.deep.equal([])
+      expect(send.calledWith('playback-owner:dispose')).to.equal(true)
+      expect(guard.authorityDeadline, 'negative authority cannot extend or reset the existing lease').to.equal(deadline)
+      expect(snapshots.getPlaybackReceipt()).to.equal(undefined)
+      expect(acknowledge.called, 'negative disposal is not a positive-control receipt').to.equal(false)
+      expect(heartbeat.called).to.equal(false)
+      healthy = true; sampled = os.uptime() * 1000; sampledUTC = new Date().toISOString(); await time.refresh()
+      expect(guard.authorityDeadline, 'healthy time alone is not fresh playback authority').to.equal(deadline)
+      replacement = true; await snapshots.refreshSnapshot()
+      release(); await late
+      expect(snapshots.getCurrentPlaylist().items).to.deep.equal([])
+      expect(snapshots.getPlaybackControl().revision).to.equal('3')
+      const frame = snapshots.getPlaybackControl(), contentEpoch = owner.getEpoch()
+      const pending = { requestId: 'owned-observation', contentEpoch, senderId: 501, control: frame, key: 'owned' }
+      await disposal.createAuthorityObservationHandler({ getWindow: () => window, getPending: () => pending, owner,
+        loadSnapshot: async () => snapshots, loadDefault: async () => ({ getCurrent: () => ({ media_id: null, version: null }) }),
+        matchesItem: () => true, sendHeartbeat: heartbeat, onError: error => { throw error } })({ sender: window.webContents },
+        { requestId: pending.requestId, contentEpoch, selection: { kind: 'empty' }, ready: true })
+      expect(snapshots.getPlaybackReceipt().phase).to.equal('RENDERER_APPLIED')
+      expect(snapshots.getPlaybackReceipt().control.revision).to.equal('3')
+      await store.update({}) // Join negative/positive persistence before simulating restart.
+      restarted = new (require('../../src/main/services/snapshot-manager').SnapshotManager)(cache)
+      expect(() => restarted.acceptPlaybackControl(control({ revision: '1', selection: { kind: 'scheduled', ...pair } }), { elapsedMs: 0 })).to.throw()
+      expect(() => restarted.acceptPlaybackControl(control({ revision: '4', selection: { kind: 'scheduled', ...pair } }), { elapsedMs: 0 })).to.throw('revoked')
+    } finally { release(); await late; restarted?.stop(); flow.stop(); engine.stop() }
+  })
+
+  for (const scenario of ['independent emergency', 'newer B']) it(`journey D negative A cannot clear ${scenario}`, async () => {
+    const crypto = require('crypto')
+    const ca = require('../helpers/test-utils').createTestCertificateAuthority()
+    const certificates = require('../../src/main/services/cert-manager').getCertificateManager()
+    fs.writeFileSync(certificates.getCertificatePaths().ca, ca.certPem)
+    const pair = { publish_id: mediaB, snapshot_id: mediaC }
+    const proof = { version: 1, device_id: device, deployment_id: 'authority-test', generation: '1', epoch, revision: '2',
+      ...pair, revoked: true, signature_algorithm: 'RSA-SHA256' }
+    const signature = crypto.sign('RSA-SHA256', Buffer.from('darshan/playback-revocation/v1\0' + JSON.stringify([
+      1, device, 'authority-test', '1', epoch, '2', mediaB, mediaC, true])), ca.keyPem).toString('base64')
+    const guard = require('../../src/main/services/secure-playback-guard').getSecurePlaybackGuard()
+    if (scenario === 'independent emergency') {
+      snapshots.currentPlaylist = { mode: 'emergency', publishId: mediaB, snapshotId: mediaC,
+        items: [{ id: epoch, type: 'message', meta: { emergency_version: 'E1', expires_at: new Date(Date.now() + 60000).toISOString() } }] }
+      snapshots.acceptPlaybackControl(control({ selection: { kind: 'emergency', emergency_id: epoch, version: 'E1' },
+        reported_publication: { ...pair, authorized: false } }), { elapsedMs: 0, reported: pair })
+      const deadline = guard.authorityDeadline, release = sandbox.spy(snapshots, 'releaseOrdinaryPin'), fenced = sandbox.spy()
+      snapshots.on('authority-fenced', fenced)
+      expect(snapshots.acceptPlaybackRevocation({ ...proof, signature })).to.equal(true)
+      expect(snapshots.getCurrentPlaylist().items[0].id).to.equal(epoch)
+      expect(snapshots.getCurrentPlaylist().mode).to.equal('emergency')
+      expect(release.called).to.equal(false)
+      expect(fenced.called).to.equal(false)
+      expect(guard.authorityDeadline).to.equal(deadline)
+    } else {
+      snapshots.currentPlaylist = { mode: 'normal', publishId: mediaB, snapshotId: mediaC, items: [{ id: 'A', type: 'message' }] }
+      snapshots.acceptPlaybackControl(control({ selection: { kind: 'scheduled', ...pair }, reported_publication: { ...pair, authorized: true } }), { elapsedMs: 0, reported: pair })
+      let release, enter
+      const held = new Promise(resolve => { release = resolve }), entered = new Promise(resolve => { enter = resolve })
+      sandbox.stub(require('../../src/main/services/network/http-client').getHttpClient(), 'get').callsFake(async () => { enter(); await held; return { playback_revocation: { ...proof, signature } } })
+      const reading = snapshots.refreshRevocations()
+      try {
+        await entered
+        const next = { publish_id: epoch, snapshot_id: mediaB }
+        snapshots.acceptPlaybackControl(control({ revision: '3', selection: { kind: 'scheduled', ...next },
+          reported_publication: { ...pair, authorized: false } }), { elapsedMs: 0, reported: pair })
+        snapshots.currentPlaylist = { mode: 'normal', publishId: epoch, snapshotId: mediaB, items: [{ id: 'B', type: 'message' }] }
+        release()
+        expect(await reading).to.equal(false)
+        expect(snapshots.getCurrentPlaylist().items[0].id).to.equal('B')
+        expect(snapshots.getPlaybackControl().revision).to.equal('3')
+      } finally { release(); await reading }
+    }
+  })
 
   it('TD-25 continues complete removal processing when the authority watermark write is rejected', async () => {
     const reported = { publish_id: mediaB, snapshot_id: mediaC }

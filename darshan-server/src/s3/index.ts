@@ -1,3 +1,4 @@
+import { assertSiteTimeHealthy } from '@/services/site-time-health';
 import {
   S3Client,
   PutObjectCommand,
@@ -218,6 +219,7 @@ export async function getPresignedUrl(
   key: string,
   expiresInOrOptions: number | PresignedGetUrlOptions = 3600
 ): Promise<string> {
+  assertSiteTimeHealthy();
   const options = typeof expiresInOrOptions === 'number' ? { expiresIn: expiresInOrOptions } : expiresInOrOptions;
   const client = getS3ClientForAudience(options.audience);
   const command = new GetObjectCommand({
@@ -235,6 +237,7 @@ export async function getPresignedPutUrl(
   expiresIn: number = 3600,
   audience: S3UrlAudience = 'device'
 ): Promise<string> {
+  assertSiteTimeHealthy();
   const client = getS3ClientForAudience(audience);
   const command = new PutObjectCommand({ Bucket: bucket, Key: key });
   return observeS3Operation('presign_put', () => getSignedUrl(client, command, { expiresIn }));
@@ -264,6 +267,7 @@ export async function getPresignedUploadPartUrl(params: {
   expiresIn?: number;
   audience?: S3UrlAudience;
 }) {
+  assertSiteTimeHealthy();
   const client = getS3ClientForAudience(params.audience ?? 'device');
   const command = new UploadPartCommand({
     Bucket: params.bucket,

@@ -1,3 +1,4 @@
+import { waitForMediaSiteTime } from './site-time-wait.js';
 import { spawn, fork } from 'node:child_process';
 import net from 'node:net';
 import { performance } from 'node:perf_hooks';
@@ -98,9 +99,10 @@ export async function supervise({
   gatewayEntry = fileURLToPath(new URL('./index.js', import.meta.url)),
   // Reserve 200 ms for watchdog polling and process shutdown inside the 2 s external bound.
   env = process.env, startupMs = 10_000, heartbeatMs = 1800, checkMs = 100,
-  onStop = () => {}, signal,
+  onStop = () => {}, signal, timeWaitOptions,
 } = {}) {
   if (process.platform !== 'linux') throw Object.assign(new Error('SFU_LISTENER_OWNERSHIP_UNAVAILABLE'), { code: 'SFU_LISTENER_OWNERSHIP_UNAVAILABLE' });
+  if(env.DARSHAN_MEDIA_AUTHORITY_MODE==='backend')await waitForMediaSiteTime({file:env.DARSHAN_SITE_TIME_CONFIG??'/etc/darshan/site-time.json',port:Number(env.DARSHAN_MEDIA_TIME_DIAGNOSTIC_PORT??18785),...timeWaitOptions,signal});
   const upstream = new URL(env.DARSHAN_MEDIA_SFU_URL ?? 'http://127.0.0.1:18781');
   if (upstream.protocol !== 'http:' || !['127.0.0.1', '[::1]'].includes(upstream.hostname)) throw new Error('SFU must bind numeric loopback');
   const backend = env.DARSHAN_MEDIA_AUTHORITY_MODE === 'backend';
@@ -206,6 +208,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   } }).then(() => {
     process.stdout.write('DARSHAN media supervisor running\n');
   }).catch((error) => {
+    if(error?.name==='AbortError'){process.exitCode=0;return;}
     process.stderr.write(error?.code === 'SUPERVISOR_HEARTBEAT_REQUIRES_TMPFS'
       ? 'DARSHAN media supervisor startup refused: heartbeat directory must use private tmpfs under /run\n'
       : 'DARSHAN media supervisor startup failed\n');

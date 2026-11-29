@@ -18,6 +18,7 @@ import { getSecurePlaybackGuard } from '../secure-playback-guard'
 import { getRealtimeService } from '../realtime-service'
 import { getSnapshotManager } from '../snapshot-manager'
 import { buildPlayerCapabilities } from '../player-capabilities'
+import { getSiteTimeHealth } from '../site-time-health'
 
 const logger = getLogger('heartbeat')
 
@@ -40,10 +41,13 @@ export class HeartbeatService {
       const reported = payload.applied_publish_id && payload.applied_snapshot_id
         ? { publish_id: payload.applied_publish_id, snapshot_id: payload.applied_snapshot_id } : undefined
       try {
-        const changed = getSnapshotManager().acceptPlaybackControl(response.playback_control, { elapsedMs, reported })
+        const admissionStarted = performance.now()
+        await getSiteTimeHealth().assertHealthy()
+        const changed = getSnapshotManager().acceptPlaybackControl(response.playback_control, { elapsedMs: elapsedMs + performance.now() - admissionStarted, reported })
         if (changed) void getRealtimeService().reconcileDesiredState('heartbeat-authority-changed')
       }
       catch (error) {
+        if (error instanceof DeviceApiError && error.code === 'TIME_SYNC_REQUIRED') await getSnapshotManager().refreshRevocations()
         logger.warn({ error }, 'Heartbeat connectivity succeeded without usable playback authority')
         void getRealtimeService().reconcileDesiredState('heartbeat-invalid-authority')
       }
@@ -320,11 +324,12 @@ export class HeartbeatService {
         lastHeartbeatAt: response.timestamp || new Date().toISOString(),
       })
       const securePlaybackGuard = getSecurePlaybackGuard()
-      if (securePlaybackGuard.isPlaybackLocked()) {
+      const timeHealth = await getSiteTimeHealth().refresh()
+      if ((!timeHealth.required || timeHealth.status === 'healthy') && securePlaybackGuard.isPlaybackLocked()) {
         // Reachability is not sufficient to resume after a security lock.
         // PlayerFlow must revalidate identity and fetch fresh authority first.
         securePlaybackGuard.markBackendReachable('heartbeat')
-      } else if (response.playback_control === undefined && !getSnapshotManager().hasAcceptedPlaybackControl()) {
+      } else if ((!timeHealth.required || timeHealth.status === 'healthy') && response.playback_control === undefined && !getSnapshotManager().hasAcceptedPlaybackControl()) {
         securePlaybackGuard.markBackendSuccess('heartbeat')
       }
       if (response.duplicate_identity?.active) {
@@ -350,6 +355,7 @@ export class HeartbeatService {
       logger.debug({ deviceId }, 'Heartbeat sent successfully')
       metrics.safeRecordHeartbeat('success', (Date.now() - startedAt) / 1000)
     } catch (error) {
+      if (error instanceof DeviceApiError && error.code === 'TIME_SYNC_REQUIRED') await getSnapshotManager().refreshRevocations()
       if (
         error instanceof DeviceApiError &&
         (error.code === 'UNAUTHORIZED' || error.code === 'FORBIDDEN' || error.code === 'NOT_FOUND')

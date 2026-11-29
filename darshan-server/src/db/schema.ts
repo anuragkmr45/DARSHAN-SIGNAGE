@@ -2105,3 +2105,11 @@ export const emergencyTransitionOutbox = pgTable(
     ),
   })
 );
+
+// Durable completion replay never reactivates or consumes an OTP again.
+export const devicePairingCompletions = pgTable('device_pairing_completions', {
+ device_id:uuid('device_id').notNull(),completion_request_id:uuid('completion_request_id').notNull(),
+ pairing_id:uuid('pairing_id').notNull().unique(),csr_public_key_sha256:text('csr_public_key_sha256').notNull(),
+ credential_sha256:text('credential_sha256').notNull(),certificate_serial:text('certificate_serial').notNull(),
+ ca_certificate:text('ca_certificate').notNull(),created_at:timestamp('created_at').notNull().default(sql`(now() AT TIME ZONE 'UTC')`),
+},table=>({pk:primaryKey({columns:[table.device_id,table.completion_request_id]})}));

@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "offline_only": true,
+  "components": [
+    {
+      "component": "darshan-player",
+      "package_version": "1.0.0",
+      "lock_sha256": "eda7fb4c6b8d6e0f5c5573835c63ea710375e3a242d96b96242df857f51db1ed",
+      "install": "npm ci --offline --ignore-scripts --no-audit --no-fund",
+      "online_downloads_permitted": false
+    },
+    {
+      "component": "darshan-server",
+      "package_version": "1.0.0",
+      "lock_sha256": "43a8925f50d689bc07fd05b9753537b841d2081dbe858f69f61cd2577fcd7604",
+      "install": "npm ci --offline --ignore-scripts --no-audit --no-fund",
+      "online_downloads_permitted": false
+    },
+    {
+      "component": "darshan-cms",
+      "package_version": "0.0.0",
+      "lock_sha256": "c8bd8c0bcde50ecbb9a5a10aaf7d260ea48edc6fad6e2b5e8ea6cd812178b83a",
+      "install": "npm ci --offline --ignore-scripts --no-audit --no-fund",
+      "online_downloads_permitted": false
+    }
+  ],
+  "node_versions": {
+    "player_server": "20.20.2 cached",
+    "cms": "22.23.2 cached"
+  },
+  "cached_test_images": [
+    {
+      "reference": "node:20-bookworm",
+      "local_image_id": "sha256:8f693eaa7e0a8e71560c9a82b55fd54c2ae920a2ba5d2cde28bac7d1c01c9ba5",
+      "availability": "CACHED",
+      "pull_permitted": false
+    },
+    {
+      "reference": "postgres:16-alpine",
+      "local_image_id": "sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea",
+      "availability": "CACHED",
+      "pull_permitted": false
+    },
+    {
+      "reference": "darshan-minio:RELEASE.2025-10-15T17-29-55Z",
+      "local_image_id": "sha256:f017f285076580afca48ba05345a367ef7be47d395a7cac3223e00f4e6ea70d2",
+      "availability": "CACHED",
+      "pull_permitted": false
+    }
+  ],
+  "windows_base": {
+    "source_commit": "77441dde2a357ba767f0507fe01c5ac9da64ed51",
+    "installer_sha256": "3f69f91ad6a51546e8e3ce89b94ba331a33de4baac7432efd1d3262dd5f911da",
+    "scope": "retained runtime base only; new site-time ASAR patch required"
+  },
+  "missing_offline_requirements": [
+    "approved Proxmox LAN address/site revision/CIDR and independently maintained UTC policy",
+    "site-approved Python3/OpenSSL/chrony/systemd package set for actual Proxmox/Linux hosts",
+    "approved site peer signing public pins and protected per-host private keys",
+    "NSIS3.0.4.1 and nsis-resources3.4.1 cached compiler resources for a new unified installer",
+    "actual deployment inventory, service credentials/cert trust and maintenance authority",
+    "independent automatic Windows CURRENT-time restoration before native clock/config fault test"
+  ],
+  "not_downloaded": true,
+  "candidate": "NOT FROZEN"
+}

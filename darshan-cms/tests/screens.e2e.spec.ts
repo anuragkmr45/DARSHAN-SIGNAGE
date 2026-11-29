@@ -1286,6 +1286,83 @@ test.describe("Screens operator flow", () => {
     await expect(page.getByRole("dialog", { name: /Pair Device/i })).toBeHidden();
   });
 
+  test("site-time wait preserves pairing approval draft and never automatically replays OTP", async ({ page }) => {
+    const state: MockState = { screens: [], groups: [], pairings: [], recoveryByDeviceId: {}, confirmModeByCode: {} };
+    await installApiMocks(page, state);
+    const writes: unknown[] = [];
+    await page.route("**/api/v1/device-pairing/confirm", async (route) => {
+      writes.push(route.request().postDataJSON());
+      if (writes.length > 1) return route.fallback();
+      return route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({
+        error: { code: "TIME_SYNC_REQUIRED", message: "Site time is not ready", details: {
+          time_health: { schema_version: 1, status: "waiting", reason: "Awaiting configured site time source", expected_source: "site-ntp", actual_source: null, offset_ms: null, error_bound_ms: null, sample_age_ms: null, utc_accuracy: "unknown" },
+          retry_after_ms: 1000,
+        } },
+      }) });
+    });
+    await login(page);
+    await openScreensPage(page);
+    await page.getByRole("button", { name: "Pair Device", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Pair Device", exact: true });
+    await dialog.getByLabel("Pairing Code *").fill("PAIR123");
+    await dialog.getByLabel("Screen Name *").fill("Draft Lobby");
+    await dialog.getByLabel("Location (Optional)").fill("Draft Reception");
+    const confirm = dialog.getByRole("button", { name: "Confirm Pairing / Recovery", exact: true });
+    await confirm.click();
+    await expect(dialog.getByRole("status")).toContainText("Awaiting configured site time source");
+    await expect(dialog.getByRole("status")).toContainText("Expected source: site-ntp");
+    await expect(dialog.getByRole("status")).toContainText("UTC accuracy: unknown");
+    await expect(confirm).toBeDisabled();
+    await expect(dialog.getByLabel("Pairing Code *")).toHaveValue("PAIR123");
+    await expect(dialog.getByLabel("Screen Name *")).toHaveValue("Draft Lobby");
+    await expect(dialog.getByLabel("Location (Optional)")).toHaveValue("Draft Reception");
+    await expect(confirm).toBeEnabled();
+    expect(writes).toHaveLength(1);
+    await confirm.click();
+    await expect(dialog).toBeHidden();
+    expect(writes).toEqual([
+      { pairing_code: "PAIR123", name: "Draft Lobby", location: "Draft Reception" },
+      { pairing_code: "PAIR123", name: "Draft Lobby", location: "Draft Reception" },
+    ]);
+  });
+
+  test("site-time response from closed approval cannot poison a reopened modal", async ({ page }) => {
+    const state: MockState = { screens: [], groups: [], pairings: [], recoveryByDeviceId: {}, confirmModeByCode: {} };
+    await installApiMocks(page, state);
+    let release!: () => void;
+    const held = new Promise<void>(resolve => { release = resolve; });
+    let entered!: () => void;
+    const requestEntered = new Promise<void>(resolve => { entered = resolve; });
+    await page.route("**/api/v1/device-pairing/confirm", async route => {
+      entered();
+      await held;
+      return route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({
+        error: { code: "TIME_SYNC_REQUIRED", message: "Old approval time wait", details: {
+          time_health: { schema_version: 1, status: "waiting", reason: "Old modal diagnostic", utc_accuracy: "unknown" }, retry_after_ms: 30000,
+        } },
+      }) });
+    });
+    await login(page);
+    await openScreensPage(page);
+    await page.getByRole("button", { name: "Pair Device", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Pair Device", exact: true });
+    await dialog.getByLabel("Pairing Code *").fill("OLD123");
+    await dialog.getByLabel("Screen Name *").fill("Old draft");
+    await dialog.getByRole("button", { name: "Confirm Pairing / Recovery", exact: true }).click();
+    await requestEntered;
+    await dialog.getByRole("button", { name: "Close", exact: true }).click();
+    await page.getByRole("button", { name: "Pair Device", exact: true }).click();
+    await dialog.getByLabel("Pairing Code *").fill("NEW123");
+    await dialog.getByLabel("Screen Name *").fill("New draft");
+    release();
+    // Enabled requires the original mutation to finish its awaited error callback.
+    await expect(dialog.getByRole("button", { name: "Confirm Pairing / Recovery", exact: true })).toBeEnabled();
+    await expect(dialog.getByRole("status")).toHaveCount(0);
+    await expect(dialog.getByLabel("Pairing Code *")).toHaveValue("NEW123");
+    await expect(dialog.getByLabel("Screen Name *")).toHaveValue("New draft");
+    await expect(page.getByText("Old approval time wait", { exact: true })).toHaveCount(0);
+  });
+
   test("shows only current OTPs by default and keeps superseded codes in history", async ({ page }) => {
     const state: MockState = {
       screens: [], groups: [], recoveryByDeviceId: {}, confirmModeByCode: {},
@@ -1374,6 +1451,97 @@ test.describe("Screens operator flow", () => {
 
     await expect(page.locator('input[value*="REC-"]')).toBeVisible();
     await page.getByRole("button", { name: /Use this code in Confirm/i }).click();
+    await page.getByRole("button", { name: /Confirm Pairing \/ Recovery/i }).click();
+
+    await expect(page.getByText(/screen can now complete credential recovery/i)).toBeVisible();
+  });
+
+  test("site-time recovery retry keeps dirty screen details across canonical refresh", async ({ page }) => {
+    const deviceId = "screen-recovery-1";
+    const state: MockState = {
+      screens: [
+        {
+          id: deviceId,
+          name: "Atrium Screen",
+          location: "Atrium",
+          status: "ACTIVE",
+          health_state: "RECOVERY_REQUIRED",
+          health_reason: "The screen requires credential recovery before it can authenticate again.",
+          auth_diagnostics: {
+            state: "EXPIRED_CERTIFICATE",
+            reason: "The latest device certificate has expired.",
+          },
+          active_pairing: null,
+          last_heartbeat_at: "2026-03-12T11:59:00.000Z",
+          active_items: [],
+          upcoming_items: [],
+        },
+      ],
+      groups: [],
+      pairings: [],
+      recoveryByDeviceId: {
+        [deviceId]: {
+          device_id: deviceId,
+          screen: {
+            id: deviceId,
+            name: "Atrium Screen",
+            status: "ACTIVE",
+          },
+          active_pairing: null,
+          certificate: {
+            serial: "expired-serial",
+            expires_at: "2026-03-12T10:00:00.000Z",
+            revoked_at: null,
+            is_revoked: false,
+          },
+          recovery: {
+            auth_state: "EXPIRED_CERTIFICATE",
+            reason: "The latest device certificate has expired.",
+            recommended_action: "RECOVER_IN_PLACE",
+          },
+        },
+      },
+      confirmModeByCode: {},
+    };
+
+    await installApiMocks(page, state);
+    let recoveryWrites = 0;
+    await page.route("**/api/v1/device-pairing/recovery/*", async (route) => {
+      if (route.request().method() !== "POST") return route.fallback();
+      recoveryWrites++;
+      if (recoveryWrites === 1) return route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({
+        error: { code: "TIME_SYNC_REQUIRED", message: "Site time is not ready", details: {
+          time_health: { schema_version: 1, status: "unavailable", reason: "Configured site source unavailable", utc_accuracy: "unknown" }, retry_after_ms: 1000,
+        } },
+      }) });
+      state.screens[0].health_reason = "Fresh diagnostics, same screen identity";
+      return route.fallback();
+    });
+    await login(page);
+
+    await openScreensPage(page);
+    await page.getByRole("button", { name: "Recover Screen Atrium Screen" }).click();
+
+    await expect(page.getByRole("dialog", { name: /Recover Screen/i })).toBeVisible();
+    await expect(page.getByText(/EXPIRED_CERTIFICATE/)).toBeVisible();
+    await page.getByRole("tab", { name: "Confirm", exact: true }).click();
+    await page.getByLabel("Screen Name *").fill("My recovery draft");
+    await page.getByLabel("Location (Optional)").fill("My location draft");
+    await page.getByRole("tab", { name: "Recover" }).click();
+    await page.getByRole("button", { name: /Generate Recovery Code/i }).click();
+
+    const dialog = page.getByRole("dialog", { name: "Recover Screen", exact: true });
+    await expect(dialog.getByRole("status")).toContainText("Configured site source unavailable");
+    const generate = dialog.getByRole("button", { name: "Generate Recovery Code", exact: true });
+    await expect(generate).toBeDisabled();
+    await expect(generate).toBeEnabled();
+    expect(recoveryWrites).toBe(1);
+    await generate.click();
+    await expect(page.locator('input[value*="REC-"]')).toBeVisible();
+    await page.getByRole("button", { name: /Use this code in Confirm/i }).click();
+    await expect(page.getByLabel("Screen Name *")).toHaveValue("My recovery draft");
+    await expect(page.getByLabel("Location (Optional)")).toHaveValue("My location draft");
+    expect(recoveryWrites).toBe(2);
     await page.getByRole("button", { name: /Confirm Pairing \/ Recovery/i }).click();
 
     await expect(page.getByText(/screen can now complete credential recovery/i)).toBeVisible();

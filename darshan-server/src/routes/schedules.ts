@@ -1,3 +1,4 @@
+import { assertDatabaseTimeHealthy } from '@/services/database-time-health';
 import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { desc, eq, inArray, and } from 'drizzle-orm';
 import { subject } from '@casl/ability';
@@ -60,6 +61,7 @@ const takeDownPublishSchema = z.object({
 });
 
 export async function scheduleRoutes(fastify: FastifyInstance) {
+  const timeSensitive=new Set([apiEndpoints.schedules.publish,apiEndpoints.schedules.livePreflight,apiEndpoints.schedules.displayPreflight]);fastify.addHook('preHandler',async request=>{if(request.method==='POST'&&timeSensitive.has(request.routeOptions.url ?? ''))await assertDatabaseTimeHealthy();});
   const scheduleRepo = createScheduleRepository();
   const scheduleItemRepo = createScheduleItemRepository();
   const presentationRepo = createPresentationRepository();

@@ -1,3 +1,5 @@
+import { assertSiteTimeHealthy } from '@/services/site-time-health';
+import { handleMediaProcessingFailure } from '@/jobs/media-transient-failure';
 import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import {
   allowedContentTypes,
@@ -79,6 +81,8 @@ const UPLOAD_STAGING_BUCKET = 'media-staging';
 const UPLOAD_CANONICAL_BUCKET = 'media-source';
 
 export async function mediaRoutes(fastify: FastifyInstance) {
+  const timeSensitive=new Set([apiEndpoints.media.presignUpload,apiEndpoints.media.uploadSessions,apiEndpoints.media.uploadSessionParts,apiEndpoints.media.uploadSessionComplete,apiEndpoints.media.create,apiEndpoints.media.complete]);
+  fastify.addHook('preHandler',async request=>{if(request.method==='POST'&&timeSensitive.has(request.routeOptions.url ?? ''))assertSiteTimeHealthy();});
   const mediaRepo = createMediaRepository();
   const auditRepo = createAuditLogRepository();
   const uploadSessionRepo = createMediaUploadSessionRepository();
@@ -296,7 +300,7 @@ export async function mediaRoutes(fastify: FastifyInstance) {
         }),
       ]);
     } catch (error) {
-      await mediaRepo.update(mediaId, { status: 'FAILED', status_reason: 'VIDEO_PROCESSING_QUEUE_FAILED' });
+      await handleMediaProcessingFailure({mediaId,error,statusReason:'VIDEO_PROCESSING_QUEUE_FAILED'});
       throw AppError.internal('Failed to queue video processing jobs', {
         media_id: mediaId,
         source_object_id: sourceObjectId,
@@ -309,10 +313,7 @@ export async function mediaRoutes(fastify: FastifyInstance) {
     try {
       await queueDocumentConvert({ mediaId, sourceObjectId });
     } catch (error) {
-      await mediaRepo.update(mediaId, {
-        status: 'FAILED',
-        status_reason: 'DOCUMENT_CONVERSION_QUEUE_FAILED',
-      });
+      await handleMediaProcessingFailure({mediaId,error,statusReason:'DOCUMENT_CONVERSION_QUEUE_FAILED'});
       throw AppError.internal('Failed to queue document conversion job', {
         media_id: mediaId,
         source_object_id: sourceObjectId,

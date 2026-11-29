@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "revision": "REPLACE_WITH_SITE_REVISION",
+  "site_id": "REPLACE_WITH_SITE_ID",
+  "expected_source": "REPLACE_WITH_APPROVED_LAN_TIME_SOURCE",
+  "health_file": "/var/lib/darshan/site-time/health.json",
+  "max_offset_ms": 500,
+  "max_error_bound_ms": 500,
+  "max_sample_age_ms": 90000,
+  "required_dependency_roles": [
+    "cms",
+    "server",
+    "data",
+    "media",
+    "obs",
+    "valkey"
+  ],
+  "dependencies": [],
+  "note": "Populate all six explicit peer URLs and pinned public certificates before provisioning; this template intentionally cannot activate Live."
+}

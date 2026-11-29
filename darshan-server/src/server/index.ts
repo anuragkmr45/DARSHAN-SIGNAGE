@@ -1,3 +1,4 @@
+import { getRuntimeTimeHealth } from '@/services/database-time-health';
 import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify';
 import { randomUUID } from 'crypto';
 import { parseTrustedProxyCidrs } from '@/utils/trusted-proxy';
@@ -431,6 +432,7 @@ export async function createServer(options: CreateServerOptions = {}) {
   fastify.get('/api/v1/health', async () => {
     return { status: 'ok', timestamp: new Date().toISOString() };
   });
+  fastify.get('/api/v1/time-health', async () => getRuntimeTimeHealth());
   fastify.get('/api/v1/health/live', async () => ({ status: 'ok', timestamp: new Date().toISOString() }));
   fastify.get('/api/v1/health/identity', async () => ({
     service: 'backend',

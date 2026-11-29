@@ -22,12 +22,13 @@ export const JOIN_SETTLE_BUDGET_MS = 500;
 
 /** In-memory enforcement authority for one SFU node. PostgreSQL remains upstream authority. */
 export class AdmissionController {
-  constructor({ adapter, isolate, signalUrl, now = () => performance.now(), maxRuns = 10, maxReceivers = 25, maxTrackedEntries = 10_000, maxPendingAuthorityChecks = 512, startHeadroom = maxRuns * (maxReceivers + 2), managedInstanceId, ready = true, strictAuthority, hostReadiness }) {
+  constructor({ adapter, isolate, signalUrl, now = () => performance.now(), maxRuns = 10, maxReceivers = 25, maxTrackedEntries = 10_000, maxPendingAuthorityChecks = 512, startHeadroom = maxRuns * (maxReceivers + 2), managedInstanceId, ready = true, strictAuthority, hostReadiness, siteTime }) {
     if (typeof isolate !== 'function') throw new Error('An SFU isolation hook is required');
     if (!Number.isSafeInteger(maxTrackedEntries) || maxTrackedEntries < 1) throw new Error('Invalid tracked-state limit');
     if (!Number.isSafeInteger(maxPendingAuthorityChecks) || maxPendingAuthorityChecks < 1) throw new Error('Invalid pending authority limit');
     if (!Number.isSafeInteger(startHeadroom) || startHeadroom < 1) throw new Error('Invalid admission maintenance headroom');
     this.adapter = adapter;
+    this.siteTime = siteTime;
     this.isolate = isolate;
     this.signalUrl = signalUrl;
     this.now = now;
@@ -65,6 +66,7 @@ export class AdmissionController {
   }
 
   assertAvailable() {
+    if(this.siteTime){const health=this.siteTime.status();if(health.status!=='healthy'){const error=new MediaError('TIME_SYNC_REQUIRED',503);error.time_health=health;throw error;}}
     if (this.isolated) throw new MediaError('MEDIA_NODE_ISOLATED', 503);
     if (this.strictAuthority?.mode === 'backend' && !this.hostReadiness?.check()) throw new MediaError('MEDIA_HOST_NOT_READY', 503);
     if (!this.ready) throw new MediaError('MEDIA_NODE_NOT_READY', 503);
@@ -531,15 +533,17 @@ export class AdmissionController {
 
   health() {
     const hostReady = this.strictAuthority?.mode !== 'backend' || this.hostReadiness?.check() === true;
+    const timeHealth=this.siteTime?.status();const timeReady=!timeHealth||timeHealth.status==='healthy';
     const remaining = this.maxTrackedEntries - this.trackedStateKeys.size;
     const maintenance = this.strictAuthority?.mode === 'backend' && remaining < this.startHeadroom;
-    return { status: this.isolated ? 'isolated' : this.ready && hostReady ? 'ready' : 'starting', isolation_complete: this.isolationComplete,
+    return { status: this.isolated ? 'isolated' : this.ready && hostReady && timeReady ? 'ready' : 'starting', isolation_complete: this.isolationComplete,
       active_admissions: this.occupiedAdmissions().length,
       occupied_runs: new Set(this.occupiedAdmissions().map(entry => entry.room)).size,
       tracked_entries: this.trackedStateKeys.size, tracked_entry_limit: this.maxTrackedEntries,
       tracked_remaining: remaining, required_start_headroom: this.startHeadroom,
-      accepting_new_runs: !this.isolated && this.ready && hostReady && !maintenance, maintenance_reason: maintenance ? 'TRACKED_STATE_HEADROOM_LOW' : null,
+      accepting_new_runs: !this.isolated && this.ready && hostReady && timeReady && !maintenance, maintenance_reason: maintenance ? 'TRACKED_STATE_HEADROOM_LOW' : null,
       pending_authority_checks: this.pendingAuthorityChecks.size, pending_check_limit: this.maxPendingAuthorityChecks,
+      ...(timeHealth?{time_health:timeHealth}:{}),
       authority_mode: this.strictAuthority ? this.strictAuthority.mode ?? 'strict-injected' : 'prototype', ...this.identityView() };
   }
 }

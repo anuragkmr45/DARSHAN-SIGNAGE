@@ -1,5 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ApiError, apiClient } from "@/api/apiClient";
+import { readSiteTimeWait, type SiteTimeWait } from "@/lib/siteTimeWait";
 import { applyMutationEffects } from "@/api/mutationEffects";
 import { QRCodeSVG } from "qrcode.react";
 import { Check, Copy, RefreshCw, ShieldAlert } from "lucide-react";
@@ -17,7 +19,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { devicePairingApi } from "@/api/domains/devicePairing";
-import { useSafeMutation } from "@/hooks/useSafeMutation";
+import { useSessionMutation } from "@/hooks/useSessionMutation";
 import type { PairingStatusResponse, ScreenOverviewItem } from "@/api/types";
 import { toast } from "sonner";
 import { StatusBadge } from "@/components/dashboard/StatusBadge";
@@ -30,6 +32,9 @@ interface PairDeviceModalProps {
 }
 
 const DEFAULT_EXPIRES_IN = 900;
+type ActionOwner = { origin: number; generation: number };
+type ConfirmInput = { pairing_code: string; name: string; location?: string; owner: ActionOwner };
+type RecoveryInput = { device_id: string; expires_in?: number; owner: ActionOwner };
 
 function formatDateTime(value?: string | null) {
   if (!value) return "N/A";
@@ -40,6 +45,30 @@ function formatDateTime(value?: string | null) {
 
 export function PairDeviceModal({ open, onOpenChange, recoveryScreen = null }: PairDeviceModalProps) {
   const queryClient = useQueryClient();
+  const surface = useRef({ open, id: recoveryScreen?.id, version: 0 });
+  if (surface.current.open !== open || surface.current.id !== recoveryScreen?.id) {
+    surface.current = { open, id: recoveryScreen?.id, version: surface.current.version + 1 };
+  }
+  const actionOwner = (): ActionOwner => ({ origin: surface.current.version, generation: apiClient.getSessionGeneration() });
+  const ownsSurface = (owner: ActionOwner) => surface.current.open && owner.origin === surface.current.version
+    && owner.generation === apiClient.getSessionGeneration();
+  useEffect(() => () => { surface.current.open = false; surface.current.version++; }, []);
+  const [timeWait, setTimeWait] = useState<(SiteTimeWait & { owner: ActionOwner; blocked: boolean }) | null>(null);
+  const activeTimeWait = timeWait && ownsSurface(timeWait.owner) ? timeWait : null;
+  useEffect(() => {
+    if (!timeWait?.blocked || !open) return;
+    // Relative timer: a wall-clock correction cannot extend or bypass this UI delay.
+    const timer = window.setTimeout(() => {
+      if (ownsSurface(timeWait.owner)) setTimeWait(current => current === timeWait ? { ...current, blocked: false } : current);
+    }, timeWait.retryAfterMs);
+    return () => window.clearTimeout(timer);
+  }, [timeWait, open]);
+  const showActionError = (error: unknown, owner: ActionOwner, fallback: string) => {
+    if (!ownsSurface(owner)) return;
+    const wait = readSiteTimeWait(error);
+    setTimeWait(wait ? { ...wait, owner, blocked: true } : null);
+    if (!wait) toast.error(error instanceof ApiError ? error.message : fallback);
+  };
   const [tab, setTab] = useState<"confirm" | "recover">(recoveryScreen ? "recover" : "confirm");
   const [generatedCode, setGeneratedCode] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -57,7 +86,10 @@ export function PairDeviceModal({ open, onOpenChange, recoveryScreen = null }: P
       name: recoveryScreen?.name || "",
       location: recoveryScreen?.location || "",
     });
-  }, [open, recoveryScreen]);
+    setTimeWait(null);
+    // Refreshing the same screen must not replace an operator's approval draft.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, recoveryScreen?.id]);
 
   const recoveryQuery = useQuery({
     queryKey: ["device-pairing", "recovery", recoveryScreen?.id],
@@ -65,11 +97,12 @@ export function PairDeviceModal({ open, onOpenChange, recoveryScreen = null }: P
     enabled: open && Boolean(recoveryScreen?.id),
   });
 
-  const confirmPairing = useSafeMutation({
-    mutationFn: (payload: { pairing_code: string; name: string; location?: string }) =>
-      devicePairingApi.confirm(payload),
-    onSuccess: async (data) => {
-      const result = await applyMutationEffects(queryClient, { domain: "pairing" });
+  const confirmPairing = useSessionMutation({
+    mutationFn: ({ owner: _owner, ...payload }: ConfirmInput) => devicePairingApi.confirm(payload),
+    onError: (error, variables) => showActionError(error, variables.owner, "Unable to confirm pairing."),
+    onSuccess: async (data, variables) => {
+      const result = await applyMutationEffects(queryClient, { domain: "pairing", expectedGeneration: variables.owner.generation });
+      if (!ownsSurface(variables.owner)) return;
       const message =
         data?.recovery?.mode === "RECOVERY"
           ? "Recovery confirmed. The screen can now complete credential recovery."
@@ -79,25 +112,26 @@ export function PairDeviceModal({ open, onOpenChange, recoveryScreen = null }: P
       setConfirmForm({ pairingCode: "", name: recoveryScreen?.name || "", location: recoveryScreen?.location || "" });
       onOpenChange(false);
     },
-  }, "Unable to confirm pairing.");
+  });
 
-  const generateRecoveryCode = useSafeMutation({
-    mutationFn: (payload: { device_id: string; expires_in?: number }) =>
+  const generateRecoveryCode = useSessionMutation({
+    mutationFn: (payload: RecoveryInput) =>
       devicePairingApi.startRecovery(payload.device_id, { expires_in: payload.expires_in }),
-    onSuccess: async (data) => {
-      const result = await applyMutationEffects(queryClient, { domain: "pairing" });
+    onError: (error, variables) => showActionError(error, variables.owner, "Unable to generate recovery code."),
+    onSuccess: async (data, variables) => {
+      const result = await applyMutationEffects(queryClient, { domain: "pairing", expectedGeneration: variables.owner.generation });
+      if (!ownsSurface(variables.owner)) return;
+      setTimeWait(null);
       if (data.pairing_code) {
         setGeneratedCode(data.pairing_code);
         setConfirmForm((current) => ({
           ...current,
           pairingCode: data.pairing_code || current.pairingCode,
-          name: recoveryScreen?.name || current.name,
-          location: recoveryScreen?.location || current.location,
         }));
       }
       toast.success(result.refreshed ? "Recovery code generated. Older recovery codes are now invalid." : "Recovery code generated. Active data could not refresh; reload the data.");
     },
-  }, "Unable to generate recovery code.");
+  });
 
   const pairingUrl = useMemo(
     () => (generatedCode ? `https://darshan.app/pair?code=${generatedCode}` : ""),
@@ -113,15 +147,27 @@ export function PairDeviceModal({ open, onOpenChange, recoveryScreen = null }: P
   };
 
   const handleConfirm = () => {
+    if (activeTimeWait?.blocked || confirmPairing.isPending || generateRecoveryCode.isPending) return;
+    setTimeWait(null);
     confirmPairing.mutate({
+      owner: actionOwner(),
       pairing_code: confirmForm.pairingCode.trim(),
       name: confirmForm.name.trim(),
       location: confirmForm.location.trim() || undefined,
     });
   };
 
+  const handleGenerateRecovery = () => {
+    if (!recoveryScreen || activeTimeWait?.blocked || confirmPairing.isPending || generateRecoveryCode.isPending) return;
+    setTimeWait(null);
+    generateRecoveryCode.mutate({ device_id: recoveryScreen.id, expires_in: DEFAULT_EXPIRES_IN, owner: actionOwner() });
+  };
+
   const handleClose = (nextOpen: boolean) => {
     if (!nextOpen) {
+      surface.current.open = false;
+      surface.current.version++;
+      setTimeWait(null);
       setGeneratedCode(null);
       setCopied(false);
       setTab(recoveryScreen ? "recover" : "confirm");
@@ -149,6 +195,15 @@ export function PairDeviceModal({ open, onOpenChange, recoveryScreen = null }: P
           </DialogDescription>
         </DialogHeader>
 
+        {activeTimeWait ? (
+          <Card role="status" className="p-3 space-y-1 text-sm">
+            <p className="font-medium">Waiting for site time synchronization ({activeTimeWait.status})</p>
+            <p>{activeTimeWait.reason}</p>
+            <p>Expected source: {activeTimeWait.expectedSource || "unavailable"}; actual source: {activeTimeWait.actualSource || "unavailable"}</p>
+            <p>UTC accuracy: {activeTimeWait.utcAccuracy}</p>
+            <p>{activeTimeWait.blocked ? "Please wait before retrying." : "You can retry the action when site time is ready."} Your entered details are retained. Approval is not retried automatically.</p>
+          </Card>
+        ) : null}
         <Tabs value={tab} onValueChange={(value) => setTab(value as typeof tab)} className="mt-2 min-w-0">
           <TabsList className="h-auto w-full justify-start gap-2 overflow-x-auto p-1">
             <TabsTrigger value="confirm" className="shrink-0">
@@ -207,7 +262,7 @@ export function PairDeviceModal({ open, onOpenChange, recoveryScreen = null }: P
               <Button
                 onClick={handleConfirm}
                 disabled={
-                  confirmPairing.isPending ||
+                  confirmPairing.isPending || generateRecoveryCode.isPending || Boolean(activeTimeWait?.blocked) ||
                   !confirmForm.pairingCode.trim() ||
                   !confirmForm.name.trim()
                 }
@@ -281,8 +336,8 @@ export function PairDeviceModal({ open, onOpenChange, recoveryScreen = null }: P
                         variant="outline"
                         size="icon"
                         className="shrink-0"
-                        onClick={() => generateRecoveryCode.mutate({ device_id: recoveryScreen.id, expires_in: DEFAULT_EXPIRES_IN })}
-                        disabled={generateRecoveryCode.isPending}
+                        onClick={handleGenerateRecovery}
+                        disabled={generateRecoveryCode.isPending || confirmPairing.isPending || Boolean(activeTimeWait?.blocked)}
                       >
                         <RefreshCw className="h-4 w-4" />
                       </Button>
@@ -297,8 +352,8 @@ export function PairDeviceModal({ open, onOpenChange, recoveryScreen = null }: P
                 </Card>
               ) : (
                 <Button
-                  onClick={() => generateRecoveryCode.mutate({ device_id: recoveryScreen.id, expires_in: DEFAULT_EXPIRES_IN })}
-                  disabled={generateRecoveryCode.isPending}
+                  onClick={handleGenerateRecovery}
+                  disabled={generateRecoveryCode.isPending || confirmPairing.isPending || Boolean(activeTimeWait?.blocked)}
                   className="w-full"
                 >
                   {generateRecoveryCode.isPending ? "Generating recovery code..." : "Generate Recovery Code"}

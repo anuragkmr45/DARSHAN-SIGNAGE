@@ -1,3 +1,6 @@
+import { assertDatabaseTimeHealthy } from '@/services/database-time-health';
+import { assertSiteTimeHealthy,getSiteTimeHealth } from '@/services/site-time-health';
+import { handleMediaProcessingFailure,isTransientMediaFailure } from '@/jobs/media-transient-failure';
 import PgBoss from 'pg-boss';
 import ffmpeg from 'fluent-ffmpeg';
 import { createHash } from 'crypto';
@@ -195,8 +198,9 @@ type PgBossError = Error & {
   code?: string;
 };
 
-const RECURRING_QUEUE_NAMES = ['cleanup', 'archive', 'chat:media-cleanup', 'backup', 'backup:check', 'emergency:reconcile', 'live:fallback-reconcile'] as const;
+const RECURRING_QUEUE_NAMES = ['cleanup', 'archive', 'chat:media-cleanup', 'backup', 'backup:check', 'emergency:reconcile', 'live:fallback-reconcile', 'media:processing-reconcile'] as const;
 const WORK_QUEUE_NAMES = [
+  'media:processing-reconcile',
   'live:fallback-prepare',
   'live:fallback-reconcile',
   'playback:refresh-dispatch',
@@ -403,6 +407,29 @@ export async function reconcileLiveFallbackPreparations() {
   return { dispatched: rows.length, staging };
 }
 
+/** Bounded recovery of durable PROCESSING rows after clock/storage outages.
+ * Existing created/retry/active jobs exclude duplicates, including long-running
+ * conversions. Per-media transaction locks serialize multiple reconcilers. */
+export async function reconcilePendingMediaProcessing(limit=20){
+  if(getSiteTimeHealth().status!=='healthy')return{queued:0,waiting:true};
+  const db=getDatabase(),jobTable=sql.raw(`${getPgBossSchemaSql()}.job`);
+  const rows=await db.select({id:schema.media.id}).from(schema.media).where(and(eq(schema.media.status,'PROCESSING'),isNull(schema.media.deleted_at),sql`${schema.media.source_object_id} IS NOT NULL`,inArray(schema.media.type,['VIDEO','DOCUMENT']),sql`NOT EXISTS(SELECT 1 FROM ${jobTable} j WHERE j.name IN ('ffmpeg:transcode','document:convert') AND j.data->>'mediaId'=${schema.media.id}::text AND j.state IN ('created','retry','active'))`)).orderBy(schema.media.updated_at,schema.media.id).limit(Math.min(20,Math.max(1,limit)));
+  let queued=0;
+  for(const row of rows)await db.transaction(async tx=>{
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('media_processing_recovery'),hashtext(${row.id}))`);
+    assertSiteTimeHealthy();
+    const [media]=await tx.select().from(schema.media).where(and(eq(schema.media.id,row.id),eq(schema.media.status,'PROCESSING'),isNull(schema.media.deleted_at))).for('update');
+    if(!media?.source_object_id)return;
+    const pending=await tx.execute(sql`SELECT 1 FROM ${jobTable} j WHERE j.name IN ('ffmpeg:transcode','document:convert') AND j.data->>'mediaId'=${row.id} AND j.state IN ('created','retry','active') LIMIT 1`);
+    if(pending.rows.length)return;
+    let id:string|null;
+    if(media.type==='VIDEO')id=await queueFFmpegTranscode({mediaId:media.id,sourceObjectId:media.source_object_id,targetFormat:'mp4',quality:'high'},{singletonKey:media.id,singletonSeconds:60});
+    else if(media.type==='DOCUMENT')id=await queueDocumentConvert({mediaId:media.id,sourceObjectId:media.source_object_id},{singletonKey:media.id,singletonSeconds:60});else return;
+    if(id)queued++;
+  });
+  return{queued,waiting:false};
+}
+
 export async function queuePlaybackRefreshDispatch(job: PlaybackRefreshDispatchJob, options?: any) {
   return sendJob('playback:refresh-dispatch', job, {
     retryLimit: 3,
@@ -458,7 +485,8 @@ async function sendJob<TPayload extends object>(
       ? await jobs.send(queueName, payload, options as any)
       : await jobs.send(queueName, payload);
 
-    if (!jobId) {
+    const deduplicatedMedia = ['ffmpeg:transcode','document:convert'].includes(queueName) && Boolean(options?.singletonKey) && Boolean(options?.singletonSeconds);
+    if (!jobId && !deduplicatedMedia) {
       throw new Error(`pg-boss did not return a job id for ${queueName}`);
     }
 
@@ -472,8 +500,10 @@ async function sendJob<TPayload extends object>(
 
 export async function queueFFmpegTranscode(job: FFmpegTranscodeJob, options?: any) {
   return sendJob('ffmpeg:transcode', job, {
+    singletonKey:job.mediaId,singletonSeconds:60,
     retryLimit: 3,
-    retryDelay: 60,
+    retryDelay: 60 + Math.floor(Math.random()*13),
+    retryBackoff:true,
     ...options,
   });
 }
@@ -481,15 +511,18 @@ export async function queueFFmpegTranscode(job: FFmpegTranscodeJob, options?: an
 export async function queueFFmpegThumbnail(job: FFmpegThumbnailJob, options?: any) {
   return sendJob('ffmpeg:thumbnail', job, {
     retryLimit: 3,
-    retryDelay: 60,
+    retryDelay: 60 + Math.floor(Math.random()*13),
+    retryBackoff:true,
     ...options,
   });
 }
 
 export async function queueDocumentConvert(job: DocumentConvertJob, options?: any) {
   return sendJob('document:convert', job, {
+    singletonKey:job.mediaId,singletonSeconds:60,
     retryLimit: 2,
-    retryDelay: 30,
+    retryDelay: 30 + Math.floor(Math.random()*7),
+    retryBackoff:true,
     ...options,
   });
 }
@@ -680,6 +713,7 @@ export async function registerJobHandlers() {
     await jobs.work<TPayload>(queueName, async (jobBatch) => {
       const batch = Array.isArray(jobBatch) ? jobBatch : [jobBatch];
       await observeJobProcessing(queueName, async () => {
+        if(['cleanup','archive','chat:media-cleanup','backup','backup:check'].includes(queueName)){assertSiteTimeHealthy();await assertDatabaseTimeHealthy();}
         await handler(batch);
       });
     });
@@ -692,6 +726,7 @@ export async function registerJobHandlers() {
       for (const job of batch) await processLiveFallbackPreparation(job.data.preparationId, { retryFailed: job.data.retryFailed }, { prepareHls: prepareLiveHlsFallback });
     });
   });
+  await registerObservedWorker('media:processing-reconcile', async()=>{await reconcilePendingMediaProcessing();});
   await registerObservedWorker('live:fallback-reconcile', async () => { await reconcileLiveFallbackPreparations(); });
 
   await registerObservedWorker<HeartbeatTelemetryJob>('telemetry:heartbeat', async (batch) => {
@@ -735,6 +770,7 @@ export async function registerJobHandlers() {
       logger.info(`Processing transcode job: ${mediaId}`);
 
       try {
+        assertSiteTimeHealthy();
         const [media] = await db.select().from(schema.media).where(eq(schema.media.id, mediaId));
         if (!media || media.deleted_at) {
           logger.warn(`Media not found for transcode job: ${mediaId}`);
@@ -824,6 +860,7 @@ export async function registerJobHandlers() {
             },
             ...segmentObjects,
           ];
+          assertSiteTimeHealthy();
           const result = await commitReadyMediaIfProcessing({
             mediaId,
             readyObjectId: readyObject.id,
@@ -868,6 +905,7 @@ export async function registerJobHandlers() {
             sha256: upload.sha256,
           });
 
+          assertSiteTimeHealthy();
           const result = await commitReadyMediaIfProcessing({
             mediaId,
             readyObjectId: readyObject.id,
@@ -883,12 +921,9 @@ export async function registerJobHandlers() {
       } catch (error) {
         logger.error(error, `Transcode failed for media ${mediaId}`);
         try {
-          await failMediaIfProcessing({
-            mediaId,
-            statusReason: 'VIDEO_TRANSCODE_FAILED',
-            executor: db,
-          });
+          await handleMediaProcessingFailure({mediaId,error,statusReason:'VIDEO_TRANSCODE_FAILED',executor:db});
         } catch (updateError) {
+          if(isTransientMediaFailure(error)||getSiteTimeHealth().status!=='healthy')throw updateError;
           logger.error(updateError, `Failed to mark media ${mediaId} as failed`);
         }
       } finally {
@@ -908,6 +943,7 @@ export async function registerJobHandlers() {
       logger.info(`Processing thumbnail job: ${mediaId}`);
 
       try {
+        assertSiteTimeHealthy();
         const [media] = await db.select().from(schema.media).where(eq(schema.media.id, mediaId));
         if (!media || media.deleted_at) {
           logger.warn(`Media not found for thumbnail job: ${mediaId}`);
@@ -986,6 +1022,7 @@ export async function registerJobHandlers() {
         }
       } catch (error) {
         logger.error(error, `Thumbnail generation failed for media ${mediaId}`);
+        if(isTransientMediaFailure(error)||getSiteTimeHealth().status!=='healthy')throw error;
       } finally {
         await cleanupTempDir(tempDir);
       }
@@ -1000,6 +1037,7 @@ export async function registerJobHandlers() {
       let tempDir: string | null = null;
 
       try {
+        assertSiteTimeHealthy();
         const [media] = await db.select().from(schema.media).where(eq(schema.media.id, mediaId));
         if (!media || media.deleted_at) {
           logger.warn({ mediaId }, 'Media not found for document conversion');
@@ -1076,6 +1114,7 @@ export async function registerJobHandlers() {
           producedReadyKey = readyKey;
         }
 
+        assertSiteTimeHealthy();
         const commitResult = await commitReadyMediaIfProcessing({
           mediaId,
           readyObjectId,
@@ -1095,7 +1134,7 @@ export async function registerJobHandlers() {
       } catch (error) {
         logger.error({ error, mediaId }, 'Document conversion failed');
         const statusReason = error instanceof PdfInspectionError ? error.code : 'DOCUMENT_CONVERSION_FAILED';
-        await failMediaIfProcessing({ mediaId, statusReason, executor: db });
+        await handleMediaProcessingFailure({mediaId,error,statusReason,executor:db});
       } finally {
         await cleanupTempDir(tempDir);
       }
@@ -1404,6 +1443,7 @@ export async function scheduleRecurringJobs() {
     // Stop any recurring capture left by a QA deployment of the retired feature.
     await jobs.unschedule('webpage:refresh-due').catch(() => { });
     await jobs.unschedule('live:fallback-reconcile').catch(() => { });
+    await jobs.unschedule('media:processing-reconcile').catch(() => { });
 
     // Now schedule safely (queues exist)
     await jobs.schedule('cleanup', '15 * * * *', { type: 'expired_sessions' });      // hourly upload/session expiry cleanup
@@ -1412,6 +1452,7 @@ export async function scheduleRecurringJobs() {
       await jobs.schedule('backup:check', '0 * * * *', { trigger: 'scheduled-check' }); // hourly
     }
     await jobs.schedule('emergency:reconcile', '* * * * *', {}); // every minute
+    await jobs.schedule('media:processing-reconcile', '* * * * *', {});
     await jobs.schedule('live:fallback-reconcile', '* * * * *', {}); // durable dispatch/recovery every minute
 
     logger.info('Recurring jobs scheduled successfully');

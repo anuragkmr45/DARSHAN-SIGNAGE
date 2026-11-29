@@ -1,3 +1,4 @@
+import { assertDatabaseTimeHealthy } from '@/services/database-time-health';
 import { randomUUID } from 'crypto';
 import { and, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import { getDatabase, schema, type DbExecutor } from '@/db';
@@ -153,6 +154,7 @@ export class ScheduleReservationService {
   }
 
   async expireStaleHolds(db: DBLike = getDatabase()) {
+    await assertDatabaseTimeHealthy(db);
     return this.mutation(db, async executor => {
       const expired = await this.repo.expireStaleHolds(new Date(), executor);
       await (await import('@/services/live-scheduling')).expireLiveHolds(executor);

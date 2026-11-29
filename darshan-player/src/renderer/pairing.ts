@@ -206,14 +206,14 @@ class PairingScreen {
       typeof status.error === 'string' &&
       status.error.toLowerCase().includes('configuration required')
     const showPairing =
-      showConfigurationRequired || ['PAIRING_PENDING', 'PAIRING_CONFIRMED', 'PAIRING_COMPLETING'].includes(status.state)
+      showConfigurationRequired || ['TIME_SYNC_WAITING', 'PAIRING_PENDING', 'PAIRING_CONFIRMED', 'PAIRING_COMPLETING'].includes(status.state)
 
     this.pairingScreenElement?.classList.toggle('hidden', !showPairing)
     if (this.pairingScreenElement) {
       this.pairingScreenElement.dataset['configurationRequired'] = String(showConfigurationRequired)
     }
     if (this.pairingTitleElement) {
-      this.pairingTitleElement.textContent = showConfigurationRequired ? 'Player setup required' : 'Connect this screen'
+      this.pairingTitleElement.textContent = status.state === 'TIME_SYNC_WAITING' ? 'Waiting for site time' : showConfigurationRequired ? 'Player setup required' : 'Connect this screen'
     }
     if (this.pairingInstructionsElement) {
       this.pairingInstructionsElement.textContent = showConfigurationRequired
@@ -222,6 +222,16 @@ class PairingScreen {
     }
 
     if (!showPairing) {
+      return
+    }
+
+    if (status.state === 'TIME_SYNC_WAITING') {
+      this.updatePairingCode('------')
+      this.setPairingCountdown(undefined)
+      this.showStatus(status.error || 'Waiting for site time synchronization. Retrying automatically.', 'error')
+      if (this.pairingInstructionsElement) this.pairingInstructionsElement.textContent = 'The configured local time source must be healthy before pairing or playback can resume. Identity is preserved; retry is automatic.'
+      if (this.refreshButton) this.refreshButton.disabled = false
+      this.enableCompleteButton(false)
       return
     }
 
@@ -305,7 +315,7 @@ class PairingScreen {
       return
     }
 
-    if (status.state === 'BOOTSTRAP_AUTH') {
+    if (status.state === 'BOOTSTRAP_AUTH' || status.state === 'TIME_SYNC_WAITING') {
       this.connectivityBanner.textContent = status.error || 'Validating device pairing with backend...'
       this.connectivityBanner.classList.remove('hidden')
       return
@@ -457,6 +467,13 @@ class PairingScreen {
       const diagnostics = await window.darshan.getDiagnostics()
       const items: string[] = []
       items.push(this.createDiagnosticItem('Hostname', diagnostics.hostname || 'Unknown', true))
+      if (diagnostics.timeHealth) {
+        const health = diagnostics.timeHealth
+        items.push(this.createDiagnosticItem('Site time', `${health.status}: ${health.reason}`, health.status === 'healthy'))
+        items.push(this.createDiagnosticItem('Time source', `${health.actual_source || 'Unavailable'} (expected ${health.expected_source || 'Not configured'})`, health.status === 'healthy'))
+        items.push(this.createDiagnosticItem('Offset / error / sample age', `${health.offset_ms ?? '?'} / ${health.error_bound_ms ?? '?'} / ${health.sample_age_ms ?? '?'} ms`, health.status === 'healthy'))
+        items.push(this.createDiagnosticItem('UTC accuracy', health.utc_accuracy, health.utc_accuracy === 'verified'))
+      }
       items.push(
         this.createDiagnosticItem('IP Address', diagnostics.ipAddresses?.join(', ') || diagnostics.ipAddress, true)
       )

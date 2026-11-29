@@ -255,7 +255,7 @@ describe('Device Pairing Routes', () => {
     })).body);
     expect(renewed.pairing_code).not.toBe(first.pairing_code);
     const state = JSON.parse((await server.inject({
-      method: 'GET', url: `/api/v1/device-pairing/status?device_id=${first.device_id}`,
+      method: 'GET', url: `/api/v1/device-pairing/status?device_id=${first.device_id}`, headers: { 'x-darshan-pairing-credential': credential },
     })).body);
     expect(state.active_pairing.pairing_code).toBe(renewed.pairing_code);
     expect(state.active_pairing.confirmed).toBe(false);
@@ -268,6 +268,7 @@ describe('Device Pairing Routes', () => {
     expect(newApproval.statusCode).toBe(HTTP_STATUS.OK);
     const completion = await server.inject({
       method: 'POST', url: '/api/v1/device-pairing/complete',
+      headers: { 'x-darshan-pairing-credential': credential },
       payload: { pairing_code: renewed.pairing_code, csr: buildCsrWithDeviceId(first.device_id) },
     });
     expect(completion.statusCode).toBe(HTTP_STATUS.CREATED);
@@ -297,7 +298,7 @@ describe('Device Pairing Routes', () => {
     expect([HTTP_STATUS.OK, HTTP_STATUS.CONFLICT]).toContain(approval.statusCode);
     expect(renewal.statusCode).toBe(HTTP_STATUS.CREATED);
     const latest = JSON.parse((await server.inject({
-      method: 'GET', url: `/api/v1/device-pairing/status?device_id=${first.device_id}`,
+      method: 'GET', url: `/api/v1/device-pairing/status?device_id=${first.device_id}`, headers: { 'x-darshan-pairing-credential': credential },
     })).body);
     expect(latest.active_pairing.pairing_code).toBe(JSON.parse(renewal.body).pairing_code);
     expect(latest.active_pairing.confirmed).toBe(false);
@@ -820,7 +821,10 @@ describe('Device Pairing Routes', () => {
     expect(statusBody.active_pairing).toBeTruthy();
     expect(statusBody.active_pairing.confirmed).toBe(true);
     expect(statusBody.active_pairing.mode).toBe('RECOVERY');
-    expect(statusBody.active_pairing.pairing_code).toBe(generated.pairing_code);
+    expect(statusBody.active_pairing).not.toHaveProperty('pairing_code');
+    const protectedStatus = await server.inject({method:'GET',url:`/api/v1/device-pairing/recovery/${requested.device_id}`,headers:{authorization:`Bearer ${adminToken}`}});
+    expect(protectedStatus.statusCode).toBe(HTTP_STATUS.OK);
+    expect(protectedStatus.json().active_pairing.pairing_code).toBe(generated.pairing_code);
   });
 
   it('rejects superseded recovery codes and keeps only the latest active code per device', async () => {
@@ -903,7 +907,10 @@ describe('Device Pairing Routes', () => {
 
     expect(statusRes.statusCode).toBe(HTTP_STATUS.OK);
     const statusBody = JSON.parse(statusRes.body);
-    expect(statusBody.active_pairing?.pairing_code).toBe(secondGenerated.pairing_code);
+    expect(statusBody.active_pairing).not.toHaveProperty('pairing_code');
+    const protectedStatus = await server.inject({method:'GET',url:`/api/v1/device-pairing/recovery/${deviceId}`,headers:{authorization:`Bearer ${adminToken}`}});
+    expect(protectedStatus.statusCode).toBe(HTTP_STATUS.OK);
+    expect(protectedStatus.json().active_pairing.pairing_code).toBe(secondGenerated.pairing_code);
     expect(statusBody.active_pairing?.mode).toBe('RECOVERY');
   });
 

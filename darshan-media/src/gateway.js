@@ -8,7 +8,7 @@ const send = (response, status, value) => {
   response.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
   response.end(JSON.stringify(value));
 };
-const errorValue = (error) => ({ error: error instanceof MediaError ? error.code : 'MEDIA_OPERATION_FAILED' });
+const errorValue = (error) => ({ error: error instanceof MediaError ? error.code : 'MEDIA_OPERATION_FAILED',...(error instanceof MediaError&&error.code==='TIME_SYNC_REQUIRED'?{details:{time_health:error.time_health,retry_after_ms:5000}}:{}) });
 const createServer = (tls, listener) => {
   if (!tls) return http.createServer(listener);
   if (!tls.cert || !tls.key) throw new Error('TLS certificate and key are required');

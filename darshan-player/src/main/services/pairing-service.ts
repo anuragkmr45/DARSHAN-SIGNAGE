@@ -1,5 +1,6 @@
 import * as os from 'os'
-import { randomUUID } from 'crypto'
+import { randomUUID, createHash, createPublicKey } from 'crypto'
+import * as fs from 'fs'
 import { performance } from 'perf_hooks'
 import WebSocket from 'ws'
 import { getLogger } from '../../common/logger'
@@ -25,6 +26,8 @@ import { getHttpClient } from './network/http-client'
 import { getDeviceStateStore } from './device-state-store'
 import { getPairingCredentialStore } from './pairing-credential-store'
 import { createTransportHttpsAgent } from './network/transport-tls'
+import { getSiteTimeHealth, type SiteTimeHealth } from './site-time-health'
+import { getPairingCompletionStore, type PendingPairingCompletion } from './pairing-completion-store'
 
 const logger = getLogger('pairing-service')
 const runtimeSessionId = randomUUID()
@@ -44,6 +47,7 @@ const BACKEND_PAIRING_STATUS_VALUES = new Set<BackendPairingValidationStatus>([
 ])
 
 export interface NetworkDiagnostics {
+  timeHealth?: SiteTimeHealth
   hostname: string
   ipAddresses: string[]
   dnsResolution: boolean
@@ -61,6 +65,8 @@ export interface NetworkDiagnostics {
 
 export class PairingService {
   private pairingClock?: { remainingMs: number; receivedAt: number }
+  private completion?: { code: string; promise: Promise<PairingResponse> }
+  private completionRecovery?: { code: string; promise: Promise<PairingResponse | undefined> }
 
   hasPairingCredential(): boolean {
     return Boolean(getPairingCredentialStore().read())
@@ -162,6 +168,7 @@ export class PairingService {
   }
 
   async requestPairingCode(overrides: Partial<PairingCodeRequest> = {}): Promise<PairingCodeResponse> {
+    await getSiteTimeHealth().assertHealthy()
     const payload = this.buildPairingCodeRequest(overrides)
     const httpClient = getHttpClient()
     const current = getDeviceStateStore().getState()
@@ -191,6 +198,7 @@ export class PairingService {
   }
 
   async renewPairingCode(overrides: Partial<PairingCodeRequest> = {}): Promise<PairingCodeResponse> {
+    await getSiteTimeHealth().assertHealthy()
     const current = getDeviceStateStore().getState()
     const credential = getPairingCredentialStore().read()
     if (!credential || !current.deviceId) {
@@ -229,6 +237,7 @@ export class PairingService {
       pairingCode: response.pairing_code,
       pairingExpiresAt: response.expires_at,
       pairingGeneration: response.generation,
+      activePairingId: response.id,
       pendingRenewalRequestId: undefined,
       activePairingMode: 'PAIRING',
       pairingRequestInDoubtAt: undefined,
@@ -242,7 +251,7 @@ export class PairingService {
     getConfigManager().updateConfig({ deviceId: response.device_id })
   }
 
-  async fetchPairingStatus(deviceIdOverride?: string): Promise<PairingStatusResponse> {
+  async fetchPairingStatus(deviceIdOverride?: string, options: { fresh?: boolean } = {}): Promise<PairingStatusResponse> {
     const deviceId = deviceIdOverride || this.getDeviceId()
 
     if (!deviceId) {
@@ -257,9 +266,15 @@ export class PairingService {
 
     const httpClient = getHttpClient()
     const startedAt = performance.now()
+    // The approval code is a secret. Never disclose this device's binder when
+    // diagnostics explicitly inspect another device.
+    const credential = deviceId === this.getDeviceId() ? getPairingCredentialStore().read() : null
     const response = await httpClient.get<PairingStatusResponse>(
       `/api/v1/device-pairing/status?device_id=${encodeURIComponent(deviceId)}`,
-      { mtls: false }
+      { mtls: false, ...(options.fresh ? { retry: false } : {}), headers: {
+        ...(credential ? { 'x-darshan-pairing-credential': credential } : {}),
+        ...(options.fresh ? { 'Cache-Control': 'no-cache, no-store' } : {}),
+      } }
     )
     this.anchorPairingClock(response.active_pairing?.expires_at, response.server_time, startedAt)
     return response
@@ -348,36 +363,163 @@ export class PairingService {
   }
 
   async submitPairing(pairingCode: string): Promise<PairingResponse> {
+    if (this.completionRecovery) {
+      const current = getPairingCompletionStore().read()
+      if (pairingCode !== this.completionRecovery.code && pairingCode !== current?.pairing_code) throw new Error('Another pairing approval is being recovered')
+      const recovered = await this.completionRecovery.promise
+      if (!recovered) throw new Error('Pairing completion recovery has no result')
+      return recovered
+    }
+    return await this.submitOwnedPairing(pairingCode)
+  }
+
+  private async submitOwnedPairing(pairingCode: string): Promise<PairingResponse> {
+    if (this.completion) {
+      if (this.completion.code !== pairingCode) throw new Error('Another pairing completion is already in progress')
+      return await this.completion.promise
+    }
+    const completion = { code: pairingCode, promise: this.performPairingCompletion(pairingCode) }
+    this.completion = completion
+    try { return await completion.promise }
+    finally { if (this.completion === completion) this.completion = undefined }
+  }
+
+  private async performPairingCompletion(pairingCode: string): Promise<PairingResponse> {
+    await getSiteTimeHealth().assertHealthy()
     if (!/^[A-Z0-9]{6}$/.test(pairingCode)) {
       throw new Error('Invalid pairing code format. Must be 6 alphanumeric characters.')
     }
 
     const deviceInfo = this.getDeviceInfo()
     const certManager = getCertificateManager()
-    const csr = await certManager.generateCSR(deviceInfo, {
-      commonName: this.getDeviceId() || deviceInfo.hostname,
-    })
+    const completionStore = getPairingCompletionStore()
+    const deviceId = this.getDeviceId()
+    let pending = completionStore.read()
+    let credential = getPairingCredentialStore().read()
+    // A UUID or visible OTP is not proof of ownership. Only an authenticated
+    // existing key may migrate a missing binder under a fresh recovery approval.
+    if (!pending && !credential && this.hasTrustworthyDeviceId()) {
+      const identity = getDeviceStateStore().getState()
+      if (!identity.fingerprint || !fs.existsSync(certManager.getCertificatePaths().cert)) throw new Error('Protected pairing credential is unavailable; preserve identity for operator recovery')
+      const started = performance.now()
+      const status = await this.fetchPairingStatus(deviceId, { fresh: true })
+      await getSiteTimeHealth().assertHealthy()
+      const elapsed = performance.now() - started, active = status.active_pairing
+      const serverTime = Date.parse(status.server_time || ''), expires = Date.parse(active?.expires_at || '')
+      if (elapsed < 0 || elapsed > 10000 || status.device_id !== deviceId || this.getDeviceId() !== deviceId ||
+        getDeviceStateStore().getState().fingerprint !== identity.fingerprint ||
+        active?.mode !== 'RECOVERY' || !active.confirmed || active.pairing_code !== pairingCode ||
+        !Number.isFinite(serverTime) || Math.abs(Date.now() - serverTime) > elapsed + 5000 ||
+        !Number.isFinite(expires) || expires - serverTime <= elapsed) {
+        throw new Error('No fresh authenticated recovery approval; existing identity was preserved')
+      }
+      credential = getPairingCredentialStore().ensure()
+    }
+    if (pending && !credential) throw new Error('Protected credential for pending completion is unavailable; preserve identity')
+    if (!pending && credential && deviceId) {
+      const state = getDeviceStateStore().getState()
+      pending = completionStore.reserve({ version: 1, device_id: deviceId, completion_request_id: randomUUID(), pairing_code: pairingCode,
+        ...(state.activePairingId ? { pairing_id: state.activePairingId } : {}),
+        ...(state.pairingGeneration !== undefined ? { pairing_generation: state.pairingGeneration } : {}) })
+    }
+    if (pending && (pending.device_id !== this.getDeviceId() || pending.pairing_code !== pairingCode)) {
+      throw new Error('A different pairing completion is pending; preserve identity for operator recovery')
+    }
+    const csr = pending?.csr ?? await certManager.generateCSR(deviceInfo, { commonName: this.getDeviceId() || deviceInfo.hostname })
+    if (credential && deviceId) {
+      const publicKey = createPublicKey(fs.readFileSync(certManager.getCertificatePaths().key)).export({ type: 'spki', format: 'der' })
+      const fingerprint = createHash('sha256').update(publicKey).digest('hex')
+      if (pending?.public_key_sha256 && pending.public_key_sha256 !== fingerprint) throw new Error('Pending pairing private key changed; preserve identity for operator recovery')
+      if (!pending?.csr) pending = completionStore.create({ ...pending!, csr, public_key_sha256: fingerprint })
+      if (pending.device_id !== deviceId || pending.pairing_code !== pairingCode || pending.csr !== csr || pending.public_key_sha256 !== fingerprint) {
+        throw new Error('Concurrent pairing completion identity conflict')
+      }
+    } else if (pending) throw new Error('Protected credential for pending completion is unavailable; preserve identity')
 
     const request: PairingRequest = {
       pairing_code: pairingCode,
       csr,
+      ...(pending ? { device_id: pending.device_id, completion_request_id: pending.completion_request_id, pairing_credential: credential! } : {}),
     }
 
+    await getSiteTimeHealth().assertHealthy()
     const httpClient = getHttpClient()
-    const response = await httpClient.post<PairingResponse>('/api/v1/device-pairing/complete', request, {
+    // Signature v1 binds the URL, not the JSON body. Bind a recovery's exact
+    // request/binder/CSR to that signed URL; the server also checks the old key.
+    const recoveryBinding = pending && getDeviceStateStore().getState().fingerprint
+      ? createHash('sha256').update(JSON.stringify([pending.device_id, pending.completion_request_id,
+        createHash('sha256').update(credential!).digest('hex'), pending.public_key_sha256])).digest('hex') : undefined
+    const response = await httpClient.post<PairingResponse>(`/api/v1/device-pairing/complete${recoveryBinding ? `?recovery_binding=${recoveryBinding}` : ''}`, request, {
       mtls: false,
       retry: false,
+      headers: { ...(credential ? { 'x-darshan-pairing-credential': credential } : {}) },
     })
 
     if (response.success === false) {
       throw new Error('Pairing request was rejected by the server')
     }
+    if (pending && response.device_id !== pending.device_id) throw new Error('Pairing completion response changed the pending device identity')
 
     await this.completePairing(response)
+    if (pending) completionStore.clear()
     return response
   }
 
+  hasPendingCompletion(): boolean { return getPairingCompletionStore().read() !== undefined }
+
+  async resumePendingCompletion(): Promise<PairingResponse | undefined> {
+    const pending = getPairingCompletionStore().read()
+    return pending ? await this.submitPairing(pending.pairing_code) : undefined
+  }
+
+  async recoverPendingCompletion(): Promise<PairingResponse | undefined> {
+    if (this.completionRecovery) return await this.completionRecovery.promise
+    const pending = getPairingCompletionStore().read()
+    if (!pending) return undefined
+    const owner = { code: pending.pairing_code, promise: this.recoverOwnedCompletion(pending) }
+    this.completionRecovery = owner
+    try { return await owner.promise }
+    finally { if (this.completionRecovery === owner) this.completionRecovery = undefined }
+  }
+
+  private async recoverOwnedCompletion(pending: PendingPairingCompletion): Promise<PairingResponse> {
+    try { return await this.submitOwnedPairing(pending.pairing_code) }
+    catch (error) {
+      const reason = isDeviceApiError(error) && error.detailsPayload && typeof error.detailsPayload === 'object'
+        ? (error.detailsPayload as Record<string, unknown>)['reason'] : undefined
+      if (!isDeviceApiError(error) || error.transient ||
+        !(error.code === 'NOT_FOUND' || (error.code === 'FORBIDDEN' && reason === 'PAIRING_COMPLETION_REVOKED'))) throw error
+    }
+    await getSiteTimeHealth().assertHealthy()
+    const state = getDeviceStateStore().getState(), started = performance.now()
+    const status = await this.fetchPairingStatus(pending.device_id, { fresh: true })
+    await getSiteTimeHealth().assertHealthy()
+    const elapsed = performance.now() - started, active = status.active_pairing
+    const current = getDeviceStateStore().getState(), owner = getPairingCompletionStore().read()
+    const serverTime = Date.parse(status.server_time || ''), expires = Date.parse(active?.expires_at || '')
+    const generation = active?.generation, baseline = pending.pairing_generation
+    const newGeneration = Number.isSafeInteger(generation) && Number(generation) >= 0
+    const superseding = (baseline !== undefined && newGeneration && Number(generation) > baseline) ||
+      (pending.pairing_id && active?.id && active.id !== pending.pairing_id) ||
+      (active?.pairing_code && active.pairing_code !== pending.pairing_code)
+    if (elapsed < 0 || elapsed > 10000 || status.device_id !== pending.device_id || this.getDeviceId() !== pending.device_id ||
+      current.fingerprint !== state.fingerprint || owner?.completion_request_id !== pending.completion_request_id ||
+      !active?.confirmed || !/^[A-Z0-9]{6}$/.test(active.pairing_code || '') || !superseding ||
+      (baseline !== undefined && (!newGeneration || Number(generation) <= baseline)) ||
+      (current.pairingGeneration !== undefined && (!newGeneration || Number(generation) < current.pairingGeneration)) ||
+      !Number.isFinite(serverTime) || Math.abs(Date.now() - serverTime) > elapsed + 5000 || !Number.isFinite(expires) || expires - serverTime <= elapsed) {
+      throw new Error('No fresh confirmed superseding pairing approval; existing identity and completion were preserved')
+    }
+    const next = getPairingCompletionStore().supersede(pending.completion_request_id, { version: 1, device_id: pending.device_id,
+      completion_request_id: randomUUID(), pairing_code: active.pairing_code!,
+      ...(active.id ? { pairing_id: active.id } : {}), ...(newGeneration ? { pairing_generation: Number(generation) } : {}) })
+    await getDeviceStateStore().update({ pairingCode: next.pairing_code, pairingGeneration: next.pairing_generation,
+      activePairingId: next.pairing_id, pairingExpiresAt: active.expires_at, activePairingMode: active.mode })
+    return await this.submitOwnedPairing(next.pairing_code)
+  }
+
   async completePairing(response: PairingResponse): Promise<void> {
+    await getSiteTimeHealth().assertHealthy()
     if (!response.device_id) {
       throw new Error('Pairing response missing device_id')
     }
@@ -398,6 +540,7 @@ export class PairingService {
       pairingCode: undefined,
       pairingExpiresAt: undefined,
       pairingGeneration: undefined,
+      activePairingId: undefined,
       pendingRenewalRequestId: undefined,
       activePairingMode: undefined,
       pairingRequestInDoubtAt: undefined,
@@ -418,7 +561,6 @@ export class PairingService {
         enabled: false,
       },
     })
-    getPairingCredentialStore().clear()
   }
 
   async markPairingRequestInDoubt(reason: string): Promise<void> {
@@ -440,6 +582,7 @@ export class PairingService {
   }
 
   async resetStoredIdentity(reason?: string): Promise<void> {
+    getPairingCompletionStore().clear()
     getPairingCredentialStore().clear()
     this.pairingClock = undefined
     await getCertificateManager().deleteCertificates()
@@ -485,6 +628,7 @@ export class PairingService {
     logger.info('Running network diagnostics')
 
     const diagnostics: NetworkDiagnostics = {
+      timeHealth: await getSiteTimeHealth().refresh(),
       hostname: os.hostname(),
       ipAddresses: this.getIPAddresses(),
       dnsResolution: false,

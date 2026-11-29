@@ -1,3 +1,4 @@
+vi.mock('@/services/site-time-health',()=>({assertSiteTimeHealthy:vi.fn()}));
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({

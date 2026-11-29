@@ -1,3 +1,4 @@
+vi.mock('@/services/database-time-health',()=>({assertDatabaseTimeHealthy:vi.fn(async()=>{})}));
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({

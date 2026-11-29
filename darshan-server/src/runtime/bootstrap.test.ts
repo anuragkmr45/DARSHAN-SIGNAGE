@@ -1,3 +1,6 @@
+vi.mock('@/runtime/site-time-wait',()=>({waitForSiteTime:vi.fn(async()=>{})}));
+vi.mock('@/services/site-time-health',()=>({assertSiteTimeHealthy:vi.fn(),getSiteTimeHealth:()=>({status:'healthy'})}));
+vi.mock('@/services/database-time-health',()=>({assertDatabaseTimeHealthy:vi.fn(async()=>{})}));
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const initializeDatabase = vi.fn();

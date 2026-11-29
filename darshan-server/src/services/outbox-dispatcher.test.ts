@@ -1,3 +1,4 @@
+vi.mock('@/services/database-time-health',()=>({assertDatabaseTimeHealthy:vi.fn(async()=>{})}));
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
@@ -67,25 +68,24 @@ describe('outbox dispatcher lifecycle', () => {
       callback({ execute: mocks.execute })
     );
 
-    expect(startOutboxDispatcher()).toBe(true);
-    vi.advanceTimersByTime(10);
-    await Promise.resolve();
-    expect(mocks.transaction).toHaveBeenCalledTimes(OUTBOX_DISPATCH_CONCURRENCY);
-
-    vi.advanceTimersByTime(100);
-    await Promise.resolve();
-    expect(mocks.transaction).toHaveBeenCalledTimes(OUTBOX_DISPATCH_CONCURRENCY);
-
-    let stopped = false;
-    const stopping = stopOutboxDispatcher().then(() => {
-      stopped = true;
-    });
-    await Promise.resolve();
-    expect(stopped).toBe(false);
-
-    resolveClaim?.({ rows: [] });
-    await stopping;
-    expect(stopped).toBe(true);
+    try {
+      expect(startOutboxDispatcher()).toBe(true);
+      await vi.advanceTimersByTimeAsync(10);
+      expect(mocks.transaction).toHaveBeenCalledTimes(OUTBOX_DISPATCH_CONCURRENCY);
+      await vi.advanceTimersByTimeAsync(100);
+      expect(mocks.transaction).toHaveBeenCalledTimes(OUTBOX_DISPATCH_CONCURRENCY);
+      let stopped = false;
+      const stopping = stopOutboxDispatcher().then(() => { stopped = true; });
+      await Promise.resolve();
+      expect(stopped).toBe(false);
+      resolveClaim?.({ rows: [] });
+      await stopping;
+      expect(stopped).toBe(true);
+    } finally {
+      // Failed assertions must not strand the real drain behind our barrier.
+      resolveClaim?.({ rows: [] });
+      await stopOutboxDispatcher();
+    }
   });
 
   it('registers its drain function with the database lifecycle', () => {

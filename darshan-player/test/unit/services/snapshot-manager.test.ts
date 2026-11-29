@@ -59,6 +59,11 @@ describe('Snapshot Manager', () => {
       },
     }
     fs.writeFileSync(process.env.HEXMON_CONFIG_PATH, JSON.stringify(testConfig, null, 2))
+    // Authority/media cases inject trusted health; protected policy IO and
+    // unhealthy admission are exercised in the site-time/composed suites.
+    sandbox.stub(require('../../../src/main/services/site-time-health').getSiteTimeHealth(), 'refresh').resolves({
+      required: true, status: 'healthy', reason: 'SYNCHRONIZED', utc_accuracy: 'site-relative',
+    })
     require('../../../src/main/services/snapshot-manager')
   })
 
@@ -212,15 +217,17 @@ describe('Snapshot Manager', () => {
     manager.currentPlaylist = { mode: 'normal', publishId: 'A', items: [{ id: 'A', type: 'message' }] }
     let release
     const barrier = new Promise(resolve => { release = resolve })
-    const persist = sandbox.stub(manager, 'persistSnapshot').returns(barrier)
+    let entered!: () => void
+    const persistenceEntered = new Promise<void>(resolve => { entered = resolve })
+    sandbox.stub(manager, 'persistSnapshot').callsFake(() => { entered(); return barrier })
     const first = manager.refreshSnapshot()
-    while (!persist.called) await Promise.resolve()
-    const acceptedGeneration = manager.refreshGeneration
-    const second = await manager.refreshSnapshot()
-    expect(second.publishId).not.to.equal('A')
-    expect(manager.refreshGeneration).to.equal(acceptedGeneration)
-    release()
-    await first
+    try {
+      await Promise.race([persistenceEntered, first.then(() => { throw new Error('Refresh completed before the persistence barrier') })])
+      const acceptedGeneration = manager.refreshGeneration
+      const second = await manager.refreshSnapshot()
+      expect(second.publishId).not.to.equal('A')
+      expect(manager.refreshGeneration).to.equal(acceptedGeneration)
+    } finally { release(); await first }
     expect(manager.getCurrentPlaylist().publishId).not.to.equal('A')
   })
 

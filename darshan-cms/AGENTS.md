@@ -57,3 +57,8 @@ Browser-level coverage is required for `/screens` operator workflow changes.
 - Presentation listing uses the server's `pagination.total` envelope. Normalize it at the API boundary and test101/201 items plus later-page failure; never treat a partial successful first page as a complete fallback chooser.
 - LIVE source/fallback read refresh must preserve the draft journal, frozen review fingerprint/preview and acknowledgment. Refreshing data does not re-prepare or rewrite an approval.
 - Idle occurrence discovery may back off with bounded jitter. Active/preparing/stopping runs, eligible/near-start windows and pending administrative actions keep fast status checks. Discovery must not own or delay presenter authority renewal timers.
+
+## Offline site-time pairing
+- Treat HTTP503 `TIME_SYNC_REQUIRED` as a wait diagnostic, never invalid credentials. Render the schema1 backend reason/source/status and UTC accuracy without implying site-relative time is verified UTC.
+- Preserve approval drafts and identity during waiting and same-screen query refresh. Use bounded relative retry timers, and never automatically replay pairing/recovery POSTs without the server's credential-bound idempotent protocol.
+- Modal mutation completion, errors and delayed retry state must retain invocation-time session and originating open/identity ownership. A committed write still refreshes global dependencies even if its modal closed.

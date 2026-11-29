@@ -1,3 +1,4 @@
+import { assertDatabaseTimeHealthy } from '@/services/database-time-health';
 import { eq, sql } from 'drizzle-orm';
 import { getDatabase, registerDatabaseShutdownHook, schema, type DbExecutor } from '@/db';
 import { createDeviceCommandsInTransaction } from './command-lifecycle-service';
@@ -16,6 +17,7 @@ let running: Promise<unknown> | undefined;
 /** Small independently claimed slots keep leases fresh; PostgreSQL serializes
  * capture + durable legacy wake + checkpoint in the same transaction. */
 export async function reconcilePlaybackAuthorityBatch(limit = 32, onlyScreenId?: string) {
+  await assertDatabaseTimeHealthy();
   const enabled = ordinaryAuthorityEnabled();
   if (enabled) await assertOrdinaryAuthorityReady();
   const db = getDatabase();

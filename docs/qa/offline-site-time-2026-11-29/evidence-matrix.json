@@ -1,0 +1,161 @@
+{
+  "schema_version": 1,
+  "goal_status": "active",
+  "completed_packages": 9,
+  "total_packages": 19,
+  "remaining_packages": 10,
+  "candidate": "NOT FROZEN; 77441dd is historical base only",
+  "release_decision": "NO-GO",
+  "rows": [
+    {
+      "id": "root-contract",
+      "status": "SIMULATED",
+      "evidence_file": "root-renderer-restart-contract.log",
+      "evidence_sha256": "84464388075b53310127efca8e96380b4ec76eca8cb25108d7fd7542c8df8b20",
+      "command": "python3 -m unittest discover -s scripts/site-time -p test_*.py -v",
+      "assertions": "36 tests; UDP/RSA/independent clock fixtures; renderer/restart proof validation",
+      "remaining_gap": "actual chrony/Proxmox/native-clock not run",
+      "source_scope": "pre-freeze component checkpoint; exact source manifest frozen later"
+    },
+    {
+      "id": "root-tls",
+      "status": "PASS",
+      "evidence_file": "site-check-green.log",
+      "evidence_sha256": "765b1d2c80c26cdac4a1efee9d7586c12d527bebfb2259575d6062482da2da62",
+      "command": "node --test scripts/site-time/site-check.test.cjs",
+      "assertions": "6 tests; real local TLS/auth/LAN recipient bytes/digest",
+      "remaining_gap": "actual site endpoints not run",
+      "source_scope": "pre-freeze component checkpoint; exact source manifest frozen later"
+    },
+    {
+      "id": "windows-policy",
+      "status": "SIMULATED",
+      "evidence_file": "windows-policy-native-final.json",
+      "evidence_sha256": "a1862360b085009757ab90c43533e9f8a926b24fd52e4312126895f31bb215bc",
+      "command": "windows-tools-test.ps1 on ANURAGKMR45",
+      "assertions": "27 actual PowerShell/ACL/atomic/policy-input assertions",
+      "remaining_gap": "no domain GPO or OS clock/source changes",
+      "source_scope": "pre-freeze component checkpoint; exact source manifest frozen later"
+    },
+    {
+      "id": "windows-patch-fixture",
+      "status": "SIMULATED",
+      "evidence_file": "windows-patch-repair-final.json",
+      "evidence_sha256": "5e98db4f7e50e59400292717b03f3a4e53b25c6e36f6c543a26b9bc8defef8b4",
+      "command": "windows-patch-fixture.ps1 on ANURAGKMR45",
+      "assertions": "9 real filesystem transaction assertions with fake payload",
+      "remaining_gap": "exact new installed application still pending",
+      "source_scope": "pre-freeze component checkpoint; exact source manifest frozen later"
+    },
+    {
+      "id": "windows-peer",
+      "status": "SIMULATED",
+      "evidence_file": "windows-peer-native-final.json",
+      "evidence_sha256": "ef9e7a83c7ac1ff68dfcf6047bece2a1346758c392e4b273755262cfc3d2a76c",
+      "command": "windows-peer-test.ps1 on ANURAGKMR45",
+      "assertions": "6 actual LAN RSA validation cases with simulated health",
+      "remaining_gap": "does not prove NTP convergence",
+      "source_scope": "pre-freeze component checkpoint; exact source manifest frozen later"
+    },
+    {
+      "id": "cms-unit",
+      "status": "PASS",
+      "evidence_file": "cms-unit-final.log",
+      "evidence_sha256": "cd35a6c997047379bcb0dfb70c51162fd4a5599106aaa8c4aa1ce20fa01c70c3",
+      "command": "npm run test:unit (cached Node22)",
+      "assertions": "340 tests/56 files",
+      "remaining_gap": "unchanged CMS source only",
+      "source_scope": "pre-freeze component checkpoint; exact source manifest frozen later"
+    },
+    {
+      "id": "cms-build",
+      "status": "PASS",
+      "evidence_file": "cms-build-final.log",
+      "evidence_sha256": "0e440d65271f69b8842a3a58829900e994d6d65a8c907c694884344e7165bb26",
+      "command": "npm run build (cached Node22)",
+      "assertions": "full build and gzip budget",
+      "remaining_gap": "unchanged CMS source only",
+      "source_scope": "pre-freeze component checkpoint; exact source manifest frozen later"
+    },
+    {
+      "id": "server-unit-checkpoint",
+      "status": "PASS",
+      "evidence_file": "server-unit-integrated-fixed-env.log",
+      "evidence_sha256": "39c8207a8812a70cece32c83f68ad080b88433cf9c676f98af596f6cb272c88f",
+      "command": "npm run test:unit; isolated owned PG/private environment",
+      "assertions": "276 cases/45 files",
+      "remaining_gap": "pairing source change requires affected rerun",
+      "source_scope": "pre-freeze component checkpoint; exact source manifest frozen later"
+    },
+    {
+      "id": "server-build-checkpoint",
+      "status": "PASS",
+      "evidence_file": "server-build-generic-listener-1024.log",
+      "evidence_sha256": "168a19478ec53e54528368182600e578cd418ba15322768c9811246cf5cd7d4c",
+      "command": "NODE_OPTIONS=--max-old-space-size=1024 npm run build",
+      "assertions": "full compile/bundle",
+      "remaining_gap": "earlier512MiB OOM retained; pairing change invalidates affected compile",
+      "source_scope": "pre-freeze component checkpoint; exact source manifest frozen later"
+    },
+    {
+      "id": "screens-real-services",
+      "status": "SIMULATED",
+      "evidence_file": "screens-dry-run-98fb197a38d7.log",
+      "evidence_sha256": "ce468aa23549fa10cbfc66838ca150b297212fcb26a9a92b39425a8cd33c3596",
+      "command": "python3 /tmp/darshan-site-time-qa-20261129/run-screens-dry-run.py --minio-env ...",
+      "assertions": "12 cases real HTTP/WebSocket/PG77/MinIO",
+      "remaining_gap": "time source simulated; pg-boss workers/six-role not qualified",
+      "source_scope": "pre-freeze component checkpoint; exact source manifest frozen later"
+    },
+    {
+      "id": "player-D",
+      "status": "SIMULATED",
+      "evidence_file": "player-journey-D-warm-final.log",
+      "evidence_sha256": "ce894f8a6f1ccd9d15517d579737dbd5c6156afa938eaa9600ed0f370f5c703e",
+      "command": "focused production lifecycle/revocation validators",
+      "assertions": "30 cases; negative Take Down fence, emergency preservation, restart highwater",
+      "remaining_gap": "new pairing delta requires final integrated gate",
+      "source_scope": "pre-freeze component checkpoint; exact source manifest frozen later"
+    },
+    {
+      "id": "player-full-unit-checkpoint",
+      "status": "FAIL",
+      "evidence_file": "player-unit-canonical-starved.log",
+      "evidence_sha256": "c925797398036b4bed0a00eb70ad2fa1bcc558dc5c4ad59966137f60e1d12cd0",
+      "command": "npm run test:unit in isolated cached Node20 container",
+      "assertions": "stopped confirmed microtask-starved TD-26 test barrier",
+      "remaining_gap": "fixture correction and final canonical run pending",
+      "source_scope": "pre-freeze component checkpoint; exact source manifest frozen later"
+    },
+    {
+      "id": "root-provision-contract-final",
+      "status": "SIMULATED",
+      "evidence_file": "root-frozen-provision-final.log",
+      "evidence_sha256": "cd725a5b77ac0570db8e95c3e821ec98dc47b58e82175e97d19fd2ecc06ca018",
+      "command": "python3 -m unittest discover -s scripts/site-time -p test_*.py",
+      "assertions": "44 tests; includes interrupted atomic provisioning/service failure/reapply manifests",
+      "remaining_gap": "actual OS provisioning NOT RUN",
+      "source_scope": "frozen component source at integration checkpoint"
+    },
+    {
+      "id": "pairing-approval-final",
+      "status": "SIMULATED",
+      "evidence_file": "pairing-approval-protected-final.log",
+      "evidence_sha256": "633485da69b2f701bf171644bad50c9393b33dd13d8b68a48c2b3977001d2398",
+      "command": "SITE_TIME_PAIRING_PG_TEST=1 node node_modules/vitest/vitest.mjs run src/routes/device-pairing-time-replay.test.ts --maxWorkers=1 --no-file-parallelism",
+      "assertions": "13 actual PostgreSQL/API tests; OTP/privacy/binder/key/body proof, client metadata cannot approve, real CMS approval and exact response resume",
+      "remaining_gap": "time state injected; native candidate pending",
+      "source_scope": "frozen component source at integration checkpoint"
+    },
+    {
+      "id": "player-snapshot-final",
+      "status": "SIMULATED",
+      "evidence_file": "player-snapshot-health-fixture-green.log",
+      "evidence_sha256": "8bd7030754f3151d998dce5dd02ec23e3981bd448063161ea2d276175e751c4e",
+      "command": "mocha --config .mocharc.json --spec test/unit/services/snapshot-manager.test.ts",
+      "assertions": "28 tests; explicit barrier fixes actual starvation; fencing preserved",
+      "remaining_gap": "canonical gates running",
+      "source_scope": "frozen component source at integration checkpoint"
+    }
+  ]
+}

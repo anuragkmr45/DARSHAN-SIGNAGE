@@ -377,3 +377,11 @@ Count unit: planned work packages, not individual tests or feature percentage. T
 ### Final targeted lap checkpoint —2026-11-29
 
 Runtimecandidate19b52ac is frozen; all mandatory player gates and targeted installed Windows11 startup/default, close/reopen, Take Down, emergency/clear, strictsignedcapabilityenable/withdrawal and user-confirmed reboot/autostart passed. Confirmed owned cleanup completed on both hosts; installer/evidence/private identity/configuration/certificates/diagnostics retained. QA256cases/254mappings/58risks, originalhumanfields/bytespreserved. Whole-goal work-package counter stays8/15complete,7partial/open: original7–9, added2–4 andfinalacceptance. Externalfullqualification and originalLinuxpublicidentityrecoveryauthority remain unavailable; no criterion waived, no percentage claimed. See currentcheckpoint and completionaudit for exactscopes, historicalfailures and cleanupobservation.
+
+
+## Offline site time scope expansion —2026-11-29
+
+User explicitly resumed and added four implementation loops. Existing8/15 becomes **8/19 complete,11 open** (seven preservedqualificationpackages plus four time loops). No previous evidence discarded or release criterion waived. See [expanded plan](offline-site-time-plan-2026-11-29.md). Goal control confirms ACTIVE; originalbranch/goal unchanged.
+
+
+ExpandedtimeLoop1scopedexitcomplete2026-11-29: **9/19complete10open** (original8+timeLoop1; originalsevenretained+timeLoops2–4open). Implementationongoing, releaseNO-GOuntilrequirednewcode/gatesresolved. No hostclockchanges/publicNTP/downloads/VMcreation. Coreproof/rootNTPfixtureandrealPG/API/CMS/nativeWindowsACL+patch-filefixtures recordedunder /tmp/darshan-site-time-qa-20261129; exactdeployedclock/nativeclockqualificationNOTRUN. Seeexpandedplan andsite-time-contract-v1.

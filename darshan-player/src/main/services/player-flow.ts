@@ -35,6 +35,7 @@ import { getPlayerMetrics } from './telemetry/player-metrics'
 import { getDisplayManager } from './display-manager'
 import { getRealtimeService } from './realtime-service'
 import { getSecurePlaybackGuard, type SecurePlaybackGuardStatus } from './secure-playback-guard'
+import { getSiteTimeHealth, type SiteTimeHealth } from './site-time-health'
 import { clearMediaCacheTargets } from './media-cache-purge'
 import { getCacheManager } from './cache/cache-manager'
 import { getContentOwner } from './playback/content-owner'
@@ -96,6 +97,10 @@ export class PlayerFlow extends EventEmitter {
   private stopping = false
   private bootstrapPromise?: Promise<void>
   private recoveryRequestedDuringBootstrap = false
+  private siteTimeTimer?: NodeJS.Timeout
+  private siteTimeRecheck?: Promise<void>
+  private siteTimeResume?: () => Promise<unknown>
+  private readonly siteTimeBackoff = new ExponentialBackoff(5000, 25000, Number.MAX_SAFE_INTEGER, 0.2)
   private fallbackTransition?: Promise<void>
   private fallbackRevision = 0
   private readonly bootstrapBackoff = new ExponentialBackoff(2000, 30000, 10, 0.2)
@@ -317,18 +322,32 @@ export class PlayerFlow extends EventEmitter {
   }
 
   async start(): Promise<void> {
+    this.stopping = false
     this.bindLifecycleEvents()
     this.bindSnapshotListener()
     this.bindSecurePlaybackGuard()
-    await this.transitionState('BOOT', {
-      error: 'Starting player...',
-    })
-
     const persisted = this.store.getState()
     if (getSnapshotManager().hasAcceptedPlaybackControl()) getSecurePlaybackGuard().requireFreshPlaybackAuthority('persisted-authority-restart')
     if (persisted.lastPairingValidatedAt) {
       getSecurePlaybackGuard().seedBackendSuccess(Date.parse(persisted.lastPairingValidatedAt))
     }
+    if (!await this.requireSiteTime(() => this.start())) return
+    if (this.pairingService.hasPendingCompletion()) {
+      try {
+        await this.pairingService.recoverPendingCompletion()
+      } catch (error) {
+        if (isDeviceApiError(error) && error.code === 'TIME_SYNC_REQUIRED') await this.waitForSiteTime(error, () => this.start())
+        else {
+          await this.enterRecoveryRequired('Stored pairing completion is pending; retaining the existing identity and approval receipt.')
+          this.stopPairingTimers()
+          if (this.pairingService.isTransientRuntimeError(error)) {
+            this.bootstrapRetryTimer = setTimeout(() => { void this.start() }, this.bootstrapBackoff.getDelay())
+          }
+        }
+        return
+      }
+    }
+    await this.transitionState('BOOT', { error: 'Starting player...' })
     const identity = this.pairingService.getStoredIdentityHealth()
     const trustworthyDeviceId = this.pairingService.hasTrustworthyDeviceId()
 
@@ -411,6 +430,11 @@ export class PlayerFlow extends EventEmitter {
     action: 'retry-recovery' | 're-pair' | 'reset-doubtful-pairing' | 'refresh-pairing',
     payload?: Partial<PairingCodeRequest>
   ): Promise<void> {
+    if (action === 'refresh-pairing' && this.state === 'TIME_SYNC_WAITING') {
+      await this.retryRecovery()
+      return
+    }
+    if (!await this.requireSiteTime(() => this.performAction(action, payload))) return
     switch (action) {
       case 'retry-recovery':
         await this.retryRecovery()
@@ -433,6 +457,9 @@ export class PlayerFlow extends EventEmitter {
 
   stop(): void {
     this.stopping = true
+    if (this.siteTimeTimer) clearTimeout(this.siteTimeTimer)
+    this.siteTimeTimer = undefined
+    this.siteTimeResume = undefined
     this.liveCoordinator?.dispose()
     this.stopPairingTimers()
     this.stopBootstrapRetryTimer()
@@ -531,7 +558,91 @@ export class PlayerFlow extends EventEmitter {
     this.handlePlaylistUpdate(cachedPlaylist)
   }
 
+  private async requireSiteTime(resume: () => Promise<unknown>): Promise<boolean> {
+    const health = await getSiteTimeHealth().refresh()
+    this.updateStatus({ timeHealth: health })
+    this.scheduleSiteTimeCheck(health.required && health.status !== 'healthy')
+    if (!health.required || health.status === 'healthy') return true
+    this.siteTimeResume = resume
+    await this.enterSiteTimeWaiting(health)
+    return false
+  }
+
+  private async enterSiteTimeWaiting(health: SiteTimeHealth): Promise<void> {
+    this.stopPairingTimers()
+    this.stopBootstrapRetryTimer()
+    this.stopSecureRecoveryRetryTimer()
+    const guard = getSecurePlaybackGuard()
+    if (health.reason === 'CLOCK_JUMP_REQUIRES_FRESH_SAMPLE') guard.invalidatePlaybackAuthority('site-time-clock-jump')
+    if (!guard.isPlaybackLocked()) {
+      if (['PAIRED_RUNTIME', 'OFFLINE_USING_LAST_VALID_PAIRING', 'SOFT_RECOVERY'].includes(this.state)) {
+        this.updateStatus({ timeHealth: health, backendAvailable: false, error: `Site time unavailable: ${health.reason}` })
+        return
+      }
+      if (this.canUseOfflineLastValidatedPairing() && this.pairingService.getStoredIdentityHealth().health === 'complete') {
+        await this.enterOfflineUsingLastValidPairing(`Site time unavailable: ${health.reason}`)
+        this.updateStatus({ timeHealth: health })
+        return
+      }
+    }
+    this.stopRuntimeLoops(false)
+    this.liveCoordinator?.setContext(false)
+    // Time health never grants or extends authority. Any resumed playback must
+    // complete the existing authenticated bootstrap with a fresh signed lease.
+    getContentOwner().advance('blocked')
+    getPlaybackEngine().stop()
+    this.playbackReady = false
+    await this.transitionState('TIME_SYNC_WAITING', { timeHealth: health, online: false, backendAvailable: false,
+      awaitingManualRecovery: false, error: `Waiting for site time synchronization: ${health.reason}` })
+  }
+
+  private async waitForSiteTime(error: DeviceApiError, resume: () => Promise<unknown>): Promise<void> {
+    logger.info({ code: error.code, status: error.status }, 'Time-sensitive operation deferred until site time is healthy')
+    this.siteTimeResume = resume
+    const local = await getSiteTimeHealth().refresh()
+    await this.enterSiteTimeWaiting({ ...local, required: true, status: 'waiting', reason: 'BACKEND_TIME_SYNC_REQUIRED' })
+    this.scheduleSiteTimeCheck(true)
+  }
+
+  private scheduleSiteTimeCheck(waiting: boolean): void {
+    if (this.siteTimeTimer || this.stopping) return
+    if (!waiting) this.siteTimeBackoff.reset()
+    const delay = waiting ? this.siteTimeBackoff.getDelay() : 5000
+    this.siteTimeTimer = setTimeout(() => {
+      this.siteTimeTimer = undefined
+      void this.recheckSiteTime().catch(error => logger.warn({ error }, 'Site time recheck failed')).finally(() => {
+        const health = this.status.timeHealth
+        this.scheduleSiteTimeCheck(Boolean(this.siteTimeResume || (health?.required && health.status !== 'healthy')))
+      })
+    }, delay)
+    this.siteTimeTimer.unref?.()
+  }
+
+  private async recheckSiteTime(): Promise<void> {
+    if (this.stopping) return
+    if (this.siteTimeRecheck) return await this.siteTimeRecheck
+    const work = (async () => {
+      const health = await getSiteTimeHealth().refresh()
+      this.updateStatus({ timeHealth: health })
+      if (health.required && health.status !== 'healthy') {
+        await getSnapshotManager().refreshRevocations()
+        if (this.state !== 'TIME_SYNC_WAITING') {
+          this.siteTimeResume ??= () => this.bootstrapAuthenticatedRuntime()
+          await this.enterSiteTimeWaiting(health)
+        }
+        return
+      }
+      const resume = this.siteTimeResume
+      this.siteTimeResume = undefined
+      if (resume && !this.stopping) await resume()
+    })()
+    this.siteTimeRecheck = work
+    try { await work } finally { if (this.siteTimeRecheck === work) this.siteTimeRecheck = undefined }
+  }
+
   private async bootstrapAuthenticatedRuntime(): Promise<void> {
+    if (this.bootstrapPromise) return await this.bootstrapPromise
+    if (!await this.requireSiteTime(() => this.bootstrapAuthenticatedRuntime())) return
     if (this.bootstrapPromise) return await this.bootstrapPromise
     // A control accepted during locked bootstrap emits recovery-requested.
     // Bootstrap already owns that identity/snapshot revalidation; a competing
@@ -560,7 +671,7 @@ export class PlayerFlow extends EventEmitter {
     // A background reconnect attempt must not replace valid cached playback
     // with the bootstrap surface. Keep the offline lifecycle authoritative
     // until the backend has actually accepted the stored identity.
-    if (this.state !== 'OFFLINE_USING_LAST_VALID_PAIRING') {
+    if (!['PAIRED_RUNTIME', 'OFFLINE_USING_LAST_VALID_PAIRING', 'SOFT_RECOVERY'].includes(this.state)) {
       await this.transitionState('BOOTSTRAP_AUTH', {
         error: 'Validating device pairing with backend...',
         backendAvailable: false,
@@ -869,6 +980,7 @@ export class PlayerFlow extends EventEmitter {
   }
 
   private async recoverSecurePlaybackAfterBackendReturn(): Promise<void> {
+    if (!await this.requireSiteTime(() => this.startSecurePlaybackRecovery())) return
     const guard = getSecurePlaybackGuard()
     if (!guard.isPlaybackLocked()) {
       return
@@ -906,6 +1018,10 @@ export class PlayerFlow extends EventEmitter {
         recoveryReason: undefined,
       })
     } catch (error) {
+      if (isDeviceApiError(error) && error.code === 'TIME_SYNC_REQUIRED') {
+        await this.waitForSiteTime(error, () => this.startSecurePlaybackRecovery())
+        return
+      }
       if (
         this.pairingService.isDeviceNotRegisteredError(error) ||
         this.pairingService.isInvalidCredentialError(error)
@@ -997,6 +1113,10 @@ export class PlayerFlow extends EventEmitter {
   }
 
   private async handleBootstrapFailure(error: unknown): Promise<void> {
+    if (isDeviceApiError(error) && error.code === 'TIME_SYNC_REQUIRED') {
+      await this.waitForSiteTime(error, () => this.bootstrapAuthenticatedRuntime())
+      return
+    }
     logger.warn(
       {
         error,
@@ -1147,6 +1267,11 @@ export class PlayerFlow extends EventEmitter {
   }
 
   private async enterHardRecovery(reason: string, overrides?: Partial<PairingCodeRequest>): Promise<void> {
+    // A confirmed identity rejection revokes playback immediately even when
+    // replacement pairing must wait for time health. Keep identity files until
+    // the normal protected recovery path can run.
+    getSecurePlaybackGuard().requireFreshPlaybackAuthority('hard-recovery-required')
+    if (!await this.requireSiteTime(() => this.enterHardRecovery(reason, overrides))) return
     this.stopBootstrapRetryTimer()
     this.stopPairingTimers()
     this.stopRuntimeLoops(false)
@@ -1187,6 +1312,10 @@ export class PlayerFlow extends EventEmitter {
       return response
     } catch (error) {
       logger.error({ error }, 'Pairing request failed')
+      if (isDeviceApiError(error) && error.code === 'TIME_SYNC_REQUIRED') {
+        await this.waitForSiteTime(error, () => this.requestFreshPairingCode(overrides, failureState))
+        return null
+      }
       await this.pairingService.markPairingRequestInDoubt((error as Error).message)
       await this.transitionState(failureState, {
         error: (error as Error).message,
@@ -1288,6 +1417,8 @@ export class PlayerFlow extends EventEmitter {
   }
 
   private async pollPairingStatus(): Promise<void> {
+    if (!await this.requireSiteTime(() => this.pollPairingStatus())) return
+    if (this.pairingService.hasPendingCompletion()) { await this.resumeStoredPairingCompletion(); return }
     if (this.state === 'RECOVERY_REQUIRED') {
       await this.pollRecoveryStatus()
       return
@@ -1341,6 +1472,8 @@ export class PlayerFlow extends EventEmitter {
   }
 
   private async pollRecoveryStatus(): Promise<void> {
+    if (!await this.requireSiteTime(() => this.pollRecoveryStatus())) return
+    if (this.pairingService.hasPendingCompletion()) { await this.resumeStoredPairingCompletion(); return }
     if (!this.pairingService.hasTrustworthyDeviceId()) {
       await this.enterHardRecovery('Stored device id is no longer usable')
       return
@@ -1415,6 +1548,7 @@ export class PlayerFlow extends EventEmitter {
       Boolean(activePairing.pairing_code && activePairing.pairing_code !== current.pairingCode)
     await this.store.update({
       activePairingMode: activePairing.mode,
+      activePairingId: activePairing.id,
       pairingCode: activePairing.pairing_code || current.pairingCode,
       pairingExpiresAt: activePairing.expires_at || current.pairingExpiresAt,
       pairingGeneration: activePairing.generation ?? current.pairingGeneration,
@@ -1423,7 +1557,23 @@ export class PlayerFlow extends EventEmitter {
     })
   }
 
+  private async resumeStoredPairingCompletion(): Promise<void> {
+    try {
+      await this.pairingService.recoverPendingCompletion()
+      await this.bootstrapAuthenticatedRuntime()
+    } catch (error) {
+      if (isDeviceApiError(error) && error.code === 'TIME_SYNC_REQUIRED') {
+        await this.waitForSiteTime(error, () => this.resumeStoredPairingCompletion())
+        return
+      }
+      await this.enterRecoveryRequired('Pending pairing completion could not be recovered; identity has been preserved.')
+      this.stopPairingTimers()
+      if (this.pairingService.isTransientRuntimeError(error)) this.schedulePairingStatusPoll(this.pairingPollBackoff.getDelay())
+    }
+  }
+
   private async attemptPairingCompletion(): Promise<PairingResponse | null> {
+    if (!await this.requireSiteTime(() => this.attemptPairingCompletion())) return null
     const currentMode = this.store.getState().activePairingMode
     const pairingCode = this.pairingService.getLastPairingCode()
 
@@ -1445,6 +1595,10 @@ export class PlayerFlow extends EventEmitter {
       await this.bootstrapAuthenticatedRuntime()
       return response
     } catch (error) {
+      if (isDeviceApiError(error) && error.code === 'TIME_SYNC_REQUIRED') {
+        await this.waitForSiteTime(error, () => this.attemptPairingCompletion())
+        return null
+      }
       if (this.pairingService.isPairingNotConfirmedError(error)) {
         if (currentMode === 'RECOVERY') {
           await this.enterRecoveryRequired('Recovery pairing is not confirmed yet. Continuing to poll...')
@@ -1487,6 +1641,8 @@ export class PlayerFlow extends EventEmitter {
   }
 
   private async retryRecovery(): Promise<void> {
+    if (!await this.requireSiteTime(() => this.retryRecovery())) return
+    if (this.pairingService.hasPendingCompletion()) { await this.resumeStoredPairingCompletion(); return }
     const identity = this.pairingService.getStoredIdentityHealth()
     const trustworthyDeviceId = this.pairingService.hasTrustworthyDeviceId()
 
@@ -1504,6 +1660,7 @@ export class PlayerFlow extends EventEmitter {
   }
 
   private async handleRuntimeAuthFailure(event: RuntimeAuthFailureEvent): Promise<void> {
+    if (event.error.code === 'TIME_SYNC_REQUIRED') { await this.waitForSiteTime(event.error, () => this.retryRecovery()); return }
     logger.warn(
       { source: event.source, code: event.error.code, message: event.error.message },
       'Runtime auth failure received'
@@ -1519,11 +1676,13 @@ export class PlayerFlow extends EventEmitter {
     }
 
     if (this.pairingService.isDeviceNotRegisteredError(event.error)) {
+      getSecurePlaybackGuard().requireFreshPlaybackAuthority('device-not-registered')
       await this.enterHardRecovery('Device not registered in backend')
       return
     }
 
     if (this.pairingService.isInvalidCredentialError(event.error)) {
+      getSecurePlaybackGuard().requireFreshPlaybackAuthority('device-authentication-rejected')
       // A deleted screen loses its certificate before its next authenticated
       // request. Confirm the missing screen through REST before clearing local
       // identity; a revoked credential can still belong to an existing screen.
@@ -1534,6 +1693,7 @@ export class PlayerFlow extends EventEmitter {
           return
         }
       } catch (error) {
+        if (isDeviceApiError(error) && error.code === 'TIME_SYNC_REQUIRED') { await this.waitForSiteTime(error, () => this.retryRecovery()); return }
         logger.warn({ error }, 'Could not confirm screen identity after authentication failure')
       }
       await this.enterRecoveryRequired(event.error.message || 'Device credentials are no longer valid')
@@ -1562,6 +1722,7 @@ export class PlayerFlow extends EventEmitter {
 
     if (
       next === 'LOCAL_IDENTITY_PRESENT' ||
+      next === 'TIME_SYNC_WAITING' ||
       next === 'BOOTSTRAP_AUTH' ||
       next === 'RECOVERY_REQUIRED' ||
       next === 'HARD_RECOVERY' ||
