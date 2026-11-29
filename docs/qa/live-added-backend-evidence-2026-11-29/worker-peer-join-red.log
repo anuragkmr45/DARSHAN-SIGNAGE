@@ -1,0 +1,33 @@
+
+ RUN  v1.6.1 /home/hexmon/Desktop/DARSHAN-SIGNAGE-take-down-reliability/darshan-server
+
+ ❯ src/services/live-runtime-worker.unit.test.ts  (7 tests | 1 failed | 6 skipped) 15ms
+   ❯ src/services/live-runtime-worker.unit.test.ts > joins all claimed peers before Stop resolves when one claim rejects early
+     → three claimed peer operations still own pending RPC work: expected true to be false // Object.is equality
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/services/live-runtime-worker.unit.test.ts > joins all claimed peers before Stop resolves when one claim rejects early
+AssertionError: three claimed peer operations still own pending RPC work: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ src/services/live-runtime-worker.unit.test.ts:61:81
+     59|   try {
+     60|     await vi.advanceTimersByTimeAsync(1);
+     61|     expect(stopped, 'three claimed peer operations still own pending R…
+       |                                                                                 ^
+     62|   } finally { release(); await stopping; }
+     63|   expect(stopped).toBe(true);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 6 skipped (7)
+   Start at  07:29:00
+   Duration  464ms (transform 107ms, setup 0ms, collect 80ms, tests 15ms, environment 0ms, prepare 97ms)
+

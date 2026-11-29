@@ -1,0 +1,10 @@
+
+ RUN  v1.6.1 /home/hexmon/Desktop/DARSHAN-SIGNAGE-take-down-reliability/darshan-server
+
+ ✓ src/routes/live-runtime.test.ts  (47 tests) 15087ms
+
+ Test Files  1 passed (1)
+      Tests  47 passed (47)
+   Start at  07:18:46
+   Duration  17.29s (transform 1.13s, setup 0ms, collect 1.81s, tests 15.09s, environment 0ms, prepare 86ms)
+

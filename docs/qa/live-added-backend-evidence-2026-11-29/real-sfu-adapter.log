@@ -1,0 +1,32 @@
+TAP version 13
+# Subtest: owned real SFU enforces RPC credentials and idempotent absent removal without deleting its room
+not ok 1 - owned real SFU enforces RPC credentials and idempotent absent removal without deleting its room
+  ---
+  duration_ms: 146.731939
+  location: '/home/hexmon/Desktop/DARSHAN-SIGNAGE-take-down-reliability/darshan-media/test/real-sfu-adapter.test.js:8:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+    
+      assert.ok(diagnostics.includes('SFU_REMOVE_AUTH'))
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///home/hexmon/Desktop/DARSHAN-SIGNAGE-take-down-reliability/darshan-media/test/real-sfu-adapter.test.js:30:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    async Test.run (node:internal/test_runner/test:797:9)
+    async Test.processPendingSubtests (node:internal/test_runner/test:526:7)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 467.947452

@@ -1,0 +1,10 @@
+
+ RUN  v1.6.1 /home/hexmon/Desktop/DARSHAN-SIGNAGE-take-down-reliability/darshan-server
+
+ ✓ src/services/live-disable-composed.test.ts  (1 test) 8172ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  07:49:00
+   Duration  13.39s (transform 3.08s, setup 0ms, collect 4.79s, tests 8.17s, environment 0ms, prepare 84ms)
+

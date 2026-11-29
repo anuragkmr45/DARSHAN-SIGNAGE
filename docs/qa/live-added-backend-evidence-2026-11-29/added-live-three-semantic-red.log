@@ -1,0 +1,98 @@
+
+ RUN  v1.6.1 /home/hexmon/Desktop/DARSHAN-SIGNAGE-take-down-reliability/darshan-server
+
+ ❯ src/routes/live-runtime.test.ts  (47 tests | 3 failed | 44 skipped) 2412ms
+   ❯ src/routes/live-runtime.test.ts > durable live runtime with actual PostgreSQL and Fastify authorization > reconciles expired same-runtime receiver authority before creating a fresh tombstone-safe identity
+     → {"version":1,"authority_epoch":"a1874616-cab9-4e90-a7ea-4010b94dcdd1","server_now":"2026-11-29T01:43:29.874Z","live_version":"a1874616-cab9-4e90-a7ea-4010b94dcdd1/5d017e26-0665-43d4-9929-8b9c88683dc0/1/2","occurrence_id":"02012fcc-9484-44e1-9686-e29ac6178bee","publish_id":"f08d5553-3b09-4976-92a0-2a95b1fc405c","schedule_item_id":"6d9f39ae-af2f-44bc-8a22-895d439eb36f","run_id":"5d017e26-0665-43d4-9929-8b9c88683dc0","generation":1,"admission_id":"9efd93da-14e8-4084-bffa-c848e29e92bf","role":"receiver","participant_id":"receiver_89f4b30d-194b-4d99-bc41-137ce5bb4087_e14d3ecf-fbd6-4749-8f8b-6efa48d31bf4","presenter_participant_id":"presenter_5d017e26-0665-43d4-9929-8b9c88683dc0","presenter_user_id":"e11ec63e-3064-4311-8df4-1fb3180bba3b","microphone":true,"screen_share_audio":false,"status":"READY","retry_after_ms":500}: expected 202 to be 503 // Object.is equality
+   ❯ src/routes/live-runtime.test.ts > durable live runtime with actual PostgreSQL and Fastify authorization > denies a superseded authorization callback without revoking the newer valid admission revision
+     → expected { …(19) } to deeply equal { …(19) }
+   ❯ src/routes/live-runtime.test.ts > durable live runtime with actual PostgreSQL and Fastify authorization > accepts only exact recorded historical media death proof and preserves a current replacement run
+     → {"success":false,"error":{"code":"LIVE_WITNESS_FENCE_MISMATCH","message":"The host witness does not match the current authority.","details":null,"traceId":null}}: expected 409 to be 200 // Object.is equality
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/routes/live-runtime.test.ts > durable live runtime with actual PostgreSQL and Fastify authorization > reconciles expired same-runtime receiver authority before creating a fresh tombstone-safe identity
+AssertionError: {"version":1,"authority_epoch":"a1874616-cab9-4e90-a7ea-4010b94dcdd1","server_now":"2026-11-29T01:43:29.874Z","live_version":"a1874616-cab9-4e90-a7ea-4010b94dcdd1/5d017e26-0665-43d4-9929-8b9c88683dc0/1/2","occurrence_id":"02012fcc-9484-44e1-9686-e29ac6178bee","publish_id":"f08d5553-3b09-4976-92a0-2a95b1fc405c","schedule_item_id":"6d9f39ae-af2f-44bc-8a22-895d439eb36f","run_id":"5d017e26-0665-43d4-9929-8b9c88683dc0","generation":1,"admission_id":"9efd93da-14e8-4084-bffa-c848e29e92bf","role":"receiver","participant_id":"receiver_89f4b30d-194b-4d99-bc41-137ce5bb4087_e14d3ecf-fbd6-4749-8f8b-6efa48d31bf4","presenter_participant_id":"presenter_5d017e26-0665-43d4-9929-8b9c88683dc0","presenter_user_id":"e11ec63e-3064-4311-8df4-1fb3180bba3b","microphone":true,"screen_share_audio":false,"status":"READY","retry_after_ms":500}: expected 202 to be 503 // Object.is equality
+
+- Expected
++ Received
+
+- 503
++ 202
+
+ ❯ src/routes/live-runtime.test.ts:592:99
+    590|     await pool.query(`UPDATE live_admissions SET last_authorized_at=(n…
+    591|     teardown=false;const retry={...body,request_id:randomUUID()};
+    592|     const expired=await deviceInvoke(d,'POST',path,retry);expect(expir…
+       |                                                                                                   ^
+    593|     expect(await scalar('SELECT state,teardown_confirmed_at FROM live_…
+    594|     await pump();expect((await deviceInvoke(d,'POST',path,retry)).stat…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  src/routes/live-runtime.test.ts > durable live runtime with actual PostgreSQL and Fastify authorization > denies a superseded authorization callback without revoking the newer valid admission revision
+AssertionError: expected { …(19) } to deeply equal { …(19) }
+
+- Expected
++ Received
+
+  Object {
+    "authority_age_anchor_at": "2026-11-29 01:43:29.979996",
+    "certificate_serial": null,
+    "created_at": "2026-11-29 01:43:30.02",
+    "generation": 1,
+    "id": "7f2a92c5-7047-43b5-b0a8-3a5aeaa2aa14",
+    "last_authorized_at": "2026-11-29 01:43:30.165",
+-   "operation_revision": "2",
++   "operation_revision": "3",
+    "participant_id": "presenter_c3957439-16bb-4c12-b77b-5baf2e8fd212",
+    "readiness": null,
+-   "revoked_at": null,
++   "revoked_at": "2026-11-29 01:43:30.204",
+    "role": "presenter",
+    "run_id": "c3957439-16bb-4c12-b77b-5baf2e8fd212",
+    "runtime_session_id": "704f6a8f-3bbf-4843-96de-7e1fa030f3d9",
+    "screen_id": null,
+    "session_jti": "8549cc5e-582f-40fa-83b3-e44ca5ff4973",
+-   "state": "ACTIVE",
++   "state": "REVOKING",
+    "teardown_confirmed_at": null,
+-   "updated_at": "2026-11-29 01:43:30.165",
++   "updated_at": "2026-11-29 01:43:30.204",
+    "user_id": "e11ec63e-3064-4311-8df4-1fb3180bba3b",
+  }
+
+ ❯ src/routes/live-runtime.test.ts:612:96
+    610|     const denied=await server.inject({method:'POST',url:'/api/v1/inter…
+    611|     expect(denied.statusCode,denied.body).toBe(200);expect(denied.json…
+    612|     expect(await scalar('SELECT * FROM live_admissions WHERE id=$1',[a…
+       |                                                                                                ^
+    613|     expect(await scalar(`SELECT count(*)::int n FROM live_media_operat…
+    614|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  src/routes/live-runtime.test.ts > durable live runtime with actual PostgreSQL and Fastify authorization > accepts only exact recorded historical media death proof and preserves a current replacement run
+AssertionError: {"success":false,"error":{"code":"LIVE_WITNESS_FENCE_MISMATCH","message":"The host witness does not match the current authority.","details":null,"traceId":null}}: expected 409 to be 200 // Object.is equality
+
+- Expected
++ Received
+
+- 200
++ 409
+
+ ❯ src/routes/live-runtime.test.ts:624:80
+    622|     const proof={witness_id:randomUUID(),node_instance_id:historicalNo…
+    623|     const send=(payload:any)=>server.inject({method:'POST',url:'/api/v…
+    624|     const accepted=await send(proof);expect(accepted.statusCode,accept…
+       |                                                                                ^
+    625|     expect((await send(proof)).statusCode).toBe(200);
+    626|     expect((await send({...proof,process_start_ticks:'9999'})).statusC…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+ Test Files  1 failed (1)
+      Tests  3 failed | 44 skipped (47)
+   Start at  07:13:25
+   Duration  4.52s (transform 1.09s, setup 0ms, collect 1.73s, tests 2.41s, environment 0ms, prepare 80ms)
+

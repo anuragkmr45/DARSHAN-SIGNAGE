@@ -1,0 +1,10 @@
+
+ RUN  v1.6.1 /home/hexmon/Desktop/DARSHAN-SIGNAGE-take-down-reliability/darshan-server
+
+ ✓ src/routes/device-heartbeat-capabilities.test.ts  (11 tests) 893ms
+
+ Test Files  1 passed (1)
+      Tests  11 passed (11)
+   Start at  07:23:00
+   Duration  4.06s (transform 1.66s, setup 0ms, collect 2.81s, tests 893ms, environment 0ms, prepare 79ms)
+

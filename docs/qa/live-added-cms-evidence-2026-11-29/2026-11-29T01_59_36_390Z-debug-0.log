@@ -1,0 +1,19 @@
+0 verbose cli /home/hexmon/.nvm/versions/node/v20.20.2/bin/node /home/hexmon/.nvm/versions/node/v20.20.2/lib/node_modules/npm/bin/npm-cli.js
+1 info using npm@10.8.2
+2 info using node@v20.20.2
+3 silly config load:file:/home/hexmon/.nvm/versions/node/v20.20.2/lib/node_modules/npm/npmrc
+4 silly config load:file:/home/hexmon/Desktop/DARSHAN-SIGNAGE-take-down-reliability/darshan-cms/.npmrc
+5 silly config load:file:/home/hexmon/.npmrc
+6 silly config load:file:/home/hexmon/.nvm/versions/node/v20.20.2/etc/npmrc
+7 verbose title npm exec vitest run --minWorkers=1 --maxWorkers=1
+8 verbose argv "exec" "--" "vitest" "run" "--minWorkers=1" "--maxWorkers=1"
+9 verbose logfile logs-max:10 dir:/home/hexmon/.npm/_logs/2026-11-29T01_59_36_390Z-
+10 verbose logfile /home/hexmon/.npm/_logs/2026-11-29T01_59_36_390Z-debug-0.log
+11 silly logfile start cleaning logs, removing 1 files
+12 silly logfile done cleaning log files
+13 verbose cwd /home/hexmon/Desktop/DARSHAN-SIGNAGE-take-down-reliability/darshan-cms
+14 verbose os Linux 7.0.0-43-generic
+15 verbose node v20.20.2
+16 verbose npm  v10.8.2
+17 verbose exit 0
+18 info ok

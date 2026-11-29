@@ -1,0 +1,33 @@
+
+ RUN  v1.6.1 /home/hexmon/Desktop/DARSHAN-SIGNAGE-take-down-reliability/darshan-server
+
+ ❯ src/routes/live-runtime.test.ts  (47 tests | 1 failed | 46 skipped) 2075ms
+   ❯ src/routes/live-runtime.test.ts > durable live runtime with actual PostgreSQL and Fastify authorization > reconciles expired same-runtime receiver authority before creating a fresh tombstone-safe identity
+     → {"version":1,"authority_epoch":"0fe4f48a-1c92-4c18-a815-830ef7963d3d","server_now":"2026-11-29T01:50:26.356Z","live_version":"0fe4f48a-1c92-4c18-a815-830ef7963d3d/a7ec96f0-4fff-470b-b5b1-6f192672c2a1/1/2","occurrence_id":"03a01401-f8b1-4fad-8ec0-82462ced21ef","publish_id":"bcbae517-269c-49d0-b9e7-1601433e8598","schedule_item_id":"26ab0753-6e51-4f1e-94fc-672bd216a319","run_id":"a7ec96f0-4fff-470b-b5b1-6f192672c2a1","generation":1,"admission_id":"65cdeef5-025a-4661-94c2-6f367cbbf8af","role":"receiver","participant_id":"receiver_7b86e14d-05f4-41c8-a817-99cabde2772f_86529dfa-3efa-4a27-ae57-8940baaced4b_65cdeef5-025a-4661-94c2-6f367cbbf8af","presenter_participant_id":"presenter_a7ec96f0-4fff-470b-b5b1-6f192672c2a1","presenter_user_id":"0a02c385-0c94-44f3-8b44-28c960facfa2","microphone":true,"screen_share_audio":false,"status":"READY","retry_after_ms":500}: expected 202 to be 503 // Object.is equality
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/routes/live-runtime.test.ts > durable live runtime with actual PostgreSQL and Fastify authorization > reconciles expired same-runtime receiver authority before creating a fresh tombstone-safe identity
+AssertionError: {"version":1,"authority_epoch":"0fe4f48a-1c92-4c18-a815-830ef7963d3d","server_now":"2026-11-29T01:50:26.356Z","live_version":"0fe4f48a-1c92-4c18-a815-830ef7963d3d/a7ec96f0-4fff-470b-b5b1-6f192672c2a1/1/2","occurrence_id":"03a01401-f8b1-4fad-8ec0-82462ced21ef","publish_id":"bcbae517-269c-49d0-b9e7-1601433e8598","schedule_item_id":"26ab0753-6e51-4f1e-94fc-672bd216a319","run_id":"a7ec96f0-4fff-470b-b5b1-6f192672c2a1","generation":1,"admission_id":"65cdeef5-025a-4661-94c2-6f367cbbf8af","role":"receiver","participant_id":"receiver_7b86e14d-05f4-41c8-a817-99cabde2772f_86529dfa-3efa-4a27-ae57-8940baaced4b_65cdeef5-025a-4661-94c2-6f367cbbf8af","presenter_participant_id":"presenter_a7ec96f0-4fff-470b-b5b1-6f192672c2a1","presenter_user_id":"0a02c385-0c94-44f3-8b44-28c960facfa2","microphone":true,"screen_share_audio":false,"status":"READY","retry_after_ms":500}: expected 202 to be 503 // Object.is equality
+
+- Expected
++ Received
+
+- 503
++ 202
+
+ ❯ src/routes/live-runtime.test.ts:592:98
+    590|     await pool.query(`UPDATE live_admissions SET last_authorized_at=(n…
+    591|     teardown=false;const retry={...body,request_id:randomUUID()};
+    592|     const expired=await deviceInvoke(d,'POST',path,body);expect(expire…
+       |                                                                                                  ^
+    593|     expect(await scalar('SELECT state,teardown_confirmed_at FROM live_…
+    594|     await pump();expect((await deviceInvoke(d,'POST',path,retry)).stat…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 46 skipped (47)
+   Start at  07:20:22
+   Duration  4.17s (transform 1.09s, setup 0ms, collect 1.72s, tests 2.08s, environment 0ms, prepare 83ms)
+

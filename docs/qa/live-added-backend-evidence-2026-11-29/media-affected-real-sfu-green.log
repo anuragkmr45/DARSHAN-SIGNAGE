@@ -1,0 +1,176 @@
+TAP version 13
+# Subtest: receiver JWT is subscribe-only with no data publishing or room administration
+ok 1 - receiver JWT is subscribe-only with no data publishing or room administration
+  ---
+  duration_ms: 4.123061
+  ...
+# Subtest: presenter JWT permits only approved source types and no receiving
+ok 2 - presenter JWT permits only approved source types and no receiving
+  ---
+  duration_ms: 1.851062
+  ...
+# Subtest: removal of an absent participant is idempotent; other errors fail
+ok 3 - removal of an absent participant is idempotent; other errors fail
+  ---
+  duration_ms: 1.38492
+  ...
+# Subtest: hung management request is bounded rather than silently retaining media
+ok 4 - hung management request is bounded rather than silently retaining media
+  ---
+  duration_ms: 25.32848
+  ...
+# Subtest: participant confirmation tolerates a transient cold-node timeout without widening cleanup authority
+ok 5 - participant confirmation tolerates a transient cold-node timeout without widening cleanup authority
+  ---
+  duration_ms: 20.89383
+  ...
+# Subtest: unconfirmed participant registration remains bounded and permission denial is immediate
+ok 6 - unconfirmed participant registration remains bounded and permission denial is immediate
+  ---
+  duration_ms: 50.876446
+  ...
+# Subtest: actual SDK HTTP auth failure shape 401 remains fatal and reports only a safe auth diagnostic
+ok 7 - actual SDK HTTP auth failure shape 401 remains fatal and reports only a safe auth diagnostic
+  ---
+  duration_ms: 1.123656
+  ...
+# Subtest: actual SDK HTTP auth failure shape 403 remains fatal and reports only a safe auth diagnostic
+ok 8 - actual SDK HTTP auth failure shape 403 remains fatal and reports only a safe auth diagnostic
+  ---
+  duration_ms: 0.524973
+  ...
+# Subtest: strict mode grants only canonical backend policy and denies synchronous prototype bypasses
+ok 9 - strict mode grants only canonical backend policy and denies synchronous prototype bypasses
+  ---
+  duration_ms: 8.275106
+  ...
+# Subtest: foreign node or epoch commands cannot allocate revision state or install revocation tombstones
+ok 10 - foreign node or epoch commands cannot allocate revision state or install revocation tombstones
+  ---
+  duration_ms: 2.127595
+  ...
+# Subtest: unknown admission revocation is permanent, observable and idempotent without a ticket
+ok 11 - unknown admission revocation is permanent, observable and idempotent without a ticket
+  ---
+  duration_ms: 0.974473
+  ...
+# Subtest: unknown exact-run revocation fences that generation and lower generations without touching its replacement
+ok 12 - unknown exact-run revocation fences that generation and lower generations without touching its replacement
+  ---
+  duration_ms: 2.042875
+  ...
+# Subtest: admission stop before the first fresh verification completes prevents a delayed create
+ok 13 - admission stop before the first fresh verification completes prevents a delayed create
+  ---
+  duration_ms: 1.739721
+  ...
+# Subtest: run stop before the first fresh verification completes prevents a delayed create
+ok 14 - run stop before the first fresh verification completes prevents a delayed create
+  ---
+  duration_ms: 1.144144
+  ...
+# Subtest: same or older revision grants never rotate a ticket or replace a live connection
+ok 15 - same or older revision grants never rotate a ticket or replace a live connection
+  ---
+  duration_ms: 2.21993
+  ...
+# Subtest: a newer pending grant cancels the older check and its late result cannot extend the newer lease
+ok 16 - a newer pending grant cancels the older check and its late result cannot extend the newer lease
+  ---
+  duration_ms: 2.485753
+  ...
+# Subtest: fresh-verification latency consumes both the lease and approved-window budget
+ok 17 - fresh-verification latency consumes both the lease and approved-window budget
+  ---
+  duration_ms: 1.628171
+  ...
+# Subtest: a fresh check that consumes the safety budget never publishes a ticket
+ok 18 - a fresh check that consumes the safety budget never publishes a ticket
+  ---
+  duration_ms: 1.145728
+  ...
+# Subtest: fresh renewal cannot revive authority whose old cleanup boundary passed during the check
+ok 19 - fresh renewal cannot revive authority whose old cleanup boundary passed during the check
+  ---
+  duration_ms: 5.415897
+  ...
+# Subtest: every strict reconnect ticket needs a fresh current check and explicit denial removes old authority
+ok 20 - every strict reconnect ticket needs a fresh current check and explicit denial removes old authority
+  ---
+  duration_ms: 1.841584
+  ...
+# Subtest: fresh check nonce, epoch, operation and canonical policy mismatches cannot allocate authority
+ok 21 - fresh check nonce, epoch, operation and canonical policy mismatches cannot allocate authority
+  ---
+  duration_ms: 2.22007
+  ...
+# Subtest: CREATE, RENEW and TICKET require an explicit boolean allow decision
+ok 22 - CREATE, RENEW and TICKET require an explicit boolean allow decision
+  ---
+  duration_ms: 9.159619
+  ...
+# Subtest: hung fresh checks abort within their bounded timeout without allocating a grant
+ok 23 - hung fresh checks abort within their bounded timeout without allocating a grant
+  ---
+  duration_ms: 21.509355
+  ...
+# Subtest: run teardown remains unconfirmed and occupied while SFU removal is pending
+ok 24 - run teardown remains unconfirmed and occupied while SFU removal is pending
+  ---
+  duration_ms: 1.726977
+  ...
+# Subtest: logical REVOKED cannot report teardown or release capacity until isolation actually completes
+ok 25 - logical REVOKED cannot report teardown or release capacity until isolation actually completes
+  ---
+  duration_ms: 4.095518
+  ...
+# Subtest: failed isolation stays unconfirmed and retains the occupied run
+ok 26 - failed isolation stays unconfirmed and retains the occupied run
+  ---
+  duration_ms: 1.91863
+  ...
+# Subtest: state exhaustion isolates without evicting a previously acknowledged tombstone
+ok 27 - state exhaustion isolates without evicting a previously acknowledged tombstone
+  ---
+  duration_ms: 2.597384
+  ...
+# Subtest: pending-check overload isolates and cancels prior verification instead of growing without bound
+ok 28 - pending-check overload isolates and cancels prior verification instead of growing without bound
+  ---
+  duration_ms: 2.02456
+  ...
+# Subtest: unknown authority modes refuse startup before opening listeners or constructing prototype authority
+ok 29 - unknown authority modes refuse startup before opening listeners or constructing prototype authority
+  ---
+  duration_ms: 1.468328
+  ...
+# Subtest: backend headroom defers new runs while current run admissions and renewals remain authorized
+ok 30 - backend headroom defers new runs while current run admissions and renewals remain authorized
+  ---
+  duration_ms: 2.216994
+  ...
+# Subtest: expired receiver recovery keeps old tombstones and a healthy receiver while fresh admission-specific identity succeeds
+ok 31 - expired receiver recovery keeps old tombstones and a healthy receiver while fresh admission-specific identity succeeds
+  ---
+  duration_ms: 1.908832
+  ...
+# Subtest: late denied superseded callback cannot revoke a newer valid receiver
+ok 32 - late denied superseded callback cannot revoke a newer valid receiver
+  ---
+  duration_ms: 1.072729
+  ...
+# REAL_SFU_ADAPTER_EVIDENCE {"real_room_api":true,"joined_participants":0,"exact_absent_removal_idempotent":true,"room_preserved":true,"wrong_credentials_rejected":true,"scope":"loopback real SFU RPC only; no WebRTC/RTP/physical receiver, TLS deployment or fleet qualification"}
+# Subtest: owned real SFU enforces RPC credentials and idempotent absent removal without deleting its room
+ok 33 - owned real SFU enforces RPC credentials and idempotent absent removal without deleting its room
+  ---
+  duration_ms: 115.946083
+  ...
+1..33
+# tests 33
+# suites 0
+# pass 33
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1178.534869

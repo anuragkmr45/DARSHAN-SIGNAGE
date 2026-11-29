@@ -1,0 +1,30 @@
+
+ RUN  v1.6.1 /home/hexmon/Desktop/DARSHAN-SIGNAGE-take-down-reliability/darshan-server
+
+ ❯ src/services/live-disable-composed.test.ts  (1 test) 16ms
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/services/live-disable-composed.test.ts > LIVE Take Down followed by disabled ordinary compatibility (owned full-schema API)
+AppError: Playback authority witness is missing, unsafe or unreadable.
+ ❯ unavailable src/services/ordinary-authority-epoch.ts:17:10
+     15| type WitnessRead = { bytes: Buffer; identity: string };
+     16| function unavailable(message = 'Ordinary playback authority is unavail…
+     17|   return new AppError({ statusCode: 503, code: 'PLAYBACK_AUTHORITY_UNA…
+       |          ^
+     18| }
+     19| 
+ ❯ readProtectedOrdinaryWitness src/services/ordinary-authority-epoch.ts:41:19
+ ❯ new OrdinaryAuthorityEpochGuard src/services/ordinary-authority-epoch.ts:50:19
+ ❯ Module.assertOrdinaryAuthorityReady src/services/ordinary-authority-epoch.ts:91:13
+ ❯ src/services/live-disable-composed.test.ts:37:38
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { statusCode: 503, code: 'PLAYBACK_AUTHORITY_UNAVAILABLE', details: null }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+ Test Files  1 failed (1)
+      Tests   (1)
+   Start at  07:48:31
+   Duration  5.53s (transform 3.26s, setup 0ms, collect 5.12s, tests 16ms, environment 0ms, prepare 88ms)
+
