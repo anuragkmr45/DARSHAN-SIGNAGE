@@ -1,0 +1,13 @@
+{
+  "package": "app-builder-lib",
+  "version": "25.1.8",
+  "resolved": "https://registry.npmjs.org/app-builder-lib/-/app-builder-lib-25.1.8.tgz",
+  "lock_integrity": "sha512-pCqe7dfsQFBABC1jeKZXQWhGcCPF3rPCXDdfqVKjIeWBcXzyC1iOWZdfFhGl+S9MyE/k//DFmC6FzuGAUudNDg==",
+  "download_integrity_verified": true,
+  "source_sha256": {
+    "uninstaller.nsh": "cf22e42a863c186e281e208abd7574af2863c080f1fb6567fe6ee05c439c0f24",
+    "include/installUtil.nsh": "97bd546b5cd2aaf16b77bc9e2be8a18962dd74ab5c4d23b35b163ca89bf4dd2a",
+    "oneClick.nsh": "87d6c095f37716759c8d9373dcab906394546007abb626c04e1c784158f6de5b"
+  },
+  "finding": "uninstaller removes INSTDIR before shortcuts/registry; upgrade caller copies the uninstaller out and ExecWait passes _?= last to wait synchronously"
+}

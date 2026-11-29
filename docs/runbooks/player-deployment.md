@@ -434,3 +434,30 @@ user profiles and shared tools; retain private certificate/configuration
 backups outside disposable QA roots. Parse file JSON before serializing
 PowerShell diagnostics: provider-decorated `Get-Content` strings can expand
 filesystem/provider metadata recursively.
+
+### Uninstall follow-up: confirmed QA wait race (2026-11-29)
+
+The prior residual-registration observation was investigated using the exact
+locked app-builder-lib25.1.8 source and the retained19b52ac installer. Its NSIS
+uninstaller removes application files before shortcuts and registry metadata;
+the initial launcher returns before actual uninstall completes. On the laptop,
+the old file-only checkpoint saw the EXE absent while registration/shortcuts
+remained. Keeping the command alive let all metadata disappear naturally
+0.824seconds later. This confirms a premature QA completion assertion; it does
+not establish a product-uninstaller defect. Termination of the original child
+by SSH was not separately measured.
+
+For ownership-recorded per-user QA installations, use
+`scripts/qa/windows-uninstall-owned-player.ps1 -QaRoot <owned-root>`. The root
+must have a pre-install `ownership.json` recording current SID, exact root and
+default user installation directory, initially absent program/registration,
+purpose `uninstall-only-recheck`, and verified installed EXE/ASAR hashes. The
+helper copies the uninstaller outside INSTDIR and follows the locked builder's
+synchronous `_?=` pattern. `_?=<directory>` must be the final, unquoted argument
+because NSIS consumes the remaining command line, including spaces.
+
+The native `.test.ps1` verifies complete uninstall, shortcut removal and an
+unchanged owned application-data sentinel. The fixed path passed on Windows11
+without manual registry/shortcut deletion. Wrong-owner and outside-root guards
+also passed. No player runtime/package/lockfile changed; broad passing evidence
+was reused. Detailed proof: `docs/qa/windows-uninstall-wait-2026-11-29/summary.json`.

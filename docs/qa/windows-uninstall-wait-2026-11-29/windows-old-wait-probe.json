@@ -1,0 +1,75 @@
+{
+    "Observations":  [
+                         {
+                             "ExePresent":  true,
+                             "Time":  "2026-11-29T03:55:09.8747001Z",
+                             "StartMenuLink":  true,
+                             "RegistrationPresent":  true,
+                             "DesktopLink":  true
+                         },
+                         {
+                             "ExePresent":  false,
+                             "Time":  "2026-11-29T03:55:10.5794665Z",
+                             "StartMenuLink":  true,
+                             "RegistrationPresent":  true,
+                             "DesktopLink":  true
+                         },
+                         {
+                             "ExePresent":  false,
+                             "Time":  "2026-11-29T03:55:10.5904948Z",
+                             "StartMenuLink":  true,
+                             "RegistrationPresent":  true,
+                             "DesktopLink":  true
+                         },
+                         {
+                             "ExePresent":  false,
+                             "Time":  "2026-11-29T03:55:10.8629531Z",
+                             "StartMenuLink":  true,
+                             "RegistrationPresent":  true,
+                             "DesktopLink":  true
+                         },
+                         {
+                             "ExePresent":  false,
+                             "Time":  "2026-11-29T03:55:11.1181631Z",
+                             "StartMenuLink":  true,
+                             "RegistrationPresent":  true,
+                             "DesktopLink":  false
+                         },
+                         {
+                             "ExePresent":  false,
+                             "Time":  "2026-11-29T03:55:11.4038911Z",
+                             "StartMenuLink":  false,
+                             "RegistrationPresent":  false,
+                             "DesktopLink":  false
+                         }
+                     ],
+    "OldFileOnlyCheckpoint":  {
+                                  "ExePresent":  false,
+                                  "Time":  "2026-11-29T03:55:10.5794665Z",
+                                  "StartMenuLink":  true,
+                                  "RegistrationPresent":  true,
+                                  "DesktopLink":  true
+                              },
+    "ChannelKeptOpenUntilFullState":  true,
+    "Final":  {
+                  "ExePresent":  false,
+                  "Time":  "2026-11-29T03:55:11.4038911Z",
+                  "StartMenuLink":  false,
+                  "RegistrationPresent":  false,
+                  "DesktopLink":  false
+              },
+    "Before":  {
+                   "ExePresent":  true,
+                   "Time":  "2026-11-29T03:55:08.7038409Z",
+                   "StartMenuLink":  true,
+                   "RegistrationPresent":  true,
+                   "DesktopLink":  true
+               },
+    "LauncherExited":  {
+                           "ExePresent":  true,
+                           "Time":  "2026-11-29T03:55:09.8747001Z",
+                           "StartMenuLink":  true,
+                           "RegistrationPresent":  true,
+                           "DesktopLink":  true
+                       }
+}

@@ -87,3 +87,18 @@ Candidate runtime19b52ac: all mandatory player gates PASS (666unit,9pending,29in
 Confirmed owned cleanup completed on both hosts, including QA installation/profile/cache/tasks/startup selectors, portable dependencies, containers, fixtures, staging and SSH master/control. Installer/source/evidence retained; private Windows identity/configuration/certificates, native fixture crypto/config and diagnostic archive retained0700 outside disposable roots. Original Linux identity profile preserved, public certificate/CSR/CA/metadata recovery remains UNRESOLVED. Uninstaller exit0 left owned registration/two shortcuts; exact owned remnants removed manually, not claimed complete automatic-uninstall PASS.
 
 Catalog now256cases/254mappings/58risks; all original rows/byte prefixes and human execution fields preserved,14 new cases Not Tested. Whole-plan counter remains8/15 scoped implementation work packages complete,7 partial/open. Original7–9, added2–4 and final acceptance remain unclosed: supported-combination/deployment recovery/monitoring; Windows10/representative six-role/fleet/actual joined RTP/physical/audio/soak and approved capacity/site profiles; compatible rollout/rollback qualification; original Linux identity recovery authority. No unavailable or simulated gate waived.
+
+## Uninstall observation resolved —2026-11-29 follow-up
+
+Native Windows11 replay with the unchanged19b52ac installer reproduced the QA
+file-only completion race: after EXE removal, registry/shortcuts remained for
+0.824seconds, then disappeared naturally while the command stayed alive. The
+locked app-builder-lib25.1.8 source confirms the order and uses an external
+uninstaller copy plus final `_?=INSTDIR` for synchronous upgrade waits. New
+ownership-guarded QA helper and native regression passed complete uninstall,
+shortcut removal and unchanged application-data sentinel, with no manual
+registry/shortcut deletion; wrong-owner/outside-root guards also passed.
+Evidence: windows-uninstall-wait-2026-11-29/summary.json. This resolves the prior
+QA wait observation without a product runtime/installer/lockfile change; broad
+passing evidence reused. Task resources and SSH cleaned on both hosts. Known
+external qualification/identity blockers were not retried or waived.

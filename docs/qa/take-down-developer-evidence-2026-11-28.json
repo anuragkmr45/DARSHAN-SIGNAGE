@@ -2505,6 +2505,13 @@
       "original_rows_and_byte_prefixes_preserved": true
     },
     "cleanup_evidence": "docs/qa/live-final-native-evidence-2026-11-29/native-summary.json",
-    "automatic_uninstall_observation": "Exit0 removed executables but retained exact current-user registry entry/two shortcuts; task-owned remnants manually removed and recorded, not labeled complete automatic-uninstall PASS"
+    "automatic_uninstall_observation": "Exit0 removed executables but retained exact current-user registry entry/two shortcuts; task-owned remnants manually removed and recorded, not labeled complete automatic-uninstall PASS",
+    "uninstall_follow_up": {
+      "status": "QA_WAIT_RACE_CONFIRMED_FIXED",
+      "evidence": "docs/qa/windows-uninstall-wait-2026-11-29/summary.json",
+      "native_per_user_uninstall_and_preserved_data": "PASS",
+      "runtime_installer_dependencies_unchanged": true,
+      "broad_suites_reused": true
+    }
   }
 }

@@ -2476,5 +2476,6 @@
     }
   },
   "reboot_capture_scope": "Blue visible behind the QA console; center pixel is console black, not evidence of player blank. User confirmed blue automatically; no timing/all-pixel claim.",
-  "automatic_uninstall_observation": "Uninstaller exit0 removed executables, but current-user registration and two exact-target shortcuts remained. Ownership-verified QA cleanup removed those; not claimed as a passing complete automatic-uninstall test."
+  "automatic_uninstall_observation": "Uninstaller exit0 removed executables, but current-user registration and two exact-target shortcuts remained. Ownership-verified QA cleanup removed those; not claimed as a passing complete automatic-uninstall test.",
+  "uninstall_follow_up": "Prior observation diagnosed as QA completion race; exact unchanged19b installer completed naturally, and corrected synchronous QA helper passed registration/shortcut/data preservation without manual cleanup. See ../windows-uninstall-wait-2026-11-29/summary.json"
 }

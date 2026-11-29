@@ -1,0 +1,16 @@
+{
+    "Status":  "PASS",
+    "QaRootAbsent":  true,
+    "ProgramDirectoryAbsent":  true,
+    "Registrations":  [
+                          {
+                              "Key":  "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\c20b989b-ef2d-54a9-92a4-1e90b8a6cdad",
+                              "Absent":  true
+                          },
+                          {
+                              "Key":  "Software\\c20b989b-ef2d-54a9-92a4-1e90b8a6cdad",
+                              "Absent":  true
+                          }
+                      ]
+}
+

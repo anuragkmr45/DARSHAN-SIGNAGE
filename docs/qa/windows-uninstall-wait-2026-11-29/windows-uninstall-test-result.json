@@ -1,0 +1,7 @@
+{
+    "Status":  "PASS",
+    "NativeSynchronousUninstall":  true,
+    "ShortcutsAbsent":  true,
+    "IdentitySentinelUnchanged":  true,
+    "ManualRegistryOrShortcutDeletion":  false
+}

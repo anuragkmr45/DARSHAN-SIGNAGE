@@ -1,0 +1,11 @@
+{
+  "status": "PASS",
+  "linux_owned_source_download_and_staging_removed": true,
+  "ssh_master_closed": true,
+  "owned_control_root_removed": true,
+  "empty_failed_preparation_directories_removed": [
+    "darshan-uninstall-investigation-ysh00pl3"
+  ],
+  "original_profile_private_backups_and_final_installer": "Preserved",
+  "time": "2026-11-29T04:02:49.470853+00:00"
+}

@@ -1,0 +1,24 @@
+{
+  "status": "CONFIRMED_QA_WAIT_BUG_FIXED",
+  "runtime_source": "19b52ac239318bab945dc01b50e8932b46d9ec7a",
+  "installer_sha256": "305bcf4d2f53aeb415f4cae9ec77a10495cfd6c6b43beb556f958be2f3aac1c5",
+  "product_runtime_or_installer_changed": false,
+  "original_probe": {
+    "launcher_returned_before_executable_removal": true,
+    "file_only_checkpoint_still_had_registration_and_shortcuts": true,
+    "natural_completion_without_manual_deletion": true,
+    "file_removed_utc": "2026-11-29T03:55:10.5794665Z",
+    "full_cleanup_utc": "2026-11-29T03:55:11.4038911Z"
+  },
+  "fix": "Owned uninstaller copy outside installation directory; _?=INSTDIR final unquoted argument; wait actual process and verify completion before cleanup/SSH exit",
+  "native_fixed_uninstall": "PASS",
+  "shortcuts_absent_without_manual_deletion": "PASS",
+  "application_data_sentinel_unchanged": "PASS",
+  "outside_root_and_wrong_owner_rejected": "PASS",
+  "windows_cleanup": "PASS",
+  "scope": "Actual Windows11 per-user retained installer in username/path with spaces; no backend or broader suite rerun; SSH child termination cause of original permanent leftovers was not separately proven",
+  "scripts": {
+    "windows-uninstall-owned-player.ps1": "cd8ee1ac052a2d967e657c8cb973fe4a2cd7ff91862a80c09b54d1356be66a9c",
+    "windows-uninstall-owned-player.test.ps1": "1ab907c477f4504f8218144baafec021e0c660476b317dfa3f083a700f274d22"
+  }
+}

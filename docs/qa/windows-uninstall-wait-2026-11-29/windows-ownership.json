@@ -1,0 +1,13 @@
+{
+    "StartedUtc":  "2026-11-29T03:52:46.7953289Z",
+    "InitialUninstallRegistrationAbsent":  true,
+    "Sid":  "S-1-5-21-2505130960-925377443-632576160-1001",
+    "Purpose":  "uninstall-only-recheck",
+    "Root":  "C:\\Users\\Aayush Kumar\\AppData\\Local\\DARSHAN-TDQA-UNINSTALL-20261129",
+    "ProgramDirectory":  "C:\\Users\\Aayush Kumar\\AppData\\Local\\Programs\\darshan-player",
+    "ProfileExisted":  false,
+    "UpdaterExisted":  false,
+    "InitialProgramDirectoryAbsent":  true,
+    "ExeSha256":  "0E87B625462C889A1895BE83373947D5953A08E9BCE1416806BB105BBAA2C1CE",
+    "AsarSha256":  "82BD3A50874C2B981D1AD040C3F0F118F4E01B5C7502B6FACE3582A98D7BBB0A"
+}
