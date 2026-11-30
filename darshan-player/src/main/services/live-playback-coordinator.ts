@@ -25,7 +25,15 @@ export type LiveCoordinatorOutput = {
   disposeOrdinary(isCurrent: () => boolean): Promise<boolean>
   released(): void
   identityFailure(error: LiveAuthorityError): void
+  /** Safe diagnostic enum only; never participates in authorization/disposal. */
+  invalidated?(reason: string): void
 }
+const INVALIDATION_DIAGNOSTICS = new Set(['LIVE_TICKET_UNAVAILABLE', 'LIVE_LEASE_EXPIRED',
+  'LIVE_RENDERER_UNRESPONSIVE', 'LIVE_MEDIA_UNAVAILABLE', 'LIVE_FRAME_UNAVAILABLE',
+  'LIVE_WINDOW_ENDED', 'LIVE_CONTROL_REMOVED', 'LIVE_RUN_REPLACED', 'LIVE_DISCONNECTED',
+  'FALLBACK_NOT_READY', 'EMERGENCY', 'EMERGENCY_ACTIVE', 'EMERGENCY_CLEARED',
+  'PLAYER_NOT_READY', 'PLAYER_STOPPED', 'PLAYER_SUSPENDED', 'DEVICE_IDENTITY_CHANGED',
+  'LIVE_PLAYBACK_DISABLED', 'LIVE_DEVICE_AUTH_FAILED', 'LIVE_RENDERER_DISPOSAL_FAILED'])
 /** One authority/content owner inside the ordinary installed player. All network,
  * cache and renderer completions are fenced by a local occurrence generation. */
 export class LivePlaybackCoordinator {
@@ -205,6 +213,8 @@ export class LivePlaybackCoordinator {
     this.timer = undefined
     // Destroy the context and all audio before reporting fallback ownership.
     this.options.view.destroy()
+    try { this.options.output.invalidated?.(INVALIDATION_DIAGNOSTICS.has(reason) ? reason : 'OTHER_INVALIDATION') }
+    catch { /* Diagnostics must never interrupt authority fencing/teardown. */ }
     this.admission = undefined; this.authorityDeadline = 0; this.pendingTicketDeadline = 0; this.rendererPulse = undefined; this.mediaHealthyAt = undefined; this.lastObservationAt = 0
     this.connected = false; this.audio = 'NONE'; this.activationPending = false; this.reason = reason
   }

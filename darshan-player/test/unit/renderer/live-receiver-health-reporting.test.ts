@@ -38,7 +38,8 @@ function renderer(grant, authorized, observe, remaining) {
     paused: false, ended: false, error: null, style: {}, srcObject: null,
     play: async () => undefined, pause() { this.paused = true }, requestVideoFrameCallback() { return 1 } })
   const window = Object.assign(new BrowserEvents(), { liveReceiver: undefined })
-  const observations = [], rooms = []
+  const observations = [], rooms = [], stages = []
+  let subscribedTrack
   let activate
   window.liveReceiver = {
     grant: async () => ({ ...grant, view_epoch: 'view', lease_remaining_ms: remaining() }),
@@ -50,7 +51,9 @@ function renderer(grant, authorized, observe, remaining) {
     remoteParticipants = new Map()
     constructor() { super(); rooms.push(this) }
     async connect() {}
-    async disconnect() {}
+    async disconnect() {
+      if (subscribedTrack) this.emit('TrackUnsubscribed', subscribedTrack)
+    }
   }
   const modules = {
     'livekit-client': { Room, RoomEvent: new Proxy({}, { get: (_target, key) => key }),
@@ -63,15 +66,19 @@ function renderer(grant, authorized, observe, remaining) {
     return modules[name]
   }, window, document: { getElementById: id => id === 'live-video' ? video : { style: {} },
     body: { appendChild() {} } }, HTMLMediaElement: { HAVE_CURRENT_DATA: 2 },
-  performance, setTimeout, clearTimeout, setInterval, clearInterval, console: { info() {} } })
+  performance, setTimeout, clearTimeout, setInterval, clearInterval,
+  console: { info(value) { stages.push({ at: performance.now(), code: value.replace('DARSHAN_LIVE_RX_STAGE:', '') }) } } })
   function subscribe() {
     const native = Object.assign(new BrowserEvents(), { readyState: 'live', muted: false, enabled: true })
     const remote = { kind: 'video', mediaStreamTrack: native,
       attach(element) { element.srcObject = { getVideoTracks: () => [native] }; return element }, detach() {}, stop() {} }
+    subscribedTrack = remote
     rooms[0].emit('TrackSubscribed', remote, { source: 'screen', setSubscribed() {} }, { identity: grant.presenter_participant_id })
     return native
   }
-  return { video, window, observations, subscribe, activate: () => activate?.(), cleanup: () => window.emit('beforeunload') }
+  return { video, window, observations, stages, subscribe,
+    unsubscribe: () => rooms[0].emit('TrackUnsubscribed', subscribedTrack),
+    activate: () => activate?.(), cleanup: () => window.emit('beforeunload') }
 }
 
 describe('Production LIVE receiver media-health reporting', () => {
@@ -113,6 +120,26 @@ describe('Production LIVE receiver media-health reporting', () => {
     return { runtime, track }
   }
   function unmute(track) { track.muted = false; track.emit('unmute') }
+  it('distinguishes lease-null cleanup unsubscribe from an unexpected SDK unsubscribe', async () => {
+    const { runtime } = await live()
+    runtime.window.liveReceiver.lease = async () => null
+    await clock.tickAsync(1000)
+    const codes = runtime.stages.map(value => value.code)
+    expect(codes).to.include('LEASE_PULSE_NULL')
+    expect(codes).to.include('TRACK_UNSUBSCRIBED_AFTER_DISPOSAL')
+    expect(codes).not.to.include('TRACK_UNSUBSCRIBED')
+    expect(codes.indexOf('LEASE_PULSE_NULL')).to.be.lessThan(codes.indexOf('TRACK_UNSUBSCRIBED_AFTER_DISPOSAL'))
+    expect(runtime.observations.filter(value => value.kind === 'failed')).to.have.length(1)
+  })
+  it('records an unexpected video unsubscribe before its cleanup fallout', async () => {
+    const { runtime } = await live()
+    runtime.unsubscribe()
+    const codes = runtime.stages.map(value => value.code)
+    expect(codes).to.include('VIDEO_UNSUBSCRIBED')
+    expect(codes.indexOf('TRACK_UNSUBSCRIBED')).to.be.lessThan(codes.indexOf('VIDEO_UNSUBSCRIBED'))
+    expect(codes.indexOf('VIDEO_UNSUBSCRIBED')).to.be.lessThan(codes.indexOf('TRACK_UNSUBSCRIBED_AFTER_DISPOSAL'))
+    expect(runtime.observations.filter(value => value.kind === 'disconnected')).to.have.length(1)
+  })
   it('keeps real coordinator LIVE when healthy low-rate unmute pulses fall between polling instants', async () => {
     const { runtime, track } = await live()
     track.muted = true

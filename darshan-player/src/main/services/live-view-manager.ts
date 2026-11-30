@@ -13,7 +13,10 @@ const logger = getLogger('live-view-manager')
 const STAGES = new Set(['RECEIVER_START', 'GRANT_ACCEPTED', 'SIGNAL_JOINED', 'SIGNAL_CONNECTED', 'ROOM_CONNECTED',
   'SUBSCRIBE_REQUESTED', 'TRACK_PUBLISHED', 'TRACK_SUBSCRIBED', 'FRAME_CALLBACK',
   'VIDEO_PLAY_STARTED', 'VIDEO_PLAY_FAILED', 'VIDEO_LOADED_DATA', 'VIDEO_METADATA', 'VIDEO_PLAYING',
-  'VIDEO_WAITING', 'TRACK_UNSUBSCRIBED', 'CONNECT_FAILED'])
+  'VIDEO_WAITING', 'TRACK_UNSUBSCRIBED', 'CONNECT_FAILED', 'TRACK_UNSUBSCRIBED_AFTER_DISPOSAL',
+  'GRANT_UNAVAILABLE', 'VIDEO_UNSUBSCRIBED', 'PRESENTER_DISCONNECTED', 'ROOM_RECONNECTING',
+  'SIGNAL_RECONNECTING', 'ROOM_DISCONNECTED', 'DISPOSE_BEFORE_UNLOAD', 'LEASE_DEADLINE_EXPIRED',
+  'LEASE_PULSE_NULL', 'LEASE_PULSE_INVALID', 'LEASE_PULSE_LATE', 'LEASE_PULSE_REJECTED'])
 type Entry = { view: WebContentsView; grant: LiveReceiverGrant; controller: AbortController; window: BrowserWindow;
   isolated: Session; authorized: () => boolean; remaining: () => number; observation: (value: LiveReceiverObservation) => void; disposed: boolean; delivered: boolean; visible: boolean }
 export function isAllowedLiveViewRequest(raw: string, gatewayOrigin: string, rendererRoot: string): boolean {

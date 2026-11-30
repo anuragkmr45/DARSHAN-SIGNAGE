@@ -22,6 +22,22 @@ describe('Managed normal-player LIVE view isolation', () => {
     manager.connect(grant, () => authorized, observe, () => remaining)
   })
   afterEach(() => manager.destroy())
+  it('whitelists safe initiating/cleanup stages and rejects raw or stale diagnostics', () => {
+    const logger = require('../../../src/common/logger').getLogger('live-view-manager')
+    const info = sinon.spy(logger, 'info')
+    try {
+      for (const stage of ['LEASE_PULSE_NULL', 'LEASE_PULSE_REJECTED', 'ROOM_DISCONNECTED', 'VIDEO_UNSUBSCRIBED', 'TRACK_UNSUBSCRIBED_AFTER_DISPOSAL']) {
+        view.webContents.emit('console-message', {}, 1, `DARSHAN_LIVE_RX_STAGE:${stage}`)
+        expect(info.lastCall.args).to.deep.equal([{ stage }, 'Live receiver stage'])
+      }
+      const count = info.callCount
+      view.webContents.emit('console-message', {}, 1, 'DARSHAN_LIVE_RX_STAGE:PRIVATE_PULSE_RESPONSE')
+      view.webContents.emit('console-message', {}, 1, 'DARSHAN_LIVE_RX_STAGE:LEASE_PULSE_NULL token=private')
+      manager.destroy()
+      view.webContents.emit('console-message', {}, 1, 'DARSHAN_LIVE_RX_STAGE:LEASE_PULSE_NULL')
+      expect(info.callCount).to.equal(count)
+    } finally { info.restore() }
+  })
   it('starts hidden/muted in the same parent window with no navigation or popup permissions', () => {
     expect(window.contentView.addChildView.calledOnceWithExactly(view)).to.equal(true)
     expect(view.setVisible.firstCall.args).to.deep.equal([false])

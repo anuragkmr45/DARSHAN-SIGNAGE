@@ -34,7 +34,11 @@ function cleanup(): void {
   for (const track of tracks) { track.detach(); track.stop() }
   tracks.clear(); void room?.disconnect(true)
 }
-function fail(kind: 'failed' | 'disconnected'): void { report(kind); cleanup() }
+function fail(kind: 'failed' | 'disconnected', reason: string): void {
+  if (disposed) return
+  stage(reason)
+  report(kind); cleanup()
+}
 function allowed(publication: RemoteTrackPublication, participant: RemoteParticipant): boolean {
   if (!current() || participant.identity !== grant?.presenter_participant_id) return false
   return publication.source === Track.Source.ScreenShare ||
@@ -61,9 +65,9 @@ async function start(): Promise<void> {
   stage('RECEIVER_START')
   const started = performance.now()
   grant = await window.liveReceiver.grant()
-  if (!grant || disposed) { cleanup(); return }
+  if (!grant || disposed) { if (!disposed) stage('GRANT_UNAVAILABLE'); cleanup(); return }
   stage('GRANT_ACCEPTED')
-  leaseClock = new LiveReceiverLeaseClock({ viewEpoch: grant.view_epoch, request: () => window.liveReceiver.lease(), expired: () => fail('failed') })
+  leaseClock = new LiveReceiverLeaseClock({ viewEpoch: grant.view_epoch, request: () => window.liveReceiver.lease(), expired: reason => fail('failed', reason) })
   leaseClock.start(started, grant.lease_remaining_ms)
   if (!current()) { cleanup(); return }
   room = new Room({ adaptiveStream: false, dynacast: false, reconnectPolicy: { nextRetryDelayInMs: () => null } })
@@ -108,24 +112,25 @@ async function start(): Promise<void> {
         stage('FRAME_CALLBACK')
         confirmDecodedFrame()
       })
-      void video.play().then(() => stage('VIDEO_PLAY_STARTED')).catch(() => { stage('VIDEO_PLAY_FAILED'); fail('failed') })
+      void video.play().then(() => stage('VIDEO_PLAY_STARTED')).catch(() => fail('failed', 'VIDEO_PLAY_FAILED'))
     } else if (track.kind === Track.Kind.Audio && publication.source !== Track.Source.ScreenShare) {
       audio.set(track, undefined); playAudio(track)
     } else { publication.setSubscribed(false); track.detach() }
   })
   room.on(RoomEvent.TrackUnsubscribed, track => {
-    stage('TRACK_UNSUBSCRIBED')
+    stage(disposed ? 'TRACK_UNSUBSCRIBED_AFTER_DISPOSAL' : 'TRACK_UNSUBSCRIBED')
+    if (disposed) return
     tracks.delete(track)
     const element = audio.get(track)
     if (element) { element.pause(); element.srcObject = null; element.remove() }
     audio.delete(track)
-    if (track.kind === Track.Kind.Video) fail('disconnected')
+    if (track.kind === Track.Kind.Video) fail('disconnected', 'VIDEO_UNSUBSCRIBED')
     else report('audio-degraded')
   })
-  room.on(RoomEvent.ParticipantDisconnected, participant => { if (participant.identity === grant?.presenter_participant_id) fail('disconnected') })
-  room.on(RoomEvent.Reconnecting, () => fail('disconnected'))
-  room.on(RoomEvent.SignalReconnecting, () => fail('disconnected'))
-  room.on(RoomEvent.Disconnected, () => fail('disconnected'))
+  room.on(RoomEvent.ParticipantDisconnected, participant => { if (participant.identity === grant?.presenter_participant_id) fail('disconnected', 'PRESENTER_DISCONNECTED') })
+  room.on(RoomEvent.Reconnecting, () => fail('disconnected', 'ROOM_RECONNECTING'))
+  room.on(RoomEvent.SignalReconnecting, () => fail('disconnected', 'SIGNAL_RECONNECTING'))
+  room.on(RoomEvent.Disconnected, () => fail('disconnected', 'ROOM_DISCONNECTED'))
   // Initial release uses direct private-LAN ICE. Never fall back to public
   // STUN/TURN; routed/private TURN is an explicit later deployment gate.
   await room.connect(grant.signaling.url, grant.signaling.ticket, { autoSubscribe: false, maxRetries: 0, rtcConfig: { iceServers: [] } })
@@ -138,5 +143,5 @@ async function start(): Promise<void> {
   }, 1000)
   for (const participant of room.remoteParticipants.values()) for (const publication of participant.trackPublications.values()) subscribe(publication, participant)
 }
-window.addEventListener('beforeunload', cleanup)
-void start().catch(() => { stage('CONNECT_FAILED'); fail('failed') })
+window.addEventListener('beforeunload', () => { if (!disposed) stage('DISPOSE_BEFORE_UNLOAD'); cleanup() })
+void start().catch(() => fail('failed', 'CONNECT_FAILED'))

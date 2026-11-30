@@ -199,6 +199,7 @@ export class PlayerFlow extends EventEmitter {
         return { fresh: snapshots.didLastRefreshSucceed() && snapshots.getCurrentPlaylist() === playlist, playlist }
       },
       output: {
+        invalidated: reason => logger.info({ stage: `MAIN_${reason}` }, 'Live receiver stage'),
         fallback: (playlist, live) => this.applyLiveFallback(playlist, live),
         status: live => this.updateStatus({ mode: 'live', live, currentMediaId: live.phase === 'LIVE' ? undefined : this.status.currentMediaId }),
         disposeOrdinary: async isCurrent => {

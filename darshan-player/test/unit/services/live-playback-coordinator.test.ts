@@ -32,7 +32,7 @@ describe('Normal player LIVE coordinator ownership and deadlines', () => {
     cache.getPreparedLiveFallback.returns({ ready: true, items, proof })
     callbacks = []
     view = { connect: sinon.spy((_grant, authorized, observe) => callbacks.push({ authorized, observe })), activate: sinon.stub().returns(true), destroy: sinon.stub() }
-    output = { fallback: sinon.spy(), status: sinon.spy(), disposeOrdinary: sinon.stub().resolves(true), released: sinon.spy(), identityFailure: sinon.spy() }
+    output = { fallback: sinon.spy(), status: sinon.spy(), disposeOrdinary: sinon.stub().resolves(true), released: sinon.spy(), identityFailure: sinon.spy(), invalidated: sinon.spy() }
     enabled = true
     coordinator = new LivePlaybackCoordinator({ enabled: () => enabled, createAuthority: () => client, cache, view, output, now: () => clock.now })
   })
@@ -44,6 +44,23 @@ describe('Normal player LIVE coordinator ownership and deadlines', () => {
     expect(view.connect.calledOnce).to.equal(true)
     return callbacks[0]
   }
+  it('reports the existing main media-health cutoff without altering disposal or its deadline', async () => {
+    const receiver = await connected()
+    receiver.observe({ kind: 'first-frame', view_epoch: 'view' })
+    await clock.tickAsync(0)
+    expect(coordinator.getStatus().phase).to.equal('LIVE')
+    output.invalidated.resetHistory()
+    for (let i = 0; i < 4; i++) {
+      receiver.observe({ kind: 'heartbeat', view_epoch: 'view' })
+      await clock.tickAsync(1000)
+    }
+    expect(output.invalidated.called).to.equal(false)
+    receiver.observe({ kind: 'heartbeat', view_epoch: 'view' })
+    await clock.tickAsync(1200)
+    expect(output.invalidated.calledWithExactly('LIVE_MEDIA_UNAVAILABLE')).to.equal(true)
+    expect(coordinator.getStatus().phase).not.to.equal('LIVE')
+    expect(view.destroy.called).to.equal(true)
+  })
   it('retires a never-ticketed admission after bounded 503s and automatically requests a fresh identity in the same run', async () => {
     const replacement = '21234567-1234-4234-8234-123456789abc'
     const initial = await client.create(occurrence, state.run)
