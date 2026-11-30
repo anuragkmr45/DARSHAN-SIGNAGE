@@ -44,21 +44,25 @@ describe('Normal player LIVE coordinator ownership and deadlines', () => {
     expect(view.connect.calledOnce).to.equal(true)
     return callbacks[0]
   }
-  it('renews a shortened positive lease before actual media cleanup even while discovery is slow', async () => {
+  for (const [leaseMs, grantLatency] of [[6000, 0], [5000, 800]]) it(`renews a shortened ${leaseMs}ms lease before actual media cleanup with ${grantLatency}ms grant latency`, async () => {
     const url = require('url').pathToFileURL(require('path').resolve(__dirname, '../../../../darshan-media/src/controller.js')).href
     const { AdmissionController } = await new Function('url', 'return import(url)')(url)
     const removed = sinon.spy()
     const media = new AdmissionController({ now: () => clock.now, signalUrl: 'ws://127.0.0.1',
       adapter: { removeParticipant: async () => removed() }, isolate: async () => {} })
     client.grant.callsFake(async (action, _occ, admission) => {
-      const timing = { generation: 1, lease_ms: 6000, window_remaining_ms: 60000 - clock.now }
+      const timing = { generation: 1, lease_ms: leaseMs, window_remaining_ms: 60000 - clock.now }
       const result = action === 'ticket' ? media.create({ ...timing, id: ADMISSION, run_id: RUN,
         participant_id: 'owned-receiver', role: 'receiver', audio: { microphone: false, screen_share_audio: false } })
         : media.renew(ADMISSION, timing)
-      return { ...admission, status: 'AUTHORIZED', lease_ms: result.lease_ms, window_remaining_ms: result.window_remaining_ms,
+      await new Promise(resolve => setTimeout(resolve, grantLatency))
+      const current = media.admissionView(ADMISSION)
+      return { ...admission, status: 'AUTHORIZED', lease_ms: current.lease_ms, window_remaining_ms: current.window_remaining_ms,
         renew_after_ms: 3000, signaling: { url: 'wss://media.example.test', ticket: 'fixture-ticket' } }
     })
-    const receiver = await connected()
+    begin(); await clock.tickAsync(2000)
+    expect(view.connect.calledOnce).to.equal(true)
+    const receiver = callbacks[0]
     receiver.observe({ kind: 'first-frame', view_epoch: 'view' })
     const discover = client.discover.getCall(0).returnValue
     client.discover.callsFake(async () => {
@@ -89,6 +93,23 @@ describe('Normal player LIVE coordinator ownership and deadlines', () => {
     expect(coordinator.authorityDeadline).to.equal(deadline)
     expect(receiver.authorized()).to.equal(false)
     expect(view.connect.callCount).to.equal(1)
+    expect(view.destroy.called).to.equal(true)
+  })
+  it('resumes discovery after renewed headroom recovers and fences a changed run', async () => {
+    const receiver = await connected()
+    receiver.observe({ kind: 'first-frame', view_epoch: 'view' })
+    const grant = await client.grant('renew', occurrence, coordinator.admission)
+    let short = true
+    client.grant.callsFake(async () => ({ ...grant, lease_ms: short ? 5000 : 10000 }))
+    client.discover.resetHistory()
+    coordinator.wake(); await clock.tickAsync(0)
+    expect(client.discover.called).to.equal(false)
+    expect(receiver.authorized()).to.equal(true)
+    short = false
+    state.run = { id: LIVE_IDS.presenter, generation: 2, state: 'RUNNING' }
+    coordinator.wake(); await clock.tickAsync(0)
+    expect(client.discover.calledOnce).to.equal(true)
+    expect(receiver.authorized()).to.equal(false)
     expect(view.destroy.called).to.equal(true)
   })
   it('keeps emergency takeover fenced while post-renewal discovery is pending', async () => {

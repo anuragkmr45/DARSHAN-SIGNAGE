@@ -372,6 +372,11 @@ export class LivePlaybackCoordinator {
       if (renewed) {
         await grantCurrent()
         if (this.task !== task || epoch !== this.epoch || !this.allowed) return
+        // A bounded discovery can still consume the next renewal's cleanup
+        // headroom. The fresh grant already revalidates current authority;
+        // defer optional discovery until there is room for both 1500ms calls
+        // plus the media controller's 3000ms cleanup reserve.
+        if (this.authorityDeadline - this.now() <= 6000) return
       }
       const started = this.now()
       const discovery = await this.authority.discover(task.controller.signal)
