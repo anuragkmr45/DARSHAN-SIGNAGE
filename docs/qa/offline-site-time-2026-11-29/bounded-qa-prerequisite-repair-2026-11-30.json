@@ -1,0 +1,71 @@
+{
+  "at_utc": "2026-11-30T04:15:09.865918+00:00",
+  "scope": "Existing19-package goal; QA prerequisite repair only",
+  "counts": {
+    "complete": 9,
+    "open": 10,
+    "total": 19
+  },
+  "linux_helper": {
+    "source": "scripts/qa/bounded-qa-time-health.py",
+    "tests": 13,
+    "result": "PASS",
+    "scope": "Independent clocks, actual productionvalidator, realtemporary SIGTERM/timeout; no protecteddeployment"
+  },
+  "windows_helper": {
+    "source": "scripts/qa/windows-bounded-qa-time-health.ps1",
+    "tests": 11,
+    "nested_candidate_schema_assertions": 7,
+    "result": "PASS",
+    "sha256": "5a9b29636e44a2530fbcc900dae830926ea2c75e8532977c87f497cc20e23701",
+    "scope": "ActualRemoteSignedPowerShell5.1 Limited/nonadmin core/atomiclock/timer and candidate schema cases; no protectedACL/provision qualification"
+  },
+  "helper_limits": {
+    "maximum_seconds": 600,
+    "unavailable_on_cooperative_stop_and_timeout": true,
+    "synthetic_classification": "SIMULATED_NOT_NTP",
+    "original_policy_validators_thresholds": "unchanged",
+    "os_stall_sigkill_limit": "Cannot guarantee terminalwrite underpowerloss/SIGKILL/uninterruptibleIO; unchanged consumer age/boot checks fail closed afterbound; documented"
+  },
+  "privileged_execution": "NOT RUN",
+  "receiver1": {
+    "result": "BLOCKED",
+    "patch": "Restricted defaultpolicy; no nativeupdater; exactnativeinstaller absent",
+    "time_provisioning": "PowerShellhelpercannotrununderRestricted; approvednative/provisioningroute stillrequired",
+    "tls": "ExistingCA alreadytrusted; validSAN/date but noCDP/AIA/OCSP; need issuerapproved current signedrevocationinformation and reviewedLAN provisioning; no bypass"
+  },
+  "native_installer": {
+    "user_exception_authorized": true,
+    "result": "BLOCKED_MISSING_OFFLINE_DEPENDENCY",
+    "missing": [
+      "NSIS3.0.4.1 compilerbundle",
+      "nsis-resources3.4.1",
+      "Wine forLinuxpath only; nativeWindows avoidsWine but lacksNSISinputs"
+    ],
+    "hosts_checked": "Ubuntu,bothWindows,cachedbuilder-image metadata,stageofflineinventory",
+    "build_started": false,
+    "download_attempted": false,
+    "evidence": "native-installer/BUILD_PLAN.json"
+  },
+  "qa_authentication": {
+    "result": "NOT RUN",
+    "plan": "Use existing protectedowned QA account through actualstrictHTTPS /auth/login then /auth/me once time/prerequisiteshealthy; preserve freshsession privately; neverminttoken or bypassnormalcredentials",
+    "old_token": "Expired; existing401 evidence preserved"
+  },
+  "live": {
+    "publication": "NOT RUN",
+    "join": "NOT RUN",
+    "video_audio": "NOT RUN",
+    "baseline": "NOT RUN",
+    "disconnect_recovery": "NOT RUN",
+    "healthy_peer": "NOT RUN",
+    "emergency_clear": "NOT RUN",
+    "take_down_default": "NOT RUN"
+  },
+  "retained_fixture": "No container recreation/restoration/producerrestart or newreadyprobe this continuation",
+  "application_runtime_changed": false,
+  "candidate": "Reuse originalsite-time-9c3df40cbc1f/ASAR75424a; no newapplicationartifact built",
+  "decision": "CANDIDATE ONLY / NO-GO",
+  "old_smoke_evidence": "Original115SHA256SUMSentries reverified unchanged",
+  "next_action": "Supplyapprovedoffline nativeinstaller inputs and legitimateissuer revocation/provisioning authority; establishapprovedreceiver1protectedtime route. Onlythen coordinatethe <=600s sources, legitimateauth and originaltwo-receiversequence once."
+}
