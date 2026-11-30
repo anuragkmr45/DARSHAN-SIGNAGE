@@ -50,6 +50,8 @@ On Windows, from elevated PowerShell for provisioning only:
 .\Provision-SiteTime.ps1 -ConfigPath C:\Approved\site-time.json -Apply
 ```
 
+The collector task inherits the approved PowerShell execution policy; provisioning never supplies an execution-policy override or lowers policy. Dry-run reports effective policy and flags Restricted; Apply refuses Restricted before mutation. If organizational policy blocks an unsigned collector, obtain approved signing/deployment from the policy owner. Only an exact previously owned SYSTEM collector task may migrate from the legacy override command; unrelated tasks remain untouched. Run `Test-ProvisionSiteTimePolicy.ps1` for the read-only task-command regression.
+
 Domain/policy hosts require `-ManagedHierarchy` and an explicitly approved effective source allowlist. Administrators integrate the organisation hierarchy; the tool refuses to overwrite GPO. `-ReplaceSitePolicy` is an explicit site-policy migration, never an application patch. `-AllowInitialClockStep` requires bounded initial_step_max_ms and independent safe restoration; do not use it casually or on managed hosts.
 
 As the normal player user:

@@ -8,6 +8,14 @@ function Assert-ManagedTimePolicy([bool]$Managed,[bool]$ExplicitHierarchy,[strin
  $approved=@($Expected)+@($AllowedSources);$normalized=@($approved|Where-Object {$_ -is [string] -and $_}|ForEach-Object {$_.TrimEnd('.').ToLowerInvariant()})
  if($Managed -and $Current.TrimEnd('.').ToLowerInvariant() -notin $normalized){throw 'POLICY_CONFLICT: effective managed source differs; time administrators must configure internal reference chain'}
 }
+# Accept only the exact prior task when migrating away from its policy override.
+# Never run the legacy command; a successful apply replaces it with inherited policy.
+function Assert-OwnedCollectorTask($Task,[string]$Collector,[string]$Root,[string]$PowerShell){
+ if(!$Task){return}
+ $current='-NoProfile -NonInteractive -File "'+$Collector+'"'
+ $legacy='-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "'+$Collector+'"'
+ if(@($Task.Actions).Count -ne 1 -or $Task.Actions[0].Arguments -cnotin @($current,$legacy) -or $Task.Principal.UserId -notin @('SYSTEM','S-1-5-18') -or $Task.Actions[0].Execute -ine $PowerShell -or $Task.Actions[0].WorkingDirectory -ine $Root){throw 'Existing collector task ownership/action mismatch; preserved'}
+}
 $c=[IO.File]::ReadAllText([IO.Path]::GetFullPath($ConfigPath))|ConvertFrom-Json
 $policyInput=$ConfigPath;. (Join-Path $PSScriptRoot 'Collect-SiteTime.ps1') -ConfigPath $policyInput -LibraryOnly;$ConfigPath=$policyInput;Assert-SitePolicyExtensions $c
 if($c.schema_version -is [bool] -or $c.schema_version -is [string] -or $c.schema_version -ne 1 -or !$c.revision -or !$c.site_id -or $c.expected_source -notmatch '^[A-Za-z0-9_.:-]+$' -or $c.expected_source -match 'REPLACE_'){throw 'Invalid explicit site configuration; no API address inference'}
@@ -15,8 +23,10 @@ if($c.health_file -ine (Join-Path $root 'health.json')){throw 'Windows health_fi
 foreach($k in @('max_offset_ms','max_error_bound_ms','max_sample_age_ms')){if($c.$k -is [bool] -or $c.$k -is [string] -or !($c.$k -gt 0) -or [double]::IsNaN([double]$c.$k) -or [double]::IsInfinity([double]$c.$k)){throw 'Invalid policy bound'}}
 $computer=Get-CimInstance Win32_ComputerSystem;$policyPath='HKLM:\SOFTWARE\Policies\Microsoft\W32Time';$policyPresent=Test-Path $policyPath;$managed=[bool]($computer.PartOfDomain -or $policyPresent)
 $currentSource=(& "$env:SystemRoot\System32\w32tm.exe" /query /source 2>&1|Out-String).Trim()
-$summary=@{schema_version=1;action='plan';domain_member=[bool]$computer.PartOfDomain;domain=$computer.Domain;organisation_policy_present=$policyPresent;managed_hierarchy=$managed;expected_source=$c.expected_source;current_source=$currentSource;configuration_sha256=(Get-FileHash $ConfigPath).Hash;downloads=$false;machine_configuration_separate_from_player=$true;required_tools=@('Windows PowerShell5.1','Windows Time','Task Scheduler');config_path=$target;health_path=$c.health_file}
+$effectiveExecutionPolicy=[string](Get-ExecutionPolicy)
+$summary=@{execution_policy=$effectiveExecutionPolicy;collector_execution_policy='inherited-no-override';execution_policy_blocked=($effectiveExecutionPolicy -eq 'Restricted');schema_version=1;action='plan';domain_member=[bool]$computer.PartOfDomain;domain=$computer.Domain;organisation_policy_present=$policyPresent;managed_hierarchy=$managed;expected_source=$c.expected_source;current_source=$currentSource;configuration_sha256=(Get-FileHash $ConfigPath).Hash;downloads=$false;machine_configuration_separate_from_player=$true;required_tools=@('Windows PowerShell5.1','Windows Time','Task Scheduler');config_path=$target;health_path=$c.health_file}
 if(!$Apply){$summary|ConvertTo-Json -Depth 4;exit 0}
+if($effectiveExecutionPolicy -eq 'Restricted'){throw 'EXECUTION_POLICY_BLOCKED: approved script execution policy required; no override or policy change attempted'}
 $identity=[Security.Principal.WindowsIdentity]::GetCurrent();$principal=New-Object Security.Principal.WindowsPrincipal($identity);if(!$principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)){throw 'Administrator provisioning required; player must remain normal user'}
 if($computer.PartOfDomain -and (!$c.managed_hierarchy -or $c.managed_hierarchy.domain -ine $computer.Domain)){throw 'POLICY_CONFLICT: approved domain hierarchy facts required'}
 Assert-ManagedTimePolicy $managed ([bool]$ManagedHierarchy) $currentSource $c.expected_source @($c.managed_hierarchy.allowed_os_sources)
@@ -35,7 +45,8 @@ function Install-ProtectedFile([string]$source,[string]$destination){
  $temp=$destination+'.'+[Guid]::NewGuid().ToString('N')+'.tmp'
  try{[IO.File]::Copy([IO.Path]::GetFullPath($source),$temp,$false);$acl=New-Object Security.AccessControl.FileSecurity;$acl.SetAccessRuleProtection($true,$false);$acl.SetOwner((New-Object Security.Principal.SecurityIdentifier('S-1-5-32-544')));foreach($id in @('S-1-5-18','S-1-5-32-544')){$acl.AddAccessRule((New-Object Security.AccessControl.FileSystemAccessRule((New-Object Security.Principal.SecurityIdentifier($id)),'FullControl','Allow')))};$acl.AddAccessRule((New-Object Security.AccessControl.FileSystemAccessRule((New-Object Security.Principal.SecurityIdentifier('S-1-5-32-545')),'ReadAndExecute','Allow')));Set-Acl -LiteralPath $temp -AclObject $acl;if(Test-Path $destination){[IO.File]::Replace($temp,$destination,[NullString]::Value)}else{[IO.File]::Move($temp,$destination)};Assert-OwnedLeaf $destination}finally{if(Test-Path $temp){Remove-Item -LiteralPath $temp}}
 }
-$oldTask=Get-ScheduledTask $taskName -ErrorAction SilentlyContinue;if($oldTask -and (@($oldTask.Actions).Count -ne 1 -or $oldTask.Actions[0].Arguments -cne ('-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "'+$collector+'"') -or $oldTask.Principal.UserId -notin @('SYSTEM','S-1-5-18') -or $oldTask.Actions[0].Execute -ine "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -or $oldTask.Actions[0].WorkingDirectory -ine $root)){throw 'Existing collector task ownership/action mismatch; preserved'}
+$oldTask=Get-ScheduledTask $taskName -ErrorAction SilentlyContinue
+Assert-OwnedCollectorTask $oldTask $collector $root "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
 $backup=Join-Path $root ('backups\'+[DateTime]::UtcNow.ToString('yyyyMMddTHHmmssfffffffZ'));New-Item -ItemType Directory $backup|Out-Null
 foreach($p in @($target,$collector)){if(Test-Path $p){Copy-Item $p (Join-Path $backup (Split-Path $p -Leaf))}}
 if($oldTask){Export-ScheduledTask $taskName|Set-Content (Join-Path $backup 'task.xml') -Encoding UTF8}
@@ -58,7 +69,7 @@ if($AllowInitialClockStep){
  $audit.after_utc=[DateTime]::UtcNow.ToString('o');[IO.File]::WriteAllText((Join-Path $backup 'initial-step.json'),($audit|ConvertTo-Json))
  & "$env:SystemRoot\System32\w32tm.exe" /resync /rediscover|Out-Null
 }
-$a=New-ScheduledTaskAction -Execute "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -Argument ('-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "'+$collector+'"') -WorkingDirectory $root
+$a=New-ScheduledTaskAction -Execute "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -Argument ('-NoProfile -NonInteractive -File "'+$collector+'"') -WorkingDirectory $root
 $triggers=@((New-ScheduledTaskTrigger -AtStartup),(New-ScheduledTaskTrigger -AtLogOn),(New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 1)))
 $principal=New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest;$settings=New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Seconds 45) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
 Register-ScheduledTask -TaskName $taskName -Action $a -Trigger $triggers -Principal $principal -Settings $settings -Force|Out-Null;Start-ScheduledTask $taskName
