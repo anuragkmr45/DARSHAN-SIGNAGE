@@ -41,7 +41,11 @@ export class LiveReceiverLeaseClock {
   }
   private schedulePoll(): void {
     if (this.disposed) return
-    this.poll = setTimeout(() => { this.poll = undefined; void this.refresh() }, 1000)
+    // A valid main-process pulse can contain less than one second of remaining
+    // authority. Recheck before that budget ends so a timely main renewal is
+    // observable; the separate expiry timer still enforces the original cutoff.
+    const delay = Math.max(1, Math.min(1000, Math.floor((this.deadline - this.now()) / 2)))
+    this.poll = setTimeout(() => { this.poll = undefined; void this.refresh() }, delay)
   }
   private async refresh(): Promise<void> {
     if (!this.isAuthorized()) { this.expire(); return }
