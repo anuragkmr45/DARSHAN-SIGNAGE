@@ -44,6 +44,28 @@ describe('Normal player LIVE coordinator ownership and deadlines', () => {
     expect(view.connect.calledOnce).to.equal(true)
     return callbacks[0]
   }
+  it('keeps an ordinary emergency presentation authoritative during display suspension', async () => {
+    const receiver = await connected()
+    receiver.observe({ kind: 'first-frame', view_epoch: 'view' })
+    await clock.tickAsync(0)
+    coordinator.setContext(true, { mode: 'emergency', items: [{ id: 'alert', type: 'message' }] })
+    expect(coordinator.isOwningContent()).to.equal(false)
+    output.status.resetHistory()
+    view.destroy.resetHistory()
+    coordinator.suspend('DISPLAY_CHANGED')
+    expect(view.destroy.calledOnce, 'Pending transport must still be fenced').to.equal(true)
+    expect(output.status.called, 'Non-owner LIVE status cannot clear ordinary emergency content').to.equal(false)
+    expect(receiver.authorized()).to.equal(false)
+  })
+  it('still publishes suspension while LIVE owns the renderer', async () => {
+    const receiver = await connected()
+    receiver.observe({ kind: 'first-frame', view_epoch: 'view' })
+    await clock.tickAsync(0)
+    output.status.resetHistory()
+    coordinator.suspend('DISPLAY_CHANGED')
+    expect(output.status.lastCall.args[0].phase).to.equal('SUSPENDED')
+    expect(receiver.authorized()).to.equal(false)
+  })
   for (const [leaseMs, grantLatency] of [[6000, 0], [5000, 800]]) it(`renews a shortened ${leaseMs}ms lease before actual media cleanup with ${grantLatency}ms grant latency`, async () => {
     const url = require('url').pathToFileURL(require('path').resolve(__dirname, '../../../../darshan-media/src/controller.js')).href
     const { AdmissionController } = await new Function('url', 'return import(url)')(url)

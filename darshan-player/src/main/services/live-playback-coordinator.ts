@@ -141,7 +141,10 @@ export class LivePlaybackCoordinator {
     this.invalidate(reason)
     this.emergencyRefresh = undefined
     this.fallbackReady = false; this.proof = undefined
-    this.phase = 'SUSPENDED'; this.options.output.status(this.getStatus())
+    this.phase = 'SUSPENDED'
+    // Lifecycle events also arrive while ordinary/emergency content owns the
+    // window. Fence pending Live work without overwriting that presentation.
+    if (this.owns) this.options.output.status(this.getStatus())
   }
   resetIdentity(): void {
     this.allowed = false
