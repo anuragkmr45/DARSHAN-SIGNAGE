@@ -4,6 +4,8 @@ const { EventEmitter } = require('events')
 const path = require('path')
 const { pathToFileURL } = require('url')
 const { LiveViewManager, isAllowedLiveViewRequest } = require('../../../src/main/services/live-view-manager')
+// Retain the same imported graph as LiveViewManager when other suites evict caches.
+const liveViewLogger = require('../../../src/common/logger').getLogger('live-view-manager')
 
 describe('Managed normal-player LIVE view isolation', () => {
   let manager, view, window, isolated, requestFilter, headersFilter, certificateFilter, authorized, remaining, observe, grant
@@ -23,8 +25,7 @@ describe('Managed normal-player LIVE view isolation', () => {
   })
   afterEach(() => manager.destroy())
   it('whitelists safe initiating/cleanup stages and rejects raw or stale diagnostics', () => {
-    const logger = require('../../../src/common/logger').getLogger('live-view-manager')
-    const info = sinon.spy(logger, 'info')
+    const info = sinon.spy(liveViewLogger, 'info')
     try {
       for (const stage of ['LEASE_PULSE_NULL', 'LEASE_PULSE_REJECTED', 'ROOM_DISCONNECTED', 'VIDEO_UNSUBSCRIBED', 'TRACK_UNSUBSCRIBED_AFTER_DISPOSAL']) {
         view.webContents.emit('console-message', {}, 1, `DARSHAN_LIVE_RX_STAGE:${stage}`)
