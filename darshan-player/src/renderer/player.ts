@@ -490,7 +490,12 @@ export class Player {
 
       let element: HTMLElement
       let shouldWrapEmergencyMedia = item.type !== 'message' && typeof item.meta?.['emergency_message'] === 'string'
-      const normalResumeDecision = await this.resolveSingleItemResumeDecision(item, options.scheduleId)
+      // Emergency instructions are a fresh safety takeover, never a continuation
+      // of ordinary playback. A stalled resume-state IPC must not leave only the
+      // emergency mode badge visible while the actual message waits off-screen.
+      const normalResumeDecision = item.type === 'message' || typeof item.meta?.['emergency_message'] === 'string'
+        ? resolveScheduledResumePosition({ items: [item] })
+        : await this.resolveSingleItemResumeDecision(item, options.scheduleId)
       if (sessionId !== this.playbackSession || options.contentEpoch !== this.latestStatus?.contentEpoch) return
       const resumeDecision = options.retryingFailedItem === true
         ? resolveFailedSingleItemRetryPosition({
