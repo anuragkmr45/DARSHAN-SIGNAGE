@@ -168,6 +168,10 @@ export class PlayerFlow extends EventEmitter {
     getDefaultMediaService().initialize(mainWindow)
     mainWindow.webContents.setAudioMuted(false)
     this.updateStatus({})
+    // suspend() can publish Live/SUSPENDED during window replacement even when
+    // an emergency now owns the playlist. Restore that authoritative mode before
+    // replaying its item, or the new renderer drops it as blocked Live content.
+    this.refreshPlaybackStatusFromCurrentState()
 
     // `loadFile()` has completed before reattachment, so renderer listeners
     // are registered. Restore the in-flight timeline item immediately rather
@@ -178,7 +182,6 @@ export class PlayerFlow extends EventEmitter {
     ) {
       playbackEngine.restoreCurrentItemInRenderer()
     }
-    this.refreshPlaybackStatusFromCurrentState()
   }
 
   private initializeLivePlayback(): void {

@@ -720,6 +720,30 @@ describe('Player Flow', () => {
     } finally { await flow.stop() }
   })
 
+  it('publishes emergency presentation before replaying its item into a recovered renderer', () => {
+    const flow = ownedFlow
+    const { getPlaybackEngine } = require('../../../src/main/services/playback/playback-engine')
+    const { getSnapshotManager } = require('../../../src/main/services/snapshot-manager')
+    const { getScreenshotService } = require('../../../src/main/services/screenshot-service')
+    const { getDefaultMediaService } = require('../../../src/main/services/settings/default-media-service')
+    const engine = getPlaybackEngine(), snapshots = getSnapshotManager()
+    const emergency = { mode: 'emergency', items: [{ id: 'owned-alert', type: 'message', meta: { message: 'EXIT A' } }] }
+    flow.state = 'PAIRED_RUNTIME'; flow.status = { state: 'PAIRED_RUNTIME', mode: 'emergency', online: true }; flow.playbackReady = true
+    flow.liveCoordinator = { suspend: () => { flow.updateStatus({ mode: 'live', live: { phase: 'SUSPENDED' } }) }, setContext() {}, isOwningContent: () => false, dispose() {} }
+    sandbox.stub(flow, 'initializeLivePlayback')
+    sandbox.stub(engine, 'initialize'); sandbox.stub(getScreenshotService(), 'initialize'); sandbox.stub(getDefaultMediaService(), 'initialize')
+    sandbox.stub(snapshots, 'getCurrentPlaylist').returns(emergency)
+    const sent = []
+    const window = { isDestroyed: () => false, webContents: { id: 993, isDestroyed: () => false, setAudioMuted() {}, send: (channel, data) => { if(channel === 'player-presentation') sent.push(data.status.mode) } } }
+    const replay = sandbox.stub(engine, 'restoreCurrentItemInRenderer').callsFake(() => {
+      expect(sent[sent.length - 1], 'Recovered emergency item cannot be sent under Live SUSPENDED presentation').to.equal('emergency')
+      return true
+    })
+    flow.attachWindow(window)
+    expect(replay.calledOnce).to.equal(true)
+    flow.liveCoordinator = undefined
+  })
+
   it('keeps a locked player stopped until identity and fresh authority are validated', async () => {
     const configured = JSON.parse(fs.readFileSync(process.env.HEXMON_CONFIG_PATH, 'utf8'))
     configured.security = {
