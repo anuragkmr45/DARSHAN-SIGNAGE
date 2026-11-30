@@ -44,6 +44,78 @@ describe('Normal player LIVE coordinator ownership and deadlines', () => {
     expect(view.connect.calledOnce).to.equal(true)
     return callbacks[0]
   }
+  it('renews a shortened positive lease before actual media cleanup even while discovery is slow', async () => {
+    const url = require('url').pathToFileURL(require('path').resolve(__dirname, '../../../../darshan-media/src/controller.js')).href
+    const { AdmissionController } = await new Function('url', 'return import(url)')(url)
+    const removed = sinon.spy()
+    const media = new AdmissionController({ now: () => clock.now, signalUrl: 'ws://127.0.0.1',
+      adapter: { removeParticipant: async () => removed() }, isolate: async () => {} })
+    client.grant.callsFake(async (action, _occ, admission) => {
+      const timing = { generation: 1, lease_ms: 6000, window_remaining_ms: 60000 - clock.now }
+      const result = action === 'ticket' ? media.create({ ...timing, id: ADMISSION, run_id: RUN,
+        participant_id: 'owned-receiver', role: 'receiver', audio: { microphone: false, screen_share_audio: false } })
+        : media.renew(ADMISSION, timing)
+      return { ...admission, status: 'AUTHORIZED', lease_ms: result.lease_ms, window_remaining_ms: result.window_remaining_ms,
+        renew_after_ms: 3000, signaling: { url: 'wss://media.example.test', ticket: 'fixture-ticket' } }
+    })
+    const receiver = await connected()
+    receiver.observe({ kind: 'first-frame', view_epoch: 'view' })
+    const discover = client.discover.getCall(0).returnValue
+    client.discover.callsFake(async () => {
+      await new Promise(resolve => setTimeout(resolve, 1200))
+      return { ...(await discover), server_now: new Date(wall + clock.now).toISOString() }
+    })
+    for (let i = 0; i < 24; i++) {
+      receiver.observe({ kind: 'heartbeat', view_epoch: 'view' })
+      receiver.observe({ kind: 'media-healthy', view_epoch: 'view' })
+      await clock.tickAsync(500)
+    }
+    expect(removed.called, 'actual controller must not enter its 3000ms cleanup reserve between successful renewals').to.equal(false)
+    expect(view.connect.callCount).to.equal(1)
+    expect(coordinator.getStatus().phase).to.equal('LIVE')
+  })
+  for (const takeover of ['emergency', 'fallback', 'identity']) it(`fences a late priority renewal after ${takeover} takeover`, async () => {
+    const receiver = await connected(), held = waitingValue()
+    receiver.observe({ kind: 'first-frame', view_epoch: 'view' })
+    const grant = await client.grant('renew', occurrence, coordinator.admission)
+    client.grant.returns(held.promise)
+    coordinator.wake(); await clock.tickAsync(0)
+    expect(client.grant.lastCall.args[0]).to.equal('renew')
+    if (takeover === 'emergency') coordinator.setContext(true, { mode: 'emergency', items: [] })
+    else if (takeover === 'identity') coordinator.resetIdentity()
+    else { cache.getPreparedLiveFallback.returns({ ready: false, items: [] }); coordinator.invalidateFallback() }
+    const deadline = coordinator.authorityDeadline
+    held.resolve(grant); await clock.tickAsync(0)
+    expect(coordinator.authorityDeadline).to.equal(deadline)
+    expect(receiver.authorized()).to.equal(false)
+    expect(view.connect.callCount).to.equal(1)
+    expect(view.destroy.called).to.equal(true)
+  })
+  it('keeps emergency takeover fenced while post-renewal discovery is pending', async () => {
+    const receiver = await connected(), discovery = waitingValue()
+    receiver.observe({ kind: 'first-frame', view_epoch: 'view' })
+    const old = await client.discover()
+    client.discover.returns(discovery.promise)
+    coordinator.wake(); await clock.tickAsync(0)
+    expect(client.grant.lastCall.args[0]).to.equal('renew')
+    coordinator.setContext(true, { mode: 'emergency', items: [] })
+    discovery.resolve(old); await clock.tickAsync(0)
+    expect(receiver.authorized()).to.equal(false)
+    expect(coordinator.authorityDeadline).to.equal(0)
+    expect(view.connect.callCount).to.equal(1)
+  })
+  it('immediately fences a revoked priority renewal without waiting for discovery', async () => {
+    const receiver = await connected()
+    receiver.observe({ kind: 'first-frame', view_epoch: 'view' })
+    client.discover.resetHistory()
+    client.grant.rejects(new LiveAuthorityError('LIVE_REVOKED', 410))
+    coordinator.wake(); await clock.tickAsync(0)
+    expect(client.discover.called).to.equal(false)
+    expect(receiver.authorized()).to.equal(false)
+    expect(view.destroy.called).to.equal(true)
+    expect(coordinator.authorityDeadline).to.equal(0)
+    expect(output.identityFailure.called).to.equal(false)
+  })
   it('reports the existing main media-health cutoff without altering disposal or its deadline', async () => {
     const receiver = await connected()
     receiver.observe({ kind: 'first-frame', view_epoch: 'view' })
@@ -318,6 +390,7 @@ describe('Normal player LIVE coordinator ownership and deadlines', () => {
     cache.prepareLiveFallback.callsFake(async (_occ, options) => { if (options.force) { order.push('rehash'); return await hashing.promise } return { ready: false, items: [] } })
     view.destroy.callsFake(() => order.push('destroy'))
     client.discover.rejects(new LiveAuthorityError('LIVE_AUTHORITY_UNAVAILABLE'))
+    client.grant.rejects(new LiveAuthorityError('LIVE_AUTHORITY_UNAVAILABLE'))
     const pulse = setInterval(() => {
       receiver.observe({ kind: 'heartbeat', view_epoch: 'view' })
       receiver.observe({ kind: 'media-healthy', view_epoch: 'view' })

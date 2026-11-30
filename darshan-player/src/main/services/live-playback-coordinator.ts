@@ -331,8 +331,48 @@ export class LivePlaybackCoordinator {
     const task = { controller: new AbortController() }, epoch = this.epoch
     this.task = task
     let nextDelay = 3000
+    const grantCurrent = async (): Promise<void> => {
+      const active = this.active, admissionOwner = this.admission, proof = this.proof
+      if (!active || !admissionOwner || !proof) return
+      if (!this.fallbackIsReady()) { this.invalidateFallback(); return }
+      const requesting = this.now()
+      if (this.authorityDeadline > 0 && this.authorityDeadline <= requesting) { this.reconnect('LIVE_LEASE_EXPIRED'); return }
+      const action = this.authorityDeadline > this.now() ? 'renew' : 'ticket'
+      const grant = await this.authority!.grant(action, active, admissionOwner, proof, task.controller.signal)
+      if (this.task !== task || epoch !== this.epoch || this.boundary <= this.now()) return
+      if (!this.fallbackIsReady()) { this.invalidateFallback(); return }
+      if (action === 'ticket' && this.pendingTicketDeadline <= this.now()) { this.reconnect('LIVE_TICKET_UNAVAILABLE'); return }
+      if (action === 'renew' && this.authorityDeadline <= this.now()) { this.reconnect('LIVE_LEASE_EXPIRED'); return }
+      // Measure from request start, never response receipt. A slow response
+      // consumes its lease rather than granting extra seconds of playback.
+      // The server stamps window_remaining_ms at the end of its work. The
+      // independently verified monotonic boundary already limits playback;
+      // subtracting slow grant processing again would cut a valid window early.
+      const deadline = Math.min(this.boundary, requesting + grant.lease_ms)
+      if (deadline <= this.now()) throw new LiveAuthorityError('LIVE_LEASE_EXPIRED')
+      this.authorityDeadline = deadline
+      this.pendingTicketDeadline = 0
+      if (action === 'ticket') {
+        const admission = admissionOwner
+        this.phase = 'CONNECTING'; this.reason = 'CONNECTING'; this.connectingAt = this.now()
+        this.options.output.status(this.getStatus())
+        try {
+          this.options.view.connect(grant, () => this.authorized(epoch, admission), observation => this.observe(epoch, admission, observation),
+            () => this.authorized(epoch, admission) ? Math.max(0, Math.floor(Math.min(this.authorityDeadline, this.boundary) - this.now())) : 0)
+        } catch { this.reconnect('LIVE_VIEW_UNAVAILABLE'); return }
+      }
+      nextDelay = grant.renew_after_ms
+    }
     try {
       this.authority ??= this.options.createAuthority()
+      // Established authority renews before optional discovery work. The grant
+      // endpoint independently revalidates publication, emergency and readiness.
+      const renewed = !!(this.admission && this.authorityDeadline > this.now() && this.active &&
+        this.boundaryVerified && !this.emergencyHold && this.proof && this.fallbackReady)
+      if (renewed) {
+        await grantCurrent()
+        if (this.task !== task || epoch !== this.epoch || !this.allowed) return
+      }
       const started = this.now()
       const discovery = await this.authority.discover(task.controller.signal)
       if (this.task !== task || !this.allowed || epoch !== this.epoch) return
@@ -366,32 +406,7 @@ export class LivePlaybackCoordinator {
         this.admission = pending; this.pendingTicketDeadline = this.now() + 10000; nextDelay = 500
         return
       }
-      const requesting = this.now()
-      if (this.authorityDeadline > 0 && this.authorityDeadline <= requesting) { this.reconnect('LIVE_LEASE_EXPIRED'); return }
-      const action = this.authorityDeadline > this.now() ? 'renew' : 'ticket'
-      const grant = await this.authority.grant(action, active, this.admission, this.proof, task.controller.signal)
-      if (this.task !== task || epoch !== this.epoch || this.boundary <= this.now()) return
-      if (action === 'ticket' && this.pendingTicketDeadline <= this.now()) { this.reconnect('LIVE_TICKET_UNAVAILABLE'); return }
-      if (action === 'renew' && this.authorityDeadline <= this.now()) { this.reconnect('LIVE_LEASE_EXPIRED'); return }
-      // Measure from request start, never response receipt. A slow response
-      // consumes its lease rather than granting extra seconds of playback.
-      // The server stamps window_remaining_ms at the end of its work. The
-      // independently verified monotonic boundary already limits playback;
-      // subtracting slow grant processing again would cut a valid window early.
-      const deadline = Math.min(this.boundary, requesting + grant.lease_ms)
-      if (deadline <= this.now()) throw new LiveAuthorityError('LIVE_LEASE_EXPIRED')
-      this.authorityDeadline = deadline
-      this.pendingTicketDeadline = 0
-      if (action === 'ticket') {
-        const admission = this.admission
-        this.phase = 'CONNECTING'; this.reason = 'CONNECTING'; this.connectingAt = this.now()
-        this.options.output.status(this.getStatus())
-        try {
-          this.options.view.connect(grant, () => this.authorized(epoch, admission), observation => this.observe(epoch, admission, observation),
-            () => this.authorized(epoch, admission) ? Math.max(0, Math.floor(Math.min(this.authorityDeadline, this.boundary) - this.now())) : 0)
-        } catch { this.reconnect('LIVE_VIEW_UNAVAILABLE'); return }
-      }
-      nextDelay = grant.renew_after_ms
+      if (!renewed) await grantCurrent()
     } catch (error) {
       if (this.task !== task || epoch !== this.epoch || !this.allowed) return
       const failure = error instanceof LiveAuthorityError ? error : new LiveAuthorityError('LIVE_AUTHORITY_UNAVAILABLE')
@@ -408,7 +423,13 @@ export class LivePlaybackCoordinator {
       // can continue only until its independent main-process watchdog expires.
     } finally {
       if (this.task === task) this.task = undefined
-      if (this.allowed && !this.disposed) this.schedule(nextDelay)
+      if (this.allowed && !this.disposed) {
+        // Media starts cleanup 3000ms before its full lease. Reserve another
+        // 1500ms for the next bounded grant request; retries never extend it.
+        if (this.authorityDeadline > this.now()) nextDelay = Math.min(nextDelay,
+          Math.max(100, Math.floor((this.authorityDeadline - this.now() - 4500) / 2)))
+        this.schedule(nextDelay)
+      }
     }
   }
   private requestEmergencyControl(): void {
