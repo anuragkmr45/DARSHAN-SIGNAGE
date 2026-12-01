@@ -185,7 +185,7 @@ export async function markDeploymentStep(client: PoolClient, input: {
     const status = input.complete ? 'COMPLETE' : 'RUNNING';
     const result = await client.query<DeploymentRun>(
       `UPDATE "${TABLE}"
-          SET last_step = $4, status = $5, updated_at = now(), completed_at = CASE WHEN $5 = 'COMPLETE' THEN now() ELSE NULL END
+          SET last_step = $4, status = $5::varchar, updated_at = now(), completed_at = CASE WHEN $5::varchar = 'COMPLETE' THEN now() ELSE NULL END
         WHERE release_id = $1 AND site_name = $2 AND role_manifest_sha256 = $3 AND status = 'RUNNING'
         RETURNING *`,
       [input.releaseId, input.siteName, input.manifestSha256, input.step, status]

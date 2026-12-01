@@ -68,3 +68,12 @@ but its generated Docker health probe invoked unsupported `health` instead of
 executes the rendered argument against fresh, stale and tampered fixture pointers;
 the supplied native container also returned success for `healthcheck`. This is
 backup freshness evidence, not an isolated restore or database rollback test.
+
+The native installation then reproduced PostgreSQL `42P08` while recording
+`MIGRATIONS_APPLIED`: `$5` was inferred as both varchar and text in an UPDATE/CASE.
+The deployment-state query explicitly casts that shared parameter to varchar.
+A dedicated owned PostgreSQL `_test` database exercises the actual begin/mark/read
+functions through every INSTALL transition, artifact mismatch, out-of-order steps,
+terminal-completion requirements and completed-run refusal. Three focused tests
+pass over certificate-verified PostgreSQL. The failed installation remains
+preserved; this runtime change requires rebuilt matching artifacts.
