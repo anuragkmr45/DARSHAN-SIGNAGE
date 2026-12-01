@@ -8,6 +8,7 @@ param(
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference='Stop'
+if($InstallDirectory.Contains('"')){throw 'Installation directory contains an invalid quote.'}
 Set-Location $PSScriptRoot
 if ((Get-FileHash '.\SHA256SUMS.txt' -Algorithm SHA256).Hash -ine $ExpectedManifestSHA256) {throw 'Windows manifest checksum differs from the release record.'}
 $root=[IO.Path]::GetFullPath($PSScriptRoot).TrimEnd('\')+'\'
@@ -92,7 +93,9 @@ $certificate=New-Object Security.Cryptography.X509Certificates.X509Certificate2(
 $wasTrusted=Test-Path ('Cert:\CurrentUser\Root\'+$certificate.Thumbprint)
 if(!$wasTrusted){Import-Certificate -FilePath $ca -CertStoreLocation Cert:\CurrentUser\Root | Out-Null}
 $installer=Join-Path $PSScriptRoot $release.installer
-$result=Start-Process -FilePath $installer -ArgumentList ('/S /D='+$InstallDirectory) -Wait -PassThru
+# electron-builder's StdUtils.GetParameter parses /D independently of NSIS.
+# Quote its value so a normal Windows profile name containing spaces stays intact.
+$result=Start-Process -FilePath $installer -ArgumentList ('/S /D="'+$InstallDirectory+'"') -Wait -PassThru
 if($result.ExitCode -ne 0){throw "Windows installer failed with exit $($result.ExitCode). Evidence/profile retained at $evidence"}
 $asar=Join-Path $InstallDirectory 'resources\app.asar'
 if(!(Test-Path $exe) -or (Get-FileHash $exe -Algorithm SHA256).Hash -ine $release.exe_sha256 -or (Get-FileHash $asar -Algorithm SHA256).Hash -ine $release.asar_sha256){throw 'Installed EXE/ASAR verification failed; do not launch.'}

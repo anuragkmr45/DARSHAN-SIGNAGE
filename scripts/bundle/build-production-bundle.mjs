@@ -366,6 +366,8 @@ const manifest = {
       'production/data/tls/postgres.key',
       'production/observability/certs/server.key',
       'production/valkey/tls/server.key',
+      ...(config.DEPLOYMENT_TOPOLOGY === 'single-vm' && config.INCLUDE_LIVE_MEDIA === 'true'
+        ? ['production/media/tls/media.key'] : []),
     ],
     deviceCaPrivateKeyRole: 'production/backend only',
   },

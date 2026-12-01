@@ -30,3 +30,18 @@ cleanup; the normal release trust key and existing services are untouched.
 
 The package author must replace this source-stage boundary with final evidence
 in the handoff, keeping PASS, FAIL, SIMULATED, NOT RUN and BLOCKED distinct.
+# Native path and inventory follow-up
+
+The Windows installer helper must quote the `/D` value for electron-builder's
+`StdUtils.GetParameter`. A real installation under `C:\Users\Aayush Kumar`
+reproduced path truncation with the unquoted argument. The corrected argument
+installed the expected EXE and ASAR, and the installed Electron doctor verified
+the production profile, strict HTTPS/WSS and Live opt-in. This is installation
+evidence; authenticated capability and visible playback remain separate checks.
+Run the helper in the player's signed-in desktop account so any Windows root-CA
+trust confirmation can be presented normally. No execution-policy override is used.
+
+The configuration manifest's private-key inventory now includes the exact Media
+TLS leaf only for single-VM Live packages. The inventory/allowlist regression
+checks both topologies and disabled Live; CA private-key rejection remains in force.
+
