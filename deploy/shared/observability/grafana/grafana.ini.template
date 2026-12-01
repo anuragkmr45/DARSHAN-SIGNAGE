@@ -20,5 +20,17 @@ default_theme = light
 [auth.anonymous]
 enabled = false
 
+[analytics]
+reporting_enabled = false
+check_for_updates = false
+check_for_plugin_updates = false
+
+[plugins]
+# This distribution is offline. Keep bundled plugin signature verification,
+# while preventing background plugin installs and online signing-key retrieval.
+preinstall_disabled = true
+public_key_retrieval_disabled = true
+public_key_retrieval_on_startup = false
+
 [dashboards]
 default_home_dashboard_path = /var/lib/grafana/dashboards/vm2-backend.json

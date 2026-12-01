@@ -3733,6 +3733,7 @@ DATABASE_URL_FILE=/run/secrets/database-url
 DATABASE_TLS_ENABLED=true
 DATABASE_CA_CERT_PATH=/app/certs/transport-ca.crt
 JWT_SECRET_FILE=/run/secrets/jwt-secret
+OBSERVABILITY_METRICS_BEARER_TOKEN_FILE=/run/secrets/observability-metrics-bearer-token
 JWT_EXPIRY=$JWT_EXPIRY
 MINIO_ENDPOINT=$DATA_PRIVATE_HOST
 MINIO_PORT=$MINIO_HOST_PORT
@@ -4188,6 +4189,13 @@ EOF
       "$CMS_PUBLIC_HOST" \
       "$CMS_PRODUCTION_ORIGIN/grafana/" \
       "true"
+
+    # The production entrypoint copies the signed configuration tree into this
+    # private runtime directory before dropping to Grafana's UID. Provisioning
+    # and the home dashboard must reference the copied, readable dashboards.
+    sed -i 's#/var/lib/grafana/dashboards#/run/darshan-grafana-runtime/config/dashboards#g' \
+      "$PROD_OBSERVABILITY_DIR/grafana/grafana.ini" \
+      "$PROD_OBSERVABILITY_DIR/grafana/provisioning/dashboards/dashboards.yml"
 
     render_grafana_datasource \
       "$PROD_OBSERVABILITY_DIR/grafana/provisioning/datasources/prometheus.yml" \

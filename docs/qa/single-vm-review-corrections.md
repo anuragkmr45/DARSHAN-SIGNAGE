@@ -104,3 +104,14 @@ now sets only public web directories0755 and public files0644 after general role
 modes, before signing. Real container-UID tests reproduce denial before the fix,
 verify public assets after it, retain TLS-key0600 and reject linked asset trees.
 The public change does not touch secrets/certificates or alter signed file bytes.
+
+Native Observability qualification exposed three additional packaging defects:
+production Backend omitted the already supplied file-backed metrics token from
+its environment (HTTP401), Grafana12's default background plugin installer fetched
+online plugins, and dashboard provisioning referenced a path not populated by
+the production entrypoint. Production now exposes the protected token file;
+Grafana disables preinstall, analytics/update checks and online key retrieval
+while retaining bundled signature verification; dashboard paths point at the
+actual private runtime copy. The failed owned Grafana was stopped and its evidence
+preserved. A fresh isolated cohort is required; no DB manifest binding is rewritten
+and downloaded plugins must not be reused as offline prerequisites.
