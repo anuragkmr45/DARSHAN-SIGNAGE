@@ -24,6 +24,12 @@ services:
     <<: *darshan-log
     cpus: ${MEDIA_CPU_LIMIT}
     mem_limit: ${MEDIA_MEMORY_LIMIT}
+    # The supervisor and SFU share a hard liveness budget. Swapping their
+    # anonymous pages to disk can stall heartbeat processing beyond that budget.
+    # Keep the existing RAM cap and fail closed on exhaustion, rather than
+    # silently extending deadlines through swap.
+    memswap_limit: ${MEDIA_MEMORY_LIMIT}
+    cgroup_parent: darshanmedia.slice
     pids_limit: ${MEDIA_PIDS_LIMIT}
     labels:
       com.darshan.media.managed: "1"

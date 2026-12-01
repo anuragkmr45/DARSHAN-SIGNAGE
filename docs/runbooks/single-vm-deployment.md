@@ -14,6 +14,20 @@ Initial allocation: 24 vCPU, 24 GiB RAM, 200 GiB disk. This allows host overhead
 above the approximately 15 GiB aggregate container memory limits. This is a starting
 allocation for qualification, not measured player or Live capacity.
 
+Use a dedicated host with cgroup v2 CPU and memory controllers, the systemd Docker
+driver, swap-limit support and recursive memory protection. Media's Docker
+swap limit equals its RAM limit (no container swap); the independent watchdog
+and witness have `MemorySwapMax=0`, `MemoryLow=64M` and `CPUWeight=1000`.
+They share the root-child `darshanmedia.slice` with the Media container;
+the slice has `CPUWeight=200` and `MemoryLow=128M`. CPU weights prioritize
+relative CPU share, while MemoryLow prefers these pages during reclaim and
+MemorySwapMax prevents anonymous state being swapped out under host pressure.
+These controls are not a real-time scheduling guarantee;
+the existing one-second host lease and 1.5-second heartbeat/monitor limits
+remain unchanged. RAM exhaustion or genuine stalls must still isolate Media.
+Do not run packaging, whole-workspace snapshots or unrelated build workloads
+on the deployed host, or treat swap capacity as usable application RAM.
+
 ## Package construction
 
 Use the canonical production bundle builder with `DEPLOYMENT_TOPOLOGY=single-vm`,

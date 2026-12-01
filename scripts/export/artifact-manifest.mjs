@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import crypto from 'node:crypto'
+import { sha256File as sha256 } from './file-sha256.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
@@ -17,10 +17,6 @@ function value(args, name, required = true) {
   const result = index >= 0 ? args[index + 1] : undefined
   if (required && (!result || result.startsWith('--'))) fail(`${name} is required`)
   return result
-}
-
-function sha256(file) {
-  return crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex')
 }
 
 function walk(directory, prefix = '') {

@@ -6,6 +6,7 @@ import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { loadProductionBundleConfig, toAssemblerEnvironment } from './production-bundle-config.mjs'
+import { sha256File } from '../export/file-sha256.mjs'
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url))
 const repoRoot = path.resolve(scriptDir, '../..')
@@ -188,7 +189,7 @@ function createTransferArchives() {
     .filter((name) => name.endsWith('.tgz') || name === 'install-signed-role.sh')
     .sort()
   const transferManifest = payloads
-    .map((name) => `${sha256(fs.readFileSync(path.join(transferDir, name)))}  ${name}`)
+    .map((name) => `${sha256File(path.join(transferDir, name))}  ${name}`)
     .join('\n')
   fs.writeFileSync(path.join(transferDir, 'TRANSFER_MANIFEST.sha256'), `${transferManifest}\n`, { mode: 0o600 })
   const signature = spawnSync('openssl', [
@@ -375,7 +376,7 @@ const manifest = {
 fs.writeFileSync(path.join(bundleRoot, 'CONFIGURATION_MANIFEST.json'), `${JSON.stringify(manifest, null, 2)}\n`, { mode: 0o600 })
 const checksums = walk(bundleRoot)
   .filter(({ relative }) => relative !== 'BUNDLE_MANIFEST.sig')
-  .map(({ relative, absolute }) => `${sha256(fs.readFileSync(absolute))}  ./${relative}`).join('\n')
+  .map(({ relative, absolute }) => `${sha256File(absolute)}  ./${relative}`).join('\n')
 fs.writeFileSync(path.join(bundleRoot, 'SHA256SUMS.txt'), `${checksums}\n`)
 const signatureResult = spawnSync('openssl', [
   'dgst', '-sha256', '-sign', config.RELEASE_SIGNING_PRIVATE_KEY,

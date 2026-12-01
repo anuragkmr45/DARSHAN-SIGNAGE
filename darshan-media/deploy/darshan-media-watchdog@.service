@@ -6,6 +6,10 @@ StartLimitIntervalSec=0
 
 [Service]
 Type=simple
+Slice=darshanmedia.slice
+CPUWeight=1000
+MemoryLow=64M
+MemorySwapMax=0
 EnvironmentFile=/etc/darshan/media-watchdog/%i.env
 RuntimeDirectory=darshan-media-watchdog
 RuntimeDirectoryMode=0755

@@ -355,6 +355,77 @@ class WatchdogTests(unittest.TestCase):
             self.assertEqual(watchdog.monitor_pinned(args, fence, 'test-boot'), 0)
         enforce.assert_not_called()
 
+    def test_stale_opened_inode_is_rechecked_against_the_current_atomic_pulse(self):
+        import json
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = pathlib.Path(temporary)
+            os.chmod(directory, 0o700)
+            file, replacement = directory / 'supervisor.json', directory / 'next.json'
+            file.write_text(json.dumps(heartbeat(sequence=5, boottime_ms=900)), encoding='utf8')
+            replacement.write_text(json.dumps(heartbeat(sequence=6, boottime_ms=2450)), encoding='utf8')
+            os.chmod(file, 0o600)
+            os.chmod(replacement, 0o600)
+            real_fstat = os.fstat
+            observed_links = []
+
+            def replace_once_after_open(fd):
+                if not observed_links:
+                    os.replace(replacement, file)
+                metadata = real_fstat(fd)
+                observed_links.append(metadata.st_nlink)
+                return metadata
+
+            args = SimpleNamespace(
+                docker_context='default', container_id=ID, instance_id=INSTANCE,
+                heartbeat=str(file), heartbeat_uid=os.getuid(),
+                host_lease_file=None, witness_ready_file=None, pidfd=42)
+            fence = {'pid': 123, 'started_at': 'fixed', 'start_ticks': '123'}
+            output = io.StringIO()
+            # Original read takes 1400ms: its unlinked snapshot is stale, while
+            # the current file is fresh. Both reads together stay below1500ms.
+            with mock.patch.object(watchdog.os, 'fstat', side_effect=replace_once_after_open), \
+                    mock.patch.object(watchdog, 'boottime_ms', side_effect=[1000, 1100, 1101, 2500, 2510]), \
+                    mock.patch.object(watchdog.time, 'monotonic', return_value=0.0), \
+                    mock.patch.object(watchdog.time, 'sleep'), \
+                    mock.patch.object(watchdog, 'pidfd_dead', side_effect=[False, True]), \
+                    mock.patch.object(watchdog, 'enforce', return_value=3) as enforce, \
+                    contextlib.redirect_stdout(output):
+                self.assertEqual(watchdog.monitor_pinned(args, fence, 'test-boot'), 0)
+            enforce.assert_not_called()
+            self.assertEqual(observed_links, [0, 1])
+            self.assertIn('watchdog_heartbeat_snapshot_rechecked', output.getvalue())
+
+    def test_stale_snapshot_reread_preserves_monitor_gap_and_all_heartbeat_fences(self):
+        args = SimpleNamespace(
+            docker_context='default', container_id=ID, instance_id=INSTANCE,
+            heartbeat='/run/private/supervisor.json', heartbeat_uid=os.getuid(),
+            host_lease_file=None, witness_ready_file=None, pidfd=42)
+        fence = {'pid': 123, 'started_at': 'fixed', 'start_ticks': '123'}
+        stale = heartbeat(sequence=5, boottime_ms=900)
+        cases = [
+            ('still_stale', stale, 2510, 'SUPERVISOR_HEARTBEAT_STALE'),
+            ('combined_read_gap', heartbeat(sequence=6, boottime_ms=2600), 2610, 'HOST_MONITOR_BOOTTIME_GAP'),
+            ('sequence_replay', heartbeat(sequence=4, boottime_ms=2450), 2510, 'HEARTBEAT_REPLAY_REJECTED'),
+            ('instance_changed', heartbeat(instance_id='0' * 36, sequence=6, boottime_ms=2450), 2510, 'HEARTBEAT_INSTANCE_REJECTED'),
+            ('boot_changed', heartbeat(boot_id='another-boot', sequence=6, boottime_ms=2450), 2510, 'HEARTBEAT_CLOCK_DOMAIN_REJECTED'),
+            ('future_clock', heartbeat(sequence=6, boottime_ms=2600), 2510, 'HEARTBEAT_FUTURE_OR_INVALID_CLOCK'),
+            ('schema_invalid', {**heartbeat(sequence=6, boottime_ms=2450), 'unexpected': True}, 2510, 'HEARTBEAT_SCHEMA_REJECTED'),
+            ('phase_invalid', heartbeat(sequence=6, boottime_ms=2450, phase='BAD'), 2510, 'HEARTBEAT_PHASE_REJECTED'),
+            ('authority_changed', heartbeat(sequence=6, boottime_ms=2450, authority_node_instance_id=INSTANCE), 2510, 'HEARTBEAT_AUTHORITY_INSTANCE_CHANGED'),
+        ]
+        for label, current, final_clock, reason in cases:
+            with self.subTest(label=label), \
+                    mock.patch.object(watchdog, 'boottime_ms', side_effect=[1000, 1100, 1101, 2500, final_clock]), \
+                    mock.patch.object(watchdog.time, 'monotonic', return_value=0.0), \
+                    mock.patch.object(watchdog.time, 'sleep'), \
+                    mock.patch.object(watchdog, 'pidfd_dead', return_value=False), \
+                    mock.patch.object(watchdog, 'read_heartbeat', side_effect=[stale, current]) as read, \
+                    mock.patch.object(watchdog, 'enforce', return_value=3) as enforce, \
+                    contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(watchdog.monitor_pinned(args, fence, 'test-boot'), 3)
+            self.assertEqual(read.call_count, 2, 'Only one reread is permitted')
+            enforce.assert_called_once_with(args, reason)
+
     def test_monitor_keeps_checking_pins_heartbeat_and_lease_during_docker_outage(self):
         args = SimpleNamespace(
             docker_context='default', container_id=ID, instance_id=INSTANCE,

@@ -5,9 +5,18 @@ for tool in python3 openssl curl jq systemctl tar sha256sum docker ip flock inst
   command -v "$tool" >/dev/null || { echo "Missing offline host prerequisite: $tool. Install only from the matching approved host-prerequisites directory." >&2; exit 1; }
 done
 python3 - <<'PY'
-import json,os,platform,shutil,signal,subprocess,sys
+import json,os,pathlib,platform,shutil,signal,subprocess,sys
 if sys.version_info < (3,9): raise SystemExit('Python 3.9 or newer is required for the Media host monitor; no target download is attempted.')
 if platform.machine() not in ('x86_64','amd64'): raise SystemExit('This package requires Linux amd64.')
+controllers=pathlib.Path('/sys/fs/cgroup/cgroup.controllers')
+if not controllers.is_file() or not {'cpu','memory'}.issubset(controllers.read_text().split()):
+    raise SystemExit('Unified cgroup v2 CPU/memory control is required for Media no-swap liveness protection; preserve the existing installation.')
+docker_policy=json.loads(subprocess.check_output(['docker','info','--format','{{json .}}'],text=True))
+if docker_policy.get('CgroupVersion')!='2' or docker_policy.get('CgroupDriver')!='systemd' or docker_policy.get('SwapLimit') is not True:
+    raise SystemExit('Docker cgroup v2/systemd driver and swap-limit enforcement are required; preserve the existing installation.')
+mount_options=subprocess.check_output(['findmnt','-n','-o','OPTIONS','--target','/sys/fs/cgroup'],text=True).strip().split(',')
+if 'memory_recursiveprot' not in mount_options:
+    raise SystemExit('cgroup v2 recursive memory protection is required; preserve the existing installation.')
 if not hasattr(os,'pidfd_open') or not hasattr(signal,'pidfd_send_signal'):
     raise SystemExit('Python/Linux pidfd support is required by the Media host monitor.')
 # Check the actual kernel API before retiring old CMS. Signal 0 only checks our

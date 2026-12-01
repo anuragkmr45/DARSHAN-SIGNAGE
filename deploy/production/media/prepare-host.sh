@@ -12,6 +12,7 @@ install -d -m 0700 "$PRIVATE_ROOT/host" "$PRIVATE_ROOT/host/witness-outbox"
 install -m 0755 -o root -g root ./host-watchdog.py /opt/darshan/media/host-watchdog.py
 install -m 0755 -o root -g root ./host-witness.py /opt/darshan/media/host-witness.py
 install -m 0644 -o root -g root ./darshan-media-watchdog@.service /etc/systemd/system/darshan-media-watchdog@.service
+install -m 0644 -o root -g root ./darshanmedia.slice /etc/systemd/system/darshanmedia.slice
 install -d -m 0755 /etc/systemd/system/darshan-media-watchdog@.service.d
 cat > /etc/systemd/system/darshan-media-watchdog@.service.d/host-lease.conf <<'EOF'
 [Service]
@@ -28,6 +29,10 @@ After=docker.service
 StartLimitIntervalSec=0
 [Service]
 Type=simple
+Slice=darshanmedia.slice
+CPUWeight=1000
+MemoryLow=64M
+MemorySwapMax=0
 EnvironmentFile=/etc/darshan/media-watchdog/%i.env
 ExecStart=/usr/bin/python3 /opt/darshan/media/host-witness.py watch --metadata $role_dir/role.json --outbox $PRIVATE_ROOT/host/witness-outbox --container-id \${DARSHAN_MEDIA_CONTAINER_ID} --image-id \${DARSHAN_MEDIA_IMAGE_ID} --instance-id %i --heartbeat \${DARSHAN_MEDIA_HOST_HEARTBEAT_FILE} --readiness-directory \${DARSHAN_MEDIA_HOST_LEASE_DIRECTORY}
 Restart=on-failure
@@ -60,5 +65,6 @@ OnUnitActiveSec=10s
 WantedBy=timers.target
 EOF
 systemctl daemon-reload
+systemctl start darshanmedia.slice
 systemctl enable --now "darshan-media-witness-retry-${SITE_NAME}.timer"
 echo "Updated watchdog and witness units installed. Provision private inputs/TLS, then explicitly start the node."

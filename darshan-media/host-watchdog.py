@@ -597,6 +597,8 @@ def monitor_pinned(args, fence, boot_id):
                               degraded_ms=max(0, int((tick - docker_unavailable_since) * 1000)))
                     docker_unavailable_since = None
             now = boottime_ms()
+            heartbeat_check_anchor = last_boottime
+            heartbeat_read_started = now
             try:
                 heartbeat = read_heartbeat(args.heartbeat, args.heartbeat_uid)
             except FileNotFoundError:
@@ -615,7 +617,23 @@ def monitor_pinned(args, fence, boot_id):
             last_boottime = now
             heartbeat = validate_heartbeat(heartbeat, args.instance_id, fence['start_ticks'], boot_id, now, previous)
             if now - heartbeat['boottime_ms'] > 1500:
-                return enforce(args, 'SUPERVISOR_HEARTBEAT_STALE')
+                # An atomic rename can leave this reader holding an old,
+                # unlinked pulse while the named heartbeat has already advanced.
+                # Reopen once, retaining the original monitor anchor: neither a
+                # replacement nor this reread can grant a new liveness interval.
+                stale_snapshot = heartbeat
+                stale_age_ms = now - stale_snapshot['boottime_ms']
+                heartbeat = read_heartbeat(args.heartbeat, args.heartbeat_uid)
+                now = boottime_ms()
+                event('watchdog_heartbeat_snapshot_rechecked',
+                      snapshot_age_ms=min(stale_age_ms, 2**31 - 1),
+                      read_duration_ms=min(max(0, now - heartbeat_read_started), 2**31 - 1),
+                      monitor_gap_ms=min(max(0, now - heartbeat_check_anchor), 2**31 - 1))
+                validate_monitor_gap(heartbeat_check_anchor, now)
+                last_boottime = now
+                heartbeat = validate_heartbeat(heartbeat, args.instance_id, fence['start_ticks'], boot_id, now, stale_snapshot)
+                if now - heartbeat['boottime_ms'] > 1500:
+                    return enforce(args, 'SUPERVISOR_HEARTBEAT_STALE')
             previous = heartbeat
             if lease:
                 lease.pulse(heartbeat)
