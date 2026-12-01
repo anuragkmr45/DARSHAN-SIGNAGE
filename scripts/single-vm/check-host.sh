@@ -5,9 +5,19 @@ for tool in python3 openssl curl jq systemctl tar sha256sum docker ip flock inst
   command -v "$tool" >/dev/null || { echo "Missing offline host prerequisite: $tool. Install only from the matching approved host-prerequisites directory." >&2; exit 1; }
 done
 python3 - <<'PY'
-import json,os,platform,shutil,subprocess,sys
-if sys.version_info < (3,8): raise SystemExit('Python 3.8 or newer is required; no target download is attempted.')
+import json,os,platform,shutil,signal,subprocess,sys
+if sys.version_info < (3,9): raise SystemExit('Python 3.9 or newer is required for the Media host monitor; no target download is attempted.')
 if platform.machine() not in ('x86_64','amd64'): raise SystemExit('This package requires Linux amd64.')
+if not hasattr(os,'pidfd_open') or not hasattr(signal,'pidfd_send_signal'):
+    raise SystemExit('Python/Linux pidfd support is required by the Media host monitor.')
+# Check the actual kernel API before retiring old CMS. Signal 0 only checks our
+# own process; it neither changes a process nor relaxes Media's target fence.
+try:
+    fd=os.pidfd_open(os.getpid(),0)
+    try: signal.pidfd_send_signal(fd,0)
+    finally: os.close(fd)
+except OSError:
+    raise SystemExit('Linux pidfd access is unavailable; preserve the existing installation.')
 model=json.load(open('SINGLE_VM.json')); required=model['host_requirements']
 os_release={}
 for line in open('/etc/os-release'):
@@ -20,7 +30,7 @@ disk=shutil.disk_usage('/')
 cpu=os.cpu_count() or 0
 if memory<required['minimum_memory_mib'] or cpu<required['minimum_vcpus'] or disk.free<required['minimum_free_disk_bytes']:
     raise SystemExit('Host resources below package requirement: CPUs=%s memoryMiB=%s freeDiskBytes=%s; increase resources before replacement.'%(cpu,memory,disk.free))
-print(json.dumps({'status':'PASS','os':os_release['PRETTY_NAME'],'architecture':platform.machine(),'python':platform.python_version(),'vcpus':cpu,'memory_mib':memory,'free_disk_bytes':disk.free,'downloads':False}))
+print(json.dumps({'status':'PASS','os':os_release['PRETTY_NAME'],'architecture':platform.machine(),'python':platform.python_version(),'native_pidfd_probe':True,'vcpus':cpu,'memory_mib':memory,'free_disk_bytes':disk.free,'downloads':False}))
 PY
 docker version --format '{{.Server.Version}}'
 docker compose version
