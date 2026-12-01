@@ -495,6 +495,53 @@ describe('Media upload sessions', () => {
     const [media] = await db.select().from(schema.media).where(eq(schema.media.id, session.media_id));
     const [source] = await db.select().from(schema.storageObjects).where(eq(schema.storageObjects.id, media.source_object_id!));
     expect(source.sha256).toBe(SHA_256);
+    expect(media.ready_object_id).toBe(source.id);
+    expect(computeObjectSha256Mock).toHaveBeenCalledWith('media-source', media.source_object_key);
+
+    const delivered = await server.inject({
+      method: 'GET',
+      url: `/api/v1/media/${media.id}`,
+      headers: { authorization: `Bearer ${ownerToken}` },
+    });
+    expect(delivered.statusCode).toBe(HTTP_STATUS.OK);
+    expect(delivered.json()).toMatchObject({
+      status: 'READY', ready_object_id: source.id,
+      ready_object_sha256: SHA_256, sha256: SHA_256, size: MULTIPART_SIZE,
+    });
+
+    const selected = await server.inject({
+      method: 'PUT', url: '/api/v1/settings/default-media',
+      headers: { authorization: `Bearer ${ownerToken}` },
+      payload: { media_id: media.id },
+    });
+    expect(selected.statusCode).toBe(HTTP_STATUS.OK);
+    expect(selected.json().media).toMatchObject({
+      ready_object_id: source.id, ready_object_sha256: SHA_256,
+      sha256: SHA_256, size: MULTIPART_SIZE,
+    });
+  });
+
+  it('never publishes READY when promoted canonical bytes differ from verified staging bytes', async () => {
+    headObjectMock.mockResolvedValue({ ContentLength: 1024, ContentType: 'image/png' });
+    computeObjectSha256Mock.mockResolvedValueOnce(SHA_256).mockResolvedValueOnce('b'.repeat(64));
+    const created = await createSession();
+    expect(created.statusCode).toBe(HTTP_STATUS.CREATED);
+    const upload = created.json();
+    const completed = await server.inject({
+      method: 'POST', url: `/api/v1/media/uploads/${upload.session_id}/complete`,
+      headers: { authorization: `Bearer ${ownerToken}` }, payload: {},
+    });
+    expect(completed.statusCode).toBe(HTTP_STATUS.INTERNAL_SERVER_ERROR);
+    const db = getDatabase();
+    const [media] = await db.select().from(schema.media).where(eq(schema.media.id, upload.media_id));
+    expect(media.status).not.toBe('READY');
+    expect(media.ready_object_id).toBeNull();
+    const status = await server.inject({
+      method: 'GET', url: `/api/v1/media/uploads/${upload.session_id}`,
+      headers: { authorization: `Bearer ${ownerToken}` },
+    });
+    expect(status.statusCode).toBe(HTTP_STATUS.OK);
+    expect(status.json().state).toBe('FAILED');
   });
 
   it('rejects a forged multipart completion list without promoting an object', async () => {

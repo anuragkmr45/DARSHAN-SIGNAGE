@@ -1,7 +1,9 @@
 import { createSign, generateKeyPairSync, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { eq, inArray, sql } from 'drizzle-orm';
-import { closeTestServer, createTestServer, generateTestToken, testUser } from '@/test/helpers';
+import { closeTestServer, createTestServer, testUser } from '@/test/helpers';
+import { generateAccessToken } from '@/auth/jwt';
+import { createSessionRepository } from '@/db/repositories/session';
 import { getDatabase, schema } from '@/db';
 import { assertDedicatedTestDatabase } from '@/db/test-database-safety';
 import { buildDeviceRequestSignaturePayload } from '@/utils/device-request-auth';
@@ -30,7 +32,15 @@ describe.runIf(process.env.TAKE_DOWN_DEFAULT_AUTHORITY_TEST === '1')(
         'Default authority historical fixture'
       );
       server = await createTestServer();
-      token = await generateTestToken(testUser.id);
+      // A migrated database already owns the unique ADMIN role name; the
+      // generic seed's historical fixed UUID may not be that role's identity.
+      const db = getDatabase();
+      const [role] = await db.select().from(schema.roles).where(eq(schema.roles.name, 'ADMIN'));
+      expect(role).toBeDefined();
+      await db.update(schema.users).set({ role_id: role.id }).where(eq(schema.users.id, testUser.id));
+      const access = await generateAccessToken(testUser.id, testUser.email, role.id, role.name);
+      await createSessionRepository().create({ user_id: testUser.id, access_jti: access.jti, expires_at: access.expiresAt });
+      token = access.token;
     });
     afterAll(async () => {
       await getDatabase()
@@ -129,7 +139,7 @@ describe.runIf(process.env.TAKE_DOWN_DEFAULT_AUTHORITY_TEST === '1')(
           .from(schema.media)
           .where(eq(schema.media.id, media));
         const initial = await get('default-media');
-        expect(initial.statusCode).toBe(200);
+        expect(initial.statusCode, initial.body).toBe(200);
         const before = (await capturePlaybackControl(screen))!;
         expect(before.control.selection).toMatchObject({
           kind: 'default',
@@ -265,7 +275,7 @@ describe.runIf(process.env.TAKE_DOWN_DEFAULT_AUTHORITY_TEST === '1')(
             url: `/api/v1/device/${screen}/${path}`,
             headers: { authorization: `Bearer ${token}` },
           });
-          expect(response.statusCode).toBe(200);
+          expect(response.statusCode, response.body).toBe(200);
           expect(response.json().default_media_version).toBe(captured.version);
           const delivered =
             path === 'default-media' ? response.json().media : response.json().default_media;
@@ -386,7 +396,7 @@ describe.runIf(process.env.TAKE_DOWN_DEFAULT_AUTHORITY_TEST === '1')(
               url: `/api/v1/device/${screen}/${path}`,
               headers: { authorization: `Bearer ${token}` },
             });
-            expect(response.statusCode).toBe(200);
+            expect(response.statusCode, response.body).toBe(200);
             if (path === 'default-media') expect(response.json().media_id).toBe(expected);
             else
               expect(response.json().playback_control.selection).toEqual(frame.control.selection);

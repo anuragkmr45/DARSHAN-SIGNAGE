@@ -233,6 +233,7 @@ export async function mediaRoutes(fastify: FastifyInstance) {
     objectKey: string;
     contentType?: string | null;
     size?: number | null;
+    sha256?: string;
   }) => {
     const [storageObject] = await db
       .insert(schema.storageObjects)
@@ -241,12 +242,14 @@ export async function mediaRoutes(fastify: FastifyInstance) {
         object_key: params.objectKey,
         content_type: params.contentType ?? null,
         size: params.size ?? null,
+        sha256: params.sha256,
       })
       .onConflictDoUpdate({
         target: [schema.storageObjects.bucket, schema.storageObjects.object_key],
         set: {
           content_type: params.contentType ?? null,
           size: params.size ?? null,
+          ...(params.sha256 ? { sha256: params.sha256 } : {}),
         },
       })
       .returning();
@@ -403,7 +406,8 @@ export async function mediaRoutes(fastify: FastifyInstance) {
   const finalizeVerifiedUpload = async (
     media: any,
     data: typeof completeUploadSchema._type,
-    commitMedia?: (update: Partial<typeof schema.media.$inferInsert>) => Promise<any | null>
+    commitMedia?: (update: Partial<typeof schema.media.$inferInsert>) => Promise<any | null>,
+    verifiedCanonicalSha256?: string
   ) => {
     if (!media.source_bucket || !media.source_object_key) {
       throw AppError.badRequest('Media missing source object info');
@@ -431,11 +435,19 @@ export async function mediaRoutes(fastify: FastifyInstance) {
 
     const sourceContentType = head?.ContentType ?? media.source_content_type ?? data.content_type;
     const sourceSize = storageSize ?? media.source_size ?? data.size;
+    // Images are delivered unchanged. Bind READY to the verified canonical
+    // object before publishing the media row, just as conversion jobs bind
+    // video/documents to their separately verified output. Never manufacture a
+    // delivered descriptor from client metadata or a legacy source URL.
+    const sourceSha256 = verifiedCanonicalSha256 ?? (media.type === 'IMAGE'
+      ? await computeObjectSha256(media.source_bucket, media.source_object_key)
+      : undefined);
     const sourceObject = await ensureSourceStorageObject({
       bucket: media.source_bucket,
       objectKey: media.source_object_key,
       contentType: sourceContentType,
       size: sourceSize,
+      sha256: sourceSha256,
     });
 
     const updateBase = {
@@ -476,8 +488,12 @@ export async function mediaRoutes(fastify: FastifyInstance) {
       return processingMedia;
     }
 
+    if (media.type !== 'IMAGE' || !sourceSha256 || !/^[0-9a-f]{64}$/i.test(sourceSha256)) {
+      throw AppError.badRequest('An unchanged image requires a verified delivered-object descriptor');
+    }
     const readyMedia = await (commitMedia ?? ((update) => mediaRepo.update(media.id, update)))({
       ...updateBase,
+      ready_object_id: sourceObject.id,
       status: 'READY',
     });
 
@@ -983,11 +999,16 @@ export async function mediaRoutes(fastify: FastifyInstance) {
           await markUploadSessionFailed(payload, session, ['FINALIZING'], 'UPLOAD_PROMOTION_SIZE_MISMATCH');
           throw AppError.internal('Promoted object did not match the verified staging object size');
         }
+        const canonicalChecksum = await computeObjectSha256(session.canonical_bucket, session.canonical_object_key);
+        if (!safeChecksumEquals(canonicalChecksum, actualChecksum)) {
+          await markUploadSessionFailed(payload, session, ['FINALIZING'], 'UPLOAD_PROMOTION_CHECKSUM_MISMATCH');
+          throw AppError.internal('Promoted object did not match the verified staging object checksum');
+        }
 
         const media = await mediaRepo.findById(session.media_id);
         if (!media) throw AppError.internal('Upload session media record is missing');
         let completedSession: typeof session | null = null;
-        const finalizedMedia = await finalizeVerifiedUpload(media, {
+        await finalizeVerifiedUpload(media, {
           content_type: session.content_type,
           size: session.expected_size,
           width: data.width,
@@ -1038,13 +1059,7 @@ export async function mediaRoutes(fastify: FastifyInstance) {
           }
           completedSession = completed?.session ?? null;
           return completed?.media ?? null;
-        });
-        if (finalizedMedia.source_object_id) {
-          await db
-            .update(schema.storageObjects)
-            .set({ sha256: actualChecksum })
-            .where(eq(schema.storageObjects.id, finalizedMedia.source_object_id));
-        }
+        }, canonicalChecksum);
         if (!completedSession) {
           throw AppError.internal('Upload finalization completed without a session result');
         }
