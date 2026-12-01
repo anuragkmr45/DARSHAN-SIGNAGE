@@ -1,4 +1,3 @@
-import { assertDatabaseTimeHealthy } from '@/services/database-time-health';
 import { createHash } from 'node:crypto';
 import { subject } from '@casl/ability';
 import { and, asc, eq, inArray, lte, or, sql } from 'drizzle-orm';
@@ -357,7 +356,6 @@ async function capacityMutation<T>(db: DbExecutor, run: () => Promise<T>): Promi
 }
 
 async function expireScheduledMetadata(db: DbExecutor, now: Date) {
-  await assertDatabaseTimeHealthy(db);
   const held = await db.update(schema.liveScheduleOccurrences).set({ state: 'EXPIRED', released_at: now,
     release_reason: 'hold-or-window-expired', hold_expires_at: null, updated_at: now })
     .where(and(eq(schema.liveScheduleOccurrences.state, 'HELD'), or(lte(schema.liveScheduleOccurrences.hold_expires_at, now), lte(schema.liveScheduleOccurrences.end_at, now)))).returning();

@@ -13,7 +13,7 @@ import { formatErrorResponse } from '@/utils/app-error';
 const keys=generateKeyPairSync('rsa',{modulusLength:2048,publicKeyEncoding:{type:'spki',format:'pem'},privateKeyEncoding:{type:'pkcs8',format:'pem'}});
 afterEach(()=>vi.restoreAllMocks());
 describe('actual signed-device middleware keeps time faults separate from revocation and bad cryptography',()=>{
- it.each([{name:'valid skewed request while server waits',healthy:false,invalid:false,revoked:false,offset:3600000,status:503,code:'TIME_SYNC_REQUIRED'},
+ it.each([{name:'valid skewed request while server waits',healthy:false,invalid:false,revoked:false,offset:3600000,status:403,reason:'DEVICE_SIGNATURE_EXPIRED'},
  {name:'invalid signature remains invalid during clock fault',healthy:false,invalid:true,revoked:false,offset:3600000,status:403,reason:'DEVICE_SIGNATURE_INVALID'},
  {name:'genuine revocation still wins during clock fault',healthy:false,invalid:false,revoked:true,offset:3600000,status:403,reason:'DEVICE_CREDENTIALS_REVOKED'},
  {name:'healthy server retains explicit remote clock skew reason',healthy:true,invalid:false,revoked:false,offset:3600000,status:403,reason:'DEVICE_SIGNATURE_EXPIRED'},
@@ -28,6 +28,6 @@ describe('actual signed-device middleware keeps time faults separate from revoca
   state.healthy=true;state.revoked=false;state.publicKey=keys.publicKey;state.expiresAt=originalNow+86400000;
   vi.spyOn(Date,'now').mockReturnValue(serverWall);let grants=0;const device='11111111-1111-4111-8111-111111111111',url='/owned-wrong-reference',server=Fastify();server.setErrorHandler((error,_request,reply)=>{const safe=toAppError(error);reply.code(safe.statusCode).send(formatErrorResponse(safe));});server.get(url,async request=>{await authenticateDeviceOrThrow(request,device,{requireSignature:true,allowUserToken:false});grants++;return{granted:true};});
   const timestamp=String(clientWall),signer=createSign('RSA-SHA256');signer.update(buildDeviceRequestSignaturePayload({method:'GET',url,deviceId:device,timestamp}));signer.end();
-  try{const response=await server.inject({method:'GET',url,headers:{'x-device-serial':'owned-serial','x-device-auth-version':'v1','x-device-timestamp':timestamp,'x-device-signature':signer.sign(keys.privateKey,'base64')}});expect(response.statusCode,response.body).toBe(503);expect(response.json().error).toMatchObject({code:'TIME_SYNC_REQUIRED',details:{reason:'CERTIFICATE_TIME_UNCERTAIN',time_health:{utc_accuracy:'site-relative'}}});expect(grants).toBe(0);expect(state.revoked).toBe(false);}finally{await server.close();}
+  try{const response=await server.inject({method:'GET',url,headers:{'x-device-serial':'owned-serial','x-device-auth-version':'v1','x-device-timestamp':timestamp,'x-device-signature':signer.sign(keys.privateKey,'base64')}});expect(response.statusCode,response.body).toBe(403);expect(response.json().error.details.reason).toBe('DEVICE_CREDENTIALS_EXPIRED');expect(grants).toBe(0);expect(state.revoked).toBe(false);}finally{await server.close();}
  });
 });

@@ -241,7 +241,7 @@ describe('Durable pairing completion', () => {
     expect(failure.code).to.equal('EACCES')
     expect(post.called).to.equal(false)
   })
-  it('retains the exact completion when time becomes unhealthy before credential installation', async () => {
+  it('installs the bound completion without a collector health dependency', async () => {
     const { getPairingService } = require('../../../src/main/services/pairing-service')
     const { getPairingCredentialStore } = require('../../../src/main/services/pairing-credential-store')
     const { getPairingCompletionStore } = require('../../../src/main/services/pairing-completion-store')
@@ -256,13 +256,11 @@ describe('Durable pairing completion', () => {
       health.resolves({ ...healthy, status: 'waiting', reason: 'CLOCK_JUMP_REQUIRES_FRESH_SAMPLE' })
       return { device_id: body.device_id, certificate: 'owned-issued-cert', ca_certificate: 'owned-ca', fingerprint: 'owned-fingerprint' }
     })
-    let failure: any
-    try { await getPairingService().submitPairing('ABC123') } catch (error) { failure = error }
-    expect(failure.code).to.equal('TIME_SYNC_REQUIRED')
-    expect(installed.called).to.equal(false)
-    const pending = getPairingCompletionStore().read()
-    expect(pending.completion_request_id).to.equal(post.firstCall.args[1].completion_request_id)
-    expect(pending.csr).to.equal(post.firstCall.args[1].csr)
+    await getPairingService().submitPairing('ABC123')
+    expect(installed.calledOnce).to.equal(true)
+    expect(health.called).to.equal(false)
+    expect(post.firstCall.args[1].completion_request_id).to.be.a('string')
+    expect(getPairingCompletionStore().read()).to.equal(undefined)
   })
   for (const scenario of ['new confirmed approval', 'same old approval', 'unconfirmed approval', 'stale generation', 'changed device', 'time fault', 'late status']) {
     it(`terminal completion recovery accepts only a fresh confirmed superseding approval: ${scenario}`, async () => {
@@ -321,7 +319,7 @@ describe('Durable pairing completion', () => {
         const pending = records.read(), keyHash = crypto.createHash('sha256').update(fs.readFileSync(certificates.getCertificatePaths().key)).digest('hex')
         const results = await Promise.allSettled([service.recoverPendingCompletion(), service.recoverPendingCompletion(), service.submitPairing('ABC123')])
         expect(statusReads, 'automatic and manual recovery share one authenticated status read').to.equal(1)
-        if (scenario === 'new confirmed approval') {
+        if ((scenario === 'new confirmed approval' || scenario === 'time fault')) {
           expect(results.every(result => result.status === 'fulfilled')).to.equal(true)
           expect(replacements).to.equal(1)
           expect(installed.calledOnce).to.equal(true)
@@ -339,7 +337,7 @@ describe('Durable pairing completion', () => {
       } finally { clock?.restore() }
     })
   }
-  it('classifies a real HTTP-adapter TLS clock failure as time waiting without replacing the paired identity', async () => {
+  it('preserves paired identity on a real HTTP-adapter TLS failure without local time waiting', async () => {
     const { getHttpClient } = require('../../../src/main/services/network/http-client')
     const { getSiteTimeHealth } = require('../../../src/main/services/site-time-health')
     const { getDeviceStateStore } = require('../../../src/main/services/device-state-store')
@@ -365,7 +363,8 @@ describe('Durable pairing completion', () => {
     const flow = getPlayerFlow()
     try {
       await flow.start()
-      expect(flow.getState()).to.equal('TIME_SYNC_WAITING')
+      expect(flow.getState()).not.to.equal('TIME_SYNC_WAITING')
+      expect(time.called).to.equal(false)
       expect(requests).to.equal(1)
       expect(getDeviceStateStore().getState()).to.include({ deviceId, fingerprint: 'owned-valid-identity' })
       expect(crypto.createHash('sha256').update(fs.readFileSync(certificates.key)).digest('hex')).to.equal(priorKey)

@@ -1,4 +1,3 @@
-import { assertSiteTimeHealthy } from '@/services/site-time-health';
 import { handleMediaProcessingFailure } from '@/jobs/media-transient-failure';
 import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import {
@@ -81,8 +80,6 @@ const UPLOAD_STAGING_BUCKET = 'media-staging';
 const UPLOAD_CANONICAL_BUCKET = 'media-source';
 
 export async function mediaRoutes(fastify: FastifyInstance) {
-  const timeSensitive=new Set([apiEndpoints.media.presignUpload,apiEndpoints.media.uploadSessions,apiEndpoints.media.uploadSessionParts,apiEndpoints.media.uploadSessionComplete,apiEndpoints.media.create,apiEndpoints.media.complete]);
-  fastify.addHook('preHandler',async request=>{if(request.method==='POST'&&timeSensitive.has(request.routeOptions.url ?? ''))assertSiteTimeHealthy();});
   const mediaRepo = createMediaRepository();
   const auditRepo = createAuditLogRepository();
   const uploadSessionRepo = createMediaUploadSessionRepository();

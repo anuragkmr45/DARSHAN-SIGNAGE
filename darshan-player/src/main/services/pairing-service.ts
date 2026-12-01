@@ -26,7 +26,6 @@ import { getHttpClient } from './network/http-client'
 import { getDeviceStateStore } from './device-state-store'
 import { getPairingCredentialStore } from './pairing-credential-store'
 import { createTransportHttpsAgent } from './network/transport-tls'
-import { getSiteTimeHealth, type SiteTimeHealth } from './site-time-health'
 import { getPairingCompletionStore, type PendingPairingCompletion } from './pairing-completion-store'
 
 const logger = getLogger('pairing-service')
@@ -47,7 +46,6 @@ const BACKEND_PAIRING_STATUS_VALUES = new Set<BackendPairingValidationStatus>([
 ])
 
 export interface NetworkDiagnostics {
-  timeHealth?: SiteTimeHealth
   hostname: string
   ipAddresses: string[]
   dnsResolution: boolean
@@ -168,7 +166,6 @@ export class PairingService {
   }
 
   async requestPairingCode(overrides: Partial<PairingCodeRequest> = {}): Promise<PairingCodeResponse> {
-    await getSiteTimeHealth().assertHealthy()
     const payload = this.buildPairingCodeRequest(overrides)
     const httpClient = getHttpClient()
     const current = getDeviceStateStore().getState()
@@ -199,7 +196,6 @@ export class PairingService {
   }
 
   async renewPairingCode(overrides: Partial<PairingCodeRequest> = {}): Promise<PairingCodeResponse> {
-    await getSiteTimeHealth().assertHealthy()
     const current = getDeviceStateStore().getState()
     const credential = getPairingCredentialStore().read()
     if (!credential || !current.deviceId) {
@@ -387,7 +383,6 @@ export class PairingService {
   }
 
   private async performPairingCompletion(pairingCode: string): Promise<PairingResponse> {
-    await getSiteTimeHealth().assertHealthy()
     if (!/^[A-Z0-9]{6}$/.test(pairingCode)) {
       throw new Error('Invalid pairing code format. Must be 6 alphanumeric characters.')
     }
@@ -405,7 +400,6 @@ export class PairingService {
       if (!identity.fingerprint || !fs.existsSync(certManager.getCertificatePaths().cert)) throw new Error('Protected pairing credential is unavailable; preserve identity for operator recovery')
       const started = performance.now()
       const status = await this.fetchPairingStatus(deviceId, { fresh: true })
-      await getSiteTimeHealth().assertHealthy()
       const elapsed = performance.now() - started, active = status.active_pairing
       const serverTime = Date.parse(status.server_time || ''), expires = Date.parse(active?.expires_at || '')
       if (elapsed < 0 || elapsed > 10000 || status.device_id !== deviceId || this.getDeviceId() !== deviceId ||
@@ -444,7 +438,6 @@ export class PairingService {
       ...(pending ? { device_id: pending.device_id, completion_request_id: pending.completion_request_id, pairing_credential: credential! } : {}),
     }
 
-    await getSiteTimeHealth().assertHealthy()
     const httpClient = getHttpClient()
     // Signature v1 binds the URL, not the JSON body. Bind a recovery's exact
     // request/binder/CSR to that signed URL; the server also checks the old key.
@@ -492,10 +485,8 @@ export class PairingService {
       if (!isDeviceApiError(error) || error.transient ||
         !(error.code === 'NOT_FOUND' || (error.code === 'FORBIDDEN' && reason === 'PAIRING_COMPLETION_REVOKED'))) throw error
     }
-    await getSiteTimeHealth().assertHealthy()
     const state = getDeviceStateStore().getState(), started = performance.now()
     const status = await this.fetchPairingStatus(pending.device_id, { fresh: true })
-    await getSiteTimeHealth().assertHealthy()
     const elapsed = performance.now() - started, active = status.active_pairing
     const current = getDeviceStateStore().getState(), owner = getPairingCompletionStore().read()
     const serverTime = Date.parse(status.server_time || ''), expires = Date.parse(active?.expires_at || '')
@@ -521,7 +512,6 @@ export class PairingService {
   }
 
   async completePairing(response: PairingResponse): Promise<void> {
-    await getSiteTimeHealth().assertHealthy()
     if (!response.device_id) {
       throw new Error('Pairing response missing device_id')
     }
@@ -630,7 +620,6 @@ export class PairingService {
     logger.info('Running network diagnostics')
 
     const diagnostics: NetworkDiagnostics = {
-      timeHealth: await getSiteTimeHealth().refresh(),
       hostname: os.hostname(),
       ipAddresses: this.getIPAddresses(),
       dnsResolution: false,

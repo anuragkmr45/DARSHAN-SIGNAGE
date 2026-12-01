@@ -4,7 +4,7 @@ Trace backend grant/revision -> controller -> adapter/SFU before changing admiss
 
 Tests must distinguish real controller/adapter/SFU behavior from physical media observations. The opt-in real-SFU adapter test qualifies authenticated loopback RPC and absence handling only; zero joined participants is never a WebRTC, RTP, Windows or fleet pass. Use only owned capped infrastructure and preserve protected authority/TLS inputs.
 
-Site time is a prerequisite for new/renewed admission, never a replacement for monotonic lease/window enforcement. Keep exact revoke/teardown available while time waits. Backend-mode supervisor startup waits before SFU spawn and exposes local diagnostic readiness without weakening normal TLS. Protected file ancestors and current boot/uptime/sample correlation matter; compare actual producer JSON, including optional sanitized dependency diagnostics, rather than a handcrafted incompatible shape.
+This branch omits protected site-time admission and the supervisor's pre-spawn time wait; see `../RELEASE_VARIANT.md`. Do not reintroduce collector/config prerequisites. Preserve actual host readiness, backend authority, exact revoke/teardown, monotonic lease/window enforcement and normal TLS. Standalone time tools/validators do not grant runtime authority or establish physical media success.
 
 Pinned host monitoring must not synchronously wait on optional Docker management inspection. Keep at most one outstanding inspection, validate every completed target fence on the monitor thread, and preserve heartbeat/gap deadlines independently. Correlate UTC and elapsed-clock diagnostics; a blocked-inspection regression does not establish the cause of an earlier native failure without matching runtime evidence.
 

@@ -9,7 +9,6 @@ import { AppConfig, BackendErrorCode, BackendErrorPayload, DeviceApiError, Netwo
 import { retryWithBackoff } from '../../../common/utils'
 import { getDeviceStateStore } from '../device-state-store'
 import { createTransportHttpsAgent, loadTransportCertificateAuthority } from './transport-tls'
-import { getSiteTimeHealth } from '../site-time-health'
 
 const logger = getLogger('http-client')
 
@@ -79,9 +78,6 @@ export class HttpClient {
         }
 
         if (this.isDeviceEndpoint(config.url || '')) {
-          const pathname = new URL(config.url || '/', 'http://local.invalid').pathname
-          if (/\/(?:snapshot|default-media|desired-state|live-admissions)$/.test(pathname) ||
-            /\/live-admissions\/[^/]+\/(?:ticket|renew)$/.test(pathname)) await getSiteTimeHealth().assertHealthy()
           const state = getDeviceStateStore().getState()
           const deviceId = state.deviceId || getConfigManager().getConfig().deviceId
           const metadata = getCertificateManager().getCertificateMetadata()
@@ -133,9 +129,6 @@ export class HttpClient {
       },
       async (error) => {
         const generation = (error as AxiosError)?.config?.darshanTransportGeneration
-        if (/CERT_HAS_EXPIRED|CERT_NOT_YET_VALID/i.test(String(error?.code))) {
-          try { await getSiteTimeHealth().assertHealthy() } catch (clockError) { return Promise.reject(clockError) }
-        }
         return Promise.reject(this.transportUnavailable || (generation !== undefined && generation !== this.transportGeneration)
           ? this.configurationError() : this.normalizeError(error))
       }
@@ -390,7 +383,7 @@ export class HttpClient {
 
   private isRetryableError(error: unknown): boolean {
     if (error instanceof DeviceApiError) {
-      if (error.code === 'TIME_SYNC_REQUIRED') return false // The lifecycle health backoff owns this retry.
+      if (error.code === 'TIME_SYNC_REQUIRED') return false // An older backend may still require site-time provisioning; do not retry in a tight transport loop.
       return error.transient
     }
     return false

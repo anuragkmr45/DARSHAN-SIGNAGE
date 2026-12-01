@@ -18,7 +18,6 @@ import { getSecurePlaybackGuard } from '../secure-playback-guard'
 import { getRealtimeService } from '../realtime-service'
 import { getSnapshotManager } from '../snapshot-manager'
 import { buildPlayerCapabilities } from '../player-capabilities'
-import { getSiteTimeHealth } from '../site-time-health'
 
 const logger = getLogger('heartbeat')
 
@@ -42,7 +41,6 @@ export class HeartbeatService {
         ? { publish_id: payload.applied_publish_id, snapshot_id: payload.applied_snapshot_id } : undefined
       try {
         const admissionStarted = performance.now()
-        await getSiteTimeHealth().assertHealthy()
         const changed = getSnapshotManager().acceptPlaybackControl(response.playback_control, { elapsedMs: elapsedMs + performance.now() - admissionStarted, reported })
         if (changed) void getRealtimeService().reconcileDesiredState('heartbeat-authority-changed')
       }
@@ -324,12 +322,11 @@ export class HeartbeatService {
         lastHeartbeatAt: response.timestamp || new Date().toISOString(),
       })
       const securePlaybackGuard = getSecurePlaybackGuard()
-      const timeHealth = await getSiteTimeHealth().refresh()
-      if ((!timeHealth.required || timeHealth.status === 'healthy') && securePlaybackGuard.isPlaybackLocked()) {
+      if (securePlaybackGuard.isPlaybackLocked()) {
         // Reachability is not sufficient to resume after a security lock.
         // PlayerFlow must revalidate identity and fetch fresh authority first.
         securePlaybackGuard.markBackendReachable('heartbeat')
-      } else if ((!timeHealth.required || timeHealth.status === 'healthy') && response.playback_control === undefined && !getSnapshotManager().hasAcceptedPlaybackControl()) {
+      } else if (response.playback_control === undefined && !getSnapshotManager().hasAcceptedPlaybackControl()) {
         securePlaybackGuard.markBackendSuccess('heartbeat')
       }
       if (response.duplicate_identity?.active) {

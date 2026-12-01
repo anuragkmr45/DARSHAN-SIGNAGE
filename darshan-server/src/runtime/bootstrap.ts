@@ -1,6 +1,3 @@
-import { waitForSiteTime } from '@/runtime/site-time-wait';
-import { assertDatabaseTimeHealthy } from '@/services/database-time-health';
-import { assertSiteTimeHealthy,getSiteTimeHealth } from '@/services/site-time-health';
 import { config as appConfig } from '@/config';
 import { initializeDatabase } from '@/db';
 import { initializeJobs, registerJobHandlers, scheduleRecurringJobs, stopJobs } from '@/jobs';
@@ -30,37 +27,21 @@ async function ensureBuckets() {
   await ensureProductionStorage();
 }
 
-async function initializeSharedRuntime(role: ProcessRole, onDatabaseInitialized: () => void) {
-  assertSiteTimeHealthy();
+async function initializeSharedRuntime(role: ProcessRole) {
   initializeLiveAuthorityEpoch();
   logger.info({ role }, 'Validating runtime dependencies');
   await validateRuntimeDependencies(role);
 
   logger.info({ role }, 'Initializing database');
   await initializeDatabase();
-  onDatabaseInitialized();
-  await assertDatabaseTimeHealthy();
 
   logger.info({ role }, 'Initializing pg-boss client');
-  assertSiteTimeHealthy();
   await initializeJobs();
-  assertSiteTimeHealthy();
   await ensureBuckets();
-  assertSiteTimeHealthy();
 }
 
-export async function startRuntime(role: ProcessRole,options:{signal?:AbortSignal;onTimeWaitListening?:(address:string)=>void}={}): Promise<RuntimeContext> {
-  await waitForSiteTime(role,{signal:options.signal,onListening:options.onTimeWaitListening});
-  // Local time can fail before DB construction. Recover locally first, then
-  // re-enter initialization; DB agreement still gates all jobs/listeners.
-  let databaseInitialized = false;
-  while(true){
-    try{await initializeSharedRuntime(role, () => { databaseInitialized = true; });await assertDatabaseTimeHealthy();break;}
-    catch(error){if(!(error&&typeof error==='object'&&'code' in error&&error.code==='TIME_SYNC_REQUIRED')&&getSiteTimeHealth().status==='healthy')throw error;
-      let initial=true;
-      await waitForSiteTime(role,{signal:options.signal,onListening:options.onTimeWaitListening,probe:async()=>{const local=getSiteTimeHealth();if(initial){initial=false;return{...local,status:'waiting',reason:'RUNTIME_TIME_REVALIDATION_REQUIRED'};}if(local.status!=='healthy')return local;if(!databaseInitialized)return local;try{await assertDatabaseTimeHealthy();return local;}catch(failure){return(failure as {details?:{time_health?:ReturnType<typeof getSiteTimeHealth>}}).details?.time_health??{...local,status:'unavailable',reason:'DATABASE_TIME_UNAVAILABLE'};}}});
-    }
-  }
+export async function startRuntime(role: ProcessRole): Promise<RuntimeContext> {
+  await initializeSharedRuntime(role);
 
   if (role === 'worker' || role === 'all') {
     logger.info({ role }, 'Registering background job handlers');

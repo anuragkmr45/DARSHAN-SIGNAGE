@@ -1,4 +1,3 @@
-import { waitForMediaSiteTime } from './site-time-wait.js';
 import { spawn, fork } from 'node:child_process';
 import net from 'node:net';
 import { performance } from 'node:perf_hooks';
@@ -102,7 +101,6 @@ export async function supervise({
   onStop = () => {}, signal, timeWaitOptions,
 } = {}) {
   if (process.platform !== 'linux') throw Object.assign(new Error('SFU_LISTENER_OWNERSHIP_UNAVAILABLE'), { code: 'SFU_LISTENER_OWNERSHIP_UNAVAILABLE' });
-  if(env.DARSHAN_MEDIA_AUTHORITY_MODE==='backend')await waitForMediaSiteTime({file:env.DARSHAN_SITE_TIME_CONFIG??'/etc/darshan/site-time.json',port:Number(env.DARSHAN_MEDIA_TIME_DIAGNOSTIC_PORT??18785),...timeWaitOptions,signal});
   const upstream = new URL(env.DARSHAN_MEDIA_SFU_URL ?? 'http://127.0.0.1:18781');
   if (upstream.protocol !== 'http:' || !['127.0.0.1', '[::1]'].includes(upstream.hostname)) throw new Error('SFU must bind numeric loopback');
   const backend = env.DARSHAN_MEDIA_AUTHORITY_MODE === 'backend';

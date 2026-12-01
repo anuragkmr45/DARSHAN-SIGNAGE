@@ -153,117 +153,45 @@ describe('Player Flow', () => {
     }
   }
 
-  it('waits for protected site time before authenticated bootstrap and retries without changing identity', async () => {
-    const { getPlayerFlow } = require('../../../src/main/services/player-flow')
+  it('boots with missing protected site-time configuration without reading the collector or replacing identity', async () => {
     const { getDeviceStateStore } = require('../../../src/main/services/device-state-store')
-    const { getSiteTimeHealth, SiteTimeHealthService } = require('../../../src/main/services/site-time-health')
+    const { getSiteTimeHealth } = require('../../../src/main/services/site-time-health')
     const deviceId = '11111111-1111-4111-8111-111111111111'
-    await getDeviceStateStore().update({ deviceId, fingerprint: 'owned-time-fixture' })
+    await getDeviceStateStore().update({ deviceId, fingerprint: 'owned-no-time-fixture' })
+    process.env.DARSHAN_SITE_TIME_CONFIG = path.join(tempDir, 'does-not-exist.json')
     const stubs = createCompleteBootstrapStubs()
-    const pairingWrite = sandbox.stub(stubs.httpClient, 'post').rejects(new Error('Unexpected pairing write from a time retry'))
     sandbox.stub(stubs.pairingService, 'getStoredIdentityHealth').returns({ health: 'complete', issues: [] })
     sandbox.stub(stubs.pairingService, 'hasTrustworthyDeviceId').returns(true)
     sandbox.stub(stubs.pairingService, 'fetchScreenshotPolicy').resolves(null)
-    const config = { schema_version: 1, revision: 'owned-site-1', site_id: 'owned-site', expected_source: '10.0.0.2',
-      health_file: path.join(tempDir, 'health.json'), max_offset_ms: 500, max_error_bound_ms: 500, max_sample_age_ms: 90000 }
-    let healthy = false
-    const time = new SiteTimeHealthService({ mode: () => 'production', configPath: () => path.join(tempDir, 'site.json'),
-      bootId: async () => 'owned-boot', uptimeMs: () => 10000, wallNow: () => Date.parse('2026-11-29T00:00:00.000Z') + 10,
-      readProtectedJson: async (filename: string) => filename === config.health_file ? {
-        schema_version: 1, config_revision: config.revision, expected_source: config.expected_source, actual_source: config.expected_source,
-        offset_ms: 10, error_bound_ms: 10, sampled_at_utc: '2026-11-29T00:00:00.000Z', host_boot_id: 'owned-boot',
-        sampled_uptime_ms: 9990, status: healthy ? 'healthy' : 'waiting', reason: healthy ? 'SYNCHRONIZED' : 'NO_SAMPLE', utc_accuracy: 'site-relative',
-      } : config })
-    sandbox.stub(getSiteTimeHealth(), 'refresh').callsFake(() => time.refresh())
-    const flow = getPlayerFlow()
-    try {
-      await flow.start()
-      expect(flow.getState()).to.equal('TIME_SYNC_WAITING')
-      expect(stubs.pairingService.fetchBackendPairingStatus.called).to.equal(false)
-      expect(stubs.snapshotManager.refreshSnapshot.called).to.equal(false)
-      expect(getDeviceStateStore().getState()).to.include({ deviceId, fingerprint: 'owned-time-fixture' })
-      await flow.performAction('refresh-pairing') // The visible time-wait panel's existing retry button.
-      healthy = true
-      await flow.recheckSiteTime()
-      expect(flow.getState()).to.equal('PAIRED_RUNTIME')
-      expect(stubs.pairingService.fetchBackendPairingStatus.calledOnce).to.equal(true)
-      expect(stubs.snapshotManager.refreshSnapshot.calledOnce).to.equal(true)
-      expect(pairingWrite.called).to.equal(false)
-    } finally { flow.stop(); getSiteTimeHealth().stop() }
+    const read = sandbox.stub(getSiteTimeHealth(), 'refresh').rejects(new Error('Unexpected collector dependency'))
+    const write = sandbox.stub(stubs.httpClient, 'post').rejects(new Error('Unexpected identity replacement'))
+    await ownedFlow.start()
+    expect(ownedFlow.getState()).to.equal('PAIRED_RUNTIME')
+    expect(stubs.pairingService.fetchBackendPairingStatus.calledOnce).to.equal(true)
+    expect(stubs.snapshotManager.refreshSnapshot.calledOnce).to.equal(true)
+    expect(read.called).to.equal(false)
+    expect(write.called).to.equal(false)
+    expect(getDeviceStateStore().getState()).to.include({ deviceId, fingerprint: 'owned-no-time-fixture' })
   })
 
-  it('site time source loss preserves the existing monotonic lease and health recovery cannot extend it', async () => {
-    const { getPlayerFlow } = require('../../../src/main/services/player-flow')
-    const { getDeviceStateStore } = require('../../../src/main/services/device-state-store')
+  it('still expires a signed monotonic lease without any site-time collector', async () => {
     const { getSecurePlaybackGuard } = require('../../../src/main/services/secure-playback-guard')
-    const { getSiteTimeHealth } = require('../../../src/main/services/site-time-health')
-    await getDeviceStateStore().update({ deviceId: '11111111-1111-4111-8111-111111111111', fingerprint: 'owned-time-fixture' })
     const stubs = createCompleteBootstrapStubs()
-    sandbox.stub(stubs.pairingService, 'hasTrustworthyDeviceId').returns(true)
-    sandbox.stub(stubs.pairingService, 'fetchScreenshotPolicy').resolves(null)
     const clock = sandbox.useFakeTimers({ now: Date.parse('2026-11-29T00:00:00Z'), toFake: ['Date', 'performance', 'setTimeout', 'clearTimeout'] })
-    const time = sandbox.stub(getSiteTimeHealth(), 'refresh').resolves({ required: true, status: 'unavailable', reason: 'SOURCE_UNAVAILABLE',
-      expected_source: '10.0.0.2', actual_source: null, offset_ms: null, error_bound_ms: null, sample_age_ms: null, utc_accuracy: 'unknown' })
-    const flow = getPlayerFlow(), guard = getSecurePlaybackGuard()
-    sandbox.stub(flow, 'onSecurePlaybackPurgeRequested')
-    flow.state = 'PAIRED_RUNTIME'
-    flow.bindSecurePlaybackGuard()
+    const guard = getSecurePlaybackGuard()
+    sandbox.stub(ownedFlow, 'onSecurePlaybackPurgeRequested')
+    ownedFlow.state = 'PAIRED_RUNTIME'; ownedFlow.bindSecurePlaybackGuard()
     const stop = sandbox.spy(stubs.playbackEngine, 'stop')
-    let release!: () => void
-    const held = new Promise<void>(resolve => { release = resolve })
-    stubs.snapshotManager.refreshSnapshot.callsFake(async () => { await held; return { mode: 'normal', items: [] } })
-    let recovery: Promise<void> | undefined
     try {
-      guard.markPlaybackAuthoritySuccess('current-signed-authority', 100)
+      guard.markPlaybackAuthoritySuccess('owned-signed-lease', 100)
       stop.resetHistory()
-      await flow.recheckSiteTime()
-      expect(guard.isPlaybackLocked(), 'source loss must not erase a valid accepted lease').to.equal(false)
-      expect(stop.called, 'source loss alone must preserve current cached playback').to.equal(false)
-      time.resolves({ ...(await time.firstCall.returnValue), status: 'healthy', reason: 'SYNCHRONIZED', actual_source: '10.0.0.2', offset_ms: 0, error_bound_ms: 1, sample_age_ms: 0 })
-      recovery = flow.recheckSiteTime()
-      await new Promise(resolve => setImmediate(resolve))
-      clock.tick(100)
-      expect(guard.isPlaybackLocked(), 'health recovery is not a fresh signed authority lease').to.equal(true)
+      clock.tick(99); expect(guard.isPlaybackLocked()).to.equal(false)
+      clock.tick(1); expect(guard.isPlaybackLocked()).to.equal(true)
       expect(stop.called).to.equal(true)
-    } finally {
-      release(); await recovery; flow.stop(); guard.reset(); clock.restore()
-    }
+    } finally { ownedFlow.stop(); guard.reset(); clock.restore() }
   })
 
-  it('backs off unavailable site time retries with bounded jitter without starting authentication', async () => {
-    const { getPlayerFlow } = require('../../../src/main/services/player-flow')
-    const { getSiteTimeHealth } = require('../../../src/main/services/site-time-health')
-    const flow = getPlayerFlow()
-    const stubs = createCompleteBootstrapStubs()
-    const clock = sandbox.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date', 'performance'] })
-    // Other owned services may also use jitter during lifecycle events. Scope
-    // controlled randomness to this backoff while exercising its real formula.
-    const getDelay = flow.siteTimeBackoff.getDelay.bind(flow.siteTimeBackoff)
-    const jitterSamples = [0, 1, 0.5, 0.5, 0.5]
-    sandbox.stub(flow.siteTimeBackoff, 'getDelay').callsFake(() => {
-      const random = sandbox.stub(Math, 'random').returns(jitterSamples.shift() ?? 0.5)
-      try { return getDelay() } finally { random.restore() }
-    })
-    const read = sandbox.stub(getSiteTimeHealth(), 'refresh').resolves({ required: true, status: 'unavailable', reason: 'SOURCE_UNAVAILABLE',
-      expected_source: '10.0.0.2', actual_source: null, offset_ms: null, error_bound_ms: null, sample_age_ms: null, utc_accuracy: 'unknown' })
-    // Challenge unrelated jitter between this timer's scheduled attempts. It
-    // must not consume the deterministic samples belonging to this backoff.
-    sandbox.stub(stubs.snapshotManager, 'refreshRevocations').callsFake(async () => { Math.random(); return false })
-    try {
-      await flow.start()
-      expect(read.callCount).to.equal(1)
-      await clock.tickAsync(3999); expect(read.callCount).to.equal(1)
-      await clock.tickAsync(1); expect(read.callCount).to.equal(2)
-      await clock.tickAsync(11999); expect(read.callCount).to.equal(2)
-      await clock.tickAsync(1); expect(read.callCount).to.equal(3)
-      await clock.tickAsync(20000); expect(read.callCount).to.equal(4)
-      await clock.tickAsync(25000); expect(read.callCount).to.equal(5)
-      expect(stubs.pairingService.fetchBackendPairingStatus.called).to.equal(false)
-      expect(stubs.httpClient.get.called).to.equal(false)
-    } finally { flow.stop(); clock.restore() }
-  })
-
-  it('genuine revoked authentication fences playback before replacement identity work waits for site time', async () => {
+  it('genuine revoked authentication still fences playback without a time collector', async () => {
     const { getPlayerFlow } = require('../../../src/main/services/player-flow')
     const { getDeviceStateStore } = require('../../../src/main/services/device-state-store')
     const { getSecurePlaybackGuard } = require('../../../src/main/services/secure-playback-guard')
@@ -275,6 +203,7 @@ describe('Player Flow', () => {
     const stubs = createCompleteBootstrapStubs(), flow = getPlayerFlow(), guard = getSecurePlaybackGuard()
     sandbox.stub(stubs.pairingService, 'fetchPairingStatus').resolves({ device_id: deviceId, screen: null, active_pairing: null })
     const reset = sandbox.spy(stubs.pairingService, 'resetStoredIdentity')
+    const recover = sandbox.stub(flow, 'enterHardRecovery').resolves()
     sandbox.stub(getSiteTimeHealth(), 'refresh').resolves({ required: true, status: 'waiting', reason: 'SOURCE_UNAVAILABLE',
       expected_source: '10.0.0.2', actual_source: null, offset_ms: null, error_bound_ms: null, sample_age_ms: null, utc_accuracy: 'unknown' })
     sandbox.stub(flow, 'onSecurePlaybackPurgeRequested')
@@ -288,7 +217,7 @@ describe('Player Flow', () => {
       expect(guard.isPlaybackLocked()).to.equal(true)
       expect(stop.called).to.equal(true)
       expect(getContentOwner().getOwner()).to.equal('blocked')
-      expect(flow.getState()).to.equal('TIME_SYNC_WAITING')
+      expect(recover.calledOnce).to.equal(true)
       expect(reset.called).to.equal(false)
       expect(getDeviceStateStore().getState()).to.include({ deviceId, fingerprint: 'owned-revoked-serial' })
     } finally { flow.stop(); guard.reset() }

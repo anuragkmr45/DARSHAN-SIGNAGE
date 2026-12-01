@@ -1,4 +1,3 @@
-import { assertDatabaseTimeHealthy } from '@/services/database-time-health';
 import { and, eq, sql } from 'drizzle-orm';
 import { config } from '@/config';
 import { getDatabase, registerDatabaseShutdownHook, schema } from '@/db';
@@ -166,7 +165,6 @@ export async function dispatchPendingCommandOutboxBatch(options: { force?: boole
     };
   }
 
-  await assertDatabaseTimeHealthy();
   const requestedSize = options.batchSize ?? config.OUTBOX_DISPATCH_BATCH_SIZE;
   const batchSize = Number.isFinite(requestedSize) ? Math.min(MAX_BATCH_SIZE, Math.max(1, Math.floor(requestedSize))) : 1;
   const attempted: string[] = [];

@@ -3,7 +3,6 @@
  */
 
 import { EventEmitter } from 'events'
-import { getSiteTimeHealth } from './site-time-health'
 import * as fs from 'fs'
 import * as path from 'path'
 import { pathToFileURL } from 'url'
@@ -606,7 +605,6 @@ export class SnapshotManager extends EventEmitter {
       if (getPairingService().getDeviceId() !== deviceId || getDeviceStateStore().getState().fingerprint !== requestFingerprint) {
         return finish(this.currentPlaylist ?? null, 'Identity changed during snapshot request')
       }
-      await getSiteTimeHealth().assertHealthy()
 
       if (response.status === 304 && this.currentSnapshot && requestedSnapshot === this.currentSnapshot) {
         if (sequence !== this.fetchSequence) return finish(this.currentPlaylist ?? null)

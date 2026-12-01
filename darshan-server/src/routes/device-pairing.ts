@@ -1,5 +1,3 @@
-import { assertDatabaseTimeHealthy,getRuntimeTimeHealth } from '@/services/database-time-health';
-import { assertCertificateTimeCertain,assertSiteTimeHealthy } from '@/services/site-time-health';
 import { findPairingCompletion, savePairingCompletion } from '@/services/pairing-completion';
 import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
@@ -157,8 +155,6 @@ const revokePairingSchema = z.object({
 });
 
 export async function devicePairingRoutes(fastify: FastifyInstance) {
-  const timeSensitive=new Set([apiEndpoints.devicePairing.request,apiEndpoints.devicePairing.generate,apiEndpoints.devicePairing.renew,apiEndpoints.devicePairing.confirm,apiEndpoints.devicePairing.complete,apiEndpoints.devicePairing.startRecovery]);
-  fastify.addHook('preHandler',async request=>{if(request.method==='POST'&&timeSensitive.has(request.routeOptions.url ?? '')){assertSiteTimeHealthy();await assertDatabaseTimeHealthy();}});
   const db = getDatabase();
   const credentialFrom = (request: FastifyRequest) => pairingCredentialSchema.safeParse(request.headers['x-darshan-pairing-credential']);
   const credentialMatches = (credential: string, hash: string) => {
@@ -644,7 +640,6 @@ export async function devicePairingRoutes(fastify: FastifyInstance) {
 
         return reply.send({
           device_id: query.device_id,
-          time_health:await getRuntimeTimeHealth(),
           paired: Boolean(diagnostics.screen) || confirmed,
           confirmed,
           active_pairing: activePairing,
@@ -826,7 +821,7 @@ export async function devicePairingRoutes(fastify: FastifyInstance) {
           throw err;
         }
         const issuer=new X509Certificate(caCert),issuerTimeError=Date.parse(issuer.validFrom)>Date.now()?'pairing_ca_not_yet_valid':Date.parse(issuer.validTo)<=Date.now()?'pairing_ca_expired':null;
-        if(issuerTimeError){assertCertificateTimeCertain(issuerTimeError);throw new AppError({statusCode:503,code:'CA_CERTIFICATE_TIME_INVALID',message:'The device issuing CA is outside its verified validity window.'});}
+        if(issuerTimeError){throw new AppError({statusCode:503,code:'CA_CERTIFICATE_TIME_INVALID',message:'The device issuing CA is outside its verified validity window.'});}
         const expiresAt = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000);
         const issuedCertificate = issueDeviceCertificateFromCsr({
           csrPem: csr,
@@ -839,7 +834,6 @@ export async function devicePairingRoutes(fastify: FastifyInstance) {
 
         const racedCompletion=await db.transaction(async (tx) => {
           await lockPairingDevice(tx, deviceId);
-          assertSiteTimeHealthy();await assertDatabaseTimeHealthy(tx);
           if(resume){const prior=await findPairingCompletion(tx,resume);if(prior)return prior;}
           const currentPairing = await pairingRepo.findActiveById(pairing.id, tx);
           if (!currentPairing) {

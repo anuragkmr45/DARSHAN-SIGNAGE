@@ -374,7 +374,7 @@ export async function runDoctor() {
   }
 
   console.log(JSON.stringify(report, null, 2))
-  return diagnostics.timeHealth?.required && diagnostics.timeHealth.status !== 'healthy' ? 2 : 0
+  return 0
 }
 
 export async function clearCache() {

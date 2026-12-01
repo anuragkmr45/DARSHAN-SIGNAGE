@@ -467,13 +467,6 @@ class PairingScreen {
       const diagnostics = await window.darshan.getDiagnostics()
       const items: string[] = []
       items.push(this.createDiagnosticItem('Hostname', diagnostics.hostname || 'Unknown', true))
-      if (diagnostics.timeHealth) {
-        const health = diagnostics.timeHealth
-        items.push(this.createDiagnosticItem('Site time', `${health.status}: ${health.reason}`, health.status === 'healthy'))
-        items.push(this.createDiagnosticItem('Time source', `${health.actual_source || 'Unavailable'} (expected ${health.expected_source || 'Not configured'})`, health.status === 'healthy'))
-        items.push(this.createDiagnosticItem('Offset / error / sample age', `${health.offset_ms ?? '?'} / ${health.error_bound_ms ?? '?'} / ${health.sample_age_ms ?? '?'} ms`, health.status === 'healthy'))
-        items.push(this.createDiagnosticItem('UTC accuracy', health.utc_accuracy, health.utc_accuracy === 'verified'))
-      }
       items.push(
         this.createDiagnosticItem('IP Address', diagnostics.ipAddresses?.join(', ') || diagnostics.ipAddress, true)
       )

@@ -129,27 +129,20 @@ describe('Ordinary complete authority integration', () => {
     }
   }
 
-  it('counts time-health admission work before anchoring a heartbeat authority boundary', async () => {
+  it('subtracts transport delay from the original heartbeat authority boundary without collector IO', async () => {
     const clock = sandbox.useFakeTimers({ now: Date.parse('2026-11-29T00:00:00Z'), toFake: ['Date', 'performance', 'setTimeout', 'clearTimeout'] })
     const reported = { publish_id: mediaC, snapshot_id: epoch }
     snapshots.currentPlaylist = { mode: 'normal', publishId: mediaC, snapshotId: epoch, items: [{ id: 'A', type: 'message' }] }
-    let release
-    const held = new Promise(resolve => { release = resolve })
-    sandbox.stub(require('../../src/main/services/site-time-health').getSiteTimeHealth(), 'assertHealthy').callsFake(() => held)
+    const timeRead = sandbox.stub(require('../../src/main/services/site-time-health').getSiteTimeHealth(), 'assertHealthy').rejects(new Error('Unexpected collector IO'))
     sandbox.stub(require('../../src/main/services/realtime-service').getRealtimeService(), 'reconcileDesiredState').resolves()
-    const frame = control({ selection: { kind: 'scheduled', ...reported }, reported_publication: { ...reported, authorized: true },
-      next_transition_at: new Date(Date.now() + 500).toISOString() })
-    const receiving = require('../../src/main/services/telemetry/heartbeat').getHeartbeatService().consumeAuthorityAndCommands({ playback_control: frame },
-      { applied_publish_id: mediaC, applied_snapshot_id: epoch }, 0)
+    const frame = control({ selection: { kind: 'scheduled', ...reported }, reported_publication: { ...reported, authorized: true }, next_transition_at: new Date(Date.now() + 500).toISOString() })
     try {
       clock.tick(400)
-      release(); await receiving
-      expect(snapshots.getCurrentPlaylist().items[0]?.id).to.equal('A')
-      clock.tick(99)
-      expect(snapshots.getCurrentPlaylist().items[0]?.id).to.equal('A')
-      clock.tick(1)
-      expect(snapshots.getCurrentPlaylist().items, 'admission IO must not move the server boundary later').to.deep.equal([])
-    } finally { release(); await receiving; snapshots.clearIdentityBoundState(); require('../../src/main/services/secure-playback-guard').getSecurePlaybackGuard().reset(); clock.restore() }
+      await require('../../src/main/services/telemetry/heartbeat').getHeartbeatService().consumeAuthorityAndCommands({ playback_control: frame }, { applied_publish_id: mediaC, applied_snapshot_id: epoch }, 400)
+      expect(timeRead.called).to.equal(false)
+      clock.tick(99); expect(snapshots.getCurrentPlaylist().items[0]?.id).to.equal('A')
+      clock.tick(1); expect(snapshots.getCurrentPlaylist().items).to.deep.equal([])
+    } finally { snapshots.clearIdentityBoundState(); require('../../src/main/services/secure-playback-guard').getSecurePlaybackGuard().reset(); clock.restore() }
   })
 
   it('journey D fences signed withdrawn A while time waits, preserves its lease budget and requires fresh positive authority for receipts', async () => {
@@ -228,9 +221,9 @@ describe('Ordinary complete authority integration', () => {
       await preparing
       const guard = require('../../src/main/services/secure-playback-guard').getSecurePlaybackGuard()
       const deadline = guard.authorityDeadline
-      healthy = false; await time.refresh(); await flow.recheckSiteTime()
+      healthy = false; await time.refresh(); await snapshots.refreshRevocations()
       expect(snapshots.getCurrentPlaylist().items[0].id, 'source loss alone preserves current permit').to.equal('A')
-      revoked = true; await flow.recheckSiteTime()
+      revoked = true; await snapshots.refreshRevocations()
       await Promise.resolve(); await Promise.resolve()
       expect(snapshots.getCurrentPlaylist().items).to.deep.equal([])
       expect(send.calledWith('playback-owner:dispose')).to.equal(true)
@@ -259,7 +252,7 @@ describe('Ordinary complete authority integration', () => {
     } finally { release(); await late; restarted?.stop(); flow.stop(); engine.stop() }
   })
 
-  for (const leaseExpired of [false, true]) it(`automatically restores the signed default after time returns following negative-only Take Down (${leaseExpired ? 'expired' : 'valid'} lease)`, async () => {
+  for (const leaseExpired of [false, true]) it(`restores the signed default after authenticated bootstrap following negative-only Take Down (${leaseExpired ? 'expired' : 'valid'} lease)`, async () => {
     const clock = leaseExpired ? sandbox.useFakeTimers({ now: Date.now(), toFake: ['Date', 'performance'] }) : undefined
     const crypto = require('crypto')
     const ca = require('../helpers/test-utils').createTestCertificateAuthority()
@@ -302,14 +295,14 @@ describe('Ordinary complete authority integration', () => {
       await defaults.refreshNow('owned-initial-default', 'default-B')
       expect(defaults.getCurrent().media_id).to.equal(mediaB)
       await flow.transitionState('PAIRED_RUNTIME'); await snapshots.refreshSnapshot()
-      healthy = false; await flow.recheckSiteTime()
+      healthy = false; await snapshots.refreshRevocations()
       expect(defaults.getCurrent().media_id).to.equal(null)
       expect(snapshots.getCurrentPlaylist().items).to.deep.equal([])
       const guard = require('../../src/main/services/secure-playback-guard').getSecurePlaybackGuard()
       if (clock) { clock.tick(120001); expect(guard.isPlaybackLocked(), 'the original monotonic lease must actually expire').to.equal(true) }
       const readsBeforeReturn = defaultReads
       withdrawn = true; healthy = true
-      await flow.recheckSiteTime() // Only normal automatic lifecycle recovery; no manual media/snapshot refresh.
+      await flow.bootstrapAuthenticatedRuntime() // Fresh signed authority restores default; health is not authority.
       expect(snapshots.getPlaybackControl().selection.kind).to.equal('default')
       expect(guard.isPlaybackLocked(), 'validated current bootstrap must recover the expired guard').to.equal(false)
       expect(defaultReads).to.be.greaterThan(readsBeforeReturn)

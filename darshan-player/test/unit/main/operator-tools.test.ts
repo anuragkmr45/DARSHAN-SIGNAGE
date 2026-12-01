@@ -204,7 +204,7 @@ describe('operator reset tooling', () => {
     expect(serialized).not.to.contain('socket-fragment')
   })
 
-  it('doctor reports required unhealthy site time as a nonzero installation health check without changing identity', async () => {
+  it('doctor does not gate installation health on legacy site-time diagnostics', async () => {
     const seeded = seedRuntime()
     const pairing = require('../../../src/main/services/pairing-service').getPairingService()
     const original = pairing.runDiagnostics
@@ -214,7 +214,7 @@ describe('operator reset tooling', () => {
     const before = fs.readFileSync(seeded.config.mtls.keyPath)
     try {
       const { code, payload } = await captureJson(() => require('../../../src/main/services/operator-tools').runDoctor())
-      expect(code).to.equal(2)
+      expect(code).to.equal(0)
       expect(payload.network.timeHealth).to.include({ status: 'waiting', reason: 'NO_SAMPLE', utc_accuracy: 'unknown' })
       expect(fs.readFileSync(seeded.config.mtls.keyPath).equals(before)).to.equal(true)
     } finally { pairing.runDiagnostics = original }

@@ -1,5 +1,3 @@
-import { assertDatabaseTimeHealthy } from '@/services/database-time-health';
-import { assertSiteTimeHealthy,getSiteTimeHealth } from '@/services/site-time-health';
 import { handleMediaProcessingFailure,isTransientMediaFailure } from '@/jobs/media-transient-failure';
 import PgBoss from 'pg-boss';
 import ffmpeg from 'fluent-ffmpeg';
@@ -417,13 +415,11 @@ export async function reconcileLiveFallbackPreparations() {
  * Existing created/retry/active jobs exclude duplicates, including long-running
  * conversions. Per-media transaction locks serialize multiple reconcilers. */
 export async function reconcilePendingMediaProcessing(limit=20){
-  if(getSiteTimeHealth().status!=='healthy')return{queued:0,waiting:true};
   const db=getDatabase(),jobTable=sql.raw(`${getPgBossSchemaSql()}.job`);
   const rows=await db.select({id:schema.media.id}).from(schema.media).where(and(eq(schema.media.status,'PROCESSING'),isNull(schema.media.deleted_at),sql`${schema.media.source_object_id} IS NOT NULL`,inArray(schema.media.type,['VIDEO','DOCUMENT']),sql`NOT EXISTS(SELECT 1 FROM ${jobTable} j WHERE j.name IN ('ffmpeg:transcode','document:convert') AND j.data->>'mediaId'=${schema.media.id}::text AND j.state IN ('created','retry','active'))`)).orderBy(schema.media.updated_at,schema.media.id).limit(Math.min(20,Math.max(1,limit)));
   let queued=0;
   for(const row of rows)await db.transaction(async tx=>{
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('media_processing_recovery'),hashtext(${row.id}))`);
-    assertSiteTimeHealthy();
     const [media]=await tx.select().from(schema.media).where(and(eq(schema.media.id,row.id),eq(schema.media.status,'PROCESSING'),isNull(schema.media.deleted_at))).for('update');
     if(!media?.source_object_id)return;
     const pending=await tx.execute(sql`SELECT 1 FROM ${jobTable} j WHERE j.name IN ('ffmpeg:transcode','document:convert') AND j.data->>'mediaId'=${row.id} AND j.state IN ('created','retry','active') LIMIT 1`);
@@ -719,7 +715,6 @@ export async function registerJobHandlers() {
     await jobs.work<TPayload>(queueName, async (jobBatch) => {
       const batch = Array.isArray(jobBatch) ? jobBatch : [jobBatch];
       await observeJobProcessing(queueName, async () => {
-        if(['cleanup','archive','chat:media-cleanup','backup','backup:check'].includes(queueName)){assertSiteTimeHealthy();await assertDatabaseTimeHealthy();}
         await handler(batch);
       });
     });
@@ -776,7 +771,6 @@ export async function registerJobHandlers() {
       logger.info(`Processing transcode job: ${mediaId}`);
 
       try {
-        assertSiteTimeHealthy();
         const [media] = await db.select().from(schema.media).where(eq(schema.media.id, mediaId));
         if (!media || media.deleted_at) {
           logger.warn(`Media not found for transcode job: ${mediaId}`);
@@ -866,7 +860,6 @@ export async function registerJobHandlers() {
             },
             ...segmentObjects,
           ];
-          assertSiteTimeHealthy();
           const result = await commitReadyMediaIfProcessing({
             mediaId,
             readyObjectId: readyObject.id,
@@ -911,7 +904,6 @@ export async function registerJobHandlers() {
             sha256: upload.sha256,
           });
 
-          assertSiteTimeHealthy();
           const result = await commitReadyMediaIfProcessing({
             mediaId,
             readyObjectId: readyObject.id,
@@ -929,7 +921,7 @@ export async function registerJobHandlers() {
         try {
           await handleMediaProcessingFailure({mediaId,error,statusReason:'VIDEO_TRANSCODE_FAILED',executor:db});
         } catch (updateError) {
-          if(isTransientMediaFailure(error)||getSiteTimeHealth().status!=='healthy')throw updateError;
+          if(isTransientMediaFailure(error))throw updateError;
           logger.error(updateError, `Failed to mark media ${mediaId} as failed`);
         }
       } finally {
@@ -949,7 +941,6 @@ export async function registerJobHandlers() {
       logger.info(`Processing thumbnail job: ${mediaId}`);
 
       try {
-        assertSiteTimeHealthy();
         const [media] = await db.select().from(schema.media).where(eq(schema.media.id, mediaId));
         if (!media || media.deleted_at) {
           logger.warn(`Media not found for thumbnail job: ${mediaId}`);
@@ -1028,7 +1019,7 @@ export async function registerJobHandlers() {
         }
       } catch (error) {
         logger.error(error, `Thumbnail generation failed for media ${mediaId}`);
-        if(isTransientMediaFailure(error)||getSiteTimeHealth().status!=='healthy')throw error;
+        if(isTransientMediaFailure(error))throw error;
       } finally {
         await cleanupTempDir(tempDir);
       }
@@ -1043,7 +1034,6 @@ export async function registerJobHandlers() {
       let tempDir: string | null = null;
 
       try {
-        assertSiteTimeHealthy();
         const [media] = await db.select().from(schema.media).where(eq(schema.media.id, mediaId));
         if (!media || media.deleted_at) {
           logger.warn({ mediaId }, 'Media not found for document conversion');
@@ -1120,7 +1110,6 @@ export async function registerJobHandlers() {
           producedReadyKey = readyKey;
         }
 
-        assertSiteTimeHealthy();
         const commitResult = await commitReadyMediaIfProcessing({
           mediaId,
           readyObjectId,

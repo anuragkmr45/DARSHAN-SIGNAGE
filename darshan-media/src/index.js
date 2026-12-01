@@ -1,4 +1,3 @@
-import { createSiteTimeHealth } from './site-time-health.js';
 import { writeFileSync, renameSync } from 'node:fs';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -57,7 +56,7 @@ export async function start() {
     onInvalid: () => { void controller?.isolateNode('HOST_READINESS_LOST'); } }) : undefined;
   controller = new AdmissionController({
     adapter,
-    signalUrl: runtime.signalUrl, isolate, ready: false, siteTime: runtime.backendAuthority ? createSiteTimeHealth({file:process.env.DARSHAN_SITE_TIME_CONFIG??'/etc/darshan/site-time.json'}) : undefined, managedInstanceId: runtime.managedInstanceId, hostReadiness,
+    signalUrl: runtime.signalUrl, isolate, ready: false, managedInstanceId: runtime.managedInstanceId, hostReadiness,
     strictAuthority: runtime.backendAuthority ? { mode: 'backend', nodeInstanceId: runtime.nodeInstanceId,
       authorityEpoch: runtime.backendAuthority.epochId, verifyAuthority: runtime.backendAuthority.verifyAuthority } : undefined,
   });

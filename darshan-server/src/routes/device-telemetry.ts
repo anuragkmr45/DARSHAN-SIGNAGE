@@ -1,6 +1,4 @@
 import { readPlaybackRevocation } from '@/services/playback-revocation';
-import { assertDatabaseTimeHealthy,getRuntimeTimeHealth } from '@/services/database-time-health';
-import { assertSiteTimeHealthy } from '@/services/site-time-health';
 import { hydrateLiveFallbackItems, liveFallbackDeliveryRevision } from '@/services/live-fallback-delivery';
 import { isLiveSnapshotCandidate } from '@/screens/live-snapshot-audience';
 import { createHash, randomUUID } from 'crypto';
@@ -510,12 +508,10 @@ export async function deviceTelemetryRoutes(fastify: FastifyInstance) {
       const pair = z.object({publish_id:z.string().uuid(),snapshot_id:z.string().uuid()}).strict().parse(request.query);
       await authenticateDeviceOrThrow(request, deviceId, {requireSignature:true,allowUserToken:false,negativeAuthorityOnly:true});
       const proof = await readPlaybackRevocation(deviceId,pair.publish_id,pair.snapshot_id);
-      return reply.send({success:true,playback_revocation:proof,time_health:await getRuntimeTimeHealth()});
+      return reply.send({success:true,playback_revocation:proof,time_health:{ status: 'not_required', feature: 'protected_site_time', enabled: false }});
     } catch (error) { return respondWithError(reply,error); }
   });
 
-  const timeSensitive=new Set([apiEndpoints.deviceTelemetry.snapshot,apiEndpoints.deviceTelemetry.defaultMedia,apiEndpoints.deviceTelemetry.desiredState]);
-  fastify.addHook('preHandler',async request=>{if(request.method==='GET'&&timeSensitive.has(request.routeOptions.url ?? '')){assertSiteTimeHealthy();await assertDatabaseTimeHealthy();}});
   const db = getDatabase();
 
   const getGroupIdsForScreen = async (screenId: string): Promise<string[]> => {
@@ -1040,8 +1036,7 @@ export async function deviceTelemetryRoutes(fastify: FastifyInstance) {
           const runtimeHeader = request.headers['x-darshan-runtime-session-id'] ?? request.headers['x-signhex-runtime-session-id'];
           if (runtimeHeader !== undefined && runtimeHeader !== data.runtime_session_id) throw AppError.badRequest('Runtime session header does not match the signed heartbeat.');
         }
-        const timeHealth=await getRuntimeTimeHealth();
-        const playbackReceiptAck = timeHealth.status==='healthy' && data.playback_receipt && identity.type === 'device' && identity.authMethod === 'signature'
+        const playbackReceiptAck = data.playback_receipt && identity.type === 'device' && identity.authMethod === 'signature'
           ? await acceptPlaybackReceipt(data.device_id, data.runtime_session_id, data.playback_receipt as Parameters<typeof acceptPlaybackReceipt>[2])
           : undefined;
         if (capabilities) data.player_capabilities = capabilities;
@@ -1154,16 +1149,14 @@ export async function deviceTelemetryRoutes(fastify: FastifyInstance) {
           'Device heartbeat received'
         );
 
-        const currentTimeHealth=await getRuntimeTimeHealth();
-        const pendingCommands = currentTimeHealth.status==='healthy' ? await claimDeviceCommands(data.device_id) : [];
+        const pendingCommands = await claimDeviceCommands(data.device_id);
         recordDeviceCommandClaim('heartbeat', pendingCommands.length);
-        const frame = currentTimeHealth.status==='healthy' ? await capturePlaybackControl(data.device_id, data.applied_publish_id && data.applied_snapshot_id
-          ? { publish_id: data.applied_publish_id, snapshot_id: data.applied_snapshot_id } : undefined) : null;
+        const frame = await capturePlaybackControl(data.device_id, data.applied_publish_id && data.applied_snapshot_id
+          ? { publish_id: data.applied_publish_id, snapshot_id: data.applied_snapshot_id } : undefined);
 
         return reply.send({
           success: true,
           ...(frame ? { playback_control: frame.control } : {}),
-          time_health: currentTimeHealth,
           ...(playbackReceiptAck ? { playback_receipt_ack: playbackReceiptAck } : {}),
           timestamp: new Date().toISOString(),
           publish_delivery_ack: publishDeliveryAck,

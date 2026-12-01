@@ -18,57 +18,32 @@ import { startRuntime } from './bootstrap';
 import { createServer } from '@/server';
 beforeEach(async () => { await database.closeDatabase(); vi.clearAllMocks(); ports.assertSite.mockReturnValue(ports.local); });
 afterEach(async () => { vi.restoreAllMocks(); await database.closeDatabase(); });
-it('recovers a local time interruption before database initialization without waiting on an uninitialized global database', async () => {
+it('initializes the real global DB lifecycle without a protected-time or DB clock probe', async () => {
   expect(() => database.getDatabase()).toThrow('Database not initialized');
   const actualInitialize = database.initializeDatabase;
   const initialize = vi.spyOn(database, 'initializeDatabase').mockImplementation(async () => {
     await actualInitialize();
-    // Real global DB lifecycle and DB/site agreement probe; only SELECT transport
-    // is simulated. No external database connection is opened by this fixture.
-    ports.clock.mockImplementation(async () => ({ rows: [{ database_epoch_ms: String(Date.now()) }] }));
+    // Pool construction is real, but no external database connection is opened.
+    ports.clock.mockRejectedValue(new Error('Unexpected startup clock query'));
     vi.spyOn(database.getDatabase(), 'execute').mockImplementation(ports.clock);
   });
-  ports.assertSite.mockImplementationOnce(() => { throw Object.assign(new Error('Controlled local time interruption'), { code: 'TIME_SYNC_REQUIRED' }); });
-  ports.wait.mockImplementationOnce(async () => {}).mockImplementationOnce(async (_role, options) => {
-    expect(initialize).not.toHaveBeenCalled();
-    expect(ports.jobs).not.toHaveBeenCalled();
-    expect(createServer).not.toHaveBeenCalled();
-    expect((await options.probe()).status).toBe('waiting');
-    // Bound the real retry probe assertion rather than hanging on its dependency cycle.
-    expect((await options.probe()).status).toBe('healthy');
-    expect(initialize).not.toHaveBeenCalled();
-  });
-  ports.jobs.mockImplementation(async () => { expect(ports.clock).toHaveBeenCalled(); });
+  ports.assertSite.mockImplementation(() => { throw new Error('Unexpected protected-time read'); });
+  ports.wait.mockRejectedValue(new Error('Unexpected time wait'));
+  ports.jobs.mockImplementation(async () => { expect(database.getDatabase()).toBeDefined(); });
   const runtime = await startRuntime('api');
   expect(runtime.fastify).toBeDefined();
   expect(initialize).toHaveBeenCalledTimes(1);
   expect(ports.jobs).toHaveBeenCalledTimes(1);
-  expect(ports.wait).toHaveBeenCalledTimes(2);
+  expect(ports.clock).not.toHaveBeenCalled();
+  expect(ports.wait).not.toHaveBeenCalled();
+  expect(ports.assertSite).not.toHaveBeenCalled();
 });
-it('keeps database clock agreement gated after initialization and before jobs or the normal server', async () => {
+it('keeps real job initialization failures fatal before opening the normal server', async () => {
   expect(() => database.getDatabase()).toThrow('Database not initialized');
-  let clockHealthy = false;
-  const actualInitialize = database.initializeDatabase;
-  vi.spyOn(database, 'initializeDatabase').mockImplementation(async () => {
-    await actualInitialize();
-    ports.clock.mockImplementation(async () => ({ rows: [{ database_epoch_ms: String(Date.now() + (clockHealthy ? 0 : 60000)) }] }));
-    vi.spyOn(database.getDatabase(), 'execute').mockImplementation(ports.clock);
-  });
-  ports.wait.mockImplementationOnce(async () => {}).mockImplementationOnce(async (_role, options) => {
-    expect(database.getDatabase()).toBeDefined();
-    expect(ports.jobs).not.toHaveBeenCalled();
-    expect(createServer).not.toHaveBeenCalled();
-    expect((await options.probe()).status).toBe('waiting');
-    const stillWaiting = await options.probe();
-    expect(stillWaiting.status).toBe('waiting');
-    expect(stillWaiting.reason).toBe('DATABASE_TIME_AGREEMENT_UNAVAILABLE');
-    expect(ports.jobs).not.toHaveBeenCalled();
-    expect(createServer).not.toHaveBeenCalled();
-    clockHealthy = true;
-    expect((await options.probe()).status).toBe('healthy');
-    expect(ports.jobs).not.toHaveBeenCalled();
-  });
-  const runtime = await startRuntime('api');
-  expect(runtime.fastify).toBeDefined();
+  ports.jobs.mockRejectedValue(new Error('Owned job transport failure'));
+  await expect(startRuntime('api')).rejects.toThrow('Owned job transport failure');
+  expect(database.getDatabase()).toBeDefined();
   expect(ports.jobs).toHaveBeenCalledTimes(1);
+  expect(createServer).not.toHaveBeenCalled();
+  expect(ports.wait).not.toHaveBeenCalled();
 });

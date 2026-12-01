@@ -1,4 +1,3 @@
-import { assertCertificateTimeCertain,assertSiteTimeHealthy,getSiteTimeHealth } from '@/services/site-time-health';
 import { FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { desc, eq } from 'drizzle-orm';
@@ -153,13 +152,10 @@ export async function authenticateDeviceOrThrow(
         }
         const maxSkewMs = resolveDeviceAuthSignatureMaxSkewSeconds() * 1000;
         if (Math.abs(Date.now() - signatureTimestamp) > maxSkewMs && !options.negativeAuthorityOnly) {
-          assertSiteTimeHealthy();
           throw AppError.forbidden('Device request signature expired', {reason:'DEVICE_SIGNATURE_EXPIRED',timestamp:signatureHeaders.timestamp});
         }
       }
-      if (cert.expires_at && cert.expires_at.getTime() <= Date.now() &&
-          !(options.negativeAuthorityOnly && getSiteTimeHealth().utc_accuracy !== 'verified')) {
-        assertCertificateTimeCertain('device_certificate_expired');
+      if (cert.expires_at && cert.expires_at.getTime() <= Date.now()) {
         throw AppError.forbidden('Device credentials expired', {
           reason: 'DEVICE_CREDENTIALS_EXPIRED',
           expires_at: cert.expires_at.toISOString(),

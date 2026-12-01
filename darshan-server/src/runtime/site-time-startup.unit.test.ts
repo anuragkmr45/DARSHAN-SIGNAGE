@@ -1,20 +1,26 @@
-import { fork } from 'node:child_process';
-import { createServer as tcpServer } from 'node:net';
-import { fileURLToPath } from 'node:url';
-import { describe,expect,it } from 'vitest';
-/** Two real API startup processes with unavailable protected config. A local
- * TCP sentinel proves no DB/MinIO connection begins before time is healthy. */
-describe('actual runtime process restart fails closed before dependency activation',()=>{
- it('keeps diagnostics available across fresh processes and cancels cleanly without database/storage access',async()=>{
-  let connections=0;const sentinel=tcpServer(socket=>{connections++;socket.destroy()});await new Promise<void>(resolve=>sentinel.listen(0,'127.0.0.1',resolve));const port=(sentinel.address() as {port:number}).port;const pids:number[]=[];
-  try{for(let attempt=0;attempt<2;attempt++){
-   const child=fork(fileURLToPath(new URL('../../test/fixtures/site-time-startup.fixture.ts',import.meta.url)),[],{execArgv:['--import','tsx'],stdio:['ignore','pipe','pipe','ipc'],env:{...process.env,NODE_ENV:'test',SITE_TIME_STARTUP_TEST:'1',DARSHAN_SITE_TIME_CONFIG:'/nonexistent-owned-site-time-fixture.json',DATABASE_URL:`postgresql://owned:owned@127.0.0.1:${port}/darshan_time_restart_test`,MINIO_ENDPOINT:'127.0.0.1',MINIO_PORT:String(port),PORT:'0',HOST:'127.0.0.1',SERVER_TLS_ENABLED:'false',REALTIME_BUS_PROVIDER:'memory',LOG_LEVEL:'fatal',NODE_OPTIONS:'--max-old-space-size=512'}});
-   let logs='';for(const stream of [child.stdout,child.stderr])stream?.on('data',data=>{logs=(logs+data).slice(-3000)});
-   try{const result=await new Promise<any>((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('Waiting startup timeout: '+logs)),15000);child.on('message',message=>{if((message as any).waiting){clearTimeout(timer);resolve(message)}});child.once('exit',code=>{clearTimeout(timer);reject(Error(`Unexpected startup exit ${code}: ${logs}`))})});pids.push(result.pid);
-    expect((await fetch(result.address+'/api/v1/health/live')).status).toBe(200);expect((await fetch(result.address+'/api/v1/health/ready')).status).toBe(503);const status=await fetch(result.address+'/api/v1/time-health');expect((await status.json() as any).status).toBe('unavailable');const post=await fetch(result.address+'/api/v1/device-pairing/request',{method:'POST',headers:{'content-type':'application/json'},body:'{}'});expect(post.status).toBe(503);expect((await post.json() as any).error.code).toBe('TIME_SYNC_REQUIRED');expect(connections).toBe(0);
-    const stopped=new Promise<number|null>((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('Startup cancellation timeout')),5000);child.once('exit',code=>{clearTimeout(timer);resolve(code)})});child.kill('SIGTERM');expect(await stopped).toBe(0);
-   }finally{if(child.exitCode===null)child.kill('SIGKILL');}
-  }expect(new Set(pids).size).toBe(2);expect(connections).toBe(0);
-  }finally{await new Promise<void>(resolve=>sentinel.close(()=>resolve()));}
- },35000);
+import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
+const ports = vi.hoisted(() => ({ db:vi.fn(), jobs:vi.fn(), buckets:vi.fn(), deps:vi.fn(), listen:vi.fn(), epoch:vi.fn(), handlers:vi.fn(), schedule:vi.fn(), heartbeat:vi.fn(), live:vi.fn() }));
+vi.mock('@/db',()=>({initializeDatabase:ports.db}));
+vi.mock('@/jobs',()=>({initializeJobs:ports.jobs,registerJobHandlers:ports.handlers,scheduleRecurringJobs:ports.schedule,stopJobs:vi.fn()}));
+vi.mock('@/server',()=>({createServer:vi.fn(async()=>({listen:ports.listen,close:vi.fn()}))}));
+vi.mock('@/deployment/production-storage',()=>({ensureProductionStorage:ports.buckets}));
+vi.mock('@/utils/runtime-dependencies',()=>({validateRuntimeDependencies:ports.deps}));
+vi.mock('@/services/live-authority-epoch',()=>({initializeLiveAuthorityEpoch:ports.epoch}));
+vi.mock('@/runtime/worker-heartbeat',()=>({startWorkerHeartbeat:ports.heartbeat,stopWorkerHeartbeat:vi.fn()}));
+vi.mock('@/services/live-runtime-worker',()=>({startLiveRuntimeWorker:ports.live,stopLiveRuntimeWorker:vi.fn()}));
+vi.mock('@/services/screen-state-refresh',()=>({clearQueuedScreenStateRefreshes:vi.fn()}));
+vi.mock('@/config',()=>({config:{PORT:0,HOST:'127.0.0.1',NODE_ENV:'test'}}));
+vi.mock('@/utils/logger',()=>({createLogger:()=>({info:vi.fn()})}));
+vi.mock('@/services/site-time-health',()=>{throw Error('Runtime must not load protected time admission')});
+vi.mock('@/services/database-time-health',()=>{throw Error('Runtime must not load removed time feature')});
+import { startRuntime } from './bootstrap';
+describe('runtime without protected site-time prerequisite',()=>{
+ beforeEach(()=>{vi.clearAllMocks();vi.stubEnv('DARSHAN_SITE_TIME_CONFIG','/missing-owned-time.json')});
+ afterEach(()=>vi.unstubAllEnvs());
+ for(const role of ['api','worker'] as const) it(`starts ${role} with no collector config`,async()=>{
+  expect((await startRuntime(role)).role).toBe(role);
+  expect(ports.deps).toHaveBeenCalledWith(role);expect(ports.db).toHaveBeenCalledOnce();expect(ports.jobs).toHaveBeenCalledOnce();expect(ports.epoch).toHaveBeenCalledOnce();
+  if(role==='api')expect(ports.listen).toHaveBeenCalledOnce();else{expect(ports.handlers).toHaveBeenCalledOnce();expect(ports.live).toHaveBeenCalledOnce();}
+ });
+ it('still fails closed on actual database failure',async()=>{ports.db.mockRejectedValueOnce(Error('database unavailable'));await expect(startRuntime('api')).rejects.toThrow('database unavailable');expect(ports.listen).not.toHaveBeenCalled();});
 });
