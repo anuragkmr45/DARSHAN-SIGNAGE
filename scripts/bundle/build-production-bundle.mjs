@@ -198,8 +198,6 @@ function createTransferArchives() {
   if (signature.status !== 0) fail(`Unable to sign transfer manifest: ${signature.stderr || signature.stdout}`)
 }
 
-createTransferArchives()
-
 function readArtifactManifest(directory) {
   return JSON.parse(fs.readFileSync(path.join(directory, 'ARTIFACT_MANIFEST.json'), 'utf8'))
 }
@@ -304,9 +302,21 @@ function assertBundleContract() {
     const content = fs.readFileSync(absolute, 'utf8')
     if (forbidden.test(content)) fail(`Insecure TLS bypass found in runtime bundle: ${relative}`)
   }
+  if (!skipDocker) {
+    for (const role of ['data', 'valkey', 'backend', 'cms', 'observability', 'media']) {
+      const directory = path.join(bundleRoot, 'production', role)
+      if (!fs.existsSync(path.join(directory, 'docker-compose.yml'))) continue
+      const args = ['compose', '--env-file', '.env.production', '-f', 'docker-compose.yml']
+      run('docker', [...args, 'config', '--quiet'], {}, directory)
+      if (fs.existsSync(path.join(directory, 'docker-compose.live.yml'))) {
+        run('docker', [...args, '-f', 'docker-compose.live.yml', 'config', '--quiet'], {}, directory)
+      }
+    }
+  }
 }
 
 assertBundleContract()
+createTransferArchives()
 
 function certificateFingerprint(filePath) {
   const result = spawnSync('openssl', ['x509', '-in', filePath, '-noout', '-fingerprint', '-sha256'], {

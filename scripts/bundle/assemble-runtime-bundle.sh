@@ -5926,6 +5926,10 @@ EOF
 fi
 
 if profile_enabled production; then
+  for role_dir in "$PRODUCTION_ROOT"/*; do
+    [[ -f "$role_dir/.env.production" ]] || continue
+    python3 "$PLATFORM_ROOT/scripts/bundle/normalize-host-mappings.py" "$role_dir"
+  done
   chmod 750 "$BUNDLE_ROOT" "$PRODUCTION_ROOT"
   find "$PRODUCTION_ROOT" -type d -exec chmod 750 {} +
   find "$PRODUCTION_ROOT" \( -path '*/secrets/*' -o -path '*/worker-secrets/*' \) -type f -exec chmod 640 {} +
