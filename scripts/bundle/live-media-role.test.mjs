@@ -32,6 +32,20 @@ test('generated media and Backend overlay are parsed by real Compose without sta
     if (result.error?.code === 'ENOENT') { t.skip('Docker Compose CLI unavailable'); return }
     assert.equal(result.status, 0, result.stderr)
     const service = JSON.parse(result.stdout).services.media
+    assert.equal(service.environment.DARSHAN_MEDIA_ALLOWED_ORIGINS, 'https://cms.test,null,file://')
+    const runtime = fs.readFileSync(path.join(repo, 'darshan-media/src/runtime-config.js'), 'utf8')
+    const originGuard = runtime.slice(runtime.indexOf('    for (const origin of allowedOrigins)'), runtime.indexOf('    backendAuthority ='))
+    const validateOrigins = new Function('allowedOrigins', 'configurationError', originGuard)
+    const reject = code => new Error(code)
+    assert.doesNotThrow(() => validateOrigins(service.environment.DARSHAN_MEDIA_ALLOWED_ORIGINS.split(','), reject))
+    assert.throws(() => validateOrigins(['https://cms.test:443'], reject), /MEDIA_ORIGIN_CONFIGURATION_INVALID/)
+    const alternateMedia = path.join(root, 'media-alternate-port')
+    renderLiveMediaRole(alternateMedia, backend, repo, { ...env, CMS_HTTPS_PORT: '8443' })
+    const alternate = spawnSync('docker', ['compose', '--env-file', '.env.production', '-f', 'docker-compose.yml', 'config', '--format', 'json'], { cwd: alternateMedia, encoding: 'utf8' })
+    assert.equal(alternate.status, 0, alternate.stderr)
+    const alternateOrigins = JSON.parse(alternate.stdout).services.media.environment.DARSHAN_MEDIA_ALLOWED_ORIGINS
+    assert.equal(alternateOrigins, 'https://cms.test:8443,null,file://')
+    assert.doesNotThrow(() => validateOrigins(alternateOrigins.split(','), reject))
     assert.equal(service.user, '1000:1000')
     assert.equal(service.restart, 'no')
     assert.equal(service.pull_policy, 'never')

@@ -12,6 +12,7 @@ export function renderLiveMediaRole(mediaDir, backendDir, repo, env = process.en
     'CONTAINER_LOG_MAX_SIZE', 'CONTAINER_LOG_MAX_FILES', 'NGINX_IMAGE', 'NODE_EXPORTER_IMAGE', 'METRICS_GATEWAY_HOST_PORT',
     'EXPORTER_CPU_LIMIT', 'EXPORTER_MEMORY_LIMIT', 'EXPORTER_PIDS_LIMIT'].map(key => [key, required(key)]))
   values.METRICS_GATEWAY_HOST_PORT = env.MEDIA_METRICS_GATEWAY_HOST_PORT || values.METRICS_GATEWAY_HOST_PORT
+  values.CMS_PUBLIC_ORIGIN = new URL(`https://${values.CMS_PUBLIC_HOST}:${values.CMS_HTTPS_PORT}`).origin
   values.PRIVATE_ROOT = `/etc/darshan/sites/${values.SITE_NAME}/live`
   const put = (name, content, mode = 0o750) => fs.writeFileSync(path.join(mediaDir, name), content, { mode })
   fs.mkdirSync(mediaDir, { recursive: true })
