@@ -61,3 +61,10 @@ API/worker quiescence guard, and `check` remains read-only. Both normal runtime
 services retain read-only mounts. Real Compose model checks covered all actions;
 the corrected native one-shot container wrote the exact retained generation and
 epoch into the protected host witness without changing the installed signed role.
+
+The real Data backup container completed and checksum-verified an owned backup,
+but its generated Docker health probe invoked unsupported `health` instead of
+`healthcheck`. The generated command is corrected. The command/CLI contract test
+executes the rendered argument against fresh, stale and tampered fixture pointers;
+the supplied native container also returned success for `healthcheck`. This is
+backup freshness evidence, not an isolated restore or database rollback test.

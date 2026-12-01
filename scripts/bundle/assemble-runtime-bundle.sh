@@ -4512,7 +4512,7 @@ services:
     security_opt:
       - no-new-privileges:true
     healthcheck:
-      test: ["CMD", "/usr/local/bin/darshan-backup", "health"]
+      test: ["CMD", "/usr/local/bin/darshan-backup", "healthcheck"]
       interval: 5m
       timeout: 30s
       retries: 1
