@@ -5707,6 +5707,7 @@ if profile_enabled qa; then
     "$QA_BACKEND_DIR/adopt-existing.sh" \
     "$QA_BACKEND_DIR/recover-admin.sh" \
     "$QA_BACKEND_DIR/acceptance-check.sh" \
+    "$QA_BACKEND_DIR/pdf-runtime-check.sh" \
     "$QA_BACKEND_DIR/stop.sh" \
     "$QA_BACKEND_DIR/health-check.sh" \
     "$QA_CMS_DIR/load-images.sh" \
@@ -5752,6 +5753,7 @@ if profile_enabled production; then
     "$PROD_BACKEND_DIR/adopt-existing.sh" \
     "$PROD_BACKEND_DIR/recover-admin.sh" \
     "$PROD_BACKEND_DIR/acceptance-check.sh" \
+    "$PROD_BACKEND_DIR/pdf-runtime-check.sh" \
     "$PROD_BACKEND_DIR/stop.sh" \
     "$PROD_BACKEND_DIR/health-check.sh" \
     "$PROD_CMS_DIR/load-images.sh" \

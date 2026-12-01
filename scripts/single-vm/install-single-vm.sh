@@ -61,6 +61,11 @@ for role in data valkey backend cms observability media; do
   actual_manifest="$(sha256sum "$release_root/$role/ROLE_MANIFEST.sha256" | cut -d' ' -f1)"
   [[ "$actual_manifest" == "$expected_manifest" ]] || { echo "Staged $role differs from this candidate; preserved. Do not mix same-named releases." >&2; exit 1; }
   run_role "$role" ./verify-role.sh
+  # Every top-level role shell helper is invoked as an executable. Validate the
+  # extracted modes before retiring the old CMS or starting any new service.
+  while IFS= read -r -d '' helper; do
+    [[ -x "$helper" ]] || { echo "Packaged role helper is not executable: $helper" >&2; exit 1; }
+  done < <(find "$release_root/$role" -maxdepth 1 -type f -name '*.sh' -print0)
   run_role "$role" ./prepare-host.sh
   if ! run_role "$role" ./load-images.sh --verify-loaded; then
     run_role "$role" ./load-images.sh

@@ -89,3 +89,11 @@ identities and mismatched platforms; legacy records retain exact-ID behavior.
 The corrected generated loader passes against the actual supplied archive and
 local Docker store. No running service or signed candidate was patched. The
 full offline installation must still run from a newly assembled candidate.
+
+Native Backend acceptance then exposed a generated PDF runtime helper without
+execute permission. Both QA and production assembly now include that helper in
+the executable set. A regression executes the actual chmod block and helper for
+both profiles. The single-VM installer checks every extracted top-level shell
+helper before old CMS retirement. A rebuilt archive supplies the correct mode;
+FDE installation does not require a manual chmod. Existing failed-cohort evidence
+and database bindings are retained and checked before any rehearsal resume.
