@@ -53,3 +53,11 @@ cache. A real cached Nginx container reproduced the previous certificate read
 failure; the corrected container passed startup and certificate-verified HTTPS.
 The public Nginx configuration is mode0644; private key modes are unchanged.
 These checks do not substitute for the complete Media/watchdog/Live rehearsal.
+
+Actual first Backend authority creation reproduced a Compose `run -v` merge
+retaining the service's read-only witness mount. Maintenance now uses an explicit
+one-shot Compose override: mutations receive a writable mount only after the
+API/worker quiescence guard, and `check` remains read-only. Both normal runtime
+services retain read-only mounts. Real Compose model checks covered all actions;
+the corrected native one-shot container wrote the exact retained generation and
+epoch into the protected host witness without changing the installed signed role.

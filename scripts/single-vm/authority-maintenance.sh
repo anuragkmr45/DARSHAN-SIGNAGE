@@ -15,8 +15,18 @@ if [[ "$action" != check ]]; then
 fi
 install -d -m 0755 -o root -g root "$authority"
 [[ ! -L "$authority" ]] || { echo 'Authority directory must not be a symlink.' >&2; exit 1; }
-docker compose --env-file .env.production -f docker-compose.yml run --rm --no-deps \
-  --user 0:0 --entrypoint /bin/sh --volume "$authority:/run/darshan-authority:rw" api -ec '
+# Compose run -v can retain read_only from the service's existing mount. Use an
+# explicit target-keyed override for this one-shot maintenance container only.
+override="$(mktemp /var/tmp/darshan-authority-maintenance.XXXXXX.json)"
+trap 'rm -f "$override"' EXIT
+python3 - "$override" "$authority" "$action" <<'PY'
+import json,sys
+with open(sys.argv[1], 'w') as output:
+    json.dump({'services': {'api': {'volumes': [{'type': 'bind', 'source': sys.argv[2],
+        'target': '/run/darshan-authority', 'read_only': sys.argv[3] == 'check'}]}}}, output)
+PY
+docker compose --env-file .env.production -f docker-compose.yml -f "$override" run --rm --no-deps \
+  --user 0:0 --entrypoint /bin/sh api -ec '
     cp -a /run/darshan-input-certs/. /app/certs/
     cp -a /run/darshan-input-secrets/. /run/secrets/
     exec node dist-cli/scripts/ordinary-authority-witness.js --file /run/darshan-authority/ordinary-witness.json "$@"
