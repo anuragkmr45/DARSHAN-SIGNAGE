@@ -55,7 +55,7 @@ Production deployment currently uses Docker role deployments across normal Ubunt
 | Conversations and chat | `darshan-server/src/routes/conversations.ts`, `chat.ts`, `chat/*`, `realtime/chat-namespace.ts` | conversation tables and chat tables | Backend API/realtime, CMS | Legacy conversations and richer chat domain both exist. |
 | Audit logs and client security events | `darshan-server/src/routes/audit-logs.ts`, `security-events.ts`, `middleware/audit.ts` | `auditLogs`, `/api/v1/security/client-events` | Backend API, CMS | Client security events are folded into audit logs. |
 | Reports and proof-of-play | `darshan-server/src/routes/reports.ts`, `proof-of-play.ts` | `proofOfPlay`, schedules, requests, storage, screens | Backend API, CMS | Export routes exist; runtime evidence still must be verified separately. |
-| API keys, webhooks, SSO | `darshan-server/src/routes/api-keys.ts`, `webhooks.ts`, `sso-config.ts` | `apiKeys`, `webhookSubscriptions`, `ssoConfigs` | Backend API, CMS | Admin/ops surfaces are route-guarded in CMS. |
+| API keys, webhooks | `darshan-server/src/routes/api-keys.ts`, `webhooks.ts` | `apiKeys`, `webhookSubscriptions` | Backend API, CMS | Admin/ops surfaces are route-guarded in CMS. |
 | Settings, backups, app logs | `darshan-server/src/routes/settings.ts`, `utils/settings.ts`, `utils/backup-runs.ts` | `settings`, `backupRuns`, log files | Backend API, CMS | Backup execution depends on runtime tools and host/container environment. |
 | Observability and metrics | `darshan-server/src/routes/metrics.ts`, `observability/*`, `routes/observability.ts` | `/metrics`, `/api/v1/metrics/overview`, `/api/v1/observability/*` | Backend API, Prometheus/Grafana, CMS | Metrics bearer token support exists for protected scraping. |
 | Realtime notifications | `darshan-server/src/realtime/*`, `services/outbox-dispatcher.ts` | Socket.IO namespaces, Valkey Pub/Sub, command outbox | Backend API/worker, CMS, Player | Notification-only. Polling/REST remain fallback and authority. |
@@ -96,7 +96,6 @@ Production deployment currently uses Docker role deployments across normal Ubunt
 | `/settings` | `Settings` | module `settings` | settings, backups, default media, roles/permissions | CMS + Backend |
 | `/api-keys` | `ApiKeys` | permission `read ApiKey` | api keys | CMS + Backend |
 | `/webhooks` | `Webhooks` | permission `read Webhook` | webhook subscriptions | CMS + Backend |
-| `/sso-config` | `SsoConfig` | permission `read SsoConfig` | SSO config | CMS + Backend |
 | `/proof-of-play` | `ProofOfPlay` | permission `read ProofOfPlay` | proof-of-play list/export | CMS + Backend |
 
 CMS code source of truth:

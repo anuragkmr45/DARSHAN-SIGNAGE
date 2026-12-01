@@ -35,7 +35,7 @@ Main route areas:
 - content planning: `/media`, `/layouts`, `/schedule`
 - fleet: `/screens`
 - workflow: `/requests`, `/notifications`, `/chat`, `/conversations`
-- admin: `/users`, `/operators`, `/departments`, `/settings`, `/api-keys`, `/webhooks`, `/sso-config`
+- admin: `/users`, `/operators`, `/departments`, `/settings`, `/api-keys`, `/webhooks`
 - evidence: `/reports`, `/proof-of-play`
 
 API calls are grouped in `darshan-cms/src/api/domains/*`. Browser runtime config is loaded by `src/config/runtimeConfig.ts` and must remain browser-safe.

@@ -124,9 +124,23 @@ describe('Admin ops route contracts', () => {
       { method: 'POST' as const, url: '/api/v1/sso-config', payload: { provider: 'oidc' } },
       { method: 'POST' as const, url: '/api/v1/sso-config/00000000-0000-4000-8000-000000000000/deactivate' },
     ]) {
-      const response = await server.inject({ ...request, headers: { authorization: `Bearer ${superAdminToken}` } });
-      expect(response.statusCode).toBe(HTTP_STATUS.NOT_FOUND);
+      for (const headers of [{}, { authorization: `Bearer ${superAdminToken}` }]) {
+        const response = await server.inject({ ...request, headers });
+        expect(response.statusCode).toBe(HTTP_STATUS.NOT_FOUND);
+      }
     }
+  });
+
+  it('omits SSO from available permissions while retaining local user and Live administration', async () => {
+    const response = await server.inject({
+      method: 'GET',
+      url: '/api/v1/permissions/metadata',
+      headers: { authorization: `Bearer ${superAdminToken}` },
+    });
+    expect(response.statusCode).toBe(HTTP_STATUS.OK);
+    const { subjects } = JSON.parse(response.body);
+    expect(subjects).not.toContain('SsoConfig');
+    expect(subjects).toEqual(expect.arrayContaining(['User', 'Role', 'LiveBroadcast', 'Schedule']));
   });
 
   it('attempts outbound webhook delivery and records the latest delivery status', async () => {

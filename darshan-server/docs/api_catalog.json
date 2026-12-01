@@ -1831,43 +1831,6 @@
   },
 
   {
-    "domain": "sso",
-    "method": "POST",
-    "path": "/api/v1/sso-config",
-    "auth": "jwt",
-    "requestSchemaRef": "/Users/anuragkumar/Desktop/darshan/darshan-server/src/routes/sso-config.ts#ssoSchema",
-    "responseSchemaRef": "/Users/anuragkumar/Desktop/darshan/darshan-server/src/routes/sso-config.ts (upsert response)",
-    "errors": [
-      { "status": 403, "code": "FORBIDDEN", "when": "RBAC denies" }
-    ],
-    "notes": "Ref: /Users/anuragkumar/Desktop/darshan/darshan-server/src/routes/sso-config.ts fastify.post(apiEndpoints.ssoConfig.upsert)"
-  },
-  {
-    "domain": "sso",
-    "method": "GET",
-    "path": "/api/v1/sso-config",
-    "auth": "jwt",
-    "requestSchemaRef": null,
-    "responseSchemaRef": "/Users/anuragkumar/Desktop/darshan/darshan-server/src/routes/sso-config.ts (list response)",
-    "errors": [
-      { "status": 403, "code": "FORBIDDEN", "when": "RBAC denies" }
-    ],
-    "notes": "Ref: /Users/anuragkumar/Desktop/darshan/darshan-server/src/routes/sso-config.ts fastify.get(apiEndpoints.ssoConfig.list)"
-  },
-  {
-    "domain": "sso",
-    "method": "POST",
-    "path": "/api/v1/sso-config/:id/deactivate",
-    "auth": "jwt",
-    "requestSchemaRef": null,
-    "responseSchemaRef": "/Users/anuragkumar/Desktop/darshan/darshan-server/src/routes/sso-config.ts (deactivate response)",
-    "errors": [
-      { "status": 404, "code": "NOT_FOUND", "when": "SSO config not found" }
-    ],
-    "notes": "Ref: /Users/anuragkumar/Desktop/darshan/darshan-server/src/routes/sso-config.ts fastify.post(apiEndpoints.ssoConfig.deactivate)"
-  },
-
-  {
     "domain": "settings",
     "method": "GET",
     "path": "/api/v1/settings",

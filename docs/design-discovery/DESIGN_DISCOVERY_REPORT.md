@@ -50,7 +50,7 @@ Design work should remain dashboard-first and operational. It must not change ba
 | Requests/emergency | Request workboard, emergency trigger/status/clear/history | High: emergency safety. |
 | Chat/notifications | REST plus browser realtime updates | High: realtime user interaction but REST remains source of truth. |
 | Reports/PoP/audit | Reports, audit exports, proof-of-play list/export | Moderate: evidence and compliance surfaces. |
-| Admin integrations | API keys, webhooks, SSO config | High for secret-like one-time displays and auth config. |
+| Admin integrations | API keys, webhooks | High for secret-like one-time displays and auth config. |
 | Player OTP/runtime | Pairing, recovery, backend validation, diagnostics, playback status, offline/security states | High: preserve IPC and runtime state. |
 
 ## UX Audit

@@ -230,10 +230,6 @@ export const endpoints = {
     defaultMediaVariants: "/settings/default-media/variants",
     defaultMediaTargets: "/settings/default-media/targets",
   },
-  ssoConfig: {
-    base: "/sso-config",
-    deactivate: (id: string) => `/sso-config/${id}/deactivate`,
-  },
   users: {
     base: "/users",
     invite: "/users/invite",

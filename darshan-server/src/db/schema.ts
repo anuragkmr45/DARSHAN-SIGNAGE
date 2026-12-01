@@ -1678,7 +1678,8 @@ export const webhookSubscriptions = pgTable(
   })
 );
 
-// SSO configuration (single active record)
+// Legacy SSO storage retained for migration compatibility and the read-only
+// release preflight. This branch has no SSO runtime or management API.
 export const ssoConfigs = pgTable(
   'sso_configs',
   {

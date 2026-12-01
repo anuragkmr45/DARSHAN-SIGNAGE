@@ -307,15 +307,11 @@ Port note (verify): config defines `PORT` (3000) + `DEVICE_PORT` (8443), but the
 
 ---
 
-## SSO Config
+## Removed SSO endpoints
 
-| METHOD | PATH | AUTH | PURPOSE | REQUEST | RESPONSE | ERRORS |
-| --- | --- | --- | --- | --- | --- | --- |
-| POST | /api/v1/sso-config | JWT (CMS) | Upsert active SSO config (side effects: sso_config). Ref: /Users/anuragkumar/Desktop/darshan/darshan-server/src/routes/sso-config.ts fastify.post(apiEndpoints.ssoConfig.upsert) | body: `{ provider, issuer, client_id, client_secret, ... }` | record | 401 UNAUTHORIZED; 403 FORBIDDEN; 422 VALIDATION_ERROR; 500 INTERNAL_ERROR |
-| GET | /api/v1/sso-config | JWT (CMS) | List active SSO configs. Ref: /Users/anuragkumar/Desktop/darshan/darshan-server/src/routes/sso-config.ts fastify.get(apiEndpoints.ssoConfig.list) | none | `{ items }` | 401 UNAUTHORIZED; 403 FORBIDDEN; 500 INTERNAL_ERROR |
-| POST | /api/v1/sso-config/:id/deactivate | JWT (CMS) | Deactivate SSO config (side effects: sso_config). Ref: /Users/anuragkumar/Desktop/darshan/darshan-server/src/routes/sso-config.ts fastify.post(apiEndpoints.ssoConfig.deactivate) | path: id | record | 401 UNAUTHORIZED; 403 FORBIDDEN; 404 NOT_FOUND; 500 INTERNAL_ERROR |
-
----
+SSO is unavailable in this branch. The former GET/POST `/api/v1/sso-config`
+and POST `/api/v1/sso-config/:id/deactivate` endpoints return 404. Local
+email/password authentication remains available.
 
 ## Settings
 

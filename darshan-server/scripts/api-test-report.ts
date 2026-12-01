@@ -1142,33 +1142,6 @@ async function main() {
     );
   }
 
-  // SSO config
-  const ssoUpsert = await runTest(
-    'SSO: upsert',
-    'Upsert SSO config',
-    'POST',
-    apiEndpoints.ssoConfig.upsert,
-    {
-      provider: 'oidc',
-      issuer: 'https://example.com',
-      client_id: 'client',
-      client_secret: 'secret',
-      redirect_uri: 'https://example.com/redirect',
-    },
-    { auth: true }
-  );
-  await runTest('SSO: list', 'List SSO config', 'GET', apiEndpoints.ssoConfig.list, undefined, { auth: true });
-  if (ssoUpsert.ok && ssoUpsert.data?.id) {
-    await runTest(
-      'SSO: deactivate',
-      'Deactivate SSO config',
-      'POST',
-      apiEndpoints.ssoConfig.deactivate.replace(':id', ssoUpsert.data.id),
-      undefined,
-      { auth: true }
-    );
-  }
-
   // Settings
   await runTest('Settings: list', 'List settings', 'GET', apiEndpoints.settings.list, undefined, { auth: true });
   await runTest('Settings: upsert', 'Upsert setting', 'POST', apiEndpoints.settings.upsert, { key: 'qa_test', value: 'on' }, { auth: true });

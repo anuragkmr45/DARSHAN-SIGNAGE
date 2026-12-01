@@ -213,20 +213,6 @@ export interface Webhook {
   created_at?: string;
 }
 
-export interface SsoConfig {
-  id: string;
-  provider: string;
-  issuer: string;
-  client_id: string;
-  client_secret?: string;
-  authorization_url?: string;
-  token_url?: string;
-  jwks_url?: string;
-  redirect_uri?: string;
-  scopes?: string[];
-  is_active?: boolean;
-}
-
 export interface OrgSetting {
   key: string;
   value: unknown;

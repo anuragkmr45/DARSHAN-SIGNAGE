@@ -2,7 +2,7 @@ import { partialMatchKey, type QueryClient, type QueryKey } from "@tanstack/reac
 import { queryKeys } from "./queryKeys";
 import { apiClient } from "./apiClient";
 
-export type MutationDomain = "screen" | "pairing" | "screen-capture" | "emergency" | "group" | "schedule" | "settings" | "backup" | "default-media" | "user" | "invitation" | "role" | "department" | "layout" | "presentation" | "media" | "webhook" | "api-key" | "sso" | "notification" | "live-source" | "live-runtime" | "chat-message" | "chat-pins" | "chat-bookmarks" | "chat-conversation" | "chat-read" | "chat-restore";
+export type MutationDomain = "screen" | "pairing" | "screen-capture" | "emergency" | "group" | "schedule" | "settings" | "backup" | "default-media" | "user" | "invitation" | "role" | "department" | "layout" | "presentation" | "media" | "webhook" | "api-key" | "notification" | "live-source" | "live-runtime" | "chat-message" | "chat-pins" | "chat-bookmarks" | "chat-conversation" | "chat-read" | "chat-restore";
 
 /** Business dependencies only. POST preflights, signing and telemetry do not call this. */
 export function mutationDependencyKeys(domain: MutationDomain, id?: string): QueryKey[] {
@@ -32,7 +32,6 @@ export function mutationDependencyKeys(domain: MutationDomain, id?: string): Que
     case "media": return [["media"], ["chat", "attachment-picker"], ["dashboard", "media-storage-modal"], ["reports-storage"], ["metrics-overview"], ["settings", "branding", "media-picker"], queryKeys.defaultMedia, queryKeys.defaultMediaVariants, queryKeys.defaultMediaTargets, ["presentation"], ["presentations"]];
     case "webhook": return [["webhooks"]];
     case "api-key": return [["api-keys"]];
-    case "sso": return [["sso-config"]];
     case "notification": return [["notifications"]];
     case "live-source": return [queryKeys.liveSessions, ["live-authoring-sources"], ["live-authoring-source"], ["schedule-request"], ["schedule-requests"]];
     case "live-runtime": return [["live-runtime-occurrences"], ...playback];

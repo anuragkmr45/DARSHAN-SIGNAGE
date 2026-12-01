@@ -42,7 +42,7 @@ DARSHAN governance is split by runtime ownership. Product code, deployment roles
 |---|---|---|---|
 | Backend API | Backend | Bearer/cookie auth in route schemas and hooks, CSRF middleware, RBAC policy, system role sync | Do not add or relax route access without backend/security review. |
 | CMS routes | CMS | `ProtectedRoute`, module keys, permission arrays, access helpers | Do not hide or expose operator actions by styling alone; preserve guards. |
-| Admin operations | Backend/CMS/security | users, roles, permissions, API keys, webhooks, SSO, audit/security routes | Require security review and audit-log impact review. |
+| Admin operations | Backend/CMS/security | users, roles, permissions, API keys, webhooks, audit/security routes | Require security review and audit-log impact review. |
 | Player pairing and recovery | Backend/player/support | pairing routes, certificates, device state store, CLI reset/recovery tools | Treat device identity as runtime state, not site config. |
 | Emergency/takeover | Backend/CMS/player/ops | emergency routes, CMS modal, commands/outbox/player command processor | Require operational approval; evidence must include backend command path and player behavior. |
 | Observability and evidence | Platform/ops/security | metrics routes, Prometheus/Grafana assets, player diagnostics/logs | Do not share logs/support bundles until no-secret review is complete. |

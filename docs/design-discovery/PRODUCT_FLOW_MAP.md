@@ -29,7 +29,6 @@ Route truth comes from `darshan-cms/src/App.tsx`. API truth comes from `darshan-
 | `/settings` | `Settings` | module `settings` | Site settings/default media/backups/RBAC | Save settings, assign default media, run backup, manage roles | settings, media, backups, roles/permissions | High |
 | `/api-keys` | `ApiKeys` | permission `read ApiKey` | Review retained API-key records | Refresh/revoke with the matching grant; issuance and rotation disabled | API keys | High |
 | `/webhooks` | `Webhooks` | permission `read Webhook` | Webhook management | Create/test/delete | webhooks | Moderate |
-| `/sso-config` | `SsoConfig` | permission `read SsoConfig` | SSO settings | Create/update/deactivate provider | SSO config | High |
 | `/proof-of-play` | `ProofOfPlay` | permissions `read ProofOfPlay`, `read Report` | PoP records and export | Filter/export | proof-of-play | Moderate |
 | `*` | `NotFound` | Authenticated shell catch-all | Unknown route | Return/navigate | none | Low |
 

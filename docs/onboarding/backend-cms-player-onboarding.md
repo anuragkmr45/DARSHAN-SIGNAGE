@@ -45,7 +45,7 @@ Main page groups:
 | Operations | `/dashboard`, `/screens`, `/reports`, `/proof-of-play` |
 | Content | `/media`, `/layouts`, `/layouts/new`, `/layouts/:id`, `/schedule`, `/schedule/new` |
 | Workflow | `/requests`, `/notifications`, `/chat*`, `/conversations*` |
-| Admin | `/users`, `/operators`, `/departments`, `/settings`, `/api-keys`, `/webhooks`, `/sso-config` |
+| Admin | `/users`, `/operators`, `/departments`, `/settings`, `/api-keys`, `/webhooks` |
 
 ## Player Developer Path
 

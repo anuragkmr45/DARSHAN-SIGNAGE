@@ -50,7 +50,7 @@ This document defines how DARSHAN handles secrets, sensitive URLs, browser-visib
 | RBAC and route guards | backend `rbac/*`, CMS `ProtectedRoute` and `access.ts` | UI and backend access must stay aligned; UI hiding is not authorization. |
 | Audit logs | `routes/audit-logs.ts`, `middleware/audit.ts`, emergency/device routes inserting audit records | Governance-significant actions must remain auditable. |
 | Client security telemetry | `routes/security-events.ts`, CMS `api/domains/security.ts` | Do not use client events as sole proof of server-side enforcement. |
-| API keys/webhooks/SSO | `routes/api-keys.ts`, `webhooks.ts`, `sso-config.ts` | Treat as admin/security surfaces. Require owner review. |
+| API keys/webhooks | `routes/api-keys.ts`, `webhooks.ts` | Treat as admin/security surfaces. Require owner review. |
 
 ## Certificate And Identity Rules
 

@@ -3,9 +3,11 @@
 Branch: `codex/release-01-without-site-time`
 Base: `release-01` at `0ae597ee2d43c1b49e8b1aef6afaf14802ddf970`.
 
-This is a source-only feature-removal candidate requested by the operator. It has
-not been deployed, signed, packaged as a Windows installer, or qualified on a
-Windows desktop. See `docs/qa/without-site-time-validation.md` for actual checks.
+This is a feature-removal candidate requested by the operator. Packaging evidence
+applies only to its exact source version; existing artifacts do not include later
+source changes automatically. See `docs/qa/without-site-time-validation.md` and
+`docs/qa/sso-removal-validation.md` for the respective local checks. These checks
+do not qualify deployment or visible playback on a Windows desktop.
 
 ## Behavior
 
@@ -30,7 +32,26 @@ migration 0075 are retained. No database downgrade or identity deletion is neede
 When expired credentials are rejected, the usual authentication error applies;
 there is no local collector prerequisite for classifying that failure.
 
+## SSO removal
+
+This branch also removes the unused SSO configuration page, CMS client/types,
+Backend route/repository, endpoint constants and `SsoConfig` permission option.
+The UI and Backend route registrations were already absent; former SSO URLs
+continue to return not-found. Local email/password login, recovery, user/role
+administration and HTTPS are unchanged.
+
+The historical database table/migrations and read-only legacy-secret preflight
+remain for upgrade compatibility. This does not delete existing SSO records,
+silently clear stored secrets or bypass deployment checks. Existing packaged
+artifacts do not incorporate this source change; Backend and CMS exports must
+be rebuilt before distributing it. No Windows player source changed for SSO.
+
 ## Compatibility and deployment boundaries
+
+The fresh single-VM packaging candidate is documented in
+`docs/runbooks/single-vm-deployment.md`. Its installer preserves the ordinary
+Take Down authority and Live ownership/teardown guards. It does not reintroduce
+protected site-time admission or SSO configuration.
 
 Player-only replacement cannot remove time requirements from an older Backend or
 Media build. Use matching versions and qualify actual mixed-version behavior before

@@ -19,7 +19,6 @@ export const PERMISSION_SUBJECTS = [
   'EmergencyType',
   'ApiKey',
   'Webhook',
-  'SsoConfig',
   'OrgSettings',
   'BrandingSettings',
   'Conversation',

@@ -38,17 +38,4 @@ describe("admin ops domain clients", () => {
     ]);
   });
 
-  it("returns the active SSO config instead of the raw list envelope", async () => {
-    requestMock.mockResolvedValue({
-      items: [{ id: "sso-1", provider: "oidc", issuer: "https://issuer.example.test", client_id: "cms" }],
-    });
-
-    const { ssoApi } = await import("@/api/domains/ssoConfig");
-    await expect(ssoApi.getActive()).resolves.toEqual({
-      id: "sso-1",
-      provider: "oidc",
-      issuer: "https://issuer.example.test",
-      client_id: "cms",
-    });
-  });
 });

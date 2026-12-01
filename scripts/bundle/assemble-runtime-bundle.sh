@@ -1116,6 +1116,9 @@ if [[ "\$step" == "BEGIN" ]]; then
   step=MIGRATIONS_APPLIED
 fi
 if [[ "\$step" == "MIGRATIONS_APPLIED" ]]; then
+  if [[ -x ./authority-maintenance.sh ]]; then
+    ./authority-maintenance.sh reconcile --maintenance-confirmed
+  fi
   docker compose --env-file $env_file -f docker-compose.yml run --rm --volume "\$(pwd)/bootstrap-secrets:/run/darshan-input-bootstrap:ro" api npm run --silent production:bootstrap -- --email "\$INITIAL_ADMIN_EMAIL" --release-id "\$DARSHAN_RELEASE_ID" --password-file /run/darshan-bootstrap/admin-password --json
   ./deployment-state.sh mark BOOTSTRAP_COMPLETE
   step=BOOTSTRAP_COMPLETE
@@ -1580,6 +1583,8 @@ check_document() {
 
 check_gateway() {
   local expected_role="\$1" host="\$2" bind="\$3" payload
+  local port_variable="\${expected_role^^}_METRICS_GATEWAY_HOST_PORT" gateway_port
+  gateway_port="\${!port_variable}"
   payload="\$(curl --fail --silent --show-error --cacert $ca_path \
     --resolve "\${host}:\${METRICS_GATEWAY_HOST_PORT}:\${bind}" \
     "https://\${host}:\${METRICS_GATEWAY_HOST_PORT}/darshan/compatibility")"
@@ -1748,7 +1753,25 @@ render_prometheus_config() {
     nginx_metrics_path="/nginx/metrics"
   fi
 
+  local data_scrape_port="${remote_node_port}"
+  if [[ -n "$metrics_gateway_port" ]]; then data_scrape_port="${DATA_METRICS_GATEWAY_HOST_PORT:-$remote_node_port}"; fi
+  local data_remote_postgres_exporter_port="${remote_postgres_port}"
+  if [[ -n "$metrics_gateway_port" ]]; then data_remote_postgres_exporter_port="${DATA_METRICS_GATEWAY_HOST_PORT:-$remote_postgres_port}"; fi
+  local valkey_scrape_port="${remote_node_port}"
+  if [[ -n "$metrics_gateway_port" ]]; then valkey_scrape_port="${VALKEY_METRICS_GATEWAY_HOST_PORT:-$remote_node_port}"; fi
+  local backend_scrape_port="${remote_node_port}"
+  if [[ -n "$metrics_gateway_port" ]]; then backend_scrape_port="${BACKEND_METRICS_GATEWAY_HOST_PORT:-$remote_node_port}"; fi
+  local cms_scrape_port="${remote_node_port}"
+  if [[ -n "$metrics_gateway_port" ]]; then cms_scrape_port="${CMS_METRICS_GATEWAY_HOST_PORT:-$remote_node_port}"; fi
+  local cms_remote_nginx_exporter_port="${remote_nginx_port}"
+  if [[ -n "$metrics_gateway_port" ]]; then cms_remote_nginx_exporter_port="${CMS_METRICS_GATEWAY_HOST_PORT:-$remote_nginx_port}"; fi
   sed \
+    -e "s/__VM1_DATA_HOST__:__REMOTE_NODE_EXPORTER_PORT__/${vm1_data_host}:${data_scrape_port}/g" \
+    -e "s/__VM1_DATA_HOST__:__REMOTE_POSTGRES_EXPORTER_PORT__/${vm1_data_host}:${data_remote_postgres_exporter_port}/g" \
+    -e "s/__VALKEY_HOST__:__REMOTE_NODE_EXPORTER_PORT__/${valkey_host}:${valkey_scrape_port}/g" \
+    -e "s/__VM2_BACKEND_HOST__:__REMOTE_NODE_EXPORTER_PORT__/${vm2_backend_host}:${backend_scrape_port}/g" \
+    -e "s/__VM3_CMS_HOST__:__REMOTE_NODE_EXPORTER_PORT__/${vm3_cms_host}:${cms_scrape_port}/g" \
+    -e "s/__VM3_CMS_HOST__:__REMOTE_NGINX_EXPORTER_PORT__/${vm3_cms_host}:${cms_remote_nginx_exporter_port}/g" \
     -e "s/__SITE_NAME__/${site_name}/g" \
     -e "s/__ENVIRONMENT__/${environment_name}/g" \
     -e "s/__VM1_DATA_HOST__/${vm1_data_host}/g" \
@@ -1815,7 +1838,7 @@ render_prometheus_config() {
             printf '    tls_config:\n      ca_file: %s\n' "$transport_ca_path"
           fi
           printf '    static_configs:\n      - targets:\n          - "%s:%s"\n        labels:\n          role: media\n          machine: media\n' \
-            "$media_node_host" "$remote_node_port"
+            "$media_node_host" "${MEDIA_METRICS_GATEWAY_HOST_PORT:-$remote_node_port}"
         fi
         ;;
       *__BACKEND_METRICS_AUTHORIZATION__*)
@@ -2208,6 +2231,11 @@ NODE_EXPORTER_HOST_PORT="${NODE_EXPORTER_HOST_PORT:-9100}"
 POSTGRES_EXPORTER_HOST_PORT="${POSTGRES_EXPORTER_HOST_PORT:-9187}"
 NGINX_EXPORTER_HOST_PORT="${NGINX_EXPORTER_HOST_PORT:-9113}"
 METRICS_GATEWAY_HOST_PORT="${METRICS_GATEWAY_HOST_PORT:-9443}"
+DATA_METRICS_GATEWAY_HOST_PORT="${DATA_METRICS_GATEWAY_HOST_PORT:-$METRICS_GATEWAY_HOST_PORT}"
+VALKEY_METRICS_GATEWAY_HOST_PORT="${VALKEY_METRICS_GATEWAY_HOST_PORT:-$METRICS_GATEWAY_HOST_PORT}"
+BACKEND_METRICS_GATEWAY_HOST_PORT="${BACKEND_METRICS_GATEWAY_HOST_PORT:-$METRICS_GATEWAY_HOST_PORT}"
+CMS_METRICS_GATEWAY_HOST_PORT="${CMS_METRICS_GATEWAY_HOST_PORT:-$METRICS_GATEWAY_HOST_PORT}"
+MEDIA_METRICS_GATEWAY_HOST_PORT="${MEDIA_METRICS_GATEWAY_HOST_PORT:-$METRICS_GATEWAY_HOST_PORT}"
 DARSHAN_COMPATIBILITY_GENERATION="${DARSHAN_COMPATIBILITY_GENERATION:-1}"
 [[ "$DARSHAN_COMPATIBILITY_GENERATION" =~ ^[1-9][0-9]*$ ]] || {
   echo "DARSHAN_COMPATIBILITY_GENERATION must be a positive integer." >&2
@@ -3570,7 +3598,12 @@ POSTGRES_IMAGE=$POSTGRES_IMAGE
 MINIO_IMAGE=$MINIO_RUNTIME_IMAGE
 BACKUP_IMAGE=$BACKUP_IMAGE
 NGINX_IMAGE=$NGINX_IMAGE
-METRICS_GATEWAY_HOST_PORT=$METRICS_GATEWAY_HOST_PORT
+METRICS_GATEWAY_HOST_PORT=$DATA_METRICS_GATEWAY_HOST_PORT
+DATA_METRICS_GATEWAY_HOST_PORT=$DATA_METRICS_GATEWAY_HOST_PORT
+VALKEY_METRICS_GATEWAY_HOST_PORT=$VALKEY_METRICS_GATEWAY_HOST_PORT
+BACKEND_METRICS_GATEWAY_HOST_PORT=$BACKEND_METRICS_GATEWAY_HOST_PORT
+CMS_METRICS_GATEWAY_HOST_PORT=$CMS_METRICS_GATEWAY_HOST_PORT
+MEDIA_METRICS_GATEWAY_HOST_PORT=$MEDIA_METRICS_GATEWAY_HOST_PORT
 POSTGRES_USER=$POSTGRES_USER
 POSTGRES_PASSWORD_FILE=/run/secrets/postgres-password
 POSTGRES_MONITORING_USER=$POSTGRES_MONITORING_USER
@@ -3627,7 +3660,12 @@ VOLUME_PROVISIONING_MODE=$VOLUME_PROVISIONING_MODE
 VALKEY_VOLUME_NAME=$VALKEY_VOLUME_NAME
 VALKEY_IMAGE=$VALKEY_IMAGE
 NGINX_IMAGE=$NGINX_IMAGE
-METRICS_GATEWAY_HOST_PORT=$METRICS_GATEWAY_HOST_PORT
+METRICS_GATEWAY_HOST_PORT=$VALKEY_METRICS_GATEWAY_HOST_PORT
+DATA_METRICS_GATEWAY_HOST_PORT=$DATA_METRICS_GATEWAY_HOST_PORT
+VALKEY_METRICS_GATEWAY_HOST_PORT=$VALKEY_METRICS_GATEWAY_HOST_PORT
+BACKEND_METRICS_GATEWAY_HOST_PORT=$BACKEND_METRICS_GATEWAY_HOST_PORT
+CMS_METRICS_GATEWAY_HOST_PORT=$CMS_METRICS_GATEWAY_HOST_PORT
+MEDIA_METRICS_GATEWAY_HOST_PORT=$MEDIA_METRICS_GATEWAY_HOST_PORT
 VALKEY_HOST_PORT=$VALKEY_HOST_PORT
 VALKEY_BIND_ADDRESS=$VALKEY_BIND_ADDRESS
 VALKEY_PRIVATE_HOST=$VALKEY_PRIVATE_HOST
@@ -3653,7 +3691,12 @@ DARSHAN_ROLE_NAME=backend
 DARSHAN_COMPATIBILITY_GENERATION=$DARSHAN_COMPATIBILITY_GENERATION
 BACKEND_IMAGE=$BACKEND_IMAGE_REF
 NGINX_IMAGE=$NGINX_IMAGE
-METRICS_GATEWAY_HOST_PORT=$METRICS_GATEWAY_HOST_PORT
+METRICS_GATEWAY_HOST_PORT=$BACKEND_METRICS_GATEWAY_HOST_PORT
+DATA_METRICS_GATEWAY_HOST_PORT=$DATA_METRICS_GATEWAY_HOST_PORT
+VALKEY_METRICS_GATEWAY_HOST_PORT=$VALKEY_METRICS_GATEWAY_HOST_PORT
+BACKEND_METRICS_GATEWAY_HOST_PORT=$BACKEND_METRICS_GATEWAY_HOST_PORT
+CMS_METRICS_GATEWAY_HOST_PORT=$CMS_METRICS_GATEWAY_HOST_PORT
+MEDIA_METRICS_GATEWAY_HOST_PORT=$MEDIA_METRICS_GATEWAY_HOST_PORT
 NODE_ENV=production
 HOST=$HOST
 PORT=$PORT
@@ -3951,7 +3994,12 @@ DARSHAN_RELEASE_ID=$DARSHAN_RELEASE_ID
 DARSHAN_ROLE_NAME=cms
 DARSHAN_COMPATIBILITY_GENERATION=$DARSHAN_COMPATIBILITY_GENERATION
 NGINX_IMAGE=$NGINX_IMAGE
-METRICS_GATEWAY_HOST_PORT=$METRICS_GATEWAY_HOST_PORT
+METRICS_GATEWAY_HOST_PORT=$CMS_METRICS_GATEWAY_HOST_PORT
+DATA_METRICS_GATEWAY_HOST_PORT=$DATA_METRICS_GATEWAY_HOST_PORT
+VALKEY_METRICS_GATEWAY_HOST_PORT=$VALKEY_METRICS_GATEWAY_HOST_PORT
+BACKEND_METRICS_GATEWAY_HOST_PORT=$BACKEND_METRICS_GATEWAY_HOST_PORT
+CMS_METRICS_GATEWAY_HOST_PORT=$CMS_METRICS_GATEWAY_HOST_PORT
+MEDIA_METRICS_GATEWAY_HOST_PORT=$MEDIA_METRICS_GATEWAY_HOST_PORT
 CMS_PUBLIC_SCHEME=$CMS_PUBLIC_SCHEME
 CMS_PUBLIC_ORIGIN=$CMS_PRODUCTION_ORIGIN
 CMS_PUBLIC_HOST=$CMS_PUBLIC_HOST
@@ -4014,7 +4062,12 @@ CMS_BIND_ADDRESS=$CMS_BIND_ADDRESS
 BACKEND_DEVICE_HOST=$BACKEND_DEVICE_HOST
 NODE_EXPORTER_IMAGE=$NODE_EXPORTER_IMAGE
 NODE_EXPORTER_HOST_PORT=$NODE_EXPORTER_HOST_PORT
-METRICS_GATEWAY_HOST_PORT=$METRICS_GATEWAY_HOST_PORT
+METRICS_GATEWAY_HOST_PORT=$BACKEND_METRICS_GATEWAY_HOST_PORT
+DATA_METRICS_GATEWAY_HOST_PORT=$DATA_METRICS_GATEWAY_HOST_PORT
+VALKEY_METRICS_GATEWAY_HOST_PORT=$VALKEY_METRICS_GATEWAY_HOST_PORT
+BACKEND_METRICS_GATEWAY_HOST_PORT=$BACKEND_METRICS_GATEWAY_HOST_PORT
+CMS_METRICS_GATEWAY_HOST_PORT=$CMS_METRICS_GATEWAY_HOST_PORT
+MEDIA_METRICS_GATEWAY_HOST_PORT=$MEDIA_METRICS_GATEWAY_HOST_PORT
 PROMETHEUS_IMAGE=$PROMETHEUS_IMAGE
 PROMETHEUS_HOST_PORT=$PROMETHEUS_HOST_PORT
 PROMETHEUS_SCRAPE_INTERVAL=$PROMETHEUS_SCRAPE_INTERVAL
@@ -5035,6 +5088,9 @@ EOF
   write_start_script "$PROD_VALKEY_DIR/start.sh" ".env.production"
   write_backend_start_script "$PROD_BACKEND_DIR/start.sh" ".env.production"
   write_backend_lifecycle_scripts "$PROD_BACKEND_DIR" ".env.production" "true"
+  if [[ "${DEPLOYMENT_TOPOLOGY:-split-vm}" == single-vm ]]; then
+    node "$PLATFORM_ROOT/scripts/bundle/render-single-vm-backend.mjs" "$PROD_BACKEND_DIR" "$SITE_NAME"
+  fi
   write_start_script "$PROD_CMS_DIR/start.sh" ".env.production"
   if [[ -n "$OBSERVABILITY_PRIVATE_HOST" ]]; then
     write_start_script "$PROD_OBSERVABILITY_DIR/start.sh" ".env.production"

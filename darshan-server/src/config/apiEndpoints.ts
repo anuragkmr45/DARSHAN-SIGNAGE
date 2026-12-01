@@ -233,11 +233,6 @@ export const apiEndpoints = {
     delete: withBase('/webhooks/:id'),
     test: withBase('/webhooks/:id/test'),
   },
-  ssoConfig: {
-    upsert: withBase('/sso-config'),
-    list: withBase('/sso-config'),
-    deactivate: withBase('/sso-config/:id/deactivate'),
-  },
   settings: {
     list: withBase('/settings'),
     upsert: withBase('/settings'),

@@ -15,7 +15,6 @@ export const ROUTES = {
   settings: "/settings",
   apiKeys: "/api-keys",
   webhooks: "/webhooks",
-  ssoConfig: "/sso-config",
   proofOfPlay: "/proof-of-play",
 } as const;
 

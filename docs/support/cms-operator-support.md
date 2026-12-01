@@ -34,7 +34,7 @@ Do not change auth/session behavior from support. Escalate if JWT/session refres
 | `/notifications`, `/chat*`, `/conversations*` | notification/chat APIs and browser sockets |
 | `/settings` | settings, default media, backups, roles/permissions |
 | `/reports`, `/proof-of-play` | reports, proof-of-play, audit/evidence APIs |
-| `/api-keys`, `/webhooks`, `/sso-config` | admin integration APIs and permissions |
+| `/api-keys`, `/webhooks` | admin integration APIs and permissions |
 
 If a route loads but data is stale, first check the relevant API domain file under `darshan-cms/src/api/domains/*` and the backend route under `darshan-server/src/routes/*`.
 

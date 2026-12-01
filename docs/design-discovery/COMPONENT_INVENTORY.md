@@ -59,7 +59,7 @@ Risk legend:
 | Notifications | notification page/header components/hooks | Inbox and unread state | Moderate |
 | Settings/admin | `DefaultMediaSection`, `RolesPermissionsTab`, `AppSettingsBootstrap`, user/operator/department dialogs/cards | Default media, RBAC, settings, admin CRUD | Moderate to high; default media/RBAC high. |
 | Reports/PoP | reports and proof-of-play page components | Evidence/reporting/export surfaces | Moderate |
-| Integrations | API key, webhook, SSO pages/components | Secret-like and auth-related admin flows | High |
+| Integrations | API key and webhook pages/components | Secret-like and auth-related admin flows | High |
 
 ## Player Renderer Components
 

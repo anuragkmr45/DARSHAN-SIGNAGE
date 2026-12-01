@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 import fs from 'node:fs'
 import path from 'node:path'
+import net from 'node:net'
+import { spawnSync } from 'node:child_process'
 
 export function renderLiveMediaRole(mediaDir, backendDir, repo, env = process.env) {
   const required = key => { if (!env[key]) throw new Error(`${key} is required for the media role`); return env[key] }
@@ -9,6 +11,7 @@ export function renderLiveMediaRole(mediaDir, backendDir, repo, env = process.en
     'MEDIA_PIDS_LIMIT', 'MEDIA_MIN_FREE_DISK_BYTES', 'BACKEND_PRIVATE_HOST', 'API_HOST_PORT', 'CMS_PUBLIC_HOST', 'CMS_HTTPS_PORT',
     'CONTAINER_LOG_MAX_SIZE', 'CONTAINER_LOG_MAX_FILES', 'NGINX_IMAGE', 'NODE_EXPORTER_IMAGE', 'METRICS_GATEWAY_HOST_PORT',
     'EXPORTER_CPU_LIMIT', 'EXPORTER_MEMORY_LIMIT', 'EXPORTER_PIDS_LIMIT'].map(key => [key, required(key)]))
+  values.METRICS_GATEWAY_HOST_PORT = env.MEDIA_METRICS_GATEWAY_HOST_PORT || values.METRICS_GATEWAY_HOST_PORT
   values.PRIVATE_ROOT = `/etc/darshan/sites/${values.SITE_NAME}/live`
   const put = (name, content, mode = 0o750) => fs.writeFileSync(path.join(mediaDir, name), content, { mode })
   fs.mkdirSync(mediaDir, { recursive: true })
@@ -52,6 +55,23 @@ http {
 }
 `, 0o640)
   fs.copyFileSync(path.join(repo, 'docs/runbooks/live-media-vm-deployment.md'), path.join(mediaDir, 'README.md'))
+  if (env.MEDIA_TLS_CERT_FILE || env.MEDIA_TLS_KEY_FILE) {
+    for (const key of ['MEDIA_TLS_CERT_FILE', 'MEDIA_TLS_KEY_FILE', 'TRANSPORT_CA_CERT_FILE']) required(key)
+    const openssl = args => {
+      const result = spawnSync('openssl', args, { encoding: 'utf8' })
+      if (result.status !== 0) throw new Error('Media TLS identity validation failed')
+      return result.stdout
+    }
+    openssl(['verify', '-purpose', 'sslserver', net.isIP(values.MEDIA_PRIVATE_HOST) ? '-verify_ip' : '-verify_hostname',
+      values.MEDIA_PRIVATE_HOST, '-CAfile', env.TRANSPORT_CA_CERT_FILE, env.MEDIA_TLS_CERT_FILE])
+    openssl(['x509', '-in', env.MEDIA_TLS_CERT_FILE, '-noout', '-checkend', '86400'])
+    if (openssl(['x509', '-in', env.MEDIA_TLS_CERT_FILE, '-pubkey', '-noout']) !== openssl(['pkey', '-in', env.MEDIA_TLS_KEY_FILE, '-pubout'])) throw new Error('Media TLS key mismatch')
+    fs.mkdirSync(path.join(mediaDir, 'tls'), { mode: 0o700 })
+    for (const [name, source] of [['media.crt', env.MEDIA_TLS_CERT_FILE], ['media.key', env.MEDIA_TLS_KEY_FILE], ['site-ca.crt', env.TRANSPORT_CA_CERT_FILE]]) {
+      fs.copyFileSync(source, path.join(mediaDir, 'tls', name))
+      fs.chmodSync(path.join(mediaDir, 'tls', name), 0o600)
+    }
+  }
   const privateRoot = values.PRIVATE_ROOT
   fs.copyFileSync(path.join(repo, 'deploy/production/media/provision-private.py'), path.join(backendDir, 'provision-live-private.py'))
   fs.copyFileSync(path.join(repo, 'deploy/production/media/backend-live-runtime.sh'), path.join(backendDir, 'live-runtime.sh'))

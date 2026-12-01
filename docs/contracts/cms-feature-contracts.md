@@ -43,7 +43,6 @@ The CMS contract is defined by `darshan-cms/src/App.tsx`, API domain modules und
 | `/settings` | `Settings` | module `settings` | settings, default media, backups/logs, roles/permissions as used | none | Site settings and default media assignment. |
 | `/api-keys` | `ApiKeys` | permission `read ApiKey`; create/update/delete actions use their effective grants | api keys domain | none | Stored key management. Create/rotate return a one-time secret; the list shows only token prefix, status and metadata. Do not log or capture secrets. Backend request authentication by these keys is not implemented in this release. |
 | `/webhooks` | `Webhooks` | permission `read Webhook`; create/update/delete actions use their effective grants | webhooks domain | none | Saved endpoint configuration and explicit Test delivery only. Automatic event dispatch is absent. List/update responses omit stored secret and custom headers; create returns its secret once. |
-| `/sso-config` | `SsoConfig` | permission `read SsoConfig` | SSO config domain | none | SSO configuration. |
 | `/proof-of-play` | `ProofOfPlay` | permission `read ProofOfPlay` | proof-of-play domain | none | Player-reported playback list/export with completed, incomplete and legacy unknown outcomes. |
 | `*` | `NotFound` | authenticated shell catch-all | none | none | Vite/nginx SPA fallback must serve route before app-level NotFound. |
 
@@ -59,7 +58,7 @@ The CMS contract is defined by `darshan-cms/src/App.tsx`, API domain modules und
 | `settings.ts`, `emergency.ts`, `requests.ts` | settings/default media/emergency/request | Operations workflow. |
 | `chat.ts`, `conversations.ts`, `notifications.ts` | communication/realtime | Browser realtime contracts apply. |
 | `proofOfPlay.ts`, `reports.ts`, `metrics.ts`, `observability.ts`, `auditLogs.ts`, `security.ts` | reporting/observability/audit/security | Operator evidence and diagnostics. |
-| `apiKeys.ts`, `webhooks.ts`, `ssoConfig.ts` | integrations/admin | Admin integration surfaces. |
+| `apiKeys.ts`, `webhooks.ts` | integrations/admin | Admin integration surfaces. |
 
 ## Browser Realtime Contract
 

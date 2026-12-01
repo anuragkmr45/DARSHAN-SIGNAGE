@@ -87,7 +87,7 @@ const permissionActions = ["create", "read", "update", "delete", "manage", "appr
 const permissionSubjects = [
   "User", "Department", "Media", "Layout", "Presentation", "Schedule", "ScheduleItem",
   "ScheduleRequest", "LiveBroadcast", "Screen", "ScreenGroup", "Notification", "AuditLog",
-  "DevicePairing", "Emergency", "EmergencyType", "ApiKey", "Webhook", "SsoConfig",
+  "DevicePairing", "Emergency", "EmergencyType", "ApiKey", "Webhook",
   "OrgSettings", "Conversation", "ProofOfPlay", "Dashboard", "Report", "Role", "all",
 ];
 const authorizationPayload = {

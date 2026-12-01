@@ -7,6 +7,9 @@ import path from 'node:path'
 // cross-role or player wire compatibility. It is not an operator input.
 export const PRODUCTION_COMPATIBILITY_GENERATION = 1
 
+const ROLE_METRICS_FIELDS = ['DATA', 'VALKEY', 'BACKEND', 'CMS', 'MEDIA']
+  .map(role => `${role}_METRICS_GATEWAY_HOST_PORT`)
+
 const BOOLEAN_FIELDS = new Set([
   'EXPORT_SERVER', 'EXPORT_CMS', 'EXPORT_ELECTRON',
   'VITE_ENABLE_PRODUCTION_LOCKDOWN', 'VITE_REALTIME_DELIVERY_STATUS_UI', 'VITE_MEDIA_CACHE_STATUS_UI',
@@ -14,6 +17,7 @@ const BOOLEAN_FIELDS = new Set([
 ])
 
 const PORT_FIELDS = new Set([
+  ...ROLE_METRICS_FIELDS,
   'CMS_HTTPS_PORT', 'CMS_HTTP_PORT', 'API_HOST_PORT', 'POSTGRES_HOST_PORT', 'MINIO_HOST_PORT',
   'MINIO_CONSOLE_PORT', 'VALKEY_HOST_PORT', 'PROMETHEUS_HOST_PORT', 'ALERTMANAGER_HOST_PORT', 'GRAFANA_HOST_PORT',
   'NODE_EXPORTER_HOST_PORT', 'POSTGRES_EXPORTER_HOST_PORT', 'NGINX_EXPORTER_HOST_PORT',
@@ -34,6 +38,7 @@ const BIND_ADDRESS_FIELDS = new Set([
 ])
 
 const PATH_FIELDS = new Set([
+  'MEDIA_TLS_CERT_FILE', 'MEDIA_TLS_KEY_FILE',
   'PACKAGE_OUTPUT_BASE', 'BUNDLE_OUTPUT_BASE', 'SERVER_PACKAGE_DIR', 'CMS_PACKAGE_DIR', 'PLAYER_ARTIFACTS_DIR',
   'PKI_ROOT_DIR', 'SITE_PKI_DIR',
   'TRANSPORT_CA_CERT_FILE', 'TRANSPORT_CA_KEY_FILE', 'CMS_TLS_CERT_FILE', 'CMS_TLS_KEY_FILE',
@@ -46,6 +51,7 @@ const PATH_FIELDS = new Set([
 ])
 
 const SECRET_FIELDS = new Set([
+  'MEDIA_TLS_KEY_FILE',
   'POSTGRES_PASSWORD', 'POSTGRES_MONITORING_PASSWORD', 'MINIO_ACCESS_KEY', 'MINIO_SECRET_KEY', 'JWT_SECRET', 'VALKEY_PASSWORD',
   'OBSERVABILITY_METRICS_BEARER_TOKEN', 'GRAFANA_ADMIN_PASSWORD',
   'BACKUP_OFFHOST_ACCESS_KEY', 'BACKUP_OFFHOST_SECRET_KEY',
@@ -103,6 +109,10 @@ const REQUIRED_OPERATIONS_POLICY_FIELDS = [
 ]
 
 const OUTPUTS = {
+  DEPLOYMENT_TOPOLOGY: ['production/backend/docker-compose.yml', 'production/backend/authority-maintenance.sh'],
+  ...Object.fromEntries(ROLE_METRICS_FIELDS.map(field => [field, ['production/*/.env.production', 'production/observability/prometheus/prometheus.yml']])),
+  MEDIA_TLS_CERT_FILE: ['production/media/tls/media.crt'],
+  MEDIA_TLS_KEY_FILE: ['production/media/tls/media.key'],
   INCLUDE_LIVE_MEDIA: ['production/media/', 'transfer/*-media.tgz', 'production/backend/docker-compose.live.yml', 'production/observability/prometheus/prometheus.yml'],
   MEDIA_PRIVATE_HOST: ['production/media/.env.production', 'production/backend/docker-compose.live.yml', 'production/observability/.env.production', 'production/observability/prometheus/prometheus.yml'],
   MEDIA_BIND_ADDRESS: ['production/media/.env.production'],
@@ -185,6 +195,8 @@ const OUTPUTS = {
 }
 
 const ALLOWED_FIELDS = new Set([
+  'DEPLOYMENT_TOPOLOGY', ...ROLE_METRICS_FIELDS,
+  'MEDIA_TLS_CERT_FILE', 'MEDIA_TLS_KEY_FILE',
   'INCLUDE_LIVE_MEDIA', 'EXPORT_MEDIA', 'MEDIA_PACKAGE_DIR', 'MEDIA_IMAGE', 'MEDIA_PRIVATE_HOST', 'MEDIA_BIND_ADDRESS',
   'MEDIA_CONTROL_PORT', 'MEDIA_SIGNAL_PORT', 'MEDIA_RTC_TCP_PORT', 'MEDIA_RTC_UDP_PORT',
   'MEDIA_CPU_LIMIT', 'MEDIA_MEMORY_LIMIT', 'MEDIA_PIDS_LIMIT', 'MEDIA_MIN_FREE_DISK_BYTES',
@@ -233,6 +245,7 @@ const REQUIRED_FIELDS = [
 ]
 
 const DEFAULTS = {
+  DEPLOYMENT_TOPOLOGY: 'split-vm',
   INCLUDE_LIVE_MEDIA: 'false', EXPORT_MEDIA: 'true',
   MEDIA_CONTROL_PORT: '18784', MEDIA_SIGNAL_PORT: '18780', MEDIA_RTC_TCP_PORT: '18782', MEDIA_RTC_UDP_PORT: '18783',
   EXPORT_SERVER: 'true', EXPORT_CMS: 'true', EXPORT_ELECTRON: 'false', ELECTRON_PLATFORM: 'linux',
@@ -640,6 +653,10 @@ export function loadProductionBundleConfig(envFile, repoRoot = process.cwd()) {
     config.PLAYER_ARTIFACTS_DIR ||= path.join(config.PACKAGE_OUTPUT_BASE, config.RELEASE_ID, 'electron')
     config.MEDIA_PACKAGE_DIR ||= path.join(config.PACKAGE_OUTPUT_BASE, config.RELEASE_ID, 'media')
   }
+  for (const [index, field] of ROLE_METRICS_FIELDS.entries()) {
+    config[field] ||= String(Number(config.METRICS_GATEWAY_HOST_PORT) + (config.DEPLOYMENT_TOPOLOGY === 'single-vm' ? index : 0))
+  }
+  if (!['split-vm', 'single-vm'].includes(config.DEPLOYMENT_TOPOLOGY)) addError('DEPLOYMENT_TOPOLOGY must be split-vm or single-vm')
   config.BACKEND_DEVICE_HOST ||= config.BACKEND_PRIVATE_HOST
   config.VALKEY_PRIVATE_HOST ||= config.BACKEND_PRIVATE_HOST
   config.CMS_BIND_ADDRESS ||= config.CMS_PUBLIC_HOST
@@ -707,10 +724,11 @@ export function loadProductionBundleConfig(envFile, repoRoot = process.cwd()) {
     if (config.MEDIA_PIDS_LIMIT) validatePositiveInteger('MEDIA_PIDS_LIMIT', config.MEDIA_PIDS_LIMIT, 16, 32768, addError)
     if (config.MEDIA_MIN_FREE_DISK_BYTES) validatePositiveInteger('MEDIA_MIN_FREE_DISK_BYTES', config.MEDIA_MIN_FREE_DISK_BYTES, 1_073_741_824, Number.MAX_SAFE_INTEGER, addError)
     if (!/^[a-zA-Z0-9][a-zA-Z0-9._/:@-]*$/.test(config.MEDIA_IMAGE)) addError('MEDIA_IMAGE must be a Docker image reference')
-    if (new Set([config.MEDIA_CONTROL_PORT, config.MEDIA_SIGNAL_PORT, config.MEDIA_RTC_TCP_PORT, config.METRICS_GATEWAY_HOST_PORT]).size !== 4) {
+    if (new Set([config.MEDIA_CONTROL_PORT, config.MEDIA_SIGNAL_PORT, config.MEDIA_RTC_TCP_PORT, config.MEDIA_METRICS_GATEWAY_HOST_PORT]).size !== 4) {
       addError('Media control, signal, RTC TCP and metrics gateway ports must be distinct')
     }
   }
+  for (const message of singleVmLayoutErrors(config)) addError(message)
   if (config.TRANSPORT_TLS_MODE && !['internal-ca', 'provided'].includes(config.TRANSPORT_TLS_MODE)) {
     addError('TRANSPORT_TLS_MODE must be internal-ca or provided')
   }
@@ -816,6 +834,10 @@ export function loadProductionBundleConfig(envFile, repoRoot = process.cwd()) {
   for (const name of PATH_FIELDS) if (config[name]) config[name] = resolvePath(repoRoot, config[name])
   const requiredFiles = ['TRANSPORT_CA_CERT_FILE', 'DEVICE_CA_CERT_FILE', 'DEVICE_CA_KEY_FILE', 'RELEASE_SIGNING_PRIVATE_KEY']
   const privateKeys = ['DEVICE_CA_KEY_FILE', 'RELEASE_SIGNING_PRIVATE_KEY']
+  if ((config.DEPLOYMENT_TOPOLOGY === 'single-vm' && config.INCLUDE_LIVE_MEDIA === 'true') || config.MEDIA_TLS_CERT_FILE || config.MEDIA_TLS_KEY_FILE) {
+    requiredFiles.push('MEDIA_TLS_CERT_FILE', 'MEDIA_TLS_KEY_FILE')
+    privateKeys.push('MEDIA_TLS_KEY_FILE')
+  }
   if (config.TRANSPORT_TLS_MODE === 'internal-ca') {
     requiredFiles.push('TRANSPORT_CA_KEY_FILE')
     privateKeys.push('TRANSPORT_CA_KEY_FILE')
@@ -857,6 +879,33 @@ export function loadProductionBundleConfig(envFile, repoRoot = process.cwd()) {
   }
   if (errors.length) throw createValidationError(errors)
   return { config, explicit: parsed.explicit, envFile: absoluteEnvFile, sourceText: text, secretFields: SECRET_FIELDS, outputs: OUTPUTS }
+}
+
+// Same-host roles retain their own Compose projects and TLS identities. Validate
+// actual published sockets before any images are exported or host state changes.
+export function singleVmLayoutErrors(config) {
+  if (config.DEPLOYMENT_TOPOLOGY !== 'single-vm') return []
+  const bindings = [
+    ['DATA', ['POSTGRES_HOST_PORT', 'MINIO_HOST_PORT', 'MINIO_CONSOLE_PORT', 'DATA_METRICS_GATEWAY_HOST_PORT']],
+    ['VALKEY', ['VALKEY_HOST_PORT', 'VALKEY_METRICS_GATEWAY_HOST_PORT']],
+    ['BACKEND', ['API_HOST_PORT', 'BACKEND_METRICS_GATEWAY_HOST_PORT']],
+    ['CMS', ['CMS_HTTP_PORT', 'CMS_HTTPS_PORT', 'CMS_METRICS_GATEWAY_HOST_PORT']],
+    ['OBSERVABILITY', ['PROMETHEUS_HOST_PORT', 'ALERTMANAGER_HOST_PORT', 'GRAFANA_HOST_PORT']],
+  ]
+  if (config.INCLUDE_LIVE_MEDIA === 'true') bindings.push(['MEDIA', ['MEDIA_CONTROL_PORT', 'MEDIA_SIGNAL_PORT', 'MEDIA_RTC_TCP_PORT', 'MEDIA_METRICS_GATEWAY_HOST_PORT']])
+  const errors = []
+  const addresses = new Set(bindings.map(([role]) => config[`${role}_BIND_ADDRESS`]))
+  if (addresses.size !== 1 || !net.isIPv4([...addresses][0] || '')) errors.push('single-vm requires every role to bind the same concrete IPv4 address')
+  const sockets = new Map()
+  for (const [role, ports] of bindings) {
+    for (const field of ports) {
+      const socket = `${config[`${role}_BIND_ADDRESS`]}:${Number(config[field])}/tcp`
+      if (sockets.has(socket)) errors.push(`Single-VM published port collision: ${sockets.get(socket)} and ${field} at ${socket}`)
+      sockets.set(socket, field)
+    }
+  }
+  // The RTC UDP socket may share a numeric port with TCP; protocols are distinct.
+  return errors
 }
 
 export function toAssemblerEnvironment(config) {

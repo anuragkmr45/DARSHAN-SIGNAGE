@@ -43,6 +43,22 @@ def write_new(path, data, uid):
         os.close(fd)
 
 
+def validate_transport_identity(cert, key, ca, hostname):
+    try:
+        ipaddress.ip_address(hostname)
+        address_flag = '-verify_ip'
+    except ValueError:
+        address_flag = '-verify_hostname'
+    subprocess.run(['openssl', 'verify', '-purpose', 'sslserver', address_flag, hostname,
+                    '-CAfile', str(ca), str(cert)], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    subprocess.run(['openssl', 'x509', '-in', str(cert), '-noout', '-checkend', '86400'],
+                   check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    certificate_public = subprocess.check_output(['openssl', 'x509', '-in', str(cert), '-pubkey', '-noout'], stderr=subprocess.DEVNULL)
+    key_public = subprocess.check_output(['openssl', 'pkey', '-in', str(key), '-pubout'], stderr=subprocess.DEVNULL)
+    if certificate_public != key_public:
+        raise ValueError('MEDIA_TLS_KEY_MISMATCH')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=['backend', 'media', 'check-backend'])
@@ -50,6 +66,9 @@ def main():
     parser.add_argument('--authority-import')
     parser.add_argument('--control-import')
     parser.add_argument('--witness-import')
+    parser.add_argument('--tls-cert-import')
+    parser.add_argument('--tls-key-import')
+    parser.add_argument('--ca-import')
     args = parser.parse_args()
     if os.geteuid() != 0:
         raise ValueError('TARGET_ROOT_REQUIRED')
@@ -92,6 +111,12 @@ def main():
     role = root / args.action
     if role.exists():
         raise ValueError('PRIVATE_ROLE_ALREADY_EXISTS_NO_OVERWRITE')
+    tls_inputs = None
+    if any([args.tls_cert_import, args.tls_key_import, args.ca_import]):
+        if args.action != 'media' or not all([args.tls_cert_import, args.tls_key_import, args.ca_import]):
+            raise ValueError('MEDIA_TLS_IMPORT_REQUIRES_CERT_KEY_CA')
+        tls_inputs = tuple(protected(p) for p in [args.tls_cert_import, args.tls_key_import, args.ca_import])
+        validate_transport_identity(args.tls_cert_import, args.tls_key_import, args.ca_import, urlsplit(meta['control_url']).hostname)
     if args.action == 'media':
         if not all([args.authority_import, args.control_import, args.witness_import]):
             raise ValueError('MEDIA_REQUIRES_THREE_PROTECTED_IMPORT_FILES')
@@ -140,6 +165,12 @@ def main():
             '  stun_servers: []\n  turn_servers: []\nkeys:\n  %s: %s\nlogging:\n  level: warn\n') % (
                 values['MEDIA_RTC_TCP_PORT'], values['MEDIA_RTC_UDP_PORT'], values['MEDIA_BIND_ADDRESS'], key, signing)
     write_new(role / 'livekit.yaml', yaml.encode(), uid)
+    if tls_inputs:
+        for name, data in zip(['media.crt', 'media.key', 'site-ca.crt'], tls_inputs):
+            write_new(role / name, data, uid)
+        write_new(host / 'site-ca.crt', tls_inputs[2], 0)
+        print('Generated target-only Live authority/signing inputs and installed verified site-issued Media TLS identity.')
+        return
     try:
         ipaddress.ip_address(values['MEDIA_PRIVATE_HOST'])
         san = 'IP:' + values['MEDIA_PRIVATE_HOST']

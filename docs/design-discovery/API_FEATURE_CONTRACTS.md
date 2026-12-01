@@ -40,7 +40,7 @@ The current detailed contract package lives in `docs/contracts/**`. This design-
 | Emergency/requests | emergency and requests routes | emergency/requests domains/pages | emergency trigger/clear, request board | High |
 | Chat/notifications | chat/conversations/notifications routes and namespaces | chat/notifications domains/hooks/pages | conversations, inbox, unread state | High |
 | Reports/PoP/audit | reports, proof-of-play, audit logs routes | reports, PoP, audit domains/pages | reports, export, proof evidence | Moderate |
-| Integrations | API keys, webhooks, SSO routes | apiKeys/webhooks/sso domains/pages | API keys, webhooks, SSO config | High |
+| Integrations | API key and webhook routes | apiKeys/webhooks domains/pages | API keys, webhooks | High |
 | Observability | metrics/observability routes and metrics code | metrics/observability domains and panels | operational diagnostics | Moderate |
 
 ## Player Contract Summary

@@ -33,7 +33,7 @@ This journey is based on the repository docs and avoids undocumented product ass
 | Limited operator / department-scoped user | Sees only allowed modules; unauthorized modules/actions are hidden or disabled by route guards and RBAC. Department-scoped user creation locks the department field. |
 | Content operator / schedule creator | Uploads media, creates layouts, selects screens/groups, creates schedule drafts, previews conflicts, submits schedule requests for approval. |
 | Approver / admin | Reviews schedule requests, approves/rejects/cancels, publishes approved requests, can trigger or clear emergency takeover when authorized. |
-| Super admin | Manages users, roles, permissions, protected system roles, API keys, webhooks, SSO config, and broader admin/security settings. |
+| Super admin | Manages users, roles, permissions, protected system roles, API keys, webhooks, and broader admin/security settings. |
 | Read-only user | Can inspect permitted pages but cannot perform pair/recover/group edit/delete/default-media assignment actions. |
 | Field/support operator | Pairs/re-pairs devices through approved CMS/player flows, checks screen health, captures screenshots, uses player CLI/runbooks where allowed. |
 | Player device | Electron runtime actor. Requests pairing, validates backend pairing status, fetches snapshots/default media, executes commands, sends heartbeat, proof-of-play, screenshots, and cache reports. |
@@ -269,7 +269,7 @@ This journey is based on the repository docs and avoids undocumented product ass
    - notification inbox, unread badge, chat/conversation/thread/attachment/moderation flows.
 5. Admin/security:
    - users, invites, roles, departments, operators,
-   - API keys, webhooks, SSO config,
+   - API keys, webhooks,
    - backup settings and logs,
    - client security events folded into audit logs.
 
@@ -342,7 +342,7 @@ Important flow content:
 - Emergency branch: authorized admin opens Emergency Takeover -> choose type/severity/message and/or media/expiry/audit note/scope. Exactly one scope: global, screens, or groups. Validations: global confirmation, scope target required, message or media required, audit note required. Backend creates active emergency. Player snapshot resolves precedence by severity, then GLOBAL > GROUP > SCREEN, then newest trigger timestamp, then UUID as a deterministic tie-break. Emergency overrides schedule/default immediately. Clear with reason -> backend durably records the transition and player returns to schedule/default without reboot.
 - Default media branch: settings assign global default, aspect-ratio variants, or target assignments. Backend fallback order: emergency, published schedule, aspect-ratio default, global default, none. Player consumes resolved default media endpoint/snapshot.
 - Monitoring/evidence: dashboard KPIs, active scheduled timeline, live screen mirrors, screen details, now-playing, screenshot capture, delivery/cache status, reports, audit logs, proof-of-play exports, notifications/chat. Mark runtime-dependent evidence with a small "needs runtime verification" badge where appropriate.
-- Admin operations: super admin manages users, manual one-time invitation codes, roles/permissions, departments, operators, retained API-key records, webhooks, SSO, backups/logs. Do not depict API-key issuance or rotation as available.
+- Admin operations: super admin manages users, manual one-time invitation codes, roles/permissions, departments, operators, retained API-key records, webhooks, backups/logs. Do not depict API-key issuance or rotation as available.
 
 Include a legend:
 

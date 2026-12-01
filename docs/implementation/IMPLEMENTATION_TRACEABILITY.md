@@ -24,7 +24,7 @@ This document maps product behavior to implementation owners, code paths, curren
 | Emergency takeover and requests | `src/routes/emergency.ts`, `src/routes/requests.ts` | emergency/request tables and command refresh | `docs/architecture/product-architecture.md` | `docs/support/cms-operator-support.md` |
 | Chat, conversations, notifications | `src/routes/chat.ts`, `conversations.ts`, `notifications.ts`, `src/realtime/*namespace.ts` | chat/conversation/notification tables and browser sockets | `docs/contracts/cms-feature-contracts.md` | `docs/support/cms-operator-support.md` |
 | Reports, proof-of-play, audit | `src/routes/reports.ts`, `proof-of-play.ts`, `audit-logs.ts`, `security-events.ts` | PoP, audit logs, report/export routes | `docs/contracts/backend-api-contracts.md`, `docs/governance/runtime-evidence-governance.md` | `docs/support/runtime-evidence-and-no-secret-review.md` |
-| API keys, webhooks, SSO | `src/routes/api-keys.ts`, `webhooks.ts`, `sso-config.ts` | admin integration tables | `docs/contracts/backend-api-contracts.md` | `docs/support/cms-operator-support.md` |
+| API keys, webhooks | `src/routes/api-keys.ts`, `webhooks.ts` | admin integration tables | `docs/contracts/backend-api-contracts.md` | `docs/support/cms-operator-support.md` |
 | Observability | `src/routes/metrics.ts`, `src/routes/observability.ts`, `src/observability/*` | `/metrics`, Prometheus/Grafana, metrics overview | `docs/architecture/scaling-and-payload-limits.md`, `docs/contracts/deployment-config-contracts.md` | `docs/support/runtime-evidence-and-no-secret-review.md` |
 
 ## CMS Domains
@@ -39,7 +39,7 @@ This document maps product behavior to implementation owners, code paths, curren
 | Screens and pairing health | `pages/Screens.tsx`, `components/screens/*`, `api/domains/{screens,devicePairing,deviceTelemetry}.ts` | screen overview/detail, pairing, screenshots, delivery status | `docs/contracts/cms-feature-contracts.md` | `docs/support/screen-operations-runbook.md` |
 | Requests/emergency | `pages/Requests.tsx`, `components/requests/*`, `api/domains/{requests,emergency}.ts` | requests and emergency APIs | `docs/architecture/product-architecture.md` | `docs/support/cms-operator-support.md` |
 | Notifications/chat | `pages/Notifications.tsx`, `pages/Conversations.tsx`, realtime hooks/libs | notifications/chat APIs and browser sockets | `docs/contracts/cms-feature-contracts.md` | `docs/support/cms-operator-support.md` |
-| Settings/admin/integrations | `pages/Settings.tsx`, `ApiKeys.tsx`, `Webhooks.tsx`, `SsoConfig.tsx`, settings components | settings/default media/backups/roles/API keys/webhooks/SSO | `docs/contracts/cms-feature-contracts.md` | `docs/support/cms-operator-support.md` |
+| Settings/admin/integrations | `pages/Settings.tsx`, `ApiKeys.tsx`, `Webhooks.tsx`, settings components | settings/default media/backups/roles/API keys/webhooks | `docs/contracts/cms-feature-contracts.md` | `docs/support/cms-operator-support.md` |
 | Reports/PoP | `pages/Reports.tsx`, `ProofOfPlay.tsx`, report/proof API domains | reports, exports, PoP | `docs/contracts/cms-feature-contracts.md` | `docs/support/runtime-evidence-and-no-secret-review.md` |
 
 ## Player Domains

@@ -439,6 +439,28 @@ test.describe("admin stabilization surfaces", () => {
     await expect(page.getByText(/Unknown time is excluded from uptime percentage/)).toBeVisible();
   });
 
+  for (const user of [adminUser, limitedUser]) {
+    test(`omits SSO navigation, configuration and requests for ${user.role}`, async ({ page }) => {
+      const ssoRequests: string[] = [];
+      page.on("request", (request) => {
+        if (new URL(request.url()).pathname.startsWith("/api/v1/sso-config")) ssoRequests.push(request.url());
+      });
+      await bootstrapSession(page, user);
+      await installCommonMocks(page, {
+        user,
+        rolesPayload: user === adminUser ? adminRolesPayload : limitedRolesPayload,
+        state: { apiKeys: [], webhooks: [], requests: [] },
+      });
+
+      await page.goto("/dashboard");
+      await expect(page.locator('a[href="/dashboard"]').first()).toBeVisible();
+      await expect(page.locator('a[href="/sso-config"]')).toHaveCount(0);
+      await page.goto("/sso-config");
+      await expect(page.getByRole("heading", { name: "This page could not be found" })).toBeVisible();
+      expect(ssoRequests).toEqual([]);
+    });
+  }
+
   test("guards sensitive admin routes and omits unavailable global search", async ({ page }) => {
     await bootstrapSession(page, limitedUser);
     await installCommonMocks(page, {
