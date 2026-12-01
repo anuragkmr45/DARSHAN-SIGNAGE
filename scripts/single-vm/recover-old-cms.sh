@@ -18,20 +18,34 @@ for container in "${previous[@]}"; do
   case "$role" in cms|node-exporter|nginx-exporter|metrics-gateway) ;; *) echo 'Unexpected old CMS service; stopped.' >&2; exit 1 ;; esac
 done
 # Stop the service before acquiring its manager's lock, avoiding self-deadlock.
+failed=0
 if [[ -f "/etc/systemd/system/darshan-single-vm-$site.service" ]]; then
-  systemctl stop "darshan-single-vm-$site.service"
-  systemctl disable "darshan-single-vm-$site.service"
+  systemctl stop "darshan-single-vm-$site.service" || { echo 'FAIL: unit stop; attempting scoped recovery stops.' >&2; failed=1; }
+  systemctl disable "darshan-single-vm-$site.service" || { echo 'FAIL: disable new unit.' >&2; failed=1; }
 fi
 exec 8>"/var/lock/darshan-single-vm-$site.lock"
 flock -n 8 || { echo 'Another single-VM operation is active.' >&2; exit 1; }
+media_safe=true
 if [[ -f "/etc/darshan/sites/$site/live/host/active.env" ]]; then
-  (cd "/opt/darshan/$release/media"; ./stop.sh)
+  (cd "/opt/darshan/$release/media"; ./stop.sh) || { echo 'FAIL: fenced Media stop; preserving witness and watchdog.' >&2; failed=1; media_safe=false; }
 fi
 for role in observability media cms backend valkey data; do
-  mapfile -t current < <(docker ps -q --filter "label=com.docker.compose.project=darshan-$site-$role")
-  if (( ${#current[@]} )); then docker stop "${current[@]}"; fi
+  # Media shutdown belongs to the exact-instance fenced helper above.
+  [[ "$role" != media ]] || continue
+  current_output="$(docker ps -q --filter "label=com.docker.compose.project=darshan-$site-$role")" || { failed=1; continue; }
+  if [[ -n "$current_output" ]]; then
+    mapfile -t current <<<"$current_output"
+    docker stop "${current[@]}" || { echo "FAIL: scoped $role stop" >&2; failed=1; }
+  fi
 done
+safe_to_restore=true
+for role in observability media cms backend valkey data; do
+  remaining="$(docker ps -q --filter "label=com.docker.compose.project=darshan-$site-$role")" || { safe_to_restore=false; continue; }
+  if [[ -n "$remaining" ]]; then echo "FAIL: new-site $role still running; old CMS not started." >&2; safe_to_restore=false; fi
+done
+"$safe_to_restore" && "$media_safe" || exit 1
 docker start "${previous[@]}"
 date -u +%FT%TZ > "$state/old-cms-recovered-at"
 rm -f "$state/old-cms-stopped"
 echo 'Old CMS containers restarted. New volumes and identities retained. Verify the old distributed services and original player profile separately.'
+exit "$failed"

@@ -17,10 +17,16 @@ start_roles() {
   run_role observability ./start.sh
 }
 stop_roles() {
-  run_role observability ./stop.sh
-  run_role backend ./live-runtime.sh disable
-  run_role media ./stop.sh
-  for role in cms backend valkey data; do run_role "$role" ./stop.sh; done
+  local failed=0
+  # Backend availability must never prevent the remaining scoped stops. Each
+  # script still runs in a fresh shell with its own fail-fast/fencing guards.
+  run_role observability ./stop.sh || { echo 'FAIL: Observability stop' >&2; failed=1; }
+  run_role backend ./live-runtime.sh disable || { echo 'FAIL: Backend Live disable' >&2; failed=1; }
+  run_role media ./stop.sh || { echo 'FAIL: fenced Media stop' >&2; failed=1; }
+  for role in cms backend valkey data; do
+    run_role "$role" ./stop.sh || { echo "FAIL: $role stop" >&2; failed=1; }
+  done
+  return "$failed"
 }
 case "$action" in
   start) start_roles ;;

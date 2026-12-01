@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
-for tool in python3 openssl curl jq systemctl tar sha256sum docker ip flock install stat cmp sed awk; do
+for tool in python3 openssl curl jq systemctl tar sha256sum docker ip flock install stat cmp sed awk findmnt getent grep cut seq find sort head tail tr mktemp tee readlink gzip chown chmod; do
   command -v "$tool" >/dev/null || { echo "Missing offline host prerequisite: $tool. Install only from the matching approved host-prerequisites directory." >&2; exit 1; }
 done
 python3 - <<'PY'

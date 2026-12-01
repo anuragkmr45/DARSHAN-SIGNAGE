@@ -69,8 +69,22 @@ $envUpdates=[ordered]@{
 }
 $before=@(foreach($name in $envUpdates.Keys){[pscustomobject]@{Name=$name;User=[Environment]::GetEnvironmentVariable($name,'User');Machine=[Environment]::GetEnvironmentVariable($name,'Machine')}})
 [IO.File]::WriteAllText((Join-Path $evidence 'environment-before.json'),($before|ConvertTo-Json -Depth 5),$utf8)
-if(Test-Path (Join-Path $InstallDirectory 'resources\app.asar')){Copy-Item (Join-Path $InstallDirectory 'resources\app.asar') (Join-Path $evidence 'previous-app.asar')}
 foreach($process in $running){Stop-Process -Id $process.ProcessId -ErrorAction SilentlyContinue}
+if(Test-Path -LiteralPath $InstallDirectory){
+  $previous=Join-Path $evidence 'previous-runtime'
+  $files=@(Get-ChildItem -LiteralPath $InstallDirectory -Recurse -Force)
+  if(@($files|Where-Object {$_.Attributes -band [IO.FileAttributes]::ReparsePoint}).Count){throw 'Existing runtime contains a linked path; preserved for review.'}
+  Copy-Item -LiteralPath $InstallDirectory -Destination $previous -Recurse
+  $prefix=[IO.Path]::GetFullPath($InstallDirectory).TrimEnd('\')+'\'
+  $records=@(foreach($file in $files|Where-Object {!$_.PSIsContainer}){
+    $relative=$file.FullName.Substring($prefix.Length)
+    $hash=(Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash
+    if((Get-FileHash -LiteralPath (Join-Path $previous $relative) -Algorithm SHA256).Hash -ine $hash){throw 'Previous runtime backup checksum mismatch; original preserved.'}
+    [pscustomobject]@{path=$relative;sha256=$hash}
+  })
+  [IO.File]::WriteAllText((Join-Path $evidence 'previous-runtime-manifest.json'),($records|ConvertTo-Json -Depth 5),$utf8)
+}
+Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -ErrorAction SilentlyContinue | Export-Clixml (Join-Path $evidence 'run-before.clixml')
 [IO.File]::Copy((Join-Path $PSScriptRoot 'transport-ca.crt'),$ca,$true)
 if(!(Test-Path $selected)){[IO.File]::WriteAllText($selected,$profileJson,$utf8)}
 foreach($name in $envUpdates.Keys){[Environment]::SetEnvironmentVariable($name,$envUpdates[$name],'User');[Environment]::SetEnvironmentVariable($name,$envUpdates[$name],'Process')}
@@ -81,7 +95,7 @@ $installer=Join-Path $PSScriptRoot $release.installer
 $result=Start-Process -FilePath $installer -ArgumentList ('/S /D='+$InstallDirectory) -Wait -PassThru
 if($result.ExitCode -ne 0){throw "Windows installer failed with exit $($result.ExitCode). Evidence/profile retained at $evidence"}
 $asar=Join-Path $InstallDirectory 'resources\app.asar'
-if(!(Test-Path $exe) -or (Get-FileHash $asar -Algorithm SHA256).Hash -ine $release.asar_sha256){throw 'Installed EXE/ASAR verification failed; do not launch.'}
+if(!(Test-Path $exe) -or (Get-FileHash $exe -Algorithm SHA256).Hash -ine $release.exe_sha256 -or (Get-FileHash $asar -Algorithm SHA256).Hash -ine $release.asar_sha256){throw 'Installed EXE/ASAR verification failed; do not launch.'}
 $record=[ordered]@{status='PASS';scope='Installed payload and selected configuration only';release=$release.release;source_commit=$release.source_commit;exe=$exe;asar_sha256=(Get-FileHash $asar).Hash;profile=$selected;ca_thumbprint=$certificate.Thumbprint;ca_added=(-not $wasTrusted);live_enabled=$true;desktop_playback='NOT RUN';native_autostart='NOT RUN';previous_profiles_preserved=$true}
 [IO.File]::WriteAllText((Join-Path $evidence 'installation.json'),($record|ConvertTo-Json -Depth 8),$utf8)
 $record|ConvertTo-Json -Depth 8

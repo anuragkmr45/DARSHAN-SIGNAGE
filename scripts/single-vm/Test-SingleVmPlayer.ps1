@@ -8,7 +8,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference='Stop'
 $release=Get-Content (Join-Path $PSScriptRoot 'WINDOWS_RELEASE.json') -Raw|ConvertFrom-Json
 $asar=Join-Path (Split-Path $ExePath -Parent) 'resources\app.asar'
-if((Get-FileHash $asar -Algorithm SHA256).Hash -ine $release.asar_sha256){throw 'Installed ASAR differs from this release.'}
+if((Get-FileHash $ExePath -Algorithm SHA256).Hash -ine $release.exe_sha256 -or (Get-FileHash $asar -Algorithm SHA256).Hash -ine $release.asar_sha256){throw 'Installed EXE/ASAR differs from this release.'}
 if(!$EvidenceDirectory){$EvidenceDirectory=Join-Path $env:LOCALAPPDATA ('DARSHAN\Sites\'+$release.site+'\verification-'+[DateTime]::UtcNow.ToString('yyyyMMddTHHmmssfffZ'))}
 [void](New-Item -ItemType Directory -Force -Path $EvidenceDirectory)
 $output=Join-Path $EvidenceDirectory 'doctor.stdout.log';$errors=Join-Path $EvidenceDirectory 'doctor.stderr.log'

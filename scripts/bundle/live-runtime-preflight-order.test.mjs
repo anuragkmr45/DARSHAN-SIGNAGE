@@ -20,7 +20,8 @@ for (const action of ['enable', 'disable']) for (const invalid of ['api', 'worke
       executable(path.join(bin, 'python3'), 'echo private-check >> "$TRACE"\n')
       executable(path.join(bin, 'docker'), `
 if [[ "$*" == *live-runtime-preflight.js* ]]; then
-  role=api; [[ " $* " != *" node worker "* ]] || role=worker
+  [[ " $* " != *" --entrypoint "* ]] || { echo 'Runtime input staging was bypassed' >&2; exit 92; }
+  role=api; [[ " $* " != *" worker node "* ]] || role=worker
   echo "preflight-$role" >> "$TRACE"
   [[ "$INVALID_PREFLIGHT" != "$role" ]] || exit 78
 elif [[ " $* " == *" up "* ]]; then

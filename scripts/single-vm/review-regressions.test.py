@@ -140,6 +140,49 @@ class InputTests(unittest.TestCase):
             self.assertEqual((release/'backend/bootstrap-secrets/admin-password').read_bytes(),password.read_bytes())
             self.assertLess(INSTALLER.index('source ./prepare-admin-input.sh'),INSTALLER.index('docker stop "${containers[@]}"'))
 
+class ShutdownTests(unittest.TestCase):
+    def test_stop_attempts_every_role_after_backend_failure(self):
+        with tempfile.TemporaryDirectory(prefix='darshan-stop-review-') as name:
+            root=Path(name);(root/'bin').mkdir();(root/'SINGLE_VM.json').write_text('{"site":"fixture","release":"r1"}')
+            script(root/'bin/id','echo 0')
+            roles=root/'roles'
+            for role in ['data','valkey','backend','cms','media','observability']:
+                d=roles/role;d.mkdir(parents=True)
+                script(d/'stop.sh','echo '+role+' >> "$TRACE"')
+            script(roles/'backend/live-runtime.sh','echo live-disable >> "$TRACE"; exit 55')
+            source=(ROOT/'scripts/single-vm/manage-single-vm.sh').read_text().replace('release_root="/opt/darshan/$release"','release_root="'+str(roles)+'"').replace('/var/lock/darshan-single-vm-$site.lock',str(root/'lock'))
+            (root/'manager.sh').write_text(source)
+            result=run(['bash',str(root/'manager.sh'),'stop'],env={**os.environ,'PATH':str(root/'bin')+':'+os.environ['PATH'],'TRACE':str(root/'calls')})
+            self.assertNotEqual(result.returncode,0)
+            self.assertEqual((root/'calls').read_text().splitlines(),['observability','live-disable','media','cms','backend','valkey','data'])
+
+    def test_fenced_media_stop_and_completed_stop_retry(self):
+        for running,witness,expected in [('true','yes',0),('true','no',1),('false','no',0)]:
+            with self.subTest(running=running,witness=witness),tempfile.TemporaryDirectory(prefix='darshan-media-stop-') as name:
+                root=Path(name);(root/'bin').mkdir();(root/'private/host').mkdir(parents=True)
+                (root/'.env.production').write_text('PRIVATE_ROOT="'+str(root/'private')+'"\nSITE_NAME=fixture\nDARSHAN_RELEASE_ID=r1\n')
+                (root/'private/host/active.env').write_text('DARSHAN_ACTIVE_MEDIA_RELEASE=r1\nDARSHAN_MEDIA_CONTAINER_ID=fixture-exact-container\nDARSHAN_MEDIA_IMAGE_ID=fixture-image\nDARSHAN_MEDIA_NODE_INSTANCE_ID=fixture-instance\n')
+                (root/'running').write_text(running)
+                script(root/'bin/id','echo 0')
+                script(root/'bin/docker','''echo "docker $*" >> "$TRACE"
+case "$1" in
+ inspect) if [[ "$3" == *State.Running* ]]; then cat "$FIXTURE/running"; else echo fixture-image; fi ;;
+ stop) [[ "${@: -1}" == fixture-exact-container ]]; echo false > "$FIXTURE/running" ;;
+ compose) [[ "$*" == *"stop node-exporter metrics-gateway" ]] ;;
+ *) exit 88 ;;
+esac''')
+                script(root/'bin/systemctl','echo "systemctl $*" >> "$TRACE"; [[ "$1" != is-active || "$WITNESS" == yes ]]')
+                shutil.copyfile(ROOT/'deploy/production/media/stop.sh',root/'stop.sh')
+                result=run(['bash',str(root/'stop.sh')],env={**os.environ,'PATH':str(root/'bin')+':'+os.environ['PATH'],'TRACE':str(root/'calls'),'FIXTURE':str(root),'WITNESS':witness})
+                self.assertEqual(result.returncode,expected,result.stderr)
+                calls=(root/'calls').read_text()
+                if expected:
+                    self.assertNotIn('docker stop ',calls)
+                else:
+                    self.assertIn('stop node-exporter metrics-gateway',calls)
+                    self.assertNotIn('systemctl stop darshan-media-witness',calls)
+                    self.assertEqual((root/'running').read_text().strip(),'false')
+
 @unittest.skipUnless(os.geteuid()==0,'Root-only owned extraction/authority fixture')
 class RootIntegrationTests(unittest.TestCase):
     def test_signed_installer_preserves_modes_for_both_caller_umasks(self):
