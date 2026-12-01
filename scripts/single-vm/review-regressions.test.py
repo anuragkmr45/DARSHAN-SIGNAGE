@@ -101,16 +101,25 @@ class ImageReuseTests(unittest.TestCase):
     def test_retry_reuses_only_exact_verified_images(self):
         with tempfile.TemporaryDirectory(prefix='darshan-image-retry-') as name:
             root=Path(name)
-            for role in ['data','valkey','backend','cms','observability','media']:(root/role).mkdir()
+            (root/'transfer').mkdir()
+            import tarfile
+            for role in ['data','valkey','backend','cms','observability','media']:
+                (root/role).mkdir();(root/role/'ROLE_MANIFEST.sha256').write_text(role+' signed fixture\n')
+                with tarfile.open(root/'transfer'/('fixture-r1-'+role+'.tgz'),'w:gz') as archive:
+                    archive.add(root/role/'ROLE_MANIFEST.sha256',arcname=role+'/ROLE_MANIFEST.sha256')
             start=INSTALLER.index('for role in data valkey backend cms observability media; do')
             end=INSTALLER.index('source ./prepare-admin-input.sh',start)
             body=INSTALLER[start:end]
             function='run_role(){ echo "$*" >> "$TRACE"; if [[ "$1" == media && "$2" == ./load-images.sh && "${3:-}" == --verify-loaded ]]; then return 1; fi; };\n'
-            result=run(['bash','-c','set -eu; '+function+body],env={**os.environ,'release_root':str(root),'TRACE':str(root/'trace')})
+            result=run(['bash','-c','set -eu; '+function+body],cwd=root,env={**os.environ,'site':'fixture','release':'r1','release_root':str(root),'TRACE':str(root/'trace')})
             self.assertEqual(result.returncode,0,result.stderr)
             calls=(root/'trace').read_text().splitlines()
             self.assertEqual([x for x in calls if x.endswith('./load-images.sh')],['media ./load-images.sh'])
             self.assertEqual(len([x for x in calls if x.endswith('--verify-loaded')]),6)
+            (root/'data/ROLE_MANIFEST.sha256').write_text('different trusted candidate\n')
+            changed=run(['bash','-c','set -eu; '+function+body],cwd=root,env={**os.environ,'site':'fixture','release':'r1','release_root':str(root),'TRACE':str(root/'trace')})
+            self.assertNotEqual(changed.returncode,0)
+            self.assertIn('Staged data differs',changed.stderr)
 
 class FinalizationRetryTests(unittest.TestCase):
     def test_failure_after_completion_before_wrapper_marker(self):

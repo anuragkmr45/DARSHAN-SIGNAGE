@@ -53,9 +53,13 @@ fi
 
 run_role() { local role="$1"; shift; (cd "$release_root/$role"; "$@"); }
 for role in data valkey backend cms observability media; do
+  archive="transfer/$site-$release-$role.tgz"
   if [[ ! -d "$release_root/$role" ]]; then
-    bash transfer/install-signed-role.sh --archive "transfer/$site-$release-$role.tgz" --role "$role" --release-root "$release_root"
+    bash transfer/install-signed-role.sh --archive "$archive" --role "$role" --release-root "$release_root"
   fi
+  expected_manifest="$(tar -xOzf "$archive" --occurrence=1 "$role/ROLE_MANIFEST.sha256" | sha256sum | cut -d' ' -f1)"
+  actual_manifest="$(sha256sum "$release_root/$role/ROLE_MANIFEST.sha256" | cut -d' ' -f1)"
+  [[ "$actual_manifest" == "$expected_manifest" ]] || { echo "Staged $role differs from this candidate; preserved. Do not mix same-named releases." >&2; exit 1; }
   run_role "$role" ./verify-role.sh
   run_role "$role" ./prepare-host.sh
   if ! run_role "$role" ./load-images.sh --verify-loaded; then
