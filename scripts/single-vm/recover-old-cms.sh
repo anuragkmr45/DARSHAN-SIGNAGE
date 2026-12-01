@@ -21,13 +21,20 @@ done
 # marker exists. Recovery uses their exact site/release/Compose ownership, never
 # a broad stop or a bypass of the role's normal active-release guard.
 validate_recovery_container() {
-  local container="$1" role="$2" directory="/opt/darshan/$release/$2" service
+  local container="$1" role="$2" directory="/opt/darshan/$release/$2" service actual_files
+  local -a compose_files=(-f "$directory/docker-compose.yml")
   [[ "$container" =~ ^[0-9a-f]{12,64}$ ]] || return 1
   [[ "$(docker inspect --format '{{index .Config.Labels "com.docker.compose.project"}}' "$container")" == "darshan-$site-$role" ]] || return 1
   [[ "$(docker inspect --format '{{index .Config.Labels "com.docker.compose.project.working_dir"}}' "$container")" == "$directory" ]] || return 1
-  [[ "$(docker inspect --format '{{index .Config.Labels "com.docker.compose.project.config_files"}}' "$container")" == "$directory/docker-compose.yml" ]] || return 1
   service="$(docker inspect --format '{{index .Config.Labels "com.docker.compose.service"}}' "$container")" || return 1
-  docker compose --env-file "$directory/.env.production" -f "$directory/docker-compose.yml" config --services | grep -Fx -- "$service" >/dev/null
+  actual_files="$(docker inspect --format '{{index .Config.Labels "com.docker.compose.project.config_files"}}' "$container")" || return 1
+  if [[ "$actual_files" != "$directory/docker-compose.yml" ]]; then
+    # live-runtime.sh deliberately recreates API/worker with this exact shipped
+    # overlay. No other role/service or arbitrary extra Compose file is accepted.
+    [[ "$role" == backend && ( "$service" == api || "$service" == worker ) && "$actual_files" == "$directory/docker-compose.yml,$directory/docker-compose.live.yml" ]] || return 1
+    compose_files+=(-f "$directory/docker-compose.live.yml")
+  fi
+  docker compose --env-file "$directory/.env.production" "${compose_files[@]}" config --services | grep -Fx -- "$service" >/dev/null
 }
 for role in observability media cms backend valkey data; do
   selected="$(docker ps -q --filter "label=com.docker.compose.project=darshan-$site-$role")"
