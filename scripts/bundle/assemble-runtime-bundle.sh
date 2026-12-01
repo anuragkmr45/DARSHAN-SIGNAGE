@@ -5715,6 +5715,7 @@ if profile_enabled qa; then
     "$QA_CMS_DIR/verify-role.sh" \
     "$QA_CMS_DIR/stop.sh" \
     "$QA_CMS_DIR/health-check.sh"
+  chmod 0750 "$QA_BACKEND_DIR/pdf-runtime-check.sh"
 fi
 
 if profile_enabled production; then
@@ -5772,6 +5773,7 @@ if profile_enabled production; then
     "$PROD_RECOVERY_DIR/verify-role.sh" \
     "$PROD_RECOVERY_DIR/restore-rehearsal.sh" \
     "$PROD_RECOVERY_DIR/stop.sh"
+  chmod 0750 "$PROD_BACKEND_DIR/pdf-runtime-check.sh"
   if [[ -n "$OBSERVABILITY_PRIVATE_HOST" ]]; then
     chmod +x \
       "$PROD_OBSERVABILITY_DIR/load-images.sh" \
