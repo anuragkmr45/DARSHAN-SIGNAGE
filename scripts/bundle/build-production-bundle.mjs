@@ -253,6 +253,9 @@ function assertBundleContract() {
     'production/observability/certs/server.key',
     'production/valkey/tls/server.key',
   ])
+  if (config.DEPLOYMENT_TOPOLOGY === 'single-vm' && config.INCLUDE_LIVE_MEDIA === 'true') {
+    allowedPrivateKeys.add('production/media/tls/media.key')
+  }
   for (const { relative, absolute } of files.filter(({ relative }) => relative.endsWith('.key'))) {
     if (!allowedPrivateKeys.has(relative)) fail(`Unexpected private key in runtime bundle: ${relative}`)
     if (process.platform !== 'win32' && (fs.statSync(absolute).mode & 0o077) !== 0) {
@@ -337,6 +340,8 @@ const manifest = {
     postgres: certificateFingerprint(path.join(bundleRoot, 'production/data/tls/postgres.crt')),
     valkey: certificateFingerprint(path.join(bundleRoot, 'production/valkey/tls/server.crt')),
     observability: certificateFingerprint(path.join(bundleRoot, 'production/observability/certs/server.crt')),
+    ...(config.INCLUDE_LIVE_MEDIA === 'true' && config.DEPLOYMENT_TOPOLOGY === 'single-vm'
+      ? { media: certificateFingerprint(path.join(bundleRoot, 'production/media/tls/media.crt')) } : {}),
   },
   configuration: entries,
   security: {
