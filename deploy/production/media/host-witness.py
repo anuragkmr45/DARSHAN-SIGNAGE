@@ -8,6 +8,7 @@ import hashlib
 import http.client
 import importlib.util
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -68,30 +69,34 @@ def atomic_new(path, value):
         os.close(directory)
 
 
-def https_json(url, secret, ca, method='GET', payload=None, header='x-darshan-media-secret', allow_starting_health=False):
+def https_json(url, secret, ca, method='GET', payload=None, header='x-darshan-media-secret', allow_starting_health=False,
+               return_status=False, total_timeout=1.5):
+    if type(total_timeout) not in (int, float) or not math.isfinite(total_timeout) or not 0 < total_timeout <= 1.5:
+        raise WitnessError('HTTPS_DEADLINE_REJECTED')
     parsed = urlsplit(url)
     if parsed.scheme != 'https' or not parsed.hostname or parsed.username or parsed.password or parsed.query or parsed.fragment:
         raise WitnessError('HTTPS_ENDPOINT_REJECTED')
     context = ssl.create_default_context(cafile=str(ca))
-    connection = http.client.HTTPSConnection(parsed.hostname, parsed.port or 443, context=context, timeout=1.5)
+    connection = http.client.HTTPSConnection(parsed.hostname, parsed.port or 443, context=context, timeout=total_timeout)
     began = time.monotonic()
     def deadline(_signum, _frame):
         raise WitnessError('HTTPS_TOTAL_DEADLINE')
     old_handler = signal.signal(signal.SIGALRM, deadline)
-    previous_timer = signal.setitimer(signal.ITIMER_REAL, 1.5)
+    previous_timer = signal.setitimer(signal.ITIMER_REAL, total_timeout)
     try:
         connection.request(method, parsed.path or '/', body=None if payload is None else json.dumps(payload),
                            headers={header: secret, 'content-type': 'application/json'})
         if connection.sock:
-            connection.sock.settimeout(max(0.001, 1.5 - (time.monotonic() - began)))
+            connection.sock.settimeout(max(0.001, total_timeout - (time.monotonic() - began)))
         response = connection.getresponse()
         if connection.sock:
-            connection.sock.settimeout(max(0.001, 1.5 - (time.monotonic() - began)))
+            connection.sock.settimeout(max(0.001, total_timeout - (time.monotonic() - began)))
         body = response.read(8193)
         allowed_status = response.status == 200 or (allow_starting_health and method == 'GET' and parsed.path == '/internal/health' and response.status == 503)
-        if not allowed_status or len(body) > 8192 or time.monotonic() - began > 1.5:
+        if not allowed_status or len(body) > 8192 or time.monotonic() - began > total_timeout:
             raise WitnessError('HTTPS_ACK_REJECTED')
-        return json.loads(body)
+        value = json.loads(body)
+        return (response.status, value) if return_status else value
     finally:
         signal.setitimer(signal.ITIMER_REAL, *previous_timer)
         signal.signal(signal.SIGALRM, old_handler)

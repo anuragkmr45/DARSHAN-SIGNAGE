@@ -69,6 +69,18 @@ and identity-fence failures remain terminal exit2; monitoring deadlines remain
 unchanged. A failed Media activation stops its exact new container; recover with
 the packaged Media `start.sh`, which allocates a fresh managed instance.
 
+An armed witness can precede strict Media readiness by a few samples. The health
+gate retries exit 75 only for an authenticated HTTP 503 `starting` response whose
+managed instance, logical node and authority epoch match the protected current
+pin. This state does not grant activation. HTTP 200 `ready`, admission headroom
+and non-isolated state remain required. The gate retains forty attempts and a
+ten-second monotonic activation deadline; each HTTPS request is capped at the
+smaller of its remaining budget and the existing 1.5-second transport limit.
+Identity, TLS, private-file, malformed-response and isolation failures remain
+terminal. Persistent startup fails closed; the 1,000/1,500 ms liveness fences are
+unchanged. A source correction requires a newly generated signed role package;
+do not patch an existing signed package in place.
+
 ## Current qualification boundary
 
 This source is a candidate until a generated package is installed on an owned

@@ -23,17 +23,23 @@ for service in node-exporter metrics-gateway; do
   }
 done
 require_metric
+deadline="$(python3 -c 'import time; print(time.monotonic()+10)')"
 for attempt in $(seq 1 40); do
+  python3 -c 'import sys,time; sys.exit(time.monotonic() >= float(sys.argv[1]))' "$deadline" || break
   watchdog="$(journalctl --quiet -u "darshan-media-watchdog@$DARSHAN_MEDIA_NODE_INSTANCE_ID.service" -o cat --no-pager -n 100)"
   witness="$(journalctl --quiet -u "darshan-media-witness-${SITE_NAME}@$DARSHAN_MEDIA_NODE_INSTANCE_ID.service" -o cat --no-pager -n 50)"
   if systemctl is-active --quiet "darshan-media-watchdog@$DARSHAN_MEDIA_NODE_INSTANCE_ID.service" &&
      systemctl is-active --quiet "darshan-media-witness-${SITE_NAME}@$DARSHAN_MEDIA_NODE_INSTANCE_ID.service" &&
      python3 ./watchdog-health.py <<<"$watchdog" >/dev/null &&
      grep -q '"event": "host_witness_armed"' <<<"$witness"; then
-    python3 ./media-health.py
-    exit $?
+    if python3 ./media-health.py --managed-instance "$DARSHAN_MEDIA_NODE_INSTANCE_ID" --deadline "$deadline"; then
+      exit 0
+    else
+      status=$?
+      [[ "$status" == 75 ]] || exit "$status"
+    fi
   fi
   sleep 0.25
 done
-echo "Pinned watchdog/witness readiness not confirmed." >&2
+echo "Pinned watchdog/witness and strict Media readiness not confirmed within the startup bound." >&2
 exit 1
