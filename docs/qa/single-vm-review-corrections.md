@@ -115,3 +115,7 @@ while retaining bundled signature verification; dashboard paths point at the
 actual private runtime copy. The failed owned Grafana was stopped and its evidence
 preserved. A fresh isolated cohort is required; no DB manifest binding is rewritten
 and downloaded plugins must not be reused as offline prerequisites.
+
+Further independent review: pairing diagnostics now refresh from real IPC measurements every 15 seconds and after pairing/recovery transitions. One in-flight call is joined; obsolete success/error responses and unloaded windows cannot publish. Values are HTML-escaped; IPC exposes only sanitized HTTP/error codes and sample time. This does not authorize playback or change identity. Actual renderer-class recovery/interleaving tests cover these cases; matching native build required.
+
+Recovery of partial first activation explicitly validates each selected container's site, release working directory, Compose file and declared service before any stop. Unrelated/stale labels are rejected. The ordinary active-release stop guard remains unchanged. The documented recovery command retains failed new data and restarts only recorded old CMS containers. Grafana also disables its optional news feed for offline use.

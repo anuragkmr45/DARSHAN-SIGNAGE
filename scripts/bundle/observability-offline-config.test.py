@@ -17,6 +17,7 @@ class ObservabilityConfiguration(unittest.TestCase):
   self.assertTrue(cfg.getboolean('plugins','public_key_retrieval_disabled'))
   self.assertFalse(cfg.getboolean('plugins','public_key_retrieval_on_startup'))
   self.assertFalse(cfg.has_option('plugins','allow_loading_unsigned_plugins'))
+  self.assertFalse(cfg.getboolean('news','news_feed_enabled'))
  def test_real_production_path_transform_matches_entrypoint_copy(self):
   match=re.search(r"    sed -i 's#/var/lib/grafana/dashboards#.*?\n      \"\$PROD_OBSERVABILITY_DIR/grafana/provisioning/dashboards/dashboards.yml\"",SOURCE,re.S)
   self.assertIsNotNone(match)

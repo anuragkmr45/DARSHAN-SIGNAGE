@@ -2,7 +2,8 @@
 [CmdletBinding()]
 param(
   [string]$ExePath=(Join-Path $env:LOCALAPPDATA 'Programs\darshan-player\DARSHAN-Player.exe'),
-  [string]$EvidenceDirectory
+  [string]$EvidenceDirectory,
+  [switch]$RequireNetwork
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference='Stop'
@@ -23,5 +24,8 @@ if($report.paths.runtimeRoot -ine $profileRoot -or $report.config.configFile.loa
 if($report.config.livePlayback.enabled -ne $true -or $report.config.runtime.mode -ne 'production' -or $report.config.transportTls.enabled -ne $true -or $report.config.transportTls.strictCertificateValidation -ne $true){throw 'Effective native Live/HTTPS configuration is incorrect.'}
 if($report.config.backend.apiBase -ne ('https://'+$release.address+':'+$release.api_port) -or $report.config.backend.wsUrl -ne ('wss://'+$release.address+':'+$release.api_port)){throw 'Effective native API/WSS endpoint is incorrect.'}
 if($report.config.environment.sourceCommit -ne $release.source_commit -or $report.config.environment.deploymentId -ne $release.site){throw 'Effective native source/site identity differs.'}
+if($RequireNetwork -and $report.network.apiReachable -ne $true){throw 'Fresh native strict-TLS API measurement failed; doctor exit 0 is not network acceptance. Inspect preserved doctor output.'}
 $result=[ordered]@{status='PASS';scope='Installed ASAR and actual Electron effective configuration';live_enabled=$report.config.livePlayback.enabled;runtime_mode=$report.config.runtime.mode;api=$report.config.backend.apiBase;wss=$report.config.backend.wsUrl;strict_tls=$true;native_autostart_enabled=$report.autostart.enabled;authenticated_live_capability='NOT RUN';desktop_playback='NOT RUN';evidence=$EvidenceDirectory}
+$result['network_api_reachable']=$report.network.apiReachable
+$result['network_acceptance_required']=[bool]$RequireNetwork
 $result|ConvertTo-Json -Depth 6

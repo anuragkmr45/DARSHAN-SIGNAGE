@@ -34,6 +34,11 @@ class PairingScreen {
   private viewportFrame?: number
   private layoutObserver?: ResizeObserver
   private lastViewportSignature = ''
+  private diagnosticsInFlight = false
+  private diagnosticsGeneration = 0
+  private diagnosticsDisposed = false
+  private diagnosticsTimer?: number
+  private diagnosticsContext = ''
 
   constructor() {
     this.initializeElements()
@@ -48,6 +53,12 @@ class PairingScreen {
     this.runDiagnostics().catch((error) => {
       console.error('[Pairing] Diagnostics failed', error)
     })
+    this.diagnosticsTimer = window.setInterval(() => { void this.runDiagnostics() }, 15000)
+    window.addEventListener('beforeunload', () => {
+      this.diagnosticsDisposed = true
+      this.diagnosticsGeneration++
+      window.clearInterval(this.diagnosticsTimer)
+    }, { once: true })
   }
 
   private initializeElements(): void {
@@ -120,6 +131,12 @@ class PairingScreen {
     this.latestPresentationRevision = presentation.revision
     this.currentDisplay = presentation.display
     this.render(presentation.status)
+    const context = `${presentation.status.state}:${presentation.status.pairingCode || ''}`
+    if (context !== this.diagnosticsContext) {
+      this.diagnosticsContext = context
+      this.diagnosticsGeneration++
+      void this.runDiagnostics()
+    }
   }
 
   private async populateDeviceInfo(): Promise<void> {
@@ -461,10 +478,13 @@ class PairingScreen {
   }
 
   private async runDiagnostics(): Promise<void> {
-    if (!this.diagnosticsList) return
+    if (!this.diagnosticsList || this.diagnosticsDisposed || this.diagnosticsInFlight) return
+    this.diagnosticsInFlight = true
+    const generation = this.diagnosticsGeneration
 
     try {
       const diagnostics = await window.darshan.getDiagnostics()
+      if (this.diagnosticsDisposed || generation !== this.diagnosticsGeneration) return
       const items: string[] = []
       items.push(this.createDiagnosticItem('Hostname', diagnostics.hostname || 'Unknown', true))
       items.push(
@@ -484,21 +504,36 @@ class PairingScreen {
           diagnostics.apiReachable ?? false
         )
       )
-      if (diagnostics.latency) {
+      if (typeof diagnostics.latency === 'number') {
         items.push(this.createDiagnosticItem('Latency', `${diagnostics.latency}ms`, true))
+      }
+      if (diagnostics.sampledAt) {
+        items.push(this.createDiagnosticItem('Measured at', diagnostics.sampledAt, true))
+      }
+      if (!diagnostics.apiReachable && diagnostics.apiError) {
+        items.push(this.createDiagnosticItem('API result', diagnostics.apiError, false))
       }
       this.diagnosticsList.innerHTML = items.join('')
     } catch {
-      this.diagnosticsList.innerHTML = '<li>Failed to run diagnostics</li>'
+      if (!this.diagnosticsDisposed && generation === this.diagnosticsGeneration) {
+        this.diagnosticsList.innerHTML = '<li>Failed to run diagnostics; retrying automatically</li>'
+      }
+    } finally {
+      this.diagnosticsInFlight = false
+      // A newer pairing/recovery state invalidates an older measurement. Join
+      // the existing call, then measure again instead of publishing stale data.
+      if (!this.diagnosticsDisposed && generation !== this.diagnosticsGeneration) void this.runDiagnostics()
     }
   }
 
   private createDiagnosticItem(label: string, value: string, status: boolean): string {
     const indicator = status ? 'online' : 'offline'
+    const escape = (text: string) => String(text ?? '').replace(/[&<>"']/g,
+      (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]!)
     return `
       <li>
-        <span><span class="status-indicator ${indicator}"></span>${label}:</span>
-        <span>${value}</span>
+        <span><span class="status-indicator ${indicator}"></span>${escape(label)}:</span>
+        <span>${escape(value)}</span>
       </li>
     `
   }

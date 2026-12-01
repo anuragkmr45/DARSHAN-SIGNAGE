@@ -21,7 +21,7 @@ describe('Pairing diagnostics hostname IPC', () => {
     const hostname = 'LAPTOP-OWNED-FIXTURE'
     const modules = {
       './services/pairing-service.js': { getPairingService: () => ({ getDeviceId: () => undefined,
-        runDiagnostics: async () => ({ hostname, ipAddresses: ['192.0.2.11'], dnsResolution: false, apiReachable: false }) }) },
+        runDiagnostics: async () => ({ hostname, ipAddresses: ['192.0.2.11'], dnsResolution: false, apiReachable: false, apiError: 'https://user:secret@private.invalid' }) }) },
       './services/snapshot-manager.js': { getSnapshotManager: () => ({ getCurrentPlaylist: () => undefined }) },
       './services/network/request-queue.js': { getRequestQueue: () => ({ getSize: () => 0 }) },
       './services/player-flow.js': { getPlayerFlow: () => ({ getState: () => 'HARD_RECOVERY', getStatus: () => ({ mode: 'empty' }) }) },
@@ -36,5 +36,7 @@ describe('Pairing diagnostics hostname IPC', () => {
     const response = await handler()
     expect(response.hostname).to.equal(hostname)
     expect(response.apiReachable).to.equal(false)
+    expect(response.apiError).to.equal('REQUEST_FAILED')
+    expect(Number.isFinite(Date.parse(response.sampledAt))).to.equal(true)
   })
 })

@@ -827,6 +827,11 @@ function setupIPCHandlers(): void {
       version: app.getVersion(),
       dnsResolution: diagnostics.dnsResolution,
       apiReachable: diagnostics.apiReachable,
+      sampledAt: new Date().toISOString(),
+      apiError: diagnostics.apiReachable ? undefined : (
+        typeof diagnostics.apiStatus === 'number' ? `HTTP ${diagnostics.apiStatus}` :
+          /^[A-Z0-9_\-]{1,80}$/.test(diagnostics.apiError || '') ? diagnostics.apiError : 'REQUEST_FAILED'
+      ),
       latency: diagnostics.latency,
       playerState: playerFlow.getState(),
       playbackMode: playerFlow.getStatus().mode,

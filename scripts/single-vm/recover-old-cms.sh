@@ -17,6 +17,25 @@ for container in "${previous[@]}"; do
   role="$(docker inspect --format '{{index .Config.Labels "com.docker.compose.service"}}' "$container")"
   case "$role" in cms|node-exporter|nginx-exporter|metrics-gateway) ;; *) echo 'Unexpected old CMS service; stopped.' >&2; exit 1 ;; esac
 done
+# Partial activation may launch containers before the normal active-release
+# marker exists. Recovery uses their exact site/release/Compose ownership, never
+# a broad stop or a bypass of the role's normal active-release guard.
+validate_recovery_container() {
+  local container="$1" role="$2" directory="/opt/darshan/$release/$2" service
+  [[ "$container" =~ ^[0-9a-f]{12,64}$ ]] || return 1
+  [[ "$(docker inspect --format '{{index .Config.Labels "com.docker.compose.project"}}' "$container")" == "darshan-$site-$role" ]] || return 1
+  [[ "$(docker inspect --format '{{index .Config.Labels "com.docker.compose.project.working_dir"}}' "$container")" == "$directory" ]] || return 1
+  [[ "$(docker inspect --format '{{index .Config.Labels "com.docker.compose.project.config_files"}}' "$container")" == "$directory/docker-compose.yml" ]] || return 1
+  service="$(docker inspect --format '{{index .Config.Labels "com.docker.compose.service"}}' "$container")" || return 1
+  docker compose --env-file "$directory/.env.production" -f "$directory/docker-compose.yml" config --services | grep -Fx -- "$service" >/dev/null
+}
+for role in observability media cms backend valkey data; do
+  selected="$(docker ps -q --filter "label=com.docker.compose.project=darshan-$site-$role")"
+  while IFS= read -r container; do
+    [[ -n "$container" ]] || continue
+    validate_recovery_container "$container" "$role" || { echo "Recovery ownership mismatch for $role; no containers stopped." >&2; exit 1; }
+  done <<<"$selected"
+done
 # Stop the service before acquiring its manager's lock, avoiding self-deadlock.
 failed=0
 if [[ -f "/etc/systemd/system/darshan-single-vm-$site.service" ]]; then
@@ -35,6 +54,9 @@ for role in observability media cms backend valkey data; do
   current_output="$(docker ps -q --filter "label=com.docker.compose.project=darshan-$site-$role")" || { failed=1; continue; }
   if [[ -n "$current_output" ]]; then
     mapfile -t current <<<"$current_output"
+    for container in "${current[@]}"; do
+      validate_recovery_container "$container" "$role" || { echo "Recovery ownership changed for $role; stopped." >&2; exit 1; }
+    done
     docker stop "${current[@]}" || { echo "FAIL: scoped $role stop" >&2; failed=1; }
   fi
 done

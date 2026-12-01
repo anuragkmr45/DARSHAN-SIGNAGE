@@ -882,6 +882,8 @@ export interface DiagnosticsInfo {
   version: string
   dnsResolution?: boolean
   apiReachable?: boolean
+  sampledAt?: string
+  apiError?: string
   latency?: number
   playerState?: PlayerState
   playbackMode?: PlaybackMode
