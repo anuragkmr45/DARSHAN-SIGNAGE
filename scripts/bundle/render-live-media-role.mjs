@@ -54,7 +54,7 @@ http {
     location / { return 404; }
   }
 }
-`, 0o640)
+`, 0o644)
   fs.copyFileSync(path.join(repo, 'docs/runbooks/live-media-vm-deployment.md'), path.join(mediaDir, 'README.md'))
   if (env.MEDIA_TLS_CERT_FILE || env.MEDIA_TLS_KEY_FILE) {
     for (const key of ['MEDIA_TLS_CERT_FILE', 'MEDIA_TLS_KEY_FILE', 'TRANSPORT_CA_CERT_FILE']) required(key)

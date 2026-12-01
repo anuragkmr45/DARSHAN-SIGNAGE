@@ -44,3 +44,12 @@ trust confirmation can be presented normally. No execution-policy override is us
 The configuration manifest's private-key inventory now includes the exact Media
 TLS leaf only for single-VM Live packages. The inventory/allowlist regression
 checks both topologies and disabled Live; CA private-key rejection remains in force.
+
+Media follow-up regressions cover a separate image-load preflight before private
+inputs exist, canonical CMS origins on default and nondefault HTTPS ports, and
+the monitoring gateway's file ownership. The gateway runs as UID1000 to read its
+UID1000 mode0600 TLS inputs, with no added capabilities and a UID1000 temporary
+cache. A real cached Nginx container reproduced the previous certificate read
+failure; the corrected container passed startup and certificate-verified HTTPS.
+The public Nginx configuration is mode0644; private key modes are unchanged.
+These checks do not substitute for the complete Media/watchdog/Live rehearsal.

@@ -86,6 +86,7 @@ services:
     image: ${NGINX_IMAGE}
     pull_policy: never
     restart: unless-stopped
+    user: "1000:1000"
     <<: [*darshan-log, *exporter-resources]
     depends_on:
       - node-exporter
@@ -98,7 +99,6 @@ services:
     read_only: true
     tmpfs:
       - /tmp:mode=1777
-      - /var/cache/nginx:mode=0755
+      - /var/cache/nginx:uid=1000,gid=1000,mode=0700,size=16m
     cap_drop: [ALL]
-    cap_add: [SETUID, SETGID, CHOWN]
     security_opt: ["no-new-privileges:true"]
