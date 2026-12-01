@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { FastifyInstance } from 'fastify';
 import { randomUUID } from 'crypto';
 import { eq, inArray } from 'drizzle-orm';
@@ -9,6 +9,7 @@ import { getDatabase, schema } from '@/db';
 import { HTTP_STATUS } from '@/http-status-codes';
 import { reconcileEmergencyTransitions } from '@/services/emergency-transition-outbox';
 import { getActiveEmergencyForScreen } from '@/screens/playback';
+import * as s3 from '@/s3';
 
 function emergencyHeaders(adminToken: string, idempotencyKey = randomUUID()) {
   return {
@@ -40,6 +41,10 @@ async function issueAdminToken() {
     .set({ permissions: { grants: mergedGrants } })
     .where(eq(schema.roles.id, adminRole.id));
 
+  // Migrations seed canonical roles before the shared test seed runs; use the
+  // actual persisted role rather than the helper's historical fixed UUID.
+  await db.update(schema.users).set({ role_id: adminRole.id }).where(eq(schema.users.id, testUser.id));
+
   const token = await generateAccessToken(testUser.id, testUser.email, adminRole.id, adminRole.name);
   await createSessionRepository().create({
     user_id: testUser.id,
@@ -62,8 +67,66 @@ describe('Emergency routes production contract', () => {
     await closeTestServer(server);
   });
   afterEach(async () => {
+    vi.restoreAllMocks();
     await getDatabase().update(schema.emergencies).set({ is_active: false, cleared_at: new Date() })
       .where(eq(schema.emergencies.triggered_by, testUser.id));
+  });
+
+  it('delivers the verified READY descriptor with media emergency playback', async () => {
+    // Only storage availability is synthetic; auth, DB selection and the
+    // actual HTTP snapshot serialization run against the isolated database.
+    vi.spyOn(s3, 'headObject').mockResolvedValue({ $metadata: {}, ContentLength: 1234, ContentType: 'image/png' });
+    const sign = vi.spyOn(s3, 'getPresignedUrl').mockResolvedValue('https://storage.example.test/verified-emergency.png');
+    const db = getDatabase();
+    const screenId = randomUUID(), mediaId = randomUUID(), objectId = randomUUID();
+    const digest = 'e'.repeat(64);
+    await db.insert(schema.screens).values({ id: screenId, name: 'Emergency descriptor receiver', status: 'ACTIVE' });
+    await db.insert(schema.storageObjects).values({
+      id: objectId, bucket: 'media-ready', object_key: `emergency/${mediaId}.png`,
+      content_type: 'image/png', size: 1234, sha256: digest,
+    });
+    await db.insert(schema.media).values({
+      id: mediaId, name: 'Verified emergency image', type: 'IMAGE', status: 'READY',
+      ready_object_id: objectId, source_content_type: 'image/png', created_by: testUser.id,
+    });
+    const response = await server.inject({
+      method: 'POST', url: '/api/v1/emergency/trigger', headers: emergencyHeaders(adminToken),
+      payload: { message: 'Verified emergency', media_id: mediaId, screen_ids: [screenId] },
+    });
+    expect(response.statusCode).toBe(HTTP_STATUS.CREATED);
+    const triggered = response.json();
+    const snapshot = await server.inject({
+      method: 'GET', url: `/api/v1/device/${screenId}/snapshot?include_urls=true`,
+      headers: { authorization: `Bearer ${adminToken}` },
+    });
+    expect(snapshot.statusCode).toBe(HTTP_STATUS.OK);
+    const delivered = snapshot.json().emergency;
+    expect(delivered).toMatchObject({
+      id: triggered.id, kind: 'MEDIA', media_id: mediaId, type: 'IMAGE',
+      content_type: 'image/png', size: 1234, sha256: digest,
+      ready_object_id: objectId, ready_object_sha256: digest, version: `${triggered.id}:1`,
+    });
+    expect(delivered?.media_url).toMatch(/^https?:\/\//);
+    expect(sign).toHaveBeenCalledWith('media-ready', `emergency/${mediaId}.png`, expect.objectContaining({ audience: 'device' }));
+    const noUrlsResponse = await server.inject({
+      method: 'GET', url: `/api/v1/device/${screenId}/snapshot?include_urls=false`,
+      headers: { authorization: `Bearer ${adminToken}` },
+    });
+    expect(noUrlsResponse.statusCode).toBe(HTTP_STATUS.OK);
+    const withoutUrls = noUrlsResponse.json().emergency;
+    expect(withoutUrls).toMatchObject({ media_url: null, sha256: null, size: null });
+
+    // A source object hash must never be substituted for missing READY data.
+    const sourceId = randomUUID();
+    await db.insert(schema.storageObjects).values({
+      id: sourceId, bucket: 'media-source', object_key: `source/${mediaId}.png`,
+      content_type: 'image/png', size: 9876, sha256: 'f'.repeat(64),
+    });
+    await db.update(schema.storageObjects).set({ sha256: null }).where(eq(schema.storageObjects.id, objectId));
+    await db.update(schema.media).set({ source_bucket: 'media-source', source_object_key: `source/${mediaId}.png`, source_size: 9876 }).where(eq(schema.media.id, mediaId));
+    const incomplete = await getActiveEmergencyForScreen(screenId, { db, includeUrls: true, audience: 'device' });
+    expect(incomplete?.sha256).toBeNull();
+    expect(incomplete?.sha256).not.toBe('f'.repeat(64));
   });
 
   it('expires historical missing-target records without blocking another emergency', async () => {

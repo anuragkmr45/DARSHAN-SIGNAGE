@@ -8,7 +8,7 @@ import {
   type ResolvedDefaultMedia,
 } from '@/utils/default-media';
 import { resolveAspectRatio } from '@/utils/aspect-ratio';
-import { getPresignedUrl } from '@/s3';
+import { getPresignedUrl, type S3UrlAudience } from '@/s3';
 import {
   buildResolvedMediaMap,
   buildResolvedMediaRecord,
@@ -620,6 +620,7 @@ export async function getActiveEmergencyForScreen(
   options: {
     db?: ReturnType<typeof getDatabase>;
     includeUrls?: boolean;
+    audience?: S3UrlAudience;
     groupIds?: string[];
     activeEmergencies?: EmergencyRecord[];
   } = {}
@@ -680,7 +681,7 @@ export async function getActiveEmergencyForScreen(
 
   const resolvedEmergencyMedia =
     options.includeUrls && (emergency as any).media_id
-      ? await buildResolvedMediaRecord((emergency as any).media_id, db)
+      ? await buildResolvedMediaRecord((emergency as any).media_id, db, options.audience ?? 'cms')
       : null;
   const requestedMediaId = (emergency as any).media_id ?? null;
   const mediaIsPlayable = options.includeUrls
@@ -709,6 +710,13 @@ export async function getActiveEmergencyForScreen(
         : effectiveMedia?.type ?? null,
     content_type: effectiveMedia?.content_type ?? null,
     source_content_type: effectiveMedia?.source_content_type ?? null,
+    // Emergency media uses the same immutable delivered representation as
+    // ordinary playback. A signed URL alone cannot authorize cached bytes.
+    size: effectiveMedia?.size ?? null,
+    sha256: effectiveMedia?.ready_object_sha256 ?? null,
+    ready_object_id: effectiveMedia?.ready_object_id ?? null,
+    ready_object_sha256: effectiveMedia?.ready_object_sha256 ?? null,
+    ready_object_created_at: effectiveMedia?.ready_object_created_at ?? null,
     screen_ids: emergencyScreenIds,
     screen_group_ids: emergencyGroupIds,
     target_all: (emergency as any).target_all ?? false,

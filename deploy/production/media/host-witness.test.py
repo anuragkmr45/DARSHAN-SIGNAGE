@@ -25,6 +25,18 @@ EPOCH = '6e8746b0-714d-4950-bf72-42c0576f09f5'
 
 
 class HostWitnessTests(unittest.TestCase):
+    def test_only_imported_docker_unavailability_is_retryable(self):
+        self.assertEqual(witness.classify_failure(watchdog.WatchdogError('DOCKER_OPERATION_UNAVAILABLE')),
+                         ('DOCKER_OPERATION_UNAVAILABLE', 3))
+        self.assertEqual(witness.classify_failure(witness.WitnessError('DOCKER_OPERATION_UNAVAILABLE')),
+                         ('DOCKER_OPERATION_UNAVAILABLE', 2))
+        self.assertEqual(witness.classify_failure(watchdog.WatchdogError('TARGET_IDENTITY_CHANGED')),
+                         ('WatchdogError', 2))
+        self.assertEqual(witness.classify_failure(RuntimeError('DOCKER_OPERATION_UNAVAILABLE')),
+                         ('RuntimeError', 2))
+        self.assertEqual(witness.classify_failure(witness.WitnessError('PID_REUSE_REJECTED')),
+                         ('PID_REUSE_REJECTED', 2))
+
     @contextlib.contextmanager
     def tls_server(self, slow=False):
         with tempfile.TemporaryDirectory() as directory:

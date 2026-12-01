@@ -6,11 +6,11 @@ separate Compose projects, named volumes, TLS validation and offline images.
 The CMS HTTPS origin and all service addresses use the same VM IPv4 address.
 
 The operator selected 192.168.128.74, currently an Ubuntu 26.04 amd64 CMS VM,
-for a fresh installation serving 10–15 players and two or three concurrent
-Live streams. The reported Docker 29.1.3, Compose 2.40.3 and Python/OpenSSL/
+for a fresh installation serving 10–15 players. Concurrent Live capacity has
+not been established. The reported Docker 29.1.3, Compose 2.40.3 and Python/OpenSSL/
 curl/jq/systemd/tar/sha256sum commands already exist. Preserve these host tools.
 The reported 956 MiB memory and 18 GiB root filesystem are insufficient.
-Initial allocation: 12 vCPU, 24 GiB RAM, 200 GiB disk. This allows host overhead
+Initial allocation: 24 vCPU, 24 GiB RAM, 200 GiB disk. This allows host overhead
 above the approximately 15 GiB aggregate container memory limits. This is a starting
 allocation for qualification, not measured player or Live capacity.
 
@@ -61,6 +61,13 @@ The installed `darshan-single-vm-<site>.service` manages boot/start/stop through
 `manage-single-vm.sh`; Live is enabled after Media is ready, including after a
 Backend restart. Individual Backend start commands reset Live to disabled and
 must not replace the single-VM management command.
+
+The host witness retries transient Docker-management unavailability with exit3
+using the existing systemd restart policy. Each retry revalidates the exact
+container, image, managed instance, heartbeat and process identity. Configuration
+and identity-fence failures remain terminal exit2; monitoring deadlines remain
+unchanged. A failed Media activation stops its exact new container; recover with
+the packaged Media `start.sh`, which allocates a fresh managed instance.
 
 ## Current qualification boundary
 

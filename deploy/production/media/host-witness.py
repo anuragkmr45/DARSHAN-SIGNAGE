@@ -25,6 +25,15 @@ class WitnessError(Exception):
     pass
 
 
+def classify_failure(error):
+    """Retry only unavailable Docker management, never a failed identity fence."""
+    if isinstance(error, WitnessError):
+        return str(error), 2
+    if type(error).__name__ == 'WatchdogError' and str(error) == 'DOCKER_OPERATION_UNAVAILABLE':
+        return 'DOCKER_OPERATION_UNAVAILABLE', 3
+    return type(error).__name__, 2
+
+
 def private_bytes(path, uid=0, limit=65536):
     fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
     try:
@@ -277,5 +286,6 @@ if __name__ == '__main__':
     try:
         main()
     except Exception as error:
-        print(json.dumps({'event': 'host_witness_rejected', 'code': str(error) if isinstance(error, WitnessError) else type(error).__name__}), flush=True)
-        sys.exit(2)
+        code, status = classify_failure(error)
+        print(json.dumps({'event': 'host_witness_rejected', 'code': code}), flush=True)
+        sys.exit(status)

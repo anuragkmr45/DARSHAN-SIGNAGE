@@ -812,8 +812,8 @@ export async function deviceTelemetryRoutes(fastify: FastifyInstance) {
         // The control frame is fixed before URL/media access. Never select again
         // when a captured frame deliberately has no scheduled publication.
         const emergency = frame ? frame.emergencyRow ? await getActiveEmergencyForRuntime(deviceId, {
-          db, includeUrls, groupIds: frame.groups, activeEmergencies: [frame.emergencyRow],
-        }) : null : await getActiveEmergencyForRuntime(deviceId, { db, includeUrls });
+          db, includeUrls, audience: 'device', groupIds: frame.groups, activeEmergencies: [frame.emergencyRow],
+        }) : null : await getActiveEmergencyForRuntime(deviceId, { db, includeUrls, audience: 'device' });
         const resolvedDefaultMedia = frame ? frame.fallback : await resolveDefaultMediaForScreen(screen, db);
         const defaultMediaPayload = await serializeResolvedDefaultMedia(resolvedDefaultMedia, includeUrls);
 
