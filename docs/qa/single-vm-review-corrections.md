@@ -44,4 +44,3 @@ trust confirmation can be presented normally. No execution-policy override is us
 The configuration manifest's private-key inventory now includes the exact Media
 TLS leaf only for single-VM Live packages. The inventory/allowlist regression
 checks both topologies and disabled Live; CA private-key rejection remains in force.
-

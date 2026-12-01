@@ -58,7 +58,9 @@ for role in data valkey backend cms observability media; do
   fi
   run_role "$role" ./verify-role.sh
   run_role "$role" ./prepare-host.sh
-  run_role "$role" ./load-images.sh
+  if ! run_role "$role" ./load-images.sh --verify-loaded; then
+    run_role "$role" ./load-images.sh
+  fi
 done
 source ./prepare-admin-input.sh
 if "$replace_cms" && [[ ! -f "$state/old-cms-stopped" ]]; then

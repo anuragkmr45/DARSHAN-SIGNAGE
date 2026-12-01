@@ -42,7 +42,10 @@ required. Do not reuse the older site-time patch manifest for this variant.
 
 `verify-package.sh` checks the pinned release public key, signature and complete
 file checksums. `install-single-vm.sh` stages and verifies every role and loads
-offline images before replacing the explicitly named old CMS containers.
+offline images before replacing the explicitly named old CMS containers. On retry,
+matching signed image IDs and platforms are verified and reused. Media image-load
+preflight checks capacity before private Live inputs exist; activation still
+requires the full protected identity, certificate and host-witness checks.
 The `--replace-cms` option is restricted to `darshan-pxe-drdo-cms` and its
 known CMS/exporter/gateway services. It stops and retains those containers, recording
 their IDs for recovery. It does not prune Docker, erase arbitrary

@@ -97,6 +97,21 @@ class GeneratedGatewayTests(unittest.TestCase):
             self.assertEqual(p['backend'],{'baseUrl':'https://192.168.128.74:3000','socketIoUrl':'wss://192.168.128.74:3000'})
             self.assertEqual(p['transportTls']['caPath'],r'C:\ProgramData\DARSHAN\transport-ca.crt')
 
+class ImageReuseTests(unittest.TestCase):
+    def test_retry_reuses_only_exact_verified_images(self):
+        with tempfile.TemporaryDirectory(prefix='darshan-image-retry-') as name:
+            root=Path(name)
+            for role in ['data','valkey','backend','cms','observability','media']:(root/role).mkdir()
+            start=INSTALLER.index('for role in data valkey backend cms observability media; do')
+            end=INSTALLER.index('source ./prepare-admin-input.sh',start)
+            body=INSTALLER[start:end]
+            function='run_role(){ echo "$*" >> "$TRACE"; if [[ "$1" == media && "$2" == ./load-images.sh && "${3:-}" == --verify-loaded ]]; then return 1; fi; };\n'
+            result=run(['bash','-c','set -eu; '+function+body],env={**os.environ,'release_root':str(root),'TRACE':str(root/'trace')})
+            self.assertEqual(result.returncode,0,result.stderr)
+            calls=(root/'trace').read_text().splitlines()
+            self.assertEqual([x for x in calls if x.endswith('./load-images.sh')],['media ./load-images.sh'])
+            self.assertEqual(len([x for x in calls if x.endswith('--verify-loaded')]),6)
+
 class FinalizationRetryTests(unittest.TestCase):
     def test_failure_after_completion_before_wrapper_marker(self):
         with tempfile.TemporaryDirectory(prefix='darshan-finalize-review-') as name:
