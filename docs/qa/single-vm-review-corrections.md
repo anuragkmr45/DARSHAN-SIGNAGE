@@ -1,0 +1,29 @@
+# Single-VM independent review corrections
+
+Review input: `SINGLE_VM_FIVE_PASS_REVIEW_20261201T175155.md` and
+`SINGLE_VM_BUILDER_FINAL_INSTRUCTIONS_20261201T175155.txt` in the workspace OUTPUT
+directory. Findings were checked again against the changing implementation.
+
+| Finding | Correction | Regression / qualification boundary |
+|---|---|---|
+| Peer metrics port mismatch | Both curl URL and resolve tuple select the expected peer's port; per-role documentation corrected | PASS: rendered compatibility script makes real verified HTTPS requests to four unequal loopback ports. PASS: rendered Prometheus contains the five correct role ports. |
+| Player Live opt-in absent | Generated player profile enables Live when Media is included. Native installer explicitly selects the site profile, production mode, matching HTTPS/WSS, strict TLS and Live; native doctor checks effective configuration | PASS: actual generated Windows JSON, endpoints and CA path. PASS: both helpers parse in native Windows PowerShell 5.1. Authenticated capability/desktop qualification remains NOT RUN here. |
+| Retry after Backend startup / lost marker | Existing protected witness must equal retained generation/epoch and is never rewritten on retry. Wrapper consults actual DB run state and checks authority before recording local progress | PASS: failure-injection shell fixture reruns the actual installer segment with an existing protected root-owned witness and accepted DB state. This simulated DB state is not a real DB interruption qualification. |
+| Retry after finalization / password deletion | Finalizer recognizes matching completed release/site/role-manifest state before requiring a bootstrap password | PASS: generated finalizer completes, removes the password, survives a simulated caller exit before its marker and retries without repeating acceptance. A changed manifest is rejected. |
+| Invalid input after old CMS removal | Input helper validates file mode/type, single-line content and Backend password policy before CMS stop; invalid input can be corrected. Old CMS containers are retained, with their IDs recorded | PASS: invalid modes/passwords/multiline values do not reach the stop boundary; corrected input resumes. Real target retirement remains NOT RUN. |
+| Tar umask changes signed modes | Signed role extraction restores archive modes after signature, type and path checks | PASS: actual signed-role installer under root extracts owned archives with 0640 secrets under both 0022 and 0077 caller umasks. |
+| Offline Python / host prerequisites | Hashing/path checks use compatible standard-library code; host preflight requires Python >=3.8, Ubuntu version/amd64, native tools, Docker/Compose and package resource policy before replacement | Target inventory confirms Ubuntu26.04 amd64, Docker29.1.3, Compose2.40.3 and listed native tools. Full target preflight and resource increase remain NOT RUN. Missing approved OS packages, if any, must be supplied before retirement; target downloads are never used. |
+| Endpoint sweep / FDE lifecycle | Single-VM ports, Live leaf TLS inputs, ordinary authority reconciliation and start ordering are retained. Package is explicitly fresh-install-only; retry/restart are not described as update | Final generated endpoint matrix, real install/restart and old-CMS recovery qualification remain NOT RUN in this source-only record. |
+| Exact artifacts / visible playback / capacity | Native Windows and runtime builds run from recorded source; final matching exports require a fresh seal after fixes | NOT RUN in this source-only record: final artifact hashes, installed native playback, Take Down/default restoration, Live RTP/teardown, emergency/clear, authorized reboot, 10–15-player/two-or-three-stream capacity and soak. |
+
+Other focused checks: 25 bundle/layout/Compose tests, seven real OpenSSL Media
+certificate checks and eleven Backend production-command contract tests PASS.
+Shell syntax and whitespace checks PASS. The native Player unit/integration run
+must be recorded from its actual completion result; do not infer it from a build.
+
+No target VM was cleared or deployed by these regression tests. Test archives use
+their own temporary signing key, unique `/opt/darshan/qa-umask-*` directories and
+cleanup; the normal release trust key and existing services are untouched.
+
+The package author must replace this source-stage boundary with final evidence
+in the handoff, keeping PASS, FAIL, SIMULATED, NOT RUN and BLOCKED distinct.

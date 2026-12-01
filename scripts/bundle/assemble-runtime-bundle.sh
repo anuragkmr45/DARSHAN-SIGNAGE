@@ -336,6 +336,9 @@ stage_player_bundle() {
     "runtime": {
       "mode": "$runtime_mode"
     },
+    "livePlayback": {
+      "enabled": ${INCLUDE_LIVE_MEDIA:-false}
+    },
     "realtime": {
       "enabled": true,
       "signedAuthEnabled": true,
@@ -1141,13 +1144,21 @@ EOF
 #!/usr/bin/env bash
 set -euo pipefail
 [[ -f "$env_file" ]] || { echo "$env_file is missing." >&2; exit 1; }
-[[ -f ./bootstrap-secrets/admin-password && ! -L ./bootstrap-secrets/admin-password ]] || { echo "Final installation acceptance requires bootstrap-secrets/admin-password." >&2; exit 1; }
-[[ "\$(stat -c '%a' ./bootstrap-secrets/admin-password)" == "600" ]] || { echo "bootstrap-secrets/admin-password must have mode 0600." >&2; exit 1; }
+source ./$env_file
 source ./deployment-control.sh
 acquire_deployment_lock
 require_prepared_host
 state="\$(./deployment-state.sh status)"
 [[ "\$(jq -r '.run.mode // empty' <<<"\$state")" == "INSTALL" ]] || { echo "The recorded deployment is not an installation." >&2; exit 1; }
+if jq -e --arg release "\$DARSHAN_RELEASE_ID" --arg site "\$SITE_NAME" --arg manifest "\$(sha256sum ROLE_MANIFEST.sha256 | cut -d' ' -f1)" \
+  '.run.status == "COMPLETE" and .run.last_step == "FULL_ACCEPTANCE_COMPLETE" and .run.release_id == \$release and .run.site_name == \$site and .run.role_manifest_sha256 == \$manifest' <<<"\$state" >/dev/null; then
+  ./health-check.sh
+  rm -f ./bootstrap-secrets/admin-password
+  echo "This signed installation already completed full acceptance; no bootstrap password is required."
+  exit 0
+fi
+[[ -f ./bootstrap-secrets/admin-password && ! -L ./bootstrap-secrets/admin-password ]] || { echo "Final installation acceptance requires bootstrap-secrets/admin-password." >&2; exit 1; }
+[[ "\$(stat -c '%a' ./bootstrap-secrets/admin-password)" == "600" ]] || { echo "bootstrap-secrets/admin-password must have mode 0600." >&2; exit 1; }
 [[ "\$(jq -r '.run.status // empty' <<<"\$state")" == "RUNNING" ]] || { echo "The installation is not awaiting final acceptance." >&2; exit 1; }
 [[ "\$(jq -r '.run.last_step // empty' <<<"\$state")" == "BACKEND_ACCEPTED" ]] || { echo "Backend acceptance must complete before final acceptance." >&2; exit 1; }
 ./acceptance-check.sh --scope full --password-file ./bootstrap-secrets/admin-password
@@ -1586,8 +1597,8 @@ check_gateway() {
   local port_variable="\${expected_role^^}_METRICS_GATEWAY_HOST_PORT" gateway_port
   gateway_port="\${!port_variable}"
   payload="\$(curl --fail --silent --show-error --cacert $ca_path \
-    --resolve "\${host}:\${METRICS_GATEWAY_HOST_PORT}:\${bind}" \
-    "https://\${host}:\${METRICS_GATEWAY_HOST_PORT}/darshan/compatibility")"
+    --resolve "\${host}:\${gateway_port}:\${bind}" \
+    "https://\${host}:\${gateway_port}/darshan/compatibility")"
   check_document "\$expected_role" "\$payload"
 }
 
@@ -5335,7 +5346,7 @@ This folder runs PostgreSQL and MinIO only.
 - PostgreSQL: $POSTGRES_HOST_PORT/tcp
 - MinIO API: $MINIO_HOST_PORT/tcp
 - MinIO Console: $MINIO_CONSOLE_PORT/tcp
-- TLS metrics gateway: $METRICS_GATEWAY_HOST_PORT/tcp, only from the Observability VM
+- TLS metrics gateway: $DATA_METRICS_GATEWAY_HOST_PORT/tcp, only from the Observability role
 
 Node and PostgreSQL exporters are private Compose services. Prometheus reaches
 them only through the TLS metrics gateway.
@@ -5357,7 +5368,7 @@ This folder runs Valkey as the notification-only realtime bus.
 ## Reachability
 
 - Valkey: TLS-only, authenticated TCP on $VALKEY_HOST_PORT/tcp at $VALKEY_PRIVATE_HOST
-- TLS metrics gateway: $METRICS_GATEWAY_HOST_PORT/tcp, only from the Observability VM
+- TLS metrics gateway: $VALKEY_METRICS_GATEWAY_HOST_PORT/tcp, only from the Observability role
 
 The production health check verifies the transport CA, server identity, TLS
 encryption, and the Valkey password. Do not use a plaintext \`valkey-cli ping\`
@@ -5393,7 +5404,7 @@ run \`./finalize-install.sh\` to complete full acceptance. For an upgrade, set
 - Valkey bus target: \`rediss://\` with an authenticated URL supplied only by
   \`secrets/valkey-url\`; PostgreSQL and Valkey transport CAs are verified
 - Worker: background jobs only, no public port
-- TLS metrics gateway: $METRICS_GATEWAY_HOST_PORT/tcp, only from the Observability VM
+- TLS metrics gateway: $BACKEND_METRICS_GATEWAY_HOST_PORT/tcp, only from the Observability role
 EOF
 
   cat > "$PROD_RECOVERY_DIR/README.md" <<EOF
@@ -5441,7 +5452,7 @@ This folder runs the prebuilt CMS through Nginx with HTTPS termination.
 - API/socket proxy target: https://$BACKEND_PRIVATE_HOST:$API_HOST_PORT
 - Grafana upstream target: https://$PROD_GRAFANA_UPSTREAM_HOST:$PROD_GRAFANA_UPSTREAM_PORT
 - Grafana path: $CMS_PRODUCTION_ORIGIN/grafana/
-- TLS metrics gateway: $METRICS_GATEWAY_HOST_PORT/tcp, only from the Observability VM
+- TLS metrics gateway: $CMS_METRICS_GATEWAY_HOST_PORT/tcp, only from the Observability role
 
 The Nginx status listener is internal to the CMS Docker network and is
 not published on the VM.
@@ -5450,7 +5461,7 @@ EOF
   if [[ -n "$OBSERVABILITY_PRIVATE_HOST" ]]; then
     media_metrics_description="- Optional Media VM node target: not included in this bundle"
     if [[ "$INCLUDE_LIVE_MEDIA" == true ]]; then
-      media_metrics_description="- Media VM node target: https://$MEDIA_PRIVATE_HOST:$METRICS_GATEWAY_HOST_PORT/node/metrics"
+      media_metrics_description="- Media VM node target: https://$MEDIA_PRIVATE_HOST:$MEDIA_METRICS_GATEWAY_HOST_PORT/node/metrics"
     fi
     cat > "$PROD_OBSERVABILITY_DIR/README.md" <<EOF
 # Production Observability Bundle

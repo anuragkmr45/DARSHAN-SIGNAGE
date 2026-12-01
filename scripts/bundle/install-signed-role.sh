@@ -94,7 +94,10 @@ release_required=$((expanded_bytes + 1073741824))
   exit 1
 }
 staging="$(mktemp -d "$release_root/.${role}.partial.XXXXXX")"
-tar -xzf "$archive" --no-same-owner --no-same-permissions -C "$staging"
+# The signed role manifest requires exact modes. Caller umask must not strip
+# group read permission from 0640 secrets. Archive authenticity/type/path checks
+# above are mandatory before restoring signed modes in this root-owned staging.
+tar -xzf "$archive" --no-same-owner --same-permissions -C "$staging"
 chown -R root:docker "$staging/$role"
 (cd "$staging/$role" && DARSHAN_RELEASE_TRUST_KEY="$trust_key" ./verify-role.sh >/dev/null)
 mv "$staging/$role" "$release_root/$role"

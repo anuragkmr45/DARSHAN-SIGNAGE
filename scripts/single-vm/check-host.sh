@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+for tool in python3 openssl curl jq systemctl tar sha256sum docker ip flock install stat cmp sed awk; do
+  command -v "$tool" >/dev/null || { echo "Missing offline host prerequisite: $tool. Install only from the matching approved host-prerequisites directory." >&2; exit 1; }
+done
+python3 - <<'PY'
+import json,os,platform,shutil,subprocess,sys
+if sys.version_info < (3,8): raise SystemExit('Python 3.8 or newer is required; no target download is attempted.')
+if platform.machine() not in ('x86_64','amd64'): raise SystemExit('This package requires Linux amd64.')
+model=json.load(open('SINGLE_VM.json')); required=model['host_requirements']
+os_release={}
+for line in open('/etc/os-release'):
+    if '=' in line:
+        k,v=line.strip().split('=',1);os_release[k]=v.strip('"')
+if os_release.get('ID')!=required['os_id'] or os_release.get('VERSION_ID')!=required['os_version']:
+    raise SystemExit('Host OS differs from the package offline prerequisites inventory.')
+memory=int(next(line.split()[1] for line in open('/proc/meminfo') if line.startswith('MemTotal:')))//1024
+disk=shutil.disk_usage('/')
+cpu=os.cpu_count() or 0
+if memory<required['minimum_memory_mib'] or cpu<required['minimum_vcpus'] or disk.free<required['minimum_free_disk_bytes']:
+    raise SystemExit('Host resources below package requirement: CPUs=%s memoryMiB=%s freeDiskBytes=%s; increase resources before replacement.'%(cpu,memory,disk.free))
+print(json.dumps({'status':'PASS','os':os_release['PRETTY_NAME'],'architecture':platform.machine(),'python':platform.python_version(),'vcpus':cpu,'memory_mib':memory,'free_disk_bytes':disk.free,'downloads':False}))
+PY
+docker version --format '{{.Server.Version}}'
+docker compose version
+docker info --format '{{.OSType}} {{.Architecture}}'
+echo 'PASS: host prerequisites present; no OS package installation/download performed.'

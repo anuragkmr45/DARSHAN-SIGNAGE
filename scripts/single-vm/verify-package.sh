@@ -12,10 +12,14 @@ for line in (root/'checksums/PACKAGE_SHA256SUMS.txt').read_text().splitlines():
     match=re.fullmatch(r'([0-9a-f]{64})  (.+)',line)
     if not match: raise SystemExit('Invalid package checksum entry')
     expected,name=match.groups(); path=root/name
-    if pathlib.PurePosixPath(name).is_absolute() or '..' in pathlib.PurePosixPath(name).parts or not path.resolve().is_relative_to(root): raise SystemExit('Unsafe checksum path')
+    if pathlib.PurePosixPath(name).is_absolute() or '..' in pathlib.PurePosixPath(name).parts: raise SystemExit('Unsafe checksum path')
+    try: path.resolve().relative_to(root)
+    except ValueError: raise SystemExit('Unsafe checksum path')
     if path.is_symlink() or not stat.S_ISREG(path.stat().st_mode): raise SystemExit('Unsafe package file: '+name)
     with path.open('rb') as stream:
-        digest=hashlib.file_digest(stream,'sha256').hexdigest()
+        digest=hashlib.sha256()
+        for chunk in iter(lambda:stream.read(1024*1024),b''): digest.update(chunk)
+        digest=digest.hexdigest()
     if digest!=expected: raise SystemExit('Checksum mismatch: '+name)
 print('PASS: signed package checksums verified')
 PY

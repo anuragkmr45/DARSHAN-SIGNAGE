@@ -17,6 +17,7 @@ for command in python3 openssl curl jq systemctl tar sha256sum docker ip flock; 
 done
 docker compose version >/dev/null
 bash ./verify-package.sh
+bash ./check-host.sh
 site="$(jq -er .site SINGLE_VM.json)"
 release="$(jq -er .release SINGLE_VM.json)"
 address="$(jq -er .address SINGLE_VM.json)"
@@ -59,6 +60,7 @@ for role in data valkey backend cms observability media; do
   run_role "$role" ./prepare-host.sh
   run_role "$role" ./load-images.sh
 done
+source ./prepare-admin-input.sh
 if "$replace_cms" && [[ ! -f "$state/old-cms-stopped" ]]; then
   old_project="$(jq -er .old_cms_project SINGLE_VM.json)"
   [[ "$old_project" == darshan-pxe-drdo-cms ]] || { echo 'Unknown old CMS project; not removed.' >&2; exit 1; }
@@ -67,13 +69,16 @@ if "$replace_cms" && [[ ! -f "$state/old-cms-stopped" ]]; then
     role="$(docker inspect --format '{{index .Config.Labels "com.docker.compose.service"}}' "$container")"
     case "$role" in cms|node-exporter|nginx-exporter|metrics-gateway) ;; *) echo "Unexpected service in old CMS project: $role" >&2; exit 1 ;; esac
   done
-  printf 'Retiring %s containers from old CMS project %s; keeping volumes and other projects.\n' "${#containers[@]}" "$old_project"
-  if (( ${#containers[@]} )); then docker rm -f "${containers[@]}"; fi
+  printf '%s\n' "${containers[@]}" > "$state/old-cms-container-ids"
+  printf 'Stopping %s containers from old CMS project %s; keeping containers, volumes and other projects.\n' "${#containers[@]}" "$old_project"
+  if (( ${#containers[@]} )); then docker stop "${containers[@]}"; fi
   touch "$state/old-cms-stopped"
 fi
 for role in data valkey; do run_role "$role" ./start.sh; run_role "$role" ./health-check.sh; done
-if [[ ! -f "$state/backend-installed" ]]; then
-  if [[ ! -f "$state/ordinary-authority.json" ]]; then
+if [[ ! -f "$state/ordinary-authority.json" && -e "/etc/darshan/sites/$site/ordinary-authority/ordinary-witness.json" ]]; then
+  echo 'Existing authority has no matching installation record; preserved for recovery.' >&2; exit 1
+fi
+if [[ ! -f "$state/ordinary-authority.json" ]]; then
     python3 - "$state/ordinary-authority.json" "$site" <<'PY'
 import json,os,sys,uuid
 fd=os.open(sys.argv[1],os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
@@ -81,36 +86,36 @@ with os.fdopen(fd,'w') as out:
     json.dump({'version':1,'deployment_id':sys.argv[2],'generation':'1','epoch':str(uuid.uuid4())},out)
     out.flush();os.fsync(out.fileno())
 PY
-  fi
+fi
+witness="/etc/darshan/sites/$site/ordinary-authority/ordinary-witness.json"
+if [[ -e "$witness" || -L "$witness" ]]; then
+  python3 - "$witness" "$state/ordinary-authority.json" <<'PY'
+import json,os,stat,sys
+fd=os.open(sys.argv[1],os.O_RDONLY|os.O_NOFOLLOW)
+with os.fdopen(fd) as stream:
+    info=os.fstat(stream.fileno())
+    if not stat.S_ISREG(info.st_mode) or info.st_uid!=0 or info.st_mode&0o022: raise SystemExit('Unsafe existing ordinary authority; preserved')
+    if json.load(stream)!=json.load(open(sys.argv[2])): raise SystemExit('Existing ordinary authority differs from retained identity; preserved')
+PY
+else
   run_role backend ./authority-maintenance.sh write --maintenance-confirmed --deployment "$site" \
     --generation "$(jq -er .generation "$state/ordinary-authority.json")" --epoch "$(jq -er .epoch "$state/ordinary-authority.json")"
-  bootstrap="$release_root/backend/bootstrap-secrets/admin-password"
-  if [[ ! -f "$bootstrap" ]]; then
-    if [[ -n "$password_file" ]]; then
-      [[ -f "$password_file" && ! -L "$password_file" && "$(stat -c '%a' "$password_file")" == 600 ]] || { echo 'Admin password file must be a protected regular file.' >&2; exit 1; }
-      install -m 0600 "$password_file" "$bootstrap"
-    else
-      [[ -t 0 ]] || { echo 'Run in an interactive terminal to enter the initial CMS password.' >&2; exit 1; }
-      read -r -s -p 'Initial CMS administrator password: ' password
-      printf '\n'
-      read -r -s -p 'Repeat initial CMS administrator password: ' confirmation
-      printf '\n'
-      [[ "$password" == "$confirmation" && ${#password} -ge 12 ]] || { unset password confirmation; echo 'Passwords must match and contain at least 12 characters.' >&2; exit 1; }
-      (umask 077; printf '%s' "$password" > "$bootstrap")
-      unset password confirmation
-    fi
-  fi
-  run_role backend ./deploy.sh
-  touch "$state/backend-installed"
-else
-  run_role backend ./start.sh
 fi
+backend_state="$(run_role backend ./deployment-state.sh status)"
+if jq -e '.run.status == "COMPLETE" and .run.mode == "INSTALL" and .run.last_step == "FULL_ACCEPTANCE_COMPLETE"' <<<"$backend_state" >/dev/null; then
+  run_role backend ./start.sh
+else
+  run_role backend ./deploy.sh
+fi
+backend_state="$(run_role backend ./deployment-state.sh status)"
+jq -e --arg release "$release" --arg site "$site" --arg manifest "$(sha256sum "$release_root/backend/ROLE_MANIFEST.sha256" | cut -d' ' -f1)" \
+  '.run.release_id == $release and .run.site_name == $site and .run.role_manifest_sha256 == $manifest and .run.mode == "INSTALL" and ((.run.status == "RUNNING" and .run.last_step == "BACKEND_ACCEPTED") or (.run.status == "COMPLETE" and .run.last_step == "FULL_ACCEPTANCE_COMPLETE"))' <<<"$backend_state" >/dev/null || { echo 'Backend has not reached accepted installation state.' >&2; exit 1; }
+run_role backend ./authority-maintenance.sh check
+touch "$state/backend-installed"
 run_role cms ./start.sh
 run_role cms ./health-check.sh
-if [[ ! -f "$state/install-finalized" ]]; then
-  run_role backend ./finalize-install.sh
-  touch "$state/install-finalized"
-fi
+run_role backend ./finalize-install.sh
+touch "$state/install-finalized"
 private="/etc/darshan/sites/$site/live"
 if [[ ! -f "$state/live-provisioned" ]]; then
   if [[ ! -d "$private/backend" ]]; then run_role backend python3 ./provision-live-private.py backend --metadata ./LIVE_RUNTIME.json; fi

@@ -10,7 +10,8 @@ for a fresh installation serving 10–15 players and two or three concurrent
 Live streams. The reported Docker 29.1.3, Compose 2.40.3 and Python/OpenSSL/
 curl/jq/systemd/tar/sha256sum commands already exist. Preserve these host tools.
 The reported 956 MiB memory and 18 GiB root filesystem are insufficient.
-Initial allocation: 8 vCPU, 16 GiB RAM, 200 GiB disk. This is a starting
+Initial allocation: 12 vCPU, 24 GiB RAM, 200 GiB disk. This allows host overhead
+above the approximately 15 GiB aggregate container memory limits. This is a starting
 allocation for qualification, not measured player or Live capacity.
 
 ## Package construction
@@ -43,7 +44,8 @@ required. Do not reuse the older site-time patch manifest for this variant.
 file checksums. `install-single-vm.sh` stages and verifies every role and loads
 offline images before replacing the explicitly named old CMS containers.
 The `--replace-cms` option is restricted to `darshan-pxe-drdo-cms` and its
-known CMS/exporter/gateway services. It does not prune Docker, erase arbitrary
+known CMS/exporter/gateway services. It stops and retains those containers, recording
+their IDs for recovery. It does not prune Docker, erase arbitrary
 directories, remove volumes or stop another project.
 
 Fresh installation refuses preexisting target volumes. It starts dependencies,
@@ -65,3 +67,10 @@ playback, Take Down/default restoration, Live, emergency recovery and restart
 tests are recorded. Syntax/configuration tests are insufficient for acceptance.
 Visible Windows output and 10–15-player concurrent-stream capacity remain
 separate tests. Do not label them PASS from process or API health alone.
+
+This handoff is **fresh-install-only**. Same-release retry and service restart
+are supported; neither operation is a new-release update or a database rollback.
+The old CMS containers can only be restarted after stopping the new site's
+services so their host ports are free. New database/media state is kept in
+separate volumes. Return to the old distributed setup also requires using its
+original player profile and confirming those original services remain available.
