@@ -77,3 +77,15 @@ functions through every INSTALL transition, artifact mismatch, out-of-order step
 terminal-completion requirements and completed-run refusal. Three focused tests
 pass over certificate-verified PostgreSQL. The failed installation remains
 preserved; this runtime change requires rebuilt matching artifacts.
+
+The next native rehearsal stopped during Data image loading, before old CMS was
+stopped: node-exporter metadata named the config digest while the containerd
+image store reported its OCI descriptor digest. The archive contains both.
+The metadata generator now drains the complete tar listing so `grep -q` cannot
+turn SIGPIPE into an incorrect legacy fallback. A real large-listing regression
+reproduces that failure. New signed metadata records both descriptor and config
+digests, permitting Docker's two store representations while rejecting all other
+identities and mismatched platforms; legacy records retain exact-ID behavior.
+The corrected generated loader passes against the actual supplied archive and
+local Docker store. No running service or signed candidate was patched. The
+full offline installation must still run from a newly assembled candidate.

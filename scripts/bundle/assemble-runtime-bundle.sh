@@ -481,12 +481,18 @@ server_os="${server_platform%%/*}"
 server_arch="$(normalize_architecture "${server_platform#*/}")"
 declare -A expected_archives=()
 
-while IFS=$'\t' read -r archive expected_ref expected_id expected_arch expected_os; do
+while IFS=$'\t' read -r archive expected_ref expected_id expected_arch expected_os expected_config_id; do
   [[ -n "$archive" && -n "$expected_ref" && -n "$expected_id" && -n "$expected_arch" && -n "$expected_os" ]] || {
     echo "Malformed signed image metadata row." >&2; exit 1;
   }
   [[ "$archive" != */* && "$archive" != .* ]] || { echo "Unsafe archive name in image metadata: $archive" >&2; exit 1; }
   [[ "$expected_id" =~ ^sha256:[a-f0-9]{64}$ ]] || { echo "Invalid expected image ID for $archive" >&2; exit 1; }
+  # Classic Docker reports the config digest; the containerd image store can
+  # report the OCI descriptor digest. Both identities come from this signed
+  # archive, never from an unverified local tag. Older five-column records retain
+  # their original exact-ID behavior.
+  expected_config_id="${expected_config_id:-$expected_id}"
+  [[ "$expected_config_id" =~ ^sha256:[a-f0-9]{64}$ ]] || { echo "Invalid expected image config ID for $archive" >&2; exit 1; }
   [[ "$expected_os" == "$server_os" && "$expected_arch" == "$server_arch" ]] || {
     echo "Image $expected_ref requires $expected_os/$expected_arch but this Docker host is $server_os/$server_arch." >&2; exit 1;
   }
@@ -505,7 +511,7 @@ while IFS=$'\t' read -r archive expected_ref expected_id expected_arch expected_
   }
   actual_os="${actual_platform%%/*}"
   actual_arch="$(normalize_architecture "${actual_platform#*/}")"
-  [[ "$actual_id" == "$expected_id" ]] || {
+  [[ "$actual_id" == "$expected_id" || "$actual_id" == "$expected_config_id" ]] || {
     echo "Loaded image ID mismatch for $expected_ref: expected $expected_id, got $actual_id." >&2; exit 1;
   }
   [[ "$actual_os" == "$expected_os" && "$actual_arch" == "$expected_arch" ]] || {
@@ -529,7 +535,7 @@ write_image_metadata_manifest() {
   local manifest="$image_dir/IMAGE_MANIFEST.tsv"
   : > "$manifest"
 
-  local archive_name image_ref archive_path config_path image_id platform architecture operating_system
+  local archive_name image_ref archive_path config_path image_id config_id platform architecture operating_system
   while (( $# > 0 )); do
     archive_name="$1"
     image_ref="$2"
@@ -547,7 +553,10 @@ const matching = entries.filter((entry) => Array.isArray(entry.RepoTags) && entr
 if (matching.length !== 1 || typeof matching[0].Config !== "string") process.exit(3);
 process.stdout.write(matching[0].Config);
 ' "$image_ref")" || { echo "Docker archive $archive_path does not contain exactly the expected image tag $image_ref." >&2; exit 1; }
-    if tar -tf "$archive_path" | grep -qx 'index.json'; then
+    config_id="sha256:$(tar -xOf "$archive_path" "$config_path" | sha256sum | awk '{print $1}')"
+    # Consume the complete listing. grep -q can close its pipe early, causing
+    # tar to exit with SIGPIPE under pipefail and falsely select the legacy ID.
+    if tar -tf "$archive_path" | grep -x 'index.json' >/dev/null; then
       image_id="$(tar -xOf "$archive_path" index.json | node -e '
 const expectedRef = process.argv[1];
 let index;
@@ -574,7 +583,7 @@ if (archiveTag !== undefined && archiveTag !== expectedTag) process.exit(8);
 process.stdout.write(image.digest);
 ' "$image_ref")" || { echo "Docker archive OCI index is invalid: $archive_path" >&2; exit 1; }
     else
-      image_id="sha256:$(tar -xOf "$archive_path" "$config_path" | sha256sum | awk '{print $1}')"
+      image_id="$config_id"
     fi
     platform="$(tar -xOf "$archive_path" "$config_path" | node -e '
 let config;
@@ -587,7 +596,7 @@ process.stdout.write(config.architecture + "\t" + config.os);
     [[ "$architecture" =~ ^[A-Za-z0-9_+-]+$ && "$operating_system" =~ ^[A-Za-z0-9_+-]+$ ]] || {
       echo "Docker archive declares an invalid platform: $archive_path" >&2; exit 1;
     }
-    printf '%s\t%s\t%s\t%s\t%s\n' "$archive_name" "$image_ref" "$image_id" "$architecture" "$operating_system" >> "$manifest"
+    printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$archive_name" "$image_ref" "$image_id" "$architecture" "$operating_system" "$config_id" >> "$manifest"
   done
 }
 
