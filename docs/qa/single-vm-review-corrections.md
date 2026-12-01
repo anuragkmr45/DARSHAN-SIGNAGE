@@ -97,3 +97,10 @@ both profiles. The single-VM installer checks every extracted top-level shell
 helper before old CMS retirement. A rebuilt archive supplies the correct mode;
 FDE installation does not require a manual chmod. Existing failed-cohort evidence
 and database bindings are retained and checked before any rehearsal resume.
+
+Native CMS startup reproduced HTTP403: the final production-directory hardening
+left the public `www` tree at0750, unreadable by Nginx's worker UID101. Assembly
+now sets only public web directories0755 and public files0644 after general role
+modes, before signing. Real container-UID tests reproduce denial before the fix,
+verify public assets after it, retain TLS-key0600 and reject linked asset trees.
+The public change does not touch secrets/certificates or alter signed file bytes.

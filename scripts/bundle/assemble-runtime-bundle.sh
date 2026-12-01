@@ -5945,6 +5945,7 @@ if profile_enabled production; then
   done
   chmod 750 "$BUNDLE_ROOT" "$PRODUCTION_ROOT"
   find "$PRODUCTION_ROOT" -type d -exec chmod 750 {} +
+  bash "$PLATFORM_ROOT/scripts/bundle/set-public-cms-modes.sh" "$PROD_CMS_DIR/www"
   find "$PRODUCTION_ROOT" \( -path '*/secrets/*' -o -path '*/worker-secrets/*' \) -type f -exec chmod 640 {} +
   sign_role_manifest "$PROD_DATA_DIR"
   sign_role_manifest "$PROD_VALKEY_DIR"
