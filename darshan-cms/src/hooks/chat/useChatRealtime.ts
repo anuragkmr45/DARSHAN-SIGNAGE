@@ -1,4 +1,5 @@
 import { createQueryHintRefresher } from "@/api/queryHintRefresh";
+import { apiClient } from "@/api/apiClient";
 import { mutationDependencyKeys } from "@/api/mutationEffects";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { InfiniteData, useQueryClient } from "@tanstack/react-query";
@@ -103,11 +104,14 @@ export const useChatRealtime = ({
     // A subscription/session replacement owns both the TTL and its UI hint.
     // Canceling only timers leaves the previous hook state visible forever.
     resetTyping();
+    setRejectedConversationIds([]);
     if (!isAuthenticated) return;
     const socket = connectChatSocket(authToken);
     if (!socket) return;
     let disposed = false;
     let typingConnectionActive = socket.connected;
+    let subscriptionRevision = 0;
+    const sessionGeneration = apiClient.getSessionGeneration();
     const hintRefresher = createQueryHintRefresher(queryClient);
     const pendingHints = new Map<string, readonly unknown[]>();
     const afterHints = new Set<() => void>();
@@ -175,8 +179,11 @@ export const useChatRealtime = ({
     };
 
     const subscribe = () => {
-      if (subscriptionIds.length === 0) return;
+      if (disposed || !typingConnectionActive || subscriptionIds.length === 0) return;
+      const revision = ++subscriptionRevision;
       socket.emit("chat:subscribe", { conversationIds: subscriptionIds }, (ack?: ChatSubscribeAck) => {
+        if (disposed || !typingConnectionActive || revision !== subscriptionRevision ||
+          sessionGeneration !== apiClient.getSessionGeneration()) return;
         const rejectedIds = normalizeRejectedIds(ack);
         setRejectedConversationIds(rejectedIds);
         if (activeConversationId && rejectedIds.includes(activeConversationId)) {
@@ -201,6 +208,7 @@ export const useChatRealtime = ({
     const onDisconnect = () => {
       if (disposed) return;
       typingConnectionActive = false;
+      subscriptionRevision += 1;
       resetTyping();
       setIsConnected(false);
     };

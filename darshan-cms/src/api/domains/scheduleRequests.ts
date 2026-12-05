@@ -8,9 +8,15 @@ import type {
   ScheduleRequestPublishResponse,
   ScheduleRequestReviewResponse,
   ScheduleRequestStatusSummary,
+  ScheduleRequestListItem,
 } from "../types";
 
 export const scheduleRequestsApi = {
+  getById: (requestId: string, signal?: AbortSignal) =>
+    apiClient.request<ScheduleRequestListItem>({
+      path: `${endpoints.scheduleRequests.base}/${encodeURIComponent(requestId)}`,
+      method: "GET", query: { include: "schedule,schedule_items,presentations" }, signal,
+    }),
   list: (params?: ScheduleRequestListParams, signal?: AbortSignal) =>
     apiClient.request<ScheduleRequestListResponse>({
       path: endpoints.scheduleRequests.base,

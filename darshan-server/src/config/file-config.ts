@@ -30,6 +30,18 @@ const urlWithoutCredentials = z
     { message: 'URL values in backend config files must not include credentials' }
   );
 
+/** A recipient origin, never a proxy path or a URL carrying a credential. */
+export const cmsMediaPublicEndpointSchema = z.string().trim().url().refine((value) => {
+  let endpoint: URL;
+  try { endpoint = new URL(value); } catch { return false; }
+  if (!/^https?:\/\/[^/?#]+\/?$/i.test(value) || value.includes('@') || endpoint.username || endpoint.password ||
+      endpoint.search || endpoint.hash || endpoint.pathname !== '/') return false;
+  if (endpoint.protocol === 'https:') return true;
+  const hostname = endpoint.hostname.toLowerCase();
+  return endpoint.protocol === 'http:' && (hostname === 'localhost' || hostname === '[::1]' ||
+    /^127\.(?:\d{1,3}\.){2}\d{1,3}$/.test(hostname));
+}, { message: 'CMS media endpoint must be a credential-free HTTP(S) origin; HTTP is allowed only for loopback QA' });
+
 const backendFileConfigSchema = z
   .object({
     environment: z
@@ -141,6 +153,7 @@ const backendFileConfigSchema = z
         endpoint: urlWithoutCredentials.optional(),
         // Recipient-facing HTTPS media gateway for CMS and player transfers.
         publicEndpoint: urlWithoutCredentials.optional(),
+        cmsPublicEndpoint: cmsMediaPublicEndpointSchema.optional(),
         region: z.string().trim().min(1).optional(),
         cacheReportingEnabled: z.boolean().optional(),
       })
@@ -464,6 +477,7 @@ export function mapBackendFileConfigToEnv(config: BackendFileConfig): Record<str
   }
   putIfDefined(env, 'MINIO_REGION', config.media?.region);
   putIfDefined(env, 'MINIO_PUBLIC_ENDPOINT', config.media?.publicEndpoint);
+  putIfDefined(env, 'MINIO_CMS_PUBLIC_ENDPOINT', config.media?.cmsPublicEndpoint);
   putIfDefined(env, 'DARSHAN_MEDIA_CACHE_REPORTING_ENABLED', config.media?.cacheReportingEnabled);
 
   putIfDefined(env, 'OBSERVABILITY_PROMETHEUS_BASE_URL', config.observability?.prometheusUrl);

@@ -5,6 +5,7 @@ const state = vi.hoisted(() => ({ client: null as QueryClient | null,
   auth: { token: "session-a", user: { id: "self" } } as any,
   values: [] as any[], refs: [] as Array<{ current: any }>, stateIndex: 0, refIndex: 0,
   cleanup: undefined as undefined | (() => void), connected: true,
+  acknowledgements: [] as Array<(payload: unknown) => void>,
   listeners: new Map<string, (payload?: any) => void>(), callbacks: [] as Array<{ run: () => void; ms: number }>,
 }));
 vi.mock("react", async original => ({ ...await original<typeof import("react")>(),
@@ -21,15 +22,17 @@ vi.mock("@tanstack/react-query", async original => ({ ...await original<typeof i
 vi.mock("@/store/hooks", () => ({ useAppSelector: (select: (value: unknown) => unknown) => select({ auth: state.auth }) }));
 vi.mock("@/api/domains/chat", () => ({ chatApi: { resolveConversation: vi.fn(async () => ({})) }, normalizeChatError: () => ({ httpStatus: 0 }) }));
 vi.mock("@/lib/chatSocket", () => ({ connectChatSocket: () => ({
-  connected: state.connected, connect: vi.fn(), emit: vi.fn(),
+  connected: state.connected, connect: vi.fn(),
+  emit: (_event: string, _payload: unknown, ack?: (payload: unknown) => void) => { if (ack) state.acknowledgements.push(ack); },
   on: (event: string, callback: (payload?: any) => void) => state.listeners.set(event, callback),
   off: (event: string, callback: (payload?: any) => void) => { if (state.listeners.get(event) === callback) state.listeners.delete(event); },
 }) }));
 import { useChatRealtime } from "@/hooks/chat/useChatRealtime";
+import { apiClient } from "@/api/apiClient";
 
-const render = (room = "room-a") => {
+const render = (room = "room-a", onRejected?: (id: string) => void) => {
   state.stateIndex = 0; state.refIndex = 0;
-  return useChatRealtime({ activeConversationId: room, subscribedConversationIds: [room] });
+  return useChatRealtime({ activeConversationId: room, subscribedConversationIds: [room], onActiveConversationRejected: onRejected });
 };
 const hint = (patch: Record<string, unknown> = {}) => state.listeners.get("chat:typing")!({ conversationId: "room-a", userId: "peer", isTyping: true, ttlSeconds: 7, ...patch });
 const typing = () => state.values[1] as Record<string, string[]>;
@@ -38,7 +41,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   state.client = new QueryClient(); state.auth = { token: "session-a", user: { id: "self" } };
   state.values = []; state.refs = []; state.stateIndex = 0; state.refIndex = 0;
-  state.listeners.clear(); state.callbacks = []; state.connected = true; state.cleanup = undefined;
+  state.listeners.clear(); state.callbacks = []; state.connected = true; state.cleanup = undefined; state.acknowledgements = [];
   vi.stubGlobal("window", { clearTimeout, setTimeout: (run: () => void, ms: number) => {
     state.callbacks.push({ run, ms }); return setTimeout(run, ms);
   } });
@@ -103,4 +106,47 @@ test("disconnect, route and authentication replacements clear hints and fence ol
   state.auth = { token: undefined, user: undefined }; render("room-b");
   oldSessionTyping({ conversationId: "room-b", userId: "peer", isTyping: true });
   expect(typing()).toEqual({});
+});
+
+test("a delayed subscription rejection cannot act on a newer route or logged-out session", () => {
+  const rejected = vi.fn();
+  render("room-a", rejected);
+  const previousRouteAck = state.acknowledgements[0];
+  render("room-b", rejected);
+  previousRouteAck({ subscribed: [], rejected: ["room-a"] });
+  expect(rejected).not.toHaveBeenCalled();
+  expect(state.values[2]).toEqual([]);
+  const previousSessionAck = state.acknowledgements[1];
+  state.auth = { token: undefined, user: undefined }; render("room-b", rejected);
+  previousSessionAck({ subscribed: [], rejected: ["room-b"] });
+  expect(rejected).not.toHaveBeenCalled();
+  expect(state.values[2]).toEqual([]);
+});
+
+test("an older subscription acknowledgement cannot override a newer reconnect or a current rejection", () => {
+  const rejected = vi.fn();
+  render("room-a", rejected);
+  const oldAck = state.acknowledgements[0];
+  state.listeners.get("disconnect")!();
+  oldAck({ subscribed: [], rejected: ["room-a"] });
+  expect(rejected).not.toHaveBeenCalled();
+  state.listeners.get("connect")!();
+  const currentAck = state.acknowledgements[1];
+  currentAck({ subscribed: ["room-a"], rejected: [] });
+  oldAck({ subscribed: [], rejected: ["room-a"] });
+  expect(rejected).not.toHaveBeenCalled();
+  expect(state.values[2]).toEqual([]);
+  currentAck({ subscribed: [], rejected: ["room-a"] });
+  expect(rejected).toHaveBeenCalledTimes(1);
+  expect(rejected).toHaveBeenCalledWith("room-a");
+});
+
+test("a subscription acknowledgement is fenced immediately when the cookie session generation changes", () => {
+  const rejected = vi.fn();
+  render("room-a", rejected);
+  const ack = state.acknowledgements[0];
+  apiClient.invalidateSession(); // Authentication is fenced before Redux/effect cleanup.
+  ack({ subscribed: [], rejected: ["room-a"] });
+  expect(rejected).not.toHaveBeenCalled();
+  expect(state.values[2]).toEqual([]);
 });

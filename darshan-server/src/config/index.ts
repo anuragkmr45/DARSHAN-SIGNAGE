@@ -7,6 +7,7 @@ import {
   buildRedactedRuntimeConfigSummary,
   requiredProductionFileBackedSecretKeys,
   requiredProductionWorkerFileBackedSecretKeys,
+  cmsMediaPublicEndpointSchema,
 } from './file-config';
 import { parseOffHostBackupLocation } from '@/utils/off-host-backup-location';
 
@@ -55,6 +56,10 @@ const envSchema = z.object({
     const trimmed = value.trim();
     return trimmed.length > 0 ? trimmed : undefined;
   }, z.string().url().optional()),
+  MINIO_CMS_PUBLIC_ENDPOINT: z.preprocess((value) => {
+    if (typeof value !== 'string') return value;
+    return value.trim() || undefined;
+  }, cmsMediaPublicEndpointSchema.optional()),
   // Initial administrator credentials are consumed only by the one-shot
   // production bootstrap command. API and worker processes must be able to
   // run without receiving an administrator password in their environment.
@@ -206,6 +211,11 @@ const parsed = envSchema.safeParse(runtimeEnv.env);
 if (!parsed.success) {
   console.error('Invalid environment variables:', parsed.error.flatten());
   throw new Error('Invalid environment variables');
+}
+
+if (parsed.data.NODE_ENV === 'production' && parsed.data.MINIO_CMS_PUBLIC_ENDPOINT &&
+    new URL(parsed.data.MINIO_CMS_PUBLIC_ENDPOINT).protocol !== 'https:') {
+  throw new Error('Production MINIO_CMS_PUBLIC_ENDPOINT must use HTTPS.');
 }
 
 if (parsed.data.NODE_ENV === 'production' && parsed.data.ADMIN_PASSWORD) {

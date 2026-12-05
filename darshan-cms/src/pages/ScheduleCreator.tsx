@@ -1,10 +1,10 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { ChevronLeft, ChevronRight, Check, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { useSafeMutation } from "@/hooks/useSafeMutation";
-import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { applyMutationEffects } from "@/api/mutationEffects";
 import { ApiError, apiClient } from "@/api/apiClient";
 import { presentationsApi } from "@/api/domains/presentations";
@@ -16,13 +16,16 @@ import { queryKeys } from "@/api/queryKeys";
 import type {
   ReservationConflictItem,
   ScheduleItemPayload,
-  ScreenSnapshot,
+  PresentationSlotPayload,
 } from "@/api/types";
-import { resolveQuickPresetRange, type ScheduleQuickPresetId } from "@/lib/scheduleQuickPresets";
+import { formatLocalDateTime, resolveQuickPresetRange, type ScheduleQuickPresetId } from "@/lib/scheduleQuickPresets";
 import { buildPresentationSlotPayloads, normalizeRestoredSlotMedia } from "@/lib/scheduleCreatorState";
 import { canCreateScheduleFlow } from "@/lib/scheduleAccess";
 import { browserScheduleTimeZone } from "@/lib/scheduleTimeZone";
 import { useAuthorization } from "@/hooks/useAuthorization";
+import { useAppSelector } from "@/store/hooks";
+import { loadScheduleReuseDraft, type ScheduleReuseMode } from "@/lib/scheduleReuse";
+import { currentScheduleAvailability, scheduleAvailabilityKey } from "@/lib/scheduleAvailability";
 
 import { StepLayoutSelect } from "@/components/schedule-creator/StepLayoutSelect";
 import { StepMediaAssign } from "@/components/schedule-creator/StepMediaAssign";
@@ -145,32 +148,58 @@ export default function ScheduleCreator() {
   const [wizardState, setWizardState] = useState<ScheduleWizardState>(initialState);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [hasRestored, setHasRestored] = useState(false);
+  const currentUserId = useAppSelector(state => state.auth.user?.id);
+  const sessionGeneration = apiClient.getSessionGeneration();
+  const routeOwner = useRef({ active: true, key: location.key });
+  routeOwner.current.key = location.key;
+  useEffect(() => { routeOwner.current.active = true; return () => { routeOwner.current.active = false; }; }, []);
+  const currentIntent = useRef("");
+  currentIntent.current = JSON.stringify({ step: currentStep, route: location.key, user: currentUserId,
+    layout: wizardState.selectedLayout?.id, media: wizardState.slotMedia,
+    screens: wizardState.selectedScreenIds, groups: wizardState.selectedGroupIds,
+    name: wizardState.scheduleName, description: wizardState.scheduleDescription,
+    timezone: wizardState.timezone, start: wizardState.startAt, end: wizardState.endAt,
+    priority: wizardState.priority, notes: wizardState.approvalNotes });
+  const draftOwner = useRef(currentUserId);
+  useEffect(() => {
+    if (draftOwner.current === currentUserId) return;
+    draftOwner.current = currentUserId;
+    seededReuse.current = null;
+    setWizardState(initialState);
+    setCurrentStep(1);
+    setHasRestored(false);
+  }, [currentUserId]);
+  const reuseParams = new URLSearchParams(location.search);
+  const reuseId = reuseParams.get("from");
+  const reuseMode = reuseParams.get("action") === "replay" ? "replay" : "reschedule";
+  const reuseKey = reuseId ? `${currentUserId}:${sessionGeneration}:${reuseId}:${reuseMode}` : null;
+  const seededReuse = useRef<string | null>(null);
+  const reuseQuery = useQuery({
+    queryKey: ["schedule-reuse", currentUserId, sessionGeneration, reuseId, reuseMode],
+    queryFn: ({ signal }) => loadScheduleReuseDraft(reuseId!, reuseMode as ScheduleReuseMode, signal),
+    enabled: Boolean(reuseId && currentUserId && canCreateScheduleFlow(authorization.can)),
+    retry: false, staleTime: 0, refetchOnMount: "always", refetchOnWindowFocus: false,
+  });
+  useEffect(() => {
+    if (!reuseKey || !reuseQuery.data || reuseQuery.isFetching || reuseQuery.isError || !reuseQuery.isSuccess || seededReuse.current === reuseKey) return;
+    seededReuse.current = reuseKey;
+    setWizardState({ ...initialState, ...reuseQuery.data });
+    setCurrentStep(1);
+    setHasRestored(true);
+  }, [reuseKey, reuseQuery.data, reuseQuery.isFetching, reuseQuery.isError, reuseQuery.isSuccess]);
+  const draftStorageKey = `scheduleCreatorDraft:${currentUserId ?? "anonymous"}`;
+  const [monotonicNow, setMonotonicNow] = useState(() => performance.now());
 
   const isScheduleStep = currentStep === 4;
   const isReviewStep = currentStep === 5;
   const isTimingStep = isScheduleStep || isReviewStep;
 
-  const screenSnapshotQueries = useQueries({
-    queries: isScheduleStep
-      ? wizardState.selectedScreenIds.map((screenId) => ({
-          queryKey: queryKeys.screenSnapshot(screenId),
-          queryFn: () => screensApi.getSnapshot(screenId, true),
-          enabled: isScheduleStep,
-          staleTime: 30_000,
-        }))
-      : [],
-  });
-
-  const groupSnapshotQueries = useQueries({
-    queries: isScheduleStep
-      ? wizardState.selectedGroupIds.map((groupId) => ({
-          queryKey: queryKeys.screenGroupSnapshot(groupId),
-          queryFn: ({ signal }) => screensApi.getGroupSnapshot(groupId, true, signal),
-          enabled: isScheduleStep,
-          staleTime: 30_000,
-        }))
-      : [],
-  });
+  useEffect(() => {
+    if (!isTimingStep) return;
+    setMonotonicNow(performance.now());
+    const timer = window.setInterval(() => setMonotonicNow(performance.now()), 1_000);
+    return () => window.clearInterval(timer);
+  }, [isTimingStep]);
 
   const reservationPreviewEnabled =
     isTimingStep &&
@@ -178,23 +207,29 @@ export default function ScheduleCreator() {
     wizardState.startAt !== "" &&
     wizardState.endAt !== "";
 
+  const reservationPayload = useMemo(() => ({
+    start_at: formatScheduleTimestamp(wizardState.startAt),
+    end_at: formatScheduleTimestamp(wizardState.endAt),
+    screen_ids: [...new Set(wizardState.selectedScreenIds)].sort(),
+    screen_group_ids: [...new Set(wizardState.selectedGroupIds)].sort(),
+  }), [wizardState.startAt, wizardState.endAt, wizardState.selectedScreenIds, wizardState.selectedGroupIds]);
+  const availabilityKey = scheduleAvailabilityKey(reservationPayload);
+  const currentAvailabilityKey = useRef(availabilityKey);
+  currentAvailabilityKey.current = availabilityKey;
+
   const reservationPreviewQuery = useQuery({
-    queryKey: queryKeys.scheduleReservationsPreview({
-      start_at: wizardState.startAt || null,
-      end_at: wizardState.endAt || null,
-      screen_ids: wizardState.selectedScreenIds,
-      screen_group_ids: wizardState.selectedGroupIds,
+    queryKey: queryKeys.scheduleReservationsPreview(reservationPayload),
+    queryFn: async ({ signal }) => ({
+      data: await scheduleReservationsApi.preview(reservationPayload, signal),
+      draftKey: availabilityKey,
+      sampledMonotonicMs: performance.now(),
+      checkedAt: new Date().toISOString(),
     }),
-    queryFn: () =>
-      scheduleReservationsApi.preview({
-        start_at: formatScheduleTimestamp(wizardState.startAt),
-        end_at: formatScheduleTimestamp(wizardState.endAt),
-        screen_ids: wizardState.selectedScreenIds,
-        screen_group_ids: wizardState.selectedGroupIds,
-      }),
     enabled: reservationPreviewEnabled,
     staleTime: 15_000,
-    refetchInterval: isReviewStep ? 30_000 : false,
+    refetchInterval: isTimingStep ? 30_000 : false,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
   });
   const { refetch: refetchReservationPreview } = reservationPreviewQuery;
 
@@ -206,9 +241,8 @@ export default function ScheduleCreator() {
 
   const scheduleTimingValidation = useMemo(() => {
     const errors: string[] = [];
-    const serverNowMs = reservationPreviewQuery.data?.server_time
-      ? Date.parse(reservationPreviewQuery.data.server_time)
-      : Number.NaN;
+    const preview = currentScheduleAvailability(reservationPreviewQuery.data, availabilityKey, performance.now());
+    const serverNowMs = preview?.serverNowMs ?? Number.NaN;
     const startMs = wizardState.startAt ? new Date(wizardState.startAt).getTime() : NaN;
     const endMs = wizardState.endAt ? new Date(wizardState.endAt).getTime() : NaN;
 
@@ -217,6 +251,12 @@ export default function ScheduleCreator() {
     }
     if (wizardState.endAt && Number.isNaN(endMs)) {
       errors.push("End time is invalid.");
+    }
+    if (wizardState.startAt && Number.isFinite(startMs) && formatLocalDateTime(new Date(startMs)) !== wizardState.startAt.slice(0, 16)) {
+      errors.push("Start time does not exist in the browser's timezone.");
+    }
+    if (wizardState.endAt && Number.isFinite(endMs) && formatLocalDateTime(new Date(endMs)) !== wizardState.endAt.slice(0, 16)) {
+      errors.push("End time does not exist in the browser's timezone.");
     }
     if (wizardState.startAt && !Number.isNaN(startMs) && Number.isFinite(serverNowMs) && startMs <= serverNowMs) {
       errors.push("Start time must be in the future.");
@@ -232,21 +272,23 @@ export default function ScheduleCreator() {
     }
 
     const isChecking = isTimingStep ? reservationPreviewQuery.isFetching : false;
-    const reservationConflicts = reservationPreviewQuery.data?.reservation_conflicts ?? [];
+    const reservationConflicts = preview?.reservation_conflicts ?? [];
+    if (preview && preview.resolved_screen_ids.length === 0) {
+      errors.push("The selected audience has no usable screens. Select a screen or a non-empty group.");
+    }
     if (reservationConflicts.length > 0) {
       errors.push(...reservationConflicts.map(formatConflictLabel));
     }
-    const previewAvailable = !reservationPreviewQuery.isError && reservationPreviewQuery.data &&
-      Number.isFinite(serverNowMs) &&
-      Array.isArray(reservationPreviewQuery.data.reservation_conflicts);
+    const previewAvailable = !reservationPreviewQuery.isError && !reservationPreviewQuery.isPaused && preview;
     if (isTimingStep && reservationPreviewEnabled && !isChecking && !previewAvailable) {
-      errors.push("Unable to verify reservation conflicts. Please try again.");
+      errors.push("Availability is not current. Your draft is preserved; checking will resume automatically when connected.");
     }
 
     return {
       errors,
       isChecking,
       isValid: errors.length === 0 && !isChecking,
+      checkedAt: previewAvailable && !isChecking ? preview.checkedAt : undefined,
     };
   }, [
     wizardState.startAt,
@@ -256,24 +298,10 @@ export default function ScheduleCreator() {
     reservationPreviewQuery.data,
     reservationPreviewQuery.isError,
     reservationPreviewQuery.isFetching,
+    reservationPreviewQuery.isPaused,
+    availabilityKey,
+    monotonicNow,
   ]);
-
-  const selectedTargetScheduleItems = useMemo(() => {
-    const seen = new Set<string>();
-
-    return [...screenSnapshotQueries, ...groupSnapshotQueries].flatMap((query) => {
-      const data = query.data as ScreenSnapshot | undefined;
-      const items = data?.snapshot?.schedule?.items ?? [];
-
-      return items.filter((item) => {
-        if (!item.id || seen.has(item.id)) {
-          return false;
-        }
-        seen.add(item.id);
-        return true;
-      });
-    });
-  }, [screenSnapshotQueries, groupSnapshotQueries]);
 
   const applyQuickPreset = (preset: ScheduleQuickPresetId) => {
     if (wizardState.selectedScreenIds.length === 0 && wizardState.selectedGroupIds.length === 0) {
@@ -288,16 +316,16 @@ export default function ScheduleCreator() {
     if (scheduleTimingValidation.isChecking) {
       toast({
         title: "Checking availability",
-        description: "Wait for the selected screens and groups to finish loading schedule data.",
+        description: "The current availability check is finishing. The form will update automatically.",
       });
       return;
     }
 
-    const resolved = resolveQuickPresetRange(preset, selectedTargetScheduleItems, new Date());
+    const resolved = resolveQuickPresetRange(preset, [], new Date());
     if (!resolved) {
       toast({
-        title: "No free time found",
-        description: "The selected screens/groups do not have a free slot in that preset range.",
+        title: "Preset unavailable",
+        description: "That calendar window cannot provide a valid future start. Choose future times manually.",
         variant: "destructive",
       });
       return;
@@ -314,8 +342,11 @@ export default function ScheduleCreator() {
   };
 
   const refreshSavedDraft = async (domain: "presentation" | "schedule") => {
-    const result = await applyMutationEffects(queryClient, { domain });
-    if (!result.refreshed) toast({ title: "Draft changes saved", description: "Active data could not refresh; reload the data." });
+    const expectedGeneration = apiClient.getSessionGeneration();
+    const owner = routeOwner.current.key;
+    const result = await applyMutationEffects(queryClient, { domain, expectedGeneration });
+    if (expectedGeneration !== apiClient.getSessionGeneration() || !routeOwner.current.active || routeOwner.current.key !== owner) return;
+    if (!result.refreshed) toast({ title: "Draft changes saved", description: "Some current views could not update. Your saved draft is preserved." });
   };
 
   const createPresentationMutation = useSafeMutation(
@@ -440,6 +471,10 @@ export default function ScheduleCreator() {
 
   const handleNext = async () => {
     const expectedGeneration = apiClient.getSessionGeneration();
+    const intent = currentIntent.current;
+    const owner = location.key;
+    const stillCurrent = () => routeOwner.current.active && routeOwner.current.key === owner &&
+      expectedGeneration === apiClient.getSessionGeneration() && currentIntent.current === intent;
     if (currentStep >= STEPS.length) return;
 
     if (currentStep === 1) {
@@ -458,7 +493,7 @@ export default function ScheduleCreator() {
           layout_id: layoutId,
           scope_to_layout: true,
         });
-        if (expectedGeneration !== apiClient.getSessionGeneration()) return;
+        if (!stillCurrent()) return;
         updateState({
           presentationId: presentation.id,
           presentationLayoutId: layoutId,
@@ -496,7 +531,7 @@ export default function ScheduleCreator() {
           presentationId: wizardState.presentationId,
           items: payloadItems,
         });
-        if (expectedGeneration !== apiClient.getSessionGeneration()) return;
+        if (!stillCurrent()) return;
         updateState({
           presentationSlotSyncKey: syncKey,
           presentationSlotSyncPresentationId: wizardState.presentationId,
@@ -520,6 +555,8 @@ export default function ScheduleCreator() {
         return;
       }
 
+      if (!await checkCurrentAvailability(stillCurrent)) return;
+
       if (!wizardState.presentationId) {
         toast({
           title: "Missing presentation",
@@ -542,7 +579,7 @@ export default function ScheduleCreator() {
             end_at: formatScheduleTimestamp(wizardState.endAt),
             scope_to_presentation_id: wizardState.presentationId,
           });
-          if (expectedGeneration !== apiClient.getSessionGeneration()) return;
+          if (!stillCurrent()) return;
           scheduleId = schedule.id;
           updateState({
             scheduleId,
@@ -578,7 +615,7 @@ export default function ScheduleCreator() {
           scheduleId: scheduleId!,
           item: itemPayload,
         });
-        if (expectedGeneration !== apiClient.getSessionGeneration()) return;
+        if (!stillCurrent()) return;
         updateState({
           scheduleItemSyncKey: itemKey,
           scheduleItemSyncScheduleId: scheduleId,
@@ -601,6 +638,10 @@ export default function ScheduleCreator() {
 
   const handleSubmit = async () => {
     const expectedGeneration = apiClient.getSessionGeneration();
+    const intent = currentIntent.current;
+    const owner = location.key;
+    const stillCurrent = () => routeOwner.current.active && routeOwner.current.key === owner &&
+      expectedGeneration === apiClient.getSessionGeneration() && currentIntent.current === intent;
     if (!wizardState.scheduleId) {
       toast({
         title: "Missing schedule",
@@ -613,19 +654,21 @@ export default function ScheduleCreator() {
     setIsSubmitting(true);
 
     try {
+      if (!await checkCurrentAvailability(stillCurrent)) return;
       await createScheduleRequestMutation.mutateAsync({
         schedule_id: wizardState.scheduleId,
         notes: wizardState.approvalNotes.trim() || "Need approval",
       });
       if (expectedGeneration !== apiClient.getSessionGeneration()) return;
       const freshness = await applyMutationEffects(queryClient, { domain: "schedule", expectedGeneration });
-      if (expectedGeneration !== apiClient.getSessionGeneration()) return;
+      if (!stillCurrent()) return;
       toast({
         title: "Request submitted",
         description: freshness.refreshed ? "Your schedule request has been submitted for approval." : "Request saved. Active data could not refresh; retry loading the queue.",
       });
       navigate("/schedule");
     } catch (error) {
+      if (!stillCurrent()) return;
       if (error instanceof ApiError && error.code === "CONFLICT") {
         const details = error.details as
           | { reservation_conflicts?: ReservationConflictItem[] }
@@ -640,7 +683,7 @@ export default function ScheduleCreator() {
         }
       }
     } finally {
-      setIsSubmitting(false);
+      if (routeOwner.current.active && expectedGeneration === apiClient.getSessionGeneration()) setIsSubmitting(false);
     }
   };
 
@@ -648,11 +691,35 @@ export default function ScheduleCreator() {
     setWizardState((prev) => ({ ...prev, ...updates }));
   };
 
+  async function checkCurrentAvailability(stillCurrent: () => boolean): Promise<boolean> {
+    const key = availabilityKey;
+    const result = await refetchReservationPreview();
+    if (!stillCurrent() || currentAvailabilityKey.current !== key) return false;
+    const fresh = currentScheduleAvailability(result.data, key, performance.now());
+    if (result.isError || !fresh) {
+      toast({ title: "Availability not verified", description: "Your draft is preserved. The check will retry automatically; no request was submitted.", variant: "destructive" });
+      return false;
+    }
+    if (Date.parse(reservationPayload.start_at) <= fresh.serverNowMs || Date.parse(reservationPayload.end_at) <= Date.parse(reservationPayload.start_at)) {
+      toast({ title: "Choose a future window", description: "This window has elapsed or is invalid. Update the timing before continuing.", variant: "destructive" });
+      return false;
+    }
+    if (fresh.reservation_conflicts.length) {
+      toast({ title: "Screen reservation conflict", description: formatConflictLabel(fresh.reservation_conflicts[0]!), variant: "destructive" });
+      return false;
+    }
+    if (!fresh.resolved_screen_ids.length) {
+      toast({ title: "No usable screens", description: "Select a screen or a non-empty group before continuing.", variant: "destructive" });
+      return false;
+    }
+    return true;
+  }
+
   useEffect(() => {
-    if (hasRestored) return;
+    if (hasRestored || reuseId || !currentUserId) return;
     const state = location.state as ScheduleCreatorLocationState | null;
     if (state?.restoreDraft) {
-      const stored = typeof window === "undefined" ? null : sessionStorage.getItem("scheduleCreatorDraft");
+      const stored = typeof window === "undefined" ? null : sessionStorage.getItem(draftStorageKey);
       if (stored) {
         try {
           const parsed = JSON.parse(stored) as { state: ScheduleWizardState; step?: number };
@@ -676,13 +743,13 @@ export default function ScheduleCreator() {
       }
     }
     setHasRestored(true);
-  }, [hasRestored, location.state]);
+  }, [hasRestored, location.state, reuseId, currentUserId, draftStorageKey]);
 
   useEffect(() => {
-    if (!hasRestored || typeof window === "undefined") return;
+    if (!hasRestored || !currentUserId || typeof window === "undefined") return;
     const payload = JSON.stringify({ state: wizardState, step: currentStep });
-    sessionStorage.setItem("scheduleCreatorDraft", payload);
-  }, [wizardState, currentStep, hasRestored]);
+    sessionStorage.setItem(draftStorageKey, payload);
+  }, [wizardState, currentStep, hasRestored, currentUserId, draftStorageKey]);
 
   if (authorization.isLoading) return <p role="status" className="py-10 text-sm text-muted-foreground">Checking schedule access…</p>;
   if (!canCreateScheduleFlow(authorization.can)) return (
@@ -692,6 +759,15 @@ export default function ScheduleCreator() {
       <Button variant="outline" onClick={() => navigate("/schedule")}>Back to Schedule Queue</Button>
     </div>
   );
+  if (reuseId && (reuseQuery.isError || seededReuse.current !== reuseKey)) return (
+    <section className="space-y-3 py-10" aria-label="Reuse schedule">
+      <h1 className="text-xl font-semibold">{reuseMode === "replay" ? "Replay schedule" : "Reschedule"}</h1>
+      {reuseQuery.isError ? <p role="alert">{reuseQuery.error instanceof Error ? reuseQuery.error.message : "The source schedule could not be loaded."} The original schedule has not been changed.</p>
+        : <p role="status">Loading current layout, media and audience…</p>}
+      {reuseQuery.isError && <Button variant="outline" onClick={() => void reuseQuery.refetch()}>Retry reading schedule</Button>}
+      <Button variant="outline" onClick={() => navigate("/schedule")}>Back to Schedule Queue</Button>
+    </section>
+  );
 
   return (
     <div className="space-y-5 pb-4">
@@ -699,6 +775,7 @@ export default function ScheduleCreator() {
         <div className="min-w-0">
           <h1 className="text-2xl font-semibold text-foreground">Create Schedule</h1>
           <p className="mt-1 text-sm text-muted-foreground">Choose content, audience, and timing before submitting.</p>
+          {reuseId && <p role="status" className="mt-2 text-sm text-muted-foreground">{reuseMode === "replay" ? "Replay" : "Reschedule"} creates a new request. Review the copied content and audience, then check the new time. The original schedule remains unchanged.</p>}
         </div>
         <Button size="sm" variant="ghost" className="shrink-0" onClick={() => navigate("/schedule")}>
           Cancel
@@ -803,7 +880,13 @@ export default function ScheduleCreator() {
             onUpdateNotes={(approvalNotes) => updateState({ approvalNotes })}
             validationErrors={scheduleTimingValidation.errors}
             isCheckingAvailability={scheduleTimingValidation.isChecking}
-            onRecheckAvailability={() => { void refetchReservationPreview(); }}
+            availabilityCheckedAt={scheduleTimingValidation.checkedAt}
+            availabilityError={reservationPreviewQuery.isError ? "Availability could not be checked. Your draft is preserved; checks retry automatically." : undefined}
+            onRecheckAvailability={() => {
+              const intent = currentIntent.current;
+              const generation = apiClient.getSessionGeneration();
+              void checkCurrentAvailability(() => currentIntent.current === intent && routeOwner.current.active && generation === apiClient.getSessionGeneration());
+            }}
           />
         )}
       </section>

@@ -220,6 +220,7 @@ describe('backend file config loader', () => {
       media: {
         endpoint: 'https://minio.local:9443',
         publicEndpoint: 'https://cms.local',
+        cmsPublicEndpoint: 'https://operators.local:9443',
         region: 'us-east-1',
       },
     });
@@ -230,7 +231,22 @@ describe('backend file config loader', () => {
     expect(loaded.env.MINIO_PORT).toBe('9443');
     expect(loaded.env.MINIO_USE_SSL).toBe('true');
     expect(loaded.env.MINIO_PUBLIC_ENDPOINT).toBe('https://cms.local');
+    expect(loaded.env.MINIO_CMS_PUBLIC_ENDPOINT).toBe('https://operators.local:9443');
     expect(loaded.env.MINIO_REGION).toBe('us-east-1');
+  });
+
+  it.each([
+    'https://user:password@cms.local', 'https://@cms.local', 'https://cms.local/path',
+    'https://cms.local/a/../', 'https://cms.local?query=1', 'https://cms.local#fragment',
+    'ftp://cms.local', 'http://cms.local', 'http://192.168.1.10:5185', 'not-a-url',
+  ])('rejects unsafe CMS recipient origin %s', (cmsPublicEndpoint) => {
+    const configFile = makeTempConfigFile({ media: { cmsPublicEndpoint } });
+    expect(() => loadBackendFileConfigEnv({ DARSHAN_CONFIG_FILE: configFile })).toThrow();
+  });
+
+  it.each(['http://localhost:5185', 'http://127.0.0.1:5185', 'http://[::1]:5185'])('allows explicit loopback CMS QA origin %s', (cmsPublicEndpoint) => {
+    const configFile = makeTempConfigFile({ media: { cmsPublicEndpoint } });
+    expect(loadBackendFileConfigEnv({ DARSHAN_CONFIG_FILE: configFile }).env.MINIO_CMS_PUBLIC_ENDPOINT).toBe(cmsPublicEndpoint);
   });
 
   it('maps non-secret runtime feature flags from config file', () => {

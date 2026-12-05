@@ -71,6 +71,32 @@ describe('production config policy', () => {
     if (tempDir) rmSync(tempDir, { recursive: true, force: true });
   });
 
+  it('allows a separate HTTPS CMS media origin without replacing the device endpoint', async () => {
+    configureProductionEnv({ MINIO_PUBLIC_ENDPOINT: 'https://devices.example.test', MINIO_CMS_PUBLIC_ENDPOINT: 'https://cms.example.test:9443' });
+    const { config } = await loadConfig();
+    expect(config.MINIO_CMS_PUBLIC_ENDPOINT).toBe('https://cms.example.test:9443');
+    expect(config.MINIO_PUBLIC_ENDPOINT).toBe('https://devices.example.test');
+  });
+
+  it('rejects a loopback HTTP CMS origin in production', async () => {
+    configureProductionEnv({ MINIO_CMS_PUBLIC_ENDPOINT: 'http://localhost:5185' });
+    await expect(loadConfig()).rejects.toThrow('Production MINIO_CMS_PUBLIC_ENDPOINT must use HTTPS');
+  });
+
+  it('allows loopback HTTP only in nonproduction and normalizes blank override to absent', async () => {
+    configureProductionEnv({ NODE_ENV: 'test', MINIO_CMS_PUBLIC_ENDPOINT: ' http://localhost:5185 ' });
+    expect((await loadConfig()).config.MINIO_CMS_PUBLIC_ENDPOINT).toBe('http://localhost:5185');
+    process.env.MINIO_CMS_PUBLIC_ENDPOINT = ' ';
+    expect((await loadConfig()).config.MINIO_CMS_PUBLIC_ENDPOINT).toBeUndefined();
+  });
+
+  it.each(['http://cms.example.test', 'https://cms.example.test/path', 'https://user:pass@cms.example.test'])('rejects unsafe CMS environment override %s', async (endpoint) => {
+    configureProductionEnv({ NODE_ENV: 'test', MINIO_CMS_PUBLIC_ENDPOINT: endpoint });
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try { await expect(loadConfig()).rejects.toThrow('Invalid environment variables'); }
+    finally { error.mockRestore(); }
+  });
+
   it('defaults websocket device auth to signature-only when production DEVICE_AUTH_MODE is signature', async () => {
     configureProductionEnv();
 

@@ -98,6 +98,7 @@ export const useResolveConversation = (conversationId?: string) =>
     queryKey: chatQueryKeys.resolveConversation(conversationId),
     enabled: Boolean(conversationId),
     retry: false,
+    refetchInterval: 60_000,
     queryFn: ({ signal }) => chatApi.resolveConversation(conversationId!, signal),
   });
 
@@ -107,6 +108,7 @@ export const usePins = (conversationId?: string) =>
     enabled: Boolean(conversationId),
     queryFn: ({ signal }) => chatApi.listPins(conversationId!, signal),
     staleTime: 20_000,
+    refetchInterval: 60_000,
   });
 
 export const useBookmarks = (conversationId?: string) =>
@@ -115,6 +117,7 @@ export const useBookmarks = (conversationId?: string) =>
     enabled: Boolean(conversationId),
     queryFn: ({ signal }) => chatApi.listBookmarks(conversationId!, signal),
     staleTime: 20_000,
+    refetchInterval: 60_000,
   });
 
 export const useChatUserDirectory = (enabled = true) =>
@@ -139,6 +142,7 @@ export const useChatUserDirectory = (enabled = true) =>
 export const useChatParticipants = (conversationId?: string, enabled = true) => useQuery({
   queryKey: chatQueryKeys.participants(conversationId), enabled: enabled && Boolean(conversationId),
   queryFn: ({ signal }) => chatApi.listParticipants(conversationId!, signal), staleTime: 30_000,
+  refetchInterval: 60_000,
 });
 
 type ChatHistoryCursor = { latest: true } | { beforeSeq: number } | { aroundMessageId: string };
@@ -571,6 +575,7 @@ export const useChatMembers = (conversationId?: string, enabled = true) =>
     queryFn: ({ signal }) => chatApi.listMembers(conversationId!, signal),
     enabled: enabled && Boolean(conversationId),
     staleTime: 10_000,
+    refetchInterval: 60_000,
     retry: false,
   });
 

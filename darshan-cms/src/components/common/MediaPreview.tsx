@@ -3,7 +3,7 @@ import { FileText, Image as ImageIcon, Video as VideoIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { MediaAsset } from "@/api/types";
 import { resolveMediaDisplayName } from "@/lib/media";
-import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
+import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?worker&url";
 
 type MediaPreviewProps = {
   media?: MediaAsset;
@@ -69,6 +69,7 @@ function PdfCanvasPreview({ source, pageNumber, title }: { source: string; pageN
         if (!Number.isSafeInteger(pageNumber) || pageNumber < 1) throw new Error("Invalid PDF page selection");
         if (!documentProxy) {
           const pdfjs = (await import("pdfjs-dist/build/pdf.mjs")) as unknown as PdfJsModule;
+          if (disposed || currentGeneration !== generation) return;
           if (!pdfjs.GlobalWorkerOptions.workerSrc) {
             pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
           }
@@ -78,6 +79,7 @@ function PdfCanvasPreview({ source, pageNumber, title }: { source: string; pageN
         if (disposed || currentGeneration !== generation) return;
         if (pageNumber > documentProxy.numPages) throw new Error("Selected page is outside this document");
         page = await documentProxy.getPage(pageNumber);
+        if (disposed || currentGeneration !== generation) return;
         const baseViewport = page.getViewport({ scale: 1 });
         const rect = containerRef.current?.getBoundingClientRect();
         const width = Math.max(1, rect?.width || baseViewport.width);

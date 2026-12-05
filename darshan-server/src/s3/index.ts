@@ -25,6 +25,7 @@ const { NOT_FOUND } = HTTP_STATUS;
 
 let s3Client: S3Client | null = null;
 let recipientS3Client: S3Client | null = null;
+let cmsS3Client: S3Client | null = null;
 
 export type S3UrlAudience = 'cms' | 'device';
 
@@ -55,6 +56,9 @@ export function initializeS3(): S3Client {
   recipientS3Client = appConfig.MINIO_PUBLIC_ENDPOINT
     ? createS3Client(appConfig.MINIO_PUBLIC_ENDPOINT)
     : s3Client;
+  cmsS3Client = appConfig.MINIO_CMS_PUBLIC_ENDPOINT
+    ? createS3Client(appConfig.MINIO_CMS_PUBLIC_ENDPOINT)
+    : recipientS3Client;
 
   return s3Client;
 }
@@ -69,15 +73,15 @@ export function getS3Client(): S3Client {
 /**
  * Presigned URLs leave the Backend trust boundary and must use the recipient-
  * accessible media gateway. Internal S3 operations continue to use s3Client.
- * The audience remains explicit at call sites so distinct recipient gateways
- * can be introduced later without changing the media APIs.
+ * CMS may use a separately configured same-origin gateway while device URLs
+ * retain their existing recipient endpoint. Internal operations stay separate.
  */
 export function getS3ClientForAudience(audience: S3UrlAudience = 'device'): S3Client {
-  if (!recipientS3Client) {
+  const client = audience === 'cms' ? cmsS3Client : recipientS3Client;
+  if (!client) {
     throw new Error('S3 client not initialized. Call initializeS3() first.');
   }
-  void audience;
-  return recipientS3Client;
+  return client;
 }
 
 export async function createBucketIfNotExists(bucketName: string): Promise<void> {

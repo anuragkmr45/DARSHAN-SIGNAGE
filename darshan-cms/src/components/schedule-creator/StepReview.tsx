@@ -13,13 +13,17 @@ import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useQuery } from "@tanstack/react-query";
-import { screensApi } from "@/api/domains/screens";
 import { queryKeys } from "@/api/queryKeys";
 import { MediaPreview } from "@/components/common/MediaPreview";
 import { AspectFrame } from "@/components/common/AspectFrame";
 import type { ScheduleWizardState, SlotMedia } from "@/pages/ScheduleCreator";
 import { resolveSlotMediaPreviewOptions, resolveVideoLoopLabel } from "@/lib/scheduleCreatorState";
 import { browserScheduleTimeZone, normalizeScheduleTimeZone } from "@/lib/scheduleTimeZone";
+import { useState } from "react";
+import { useAuthorization } from "@/hooks/useAuthorization";
+import { loadAllScheduleGroups, loadAllScheduleScreens } from "@/lib/scheduleTargetReads";
+import { apiClient } from "@/api/apiClient";
+import { mediaApi } from "@/api/domains/media";
 
 interface StepReviewProps {
   state: ScheduleWizardState;
@@ -28,23 +32,41 @@ interface StepReviewProps {
   validationErrors: string[];
   isCheckingAvailability: boolean;
   onRecheckAvailability: () => void;
+  availabilityCheckedAt?: string;
+  availabilityError?: string;
 }
 
-function SlotMediaPreview({ item, className }: { item: SlotMedia; className: string }) {
+function SlotMediaPreview({ item, className, animate = false }: { item: SlotMedia; className: string; animate?: boolean }) {
   const previewOptions = resolveSlotMediaPreviewOptions(item);
+  const preview = useQuery({
+    queryKey: [...queryKeys.mediaById(item.mediaId), "schedule-review-preview", apiClient.getSessionGeneration()],
+    queryFn: ({ signal }) => mediaApi.getById(item.mediaId, signal),
+    refetchOnMount: "always",
+    staleTime: 0,
+    retry: false,
+  });
+  if (preview.isFetching || preview.isLoading) return <div role="status" className={className}>Loading current preview…</div>;
+  if (preview.isError || preview.data?.id !== item.mediaId || preview.data.status !== "READY" || !preview.data.media_url) {
+    return <div className={className}>
+      <p className="text-xs text-muted-foreground">Current preview unavailable. The assignment has been preserved.</p>
+      <Button size="sm" variant="ghost" onClick={() => void preview.refetch()}>Retry preview for {item.mediaName}</Button>
+    </div>;
+  }
   return (
+    <div className={className} role="group" aria-label={`Preview ${item.mediaName}${item.mediaType === "DOCUMENT" ? ` page ${previewOptions.pdfPage}` : ""}`}>
     <MediaPreview
-      url={item.mediaUrl ?? item.mediaThumbnail}
-      type={item.mediaContentType ?? item.mediaType}
+      url={preview.data.media_url}
+      type={preview.data.type === "DOCUMENT" ? "application/pdf" : preview.data.content_type ?? preview.data.type ?? item.mediaType}
       alt={item.mediaName}
-      className={className}
+      className="h-full w-full"
       fit={item.fitMode}
       videoControls={false}
       videoMuted
-      videoAutoPlay={item.mediaType === "VIDEO"}
+      videoAutoPlay={animate && item.mediaType === "VIDEO"}
       videoLoop={previewOptions.videoLoop}
       pdfPage={previewOptions.pdfPage}
     />
+    </div>
   );
 }
 
@@ -82,7 +104,7 @@ function LayoutPreview({ state }: { state: ScheduleWizardState }) {
             <div className="relative flex-1 overflow-hidden p-1">
               {primaryMedia ? (
                 <>
-                  <SlotMediaPreview item={primaryMedia} className="h-full w-full" />
+                  <SlotMediaPreview item={primaryMedia} className="h-full w-full" animate />
                   <div className="absolute bottom-2 right-2 flex flex-wrap gap-1">
                     {primaryMedia.mediaType === "VIDEO" ? (
                       <Badge variant="secondary" className="h-5 text-[10px]">
@@ -205,7 +227,11 @@ function MediaDetailsCard({
   );
 }
 
-export function StepReview({ state, approvalNotes, onUpdateNotes, validationErrors, isCheckingAvailability, onRecheckAvailability }: StepReviewProps) {
+export function StepReview({ state, approvalNotes, onUpdateNotes, validationErrors, isCheckingAvailability, onRecheckAvailability, availabilityCheckedAt, availabilityError }: StepReviewProps) {
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const authorization = useAuthorization();
+  const canReadScreens = authorization.can("read", "Screen");
+  const canReadGroups = authorization.can("read", "ScreenGroup");
   const {
     selectedLayout,
     slotMedia,
@@ -219,18 +245,22 @@ export function StepReview({ state, approvalNotes, onUpdateNotes, validationErro
     priority,
   } = state;
 
-  const { data: screensData } = useQuery({
-    queryKey: queryKeys.screens,
-    queryFn: ({ signal }) => screensApi.list({ page: 1, limit: 100 }, signal),
+  const screensQuery = useQuery({
+    queryKey: [...queryKeys.screens, "list", "schedule-authoring", apiClient.getSessionGeneration()],
+    queryFn: ({ signal }) => loadAllScheduleScreens(signal),
+    enabled: canReadScreens && selectedScreenIds.length > 0,
     refetchOnMount: "always",
+    retry: false,
   });
-  const { data: groupsData } = useQuery({
-    queryKey: queryKeys.screenGroups,
-    queryFn: ({ signal }) => screensApi.listGroups({ page: 1, limit: 100 }, signal),
+  const groupsQuery = useQuery({
+    queryKey: [...queryKeys.screenGroups, "schedule-authoring", apiClient.getSessionGeneration()],
+    queryFn: ({ signal }) => loadAllScheduleGroups(signal),
     refetchOnMount: "always",
+    enabled: canReadGroups && selectedGroupIds.length > 0,
+    retry: false,
   });
-  const screenNames = new Map((screensData?.items ?? []).map((screen) => [screen.id, screen.name]));
-  const groupNames = new Map((groupsData?.items ?? []).map((group) => [group.id, group.name]));
+  const screenNames = new Map((!canReadScreens || screensQuery.isError ? [] : screensQuery.data ?? []).map((screen) => [screen.id, screen.name]));
+  const groupNames = new Map((!canReadGroups || groupsQuery.isError ? [] : groupsQuery.data ?? []).map((group) => [group.id, group.name]));
   const browserTimezone = browserScheduleTimeZone();
 
   const priorityLabel = ["Normal", "High", "Urgent"][priority] || "Normal";
@@ -271,6 +301,9 @@ export function StepReview({ state, approvalNotes, onUpdateNotes, validationErro
             {selectedGroupIds.map((id) => <p key={id}>Group: <span className="font-medium">{groupNames.get(id) || id}</span></p>)}
             {selectedScreenIds.length + selectedGroupIds.length === 0 ? <p className="text-destructive">No targets selected</p> : null}
             {selectedGroupIds.length > 0 ? <p className="text-xs text-muted-foreground">Group membership is resolved when the request is submitted.</p> : null}
+            {(selectedScreenIds.length > 0 && (!canReadScreens || screensQuery.isError)) || (selectedGroupIds.length > 0 && (!canReadGroups || groupsQuery.isError)) ? (
+              <p role="status" className="text-xs text-muted-foreground">Some target names could not be refreshed. Exact selected IDs are shown; submission still requires server authorization.</p>
+            ) : null}
           </div>
         </div>
 
@@ -288,13 +321,16 @@ export function StepReview({ state, approvalNotes, onUpdateNotes, validationErro
 
       {isCheckingAvailability ? (
         <p role="status" className="rounded-md border border-border p-3 text-sm">Checking target availability again before submission…</p>
-      ) : validationErrors.length > 0 ? (
+      ) : validationErrors.length > 0 || availabilityError ? (
         <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
           <p className="font-medium">Resolve these issues before submitting:</p>
-          <ul className="mt-2 list-disc space-y-1 pl-5">{validationErrors.map((error) => <li key={error}>{error}</li>)}</ul>
+          <ul className="mt-2 list-disc space-y-1 pl-5">{[...new Set([...validationErrors, ...(availabilityError ? [availabilityError] : [])])].map((error) => <li key={error}>{error}</li>)}</ul>
         </div>
       ) : (
-        <p className="text-sm text-muted-foreground">The server checks target availability again when you submit. Submission requests approval; it does not start playback.</p>
+        <p role="status" className="text-sm text-muted-foreground">
+          {availabilityCheckedAt && Number.isFinite(Date.parse(availabilityCheckedAt)) ? `Availability checked at ${new Date(availabilityCheckedAt).toLocaleString()}. ` : ""}
+          The server checks target availability again when you submit. Submission requests approval; it does not start playback.
+        </p>
       )}
 
       <Button size="sm" variant="outline" onClick={onRecheckAvailability} disabled={isCheckingAvailability}>
@@ -312,9 +348,10 @@ export function StepReview({ state, approvalNotes, onUpdateNotes, validationErro
         />
       </div>
 
-      <details className="rounded-lg border border-border p-4">
+      <details className="rounded-lg border border-border p-4" onToggle={(event) => setPreviewOpen(event.currentTarget.open)}>
         <summary className="cursor-pointer font-medium">Preview layout and item settings</summary>
-        <div className="mt-4 space-y-6">
+        {previewOpen ? <div className="mt-4 space-y-6">
+          <p className="text-sm text-muted-foreground">The grid previews the first item in each slot. It does not simulate the full sequence, scheduling, or physical player playback. All assigned items are listed below.</p>
           <section className="space-y-3 border-b border-border pb-5">
             <div className="mb-4 flex items-center gap-2">
               <LayoutGrid className="h-5 w-5 text-primary" />
@@ -364,7 +401,7 @@ export function StepReview({ state, approvalNotes, onUpdateNotes, validationErro
             )}
           </section>
 
-        </div>
+        </div> : null}
       </details>
     </div>
   );

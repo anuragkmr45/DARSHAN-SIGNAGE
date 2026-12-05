@@ -10,7 +10,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Card } from "@/components/ui/card";
-import { type ScheduleQuickPresetId } from "@/lib/scheduleQuickPresets";
+import { formatLocalDateTime, minimumScheduleStart, type ScheduleQuickPresetId } from "@/lib/scheduleQuickPresets";
 import { browserScheduleTimeZone, normalizeScheduleTimeZone } from "@/lib/scheduleTimeZone";
 
 interface StepScheduleDetailsProps {
@@ -93,16 +93,15 @@ export function StepScheduleDetails({
   const quickPresets: Array<{ id: ScheduleQuickPresetId; label: string }> = [
     { id: "today", label: "Today" },
     { id: "tomorrow", label: "Tomorrow" },
-    { id: "this_week", label: "This Week" },
-    { id: "this_month", label: "This Month" },
+    { id: "this_week", label: "Rest of This Week" },
+    { id: "this_month", label: "Rest of This Month" },
   ];
 
-  const minDate = new Date();
-  minDate.setSeconds(0, 0);
-  minDate.setMinutes(minDate.getMinutes() + 1);
-  const minStartAt = `${minDate.getFullYear()}-${String(minDate.getMonth() + 1).padStart(2, "0")}-${String(
-    minDate.getDate(),
-  ).padStart(2, "0")}T${String(minDate.getHours()).padStart(2, "0")}:${String(minDate.getMinutes()).padStart(2, "0")}`;
+  const minDate = minimumScheduleStart();
+  const minLocalValue = minDate ? formatLocalDateTime(minDate) : undefined;
+  const minStartAt = minDate && minLocalValue && new Date(minLocalValue).getTime() === minDate.getTime()
+    ? minLocalValue
+    : undefined;
   const minEndAt = startAt || minStartAt;
 
   return (
@@ -248,7 +247,9 @@ export function StepScheduleDetails({
           {onApplyQuickPreset && <Card className="p-4 space-y-3">
             <h3 className="font-medium text-sm">Quick Presets</h3>
             <p className="text-xs text-muted-foreground">
-              Fills the first free slot available on the selected screens/groups inside the chosen range.
+              Today and the remaining week/month start at least two minutes from now.
+              Tomorrow covers the whole next day. Ranges end at midnight, next Monday,
+              or the first of next month. Review conflicts before continuing.
             </p>
             <div className="flex flex-wrap gap-2">
               {quickPresets.map((preset) => (

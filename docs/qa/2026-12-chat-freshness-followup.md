@@ -1,0 +1,33 @@
+# Chat freshness follow-up — 2026-12-05
+
+This is a bounded follow-up to the retained real-user Chat/notification evidence in `2026-12-cms-chat-notification-fixes.md`. Controlled API/socket/clock checks below are **SIMULATED**, with passing or failing assertions recorded separately. They are not actual multi-user deployment acceptance.
+
+## Confirmed defects and corrections
+
+- A delayed subscription rejection could run after navigation, disconnect, a newer subscription or session replacement. Before correction, two focused lifecycle controls failed while four existing typing cases passed. `useChatRealtime` now requires the current lifecycle, connected state, subscription revision and invocation-time API session generation before applying an acknowledgement. A current rejection still reports denied access; Backend membership and authorization are unchanged.
+- Inbox and message history already had 60-second reads, but mounted conversation resolution, pins, bookmarks, participants and authorized member lists had none. These existing signal-owned queries now reconcile every 60 seconds while active/foreground. There is no new endpoint, global invalidation, background write or artificial socket success.
+- An incoming conversation object reset every Details field, discarding unsaved settings. A controlled before-state changed a clean Topic through normal fallback while the dirty Title reverted to the server value. Details now uses the existing fieldwise `useServerDraft` contract: clean values adopt server state; dirty values and newer post-submit typing survive. Saving uses the returned canonical conversation, disables duplicate submission, and binds completion to the exact open/route/session owner. Closing/reopening or changing sessions does not grant an old completion ownership of a new form.
+- A committed pin followed by a failed dependent GET looked current with no read-error indication. Pins and bookmarks now identify last-loaded data, disable their changes while the read is failed, and expose a read-only retry. The normal periodic read also recovers them without resubmitting the write. Stored data and the committed mutation remain separate outcomes.
+
+## Focused validation
+
+- **PASS:** 11 focused unit assertions across the typing/subscription lifecycle, stale socket/catch-up hints and mutation cancellation suites. These include a current denial control, old route/session/disconnect acknowledgements and immediate session-generation replacement.
+- **SIMULATED**, assertions **PASS:** missed socket hints update a warmed Details panel's clean Topic, pin, bookmark and member while preserving a dirty Title, the Composer draft, route and zero API writes.
+- **SIMULATED**, assertions **PASS:** delayed settings save applies canonical normalization, retains newer post-submit typing and sends one write; committed pin plus failed GET preserves the saved pin, reports uncertainty, disables changes and recovers automatically via reads only.
+- **SIMULATED**, assertions **PASS:** the existing mounted settings/invite/moderation/archive/delete/restore journey remains current. Actual sender/recipient role combinations, network failure and permission combinations still require the coordinator's ordinary-account UI journeys.
+
+Logs and the original failed controls are retained in `.local/cms-chat-freshness-20261205/`. The required final CMS build/unit integration belongs to the coordinator after all agents freeze; it is not inferred from these focused passes. No actual user browser, message, membership, password, identity, certificate or Player was changed by this implementation agent.
+
+## Separate audit observations
+
+These are source-review risks awaiting discriminating controls, not newly established real-user failures: automatic read marking advances a local watermark before its POST completes; manual history catch-up uses a direct read outside the reconnect QueryClient cancellation namespace; an ambiguous message-send transport failure offers manual Retry without an idempotency key. This change does not rewrite those protocols or claim their qualification.
+
+## Actual-service Settings string contract correction
+
+The coordinator's ordinary Settings Save received HTTP422: `purpose` expected a string but received `null` (request `403085e4-8d47-4d70-83f2-82babcfd1974`). The existing Backend `updateConversationSchema` accepts optional strings: Title1–255 characters; Topic/Purpose0–2000, without nullable fields. The earlier controlled fixture incorrectly accepted nulls, so its passing Settings journey did not prove this wire contract.
+
+Details now sends blank Topic/Purpose as accepted empty strings, allowing a saved value to be cleared, and validates a nonblank Title of at most255 characters before any write. Backend schema, permissions, policy fields, fieldwise dirty/post-submit reconciliation and route/session/open ownership remain unchanged. The shared controlled Chat fixture now rejects null/type/length violations for those three fields, including the delayed-save override. New focused browser cases exercise title editing with blank optionals, clearing existing optionals, and rejected blank/oversized titles without a write, alongside the canonical/newer-typing and existing settings lifecycle cases. Their execution and subsequent actual save/restoration are recorded separately by the coordinator; no actual-service success is inferred from the fixture.
+
+**SIMULATED**, assertions **PASS:** all five affected Settings Chromium cases, one worker, supported Node20 and cached default Chromium, original30second test budget. Exact report: `outputs/cms-issues-20261205-r2/real-user-r3/chat-settings-string-contract-r1.json` (five passed, no skips/retries). Integrated build and actual post-fix Save/restoration remain coordinator-owned; the earlier actual422 is retained.
+
+**PASS — subsequent coordinator actual r4 UI:** both normal QA owner/Operator clients loaded the corrected build. The owner changed the conversation Title with blank Purpose and received a normal successful Save; the Operator's heading/list changed automatically. One further ordinary Save restored `UAT R3 Real-User Chat`, and the Operator heading returned without a business-data reload. An earlier unavailable CUA-node click had dispatched no PATCH, confirmed from the coordinator's recent request logs, before the fresh ordinary click; it was not a blindly repeated write. Before-fix422 and controlled results remain preserved. Evidence: `outputs/cms-issues-20261205-r2/real-user-r3/chat-settings-save-actual-20261205.jpg` and `chat-settings-string-contract-actual-addon-r1.json`. This verifies that actual save/restoration and recipient refresh, not every Chat role/failure path or PDF preview.

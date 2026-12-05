@@ -23,6 +23,8 @@ import type { ScreenAspectRatio } from "@/api/types";
 import type { Layout } from "@/pages/Layouts";
 import { AspectFrame } from "@/components/common/AspectFrame";
 import { getContentCreatorLabel, getContentOwnershipLabel } from "@/lib/access";
+import { useAuthorization } from "@/hooks/useAuthorization";
+import { apiClient } from "@/api/apiClient";
 
 interface StepLayoutSelectProps {
   selectedLayout: Layout | null;
@@ -45,6 +47,8 @@ const mergeAspectRatioOptions = (response?: { items?: ScreenAspectRatio[]; defau
 
 export function StepLayoutSelect({ selectedLayout, onSelectLayout }: StepLayoutSelectProps) {
   const navigate = useNavigate();
+  const authorization = useAuthorization();
+  const canReadScreens = authorization.can("read", "Screen");
   const [searchQuery, setSearchQuery] = useState("");
   const [aspectFilter, setAspectFilter] = useState("All");
   const [aspectRatioSearch, setAspectRatioSearch] = useState("");
@@ -74,22 +78,23 @@ export function StepLayoutSelect({ selectedLayout, onSelectLayout }: StepLayoutS
   });
 
   const { data: aspectRatioResponse, isFetching: isAspectRatiosLoading } = useQuery({
-    queryKey: ["screen-aspect-ratios", debouncedSearchTerm],
-    queryFn: () =>
+    queryKey: ["screen-aspect-ratios", debouncedSearchTerm, apiClient.getSessionGeneration()],
+    queryFn: ({ signal }) =>
       screensApi.listAspectRatios({
         search: debouncedSearchTerm || undefined,
         configured_only: true,
-      }),
+      }, signal),
+    enabled: canReadScreens,
     keepPreviousData: true,
   });
 
   const aspectRatioOptions = useMemo<ScreenAspectRatio[]>(() => {
-    const resolved = mergeAspectRatioOptions(aspectRatioResponse);
+    const resolved = mergeAspectRatioOptions(canReadScreens ? aspectRatioResponse : undefined);
     if (isSearchActive) {
       return resolved;
     }
     return resolved;
-  }, [aspectRatioResponse, isSearchActive]);
+  }, [aspectRatioResponse, isSearchActive, canReadScreens]);
 
   const layouts = layoutsResponse?.items ?? [];
 
@@ -171,7 +176,7 @@ export function StepLayoutSelect({ selectedLayout, onSelectLayout }: StepLayoutS
             )}
             {aspectRatioOptions.length === 0 && !isAspectRatiosLoading && (
               <div className="px-3 py-2 text-sm text-muted-foreground">
-                No aspect ratios found.
+                {canReadScreens ? "No aspect ratios found." : "Screen read access is needed for configured screen ratios. All aspect ratios remains available."}
               </div>
             )}
             {aspectRatioOptions.map((option) => (

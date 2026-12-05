@@ -141,6 +141,7 @@ export default function ScheduleQueue() {
     queryFn: ({ signal }) => scheduleRequestsApi.statusSummary(sharedFilters, signal),
     enabled: !invalidDateRange,
     staleTime: 30_000,
+    refetchInterval: 30_000,
   });
 
   const activeConfig = STATUS_TABS.find((tab) => tab.key === activeTab)!;
@@ -173,6 +174,7 @@ export default function ScheduleQueue() {
     enabled: !invalidDateRange,
     placeholderData: keepPreviousData,
     staleTime: 30_000,
+    refetchInterval: 30_000,
   });
 
   useEffect(() => {
@@ -231,6 +233,7 @@ export default function ScheduleQueue() {
     queryFn: ({ signal }) => screensApi.getGroupById(selectedGroupId!, signal),
     enabled: activeTab === "published" && Boolean(selectedGroupId) && canReadGroups,
     staleTime: 0,
+    refetchInterval: 30_000,
   });
   const groupScreenIds = groupMembersQuery.data?.screen_ids ?? [];
   const selectedDeviceId = snapshotSource.startsWith("screen:") && directScreens.some((screen) => screen.id === snapshotSource.slice(7))
@@ -248,6 +251,7 @@ export default function ScheduleQueue() {
     },
     enabled: activeTab === "published" && Boolean(selectedDeviceId),
     staleTime: 0,
+    refetchInterval: 30_000,
   });
 
   const total = data?.pagination?.total ?? 0;
@@ -683,7 +687,8 @@ export default function ScheduleQueue() {
       {/* Right Panel - Detail Drawer */}
       {selectedRequest && (
         <div className="min-w-0 xl:sticky xl:top-20">
-          <RequestDetailDrawer key={selectedRequest.id} request={selectedRequest} onClose={() => setSelectedRequest(null)} />
+          <RequestDetailDrawer key={selectedRequest.id} request={selectedRequest} onClose={() => setSelectedRequest(null)}
+            onReuse={canCreateRequest ? mode => navigate(`/schedule/new?from=${encodeURIComponent(selectedRequest.id)}&action=${mode}`) : undefined} />
         </div>
       )}
     </div>

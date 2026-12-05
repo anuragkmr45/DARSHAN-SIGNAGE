@@ -6,10 +6,11 @@ import type {
 } from "../types";
 
 export const scheduleReservationsApi = {
-  preview: (payload: ScheduleReservationPreviewPayload) =>
+  preview: (payload: ScheduleReservationPreviewPayload, signal?: AbortSignal) =>
     apiClient.request<ScheduleReservationPreviewResponse>({
       path: endpoints.scheduleReservations.preview,
       method: "POST",
       body: payload,
+      signal,
     }),
 };

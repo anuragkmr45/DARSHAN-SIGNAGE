@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Monitor, Users, Check, Circle, Eye } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -23,14 +23,15 @@ import { EmptyState } from "@/components/common/EmptyState";
 import { useToast } from "@/hooks/use-toast";
 import type { ScreenSnapshot, ScreenSnapshotScheduleItem } from "@/api/types";
 import { ScheduleTimelineGraph } from "@/components/screens/ScheduleTimelineGraph";
+import { apiClient } from "@/api/apiClient";
+import { useAuthorization } from "@/hooks/useAuthorization";
+import { loadAllScheduleGroups, loadAllScheduleScreens } from "@/lib/scheduleTargetReads";
 
 interface StepScreenSelectProps {
   selectedScreenIds: string[];
   selectedGroupIds: string[];
   onUpdateSelection: (screenIds: string[], groupIds: string[]) => void;
 }
-
-const SCREEN_PAGE_SIZE = 100;
 
 type TimelineState = {
   entityId: string | null;
@@ -58,7 +59,11 @@ const getScheduleItemLabel = (item: ScreenSnapshotScheduleItem) =>
 
 export const getSnapshotInsight = (snapshot: ScreenSnapshot) => {
   const items = [...(snapshot.snapshot?.schedule?.items ?? [])]
-    .filter((item) => item?.start_at && item?.end_at)
+    .filter((item) => {
+      const start = Date.parse(item?.start_at || "");
+      const end = Date.parse(item?.end_at || "");
+      return Number.isFinite(start) && Number.isFinite(end) && start < end;
+    })
     .sort(
       (left, right) =>
         Date.parse(left.start_at || "") - Date.parse(right.start_at || "") ||
@@ -78,9 +83,9 @@ export const getSnapshotInsight = (snapshot: ScreenSnapshot) => {
 
   if (snapshot.emergency) {
     return {
-      status: (activeItems.length > 0 ? "playing" : "idle") as OperationalStatus,
-      title: "Emergency override active",
-      description: "Emergency override active; the schedule remains valid and will resume after clear or expiry.",
+      status: (Number.isFinite(now) ? activeItems.length > 0 ? "playing" : "idle" : "unknown") as OperationalStatus,
+      title: "Emergency selected by backend",
+      description: "The backend reports an emergency selection. This schedule snapshot does not verify what the physical player is displaying.",
       items,
       activeItems,
       nextItem,
@@ -102,8 +107,8 @@ export const getSnapshotInsight = (snapshot: ScreenSnapshot) => {
     const current = activeItems[0];
     return {
       status: "playing" as OperationalStatus,
-      title: "Scheduled playback active",
-      description: `${getScheduleItemLabel(current)} is active for ${formatWindow(current.start_at, current.end_at)}.`,
+      title: "Scheduled window current",
+      description: `${getScheduleItemLabel(current)} is within its published window (${formatWindow(current.start_at, current.end_at)}). This is backend schedule data, not confirmation of visible playback.`,
       items,
       activeItems,
       nextItem,
@@ -148,6 +153,10 @@ export function StepScreenSelect({
   onUpdateSelection,
 }: StepScreenSelectProps) {
   const { toast } = useToast();
+  const authorization = useAuthorization();
+  const sessionGeneration = apiClient.getSessionGeneration();
+  const canReadScreens = authorization.can("read", "Screen");
+  const canReadGroups = authorization.can("read", "ScreenGroup");
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState("screens");
   const [inspectionMap, setInspectionMap] = useState<Record<string, OperationalStatus>>({});
@@ -160,19 +169,36 @@ export function StepScreenSelect({
   });
   const [isTimelineOpen, setIsTimelineOpen] = useState(false);
   const [checkingAvailabilityFor, setCheckingAvailabilityFor] = useState<string | null>(null);
+  const inspectionRead = useRef<AbortController | null>(null);
+  const timelineRead = useRef<AbortController | null>(null);
+  useEffect(() => () => {
+    inspectionRead.current?.abort();
+    timelineRead.current?.abort();
+  }, []);
+  useEffect(() => {
+    inspectionRead.current?.abort();
+    timelineRead.current?.abort();
+    setInspectionMap({});
+    setCheckingAvailabilityFor(null);
+    setIsTimelineOpen(false);
+  }, [sessionGeneration]);
 
-  const { data: screensData, isLoading: isScreensLoading } = useQuery({
-    queryKey: queryKeys.screens,
-    queryFn: ({ signal }) => screensApi.list({ page: 1, limit: SCREEN_PAGE_SIZE }, signal),
+  const screensQuery = useQuery({
+    queryKey: [...queryKeys.screens, "list", "schedule-authoring", sessionGeneration],
+    queryFn: ({ signal }) => loadAllScheduleScreens(signal),
+    enabled: canReadScreens,
+    retry: false,
   });
 
-  const { data: screenGroupsData, isLoading: isGroupsLoading } = useQuery({
-    queryKey: queryKeys.screenGroups,
-    queryFn: ({ signal }) => screensApi.listGroups({ page: 1, limit: SCREEN_PAGE_SIZE }, signal),
+  const groupsQuery = useQuery({
+    queryKey: [...queryKeys.screenGroups, "schedule-authoring", sessionGeneration],
+    queryFn: ({ signal }) => loadAllScheduleGroups(signal),
+    enabled: canReadGroups,
+    retry: false,
   });
 
-  const screens = useMemo(() => screensData?.items ?? [], [screensData]);
-  const screenGroups = useMemo(() => screenGroupsData?.items ?? [], [screenGroupsData]);
+  const screens = useMemo(() => !canReadScreens || screensQuery.isError ? [] : screensQuery.data ?? [], [canReadScreens, screensQuery.data, screensQuery.isError]);
+  const screenGroups = useMemo(() => !canReadGroups || groupsQuery.isError ? [] : groupsQuery.data ?? [], [canReadGroups, groupsQuery.data, groupsQuery.isError]);
   const screensById = useMemo(() => new Map(screens.map((screen) => [screen.id, screen])), [screens]);
 
   const filteredScreens = useMemo(() => {
@@ -213,18 +239,26 @@ export function StepScreenSelect({
 
   const availabilityKey = (type: "screen" | "group", id: string) => `${type}:${id}`;
 
-  const fetchTimelineSnapshot = (type: "screen" | "group", id: string) => {
+  const fetchTimelineSnapshot = (type: "screen" | "group", id: string, signal: AbortSignal) => {
     if (type === "group") {
-      return screensApi.getGroupSnapshot(id, true);
+      return screensApi.getGroupSnapshot(id, false, signal);
     }
-    return screensApi.getSnapshot(id, true);
+    return screensApi.getSnapshot(id, false, signal);
   };
 
   const handleInspectState = async (type: "screen" | "group", id: string) => {
     const key = availabilityKey(type, id);
+    inspectionRead.current?.abort();
+    const controller = new AbortController();
+    inspectionRead.current = controller;
+    const generation = apiClient.getSessionGeneration();
+    const isCurrent = () => !controller.signal.aborted && inspectionRead.current === controller && generation === apiClient.getSessionGeneration();
     setCheckingAvailabilityFor(key);
+    setInspectionMap((prev) => ({ ...prev, [key]: "unknown" }));
     try {
-      const snapshot = await fetchTimelineSnapshot(type, id);
+      const snapshot = await fetchTimelineSnapshot(type, id, controller.signal);
+      if (!isCurrent()) return;
+      if ((type === "screen" && snapshot.screen_id !== id) || (type === "group" && snapshot.group_id !== id)) throw new Error("The returned snapshot belongs to another target.");
       const insight = getSnapshotInsight(snapshot);
       const status = insight.status;
       setInspectionMap((prev) => ({ ...prev, [key]: status }));
@@ -233,20 +267,30 @@ export function StepScreenSelect({
         description: insight.description,
       });
     } catch (error) {
+      if (!isCurrent()) return;
+      setInspectionMap((prev) => ({ ...prev, [key]: "unknown" }));
       const message = error instanceof Error ? error.message : "Unable to fetch schedule snapshot.";
       toast({ title: "Operational inspection failed", description: message, variant: "destructive" });
     } finally {
-      setCheckingAvailabilityFor(null);
+      if (isCurrent()) setCheckingAvailabilityFor(null);
     }
   };
 
   const handleViewTimeline = async (type: "screen" | "group", id: string, label: string) => {
+    timelineRead.current?.abort();
+    const controller = new AbortController();
+    timelineRead.current = controller;
+    const generation = apiClient.getSessionGeneration();
+    const isCurrent = () => !controller.signal.aborted && timelineRead.current === controller && generation === apiClient.getSessionGeneration();
     setTimelineState({ entityId: id, label, entityType: type, snapshot: null, isLoading: true });
     setIsTimelineOpen(true);
     try {
-      const snapshot = await fetchTimelineSnapshot(type, id);
+      const snapshot = await fetchTimelineSnapshot(type, id, controller.signal);
+      if (!isCurrent()) return;
+      if ((type === "screen" && snapshot.screen_id !== id) || (type === "group" && snapshot.group_id !== id)) throw new Error("The returned snapshot belongs to another target.");
       setTimelineState({ entityId: id, label, entityType: type, snapshot, isLoading: false });
     } catch (error) {
+      if (!isCurrent()) return;
       setTimelineState({
         entityId: id,
         label,
@@ -281,10 +325,9 @@ export function StepScreenSelect({
   };
 
   const totalSelected = selectedScreenIds.length + selectedGroupIds.length;
-  const isLoading = isScreensLoading || isGroupsLoading;
 
   const timelineItems = useMemo(
-    () => timelineState.snapshot?.snapshot?.schedule?.items ?? [],
+    () => timelineState.snapshot ? getSnapshotInsight(timelineState.snapshot).items : [],
     [timelineState.snapshot],
   );
   const timelineInsight = useMemo(
@@ -350,8 +393,7 @@ export function StepScreenSelect({
           <p className="text-sm text-muted-foreground">
             {selectedScreenIds.length > 0 &&
               `Screens: ${selectedScreenIds
-                .map((id) => screensById.get(id)?.name)
-                .filter(Boolean)
+                .map((id) => screensById.get(id)?.name || id)
                 .join(", ")}`}
           </p>
         </div>
@@ -389,9 +431,16 @@ export function StepScreenSelect({
         </TabsList>
 
         <TabsContent value="screens" className="mt-4">
-          {isLoading ? (
+          {!canReadScreens ? (
+            <p className="py-4 text-sm text-muted-foreground">Screen read access is needed to choose or inspect individual screens. Accessible group selection remains available.</p>
+          ) : screensQuery.isLoading ? (
             <div className="py-6">
               <LoadingIndicator label="Loading screens..." />
+            </div>
+          ) : screensQuery.isError ? (
+            <div role="alert" className="space-y-2 py-4">
+              <p>Could not load the complete screen list. Selection has been preserved.</p>
+              <Button variant="outline" onClick={() => void screensQuery.refetch()}>Retry screens</Button>
             </div>
           ) : filteredScreens.length === 0 ? (
             <EmptyState
@@ -418,6 +467,8 @@ export function StepScreenSelect({
                     >
                       <div className="flex items-start gap-3">
                         <Checkbox
+                          aria-label={`Select screen ${screen.name || screen.id}`}
+                          onClick={(event) => event.stopPropagation()}
                           checked={isSelected}
                           onCheckedChange={() => toggleScreen(screen.id)}
                           className="mt-1"
@@ -451,14 +502,15 @@ export function StepScreenSelect({
                         <div className="flex items-center gap-2">
                           <Badge variant={getOperationalBadgeVariant(operationalStatus)}>
                             {operationalStatus === "playing"
-                              ? "Scheduled playback active"
+                              ? "Window current at last check"
                               : operationalStatus === "idle"
-                              ? "No scheduled playback now"
+                              ? "No current window at last check"
                               : "Operational state not checked"}
                           </Badge>
                         </div>
                         <div className="flex flex-wrap gap-2">
                           <Button
+                            aria-label={`Inspect current state for screen ${screen.name || screen.id}`}
                             size="sm"
                             variant="outline"
                             onClick={(event) => {
@@ -473,6 +525,7 @@ export function StepScreenSelect({
                               : "Inspect current state"}
                           </Button>
                           <Button
+                            aria-label={`View schedule timeline for screen ${screen.name || screen.id}`}
                             size="sm"
                             variant="ghost"
                             onClick={(event) => {
@@ -494,9 +547,16 @@ export function StepScreenSelect({
         </TabsContent>
 
         <TabsContent value="groups" className="mt-4">
-          {isLoading ? (
+          {!canReadGroups ? (
+            <p className="py-4 text-sm text-muted-foreground">Screen Group read access is needed to choose or inspect groups. Individual screen selection remains available.</p>
+          ) : groupsQuery.isLoading ? (
             <div className="py-6">
               <LoadingIndicator label="Loading screen groups..." />
+            </div>
+          ) : groupsQuery.isError ? (
+            <div role="alert" className="space-y-2 py-4">
+              <p>Could not load the complete group list. Selection has been preserved.</p>
+              <Button variant="outline" onClick={() => void groupsQuery.refetch()}>Retry groups</Button>
             </div>
           ) : filteredGroups.length === 0 ? (
             <EmptyState
@@ -513,6 +573,8 @@ export function StepScreenSelect({
                   const activeCount = groupScreenIds.filter(
                     (id) => screensById.get(id)?.status === "ACTIVE",
                   ).length;
+                  const memberStatusKnown = canReadScreens && !screensQuery.isError && !screensQuery.isLoading &&
+                    groupScreenIds.every((id) => screensById.has(id));
                   const operationalStatus =
                     inspectionMap[availabilityKey("group", group.id)] ?? "unknown";
                   return (
@@ -527,6 +589,8 @@ export function StepScreenSelect({
                     >
                       <div className="flex items-start gap-3">
                         <Checkbox
+                          aria-label={`Select group ${group.name || group.id}`}
+                          onClick={(event) => event.stopPropagation()}
                           checked={isSelected}
                           onCheckedChange={() => toggleGroup(group.id)}
                           className="mt-1"
@@ -544,9 +608,9 @@ export function StepScreenSelect({
                               <Monitor className="h-3 w-3" />
                               <span>{screenCount} screens</span>
                             </div>
-                            <div className="flex items-center gap-1 text-xs status-text-success">
+                            <div className="flex items-center gap-1 text-xs text-muted-foreground">
                               <Circle className="h-2 w-2 fill-current" />
-                              <span>{activeCount} active</span>
+                              <span>{memberStatusKnown ? `${activeCount} marked ACTIVE` : "Member status unknown"}</span>
                             </div>
                           </div>
                         </div>
@@ -558,14 +622,15 @@ export function StepScreenSelect({
                         <div className="flex items-center gap-2">
                           <Badge variant={getOperationalBadgeVariant(operationalStatus)}>
                             {operationalStatus === "playing"
-                              ? "Scheduled playback active"
+                              ? "Window current at last check"
                               : operationalStatus === "idle"
-                              ? "No scheduled playback now"
+                              ? "No current window at last check"
                               : "Operational state not checked"}
                           </Badge>
                         </div>
                         <div className="flex flex-wrap gap-2">
                           <Button
+                            aria-label={`Inspect current state for group ${group.name || group.id}`}
                             size="sm"
                             variant="outline"
                             onClick={(event) => {
@@ -580,6 +645,7 @@ export function StepScreenSelect({
                               : "Inspect current state"}
                           </Button>
                           <Button
+                            aria-label={`View schedule timeline for group ${group.name || group.id}`}
                             size="sm"
                             variant="ghost"
                             onClick={(event) => {
@@ -605,6 +671,7 @@ export function StepScreenSelect({
         open={isTimelineOpen}
         onOpenChange={(open) => {
           if (!open) {
+            timelineRead.current?.abort();
             setIsTimelineOpen(false);
             setTimelineState({ entityId: null, label: null, entityType: "screen", snapshot: null, isLoading: false });
           }
@@ -616,7 +683,8 @@ export function StepScreenSelect({
               Schedule timeline for {timelineState.label || timelineState.entityId || "selection"}
             </DialogTitle>
             <DialogDescription>
-              Visual timeline uses the same graph format as the dashboard and is based on the latest snapshot.
+              Latest published snapshot for this target, not a full reservation check or proof of visible playback.
+              {timelineState.entityType === "group" ? " Group snapshots do not include every member's individual schedule." : ""}
             </DialogDescription>
           </DialogHeader>
           {timelineState.isLoading ? (
@@ -632,13 +700,13 @@ export function StepScreenSelect({
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge variant={getOperationalBadgeVariant(timelineInsight.status)}>
                       {timelineInsight.status === "playing"
-                        ? "Scheduled playback active"
+                        ? "Window current at last check"
                         : timelineInsight.status === "idle"
-                          ? "No scheduled playback now"
+                          ? "No current window at last check"
                           : "Operational state unknown"}
                     </Badge>
                     {timelineState.snapshot?.emergency ? (
-                      <Badge variant="destructive">Emergency override</Badge>
+                      <Badge variant="destructive">Emergency selected by backend</Badge>
                     ) : null}
                     <Badge variant="outline">
                       {timelineInsight.items.length} scheduled item{timelineInsight.items.length === 1 ? "" : "s"}
@@ -669,7 +737,10 @@ export function StepScreenSelect({
             </p>
           )}
           <DialogFooter>
-            <Button variant="outline" onClick={() => setIsTimelineOpen(false)}>
+            <Button aria-label="Close schedule timeline" variant="outline" onClick={() => {
+              timelineRead.current?.abort();
+              setIsTimelineOpen(false);
+            }}>
               Close
             </Button>
           </DialogFooter>

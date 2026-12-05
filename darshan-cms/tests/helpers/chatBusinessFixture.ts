@@ -1,6 +1,17 @@
 import type { Page } from '@playwright/test';
 import { ADMIN_TEST_ROLE_ID, testAuthorization } from './selfAuthorization';
 
+/** Match the existing updateConversationSchema string/null contract. */
+export function chatSettingsValidationError(body: Record<string, unknown>): string | undefined {
+  for (const [key, minimum, maximum] of [['title', 1, 255], ['topic', 0, 2000], ['purpose', 0, 2000]] as const) {
+    const value = body[key];
+    if (value !== undefined && (typeof value !== 'string' || value.length < minimum || value.length > maximum)) {
+      return `${key} must be a string between ${minimum} and ${maximum} characters`;
+    }
+  }
+  return undefined;
+}
+
 /** Stateful HTTP contract fixture. No test assertion calls a mutation hook directly. */
 export async function installChatBusinessFixture(page: Page, options: { holdDelete?: boolean; otherRoom?: boolean } = {}) {
   const origin = 'http://127.0.0.1:5173';
@@ -61,7 +72,11 @@ export async function installChatBusinessFixture(page: Page, options: { holdDele
     if (message && method === 'PATCH') { message.body_text = body.text; message.edited_at = stamp; return json({ message }); }
     if (message && method === 'DELETE') { message.deleted_at = stamp; deletedMessages.push({ id: message.id, conversation_id: message.conversation_id, deleted_at: stamp }); return json({ message }); }
     if (path === `/api/v1/chat/conversations/${roomId}` && current) {
-      if (method === 'PATCH') Object.assign(current, body);
+      if (method === 'PATCH') {
+        const error = chatSettingsValidationError(body);
+        if (error) return json({ error: { code: 'VALIDATION_ERROR', message: error } }, 422);
+        Object.assign(current, body);
+      }
       if (method === 'DELETE') {
         current.deleted_at = stamp; deletedRooms.push({ ...current }); deleteStarted = true;
         if (options.holdDelete) await new Promise<void>(resolve => { releaseDelete = resolve; });

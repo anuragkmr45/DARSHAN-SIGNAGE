@@ -1,7 +1,9 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { StepScheduleDetails } from "./StepScheduleDetails";
+
+afterEach(() => { vi.useRealTimers(); });
 
 function displayedDuration(startAt: string, endAt: string): string {
   const markup = renderToStaticMarkup(createElement(StepScheduleDetails, {
@@ -25,5 +27,30 @@ describe("schedule window duration", () => {
   it("labels an invalid or reversed window", () => {
     expect(displayedDuration("2026-11-10T11:30", "2026-11-10T10:00")).toBe("Invalid range");
     expect(displayedDuration("not-a-date", "2026-11-10T10:00")).toBe("Invalid range");
+  });
+});
+
+describe("calendar quick preset controls", () => {
+  it("labels the remaining calendar periods and directs operators to review conflicts", () => {
+    const markup = renderToStaticMarkup(createElement(StepScheduleDetails, {
+      scheduleName: "QA event", scheduleDescription: "", timezone: "UTC",
+      startAt: "", endAt: "", priority: 0, hasSelectedTargets: true,
+      onApplyQuickPreset: () => {}, onUpdate: () => {},
+    }));
+    expect(markup).toContain("Rest of This Week");
+    expect(markup).toContain("Rest of This Month");
+    expect(markup).toContain("Tomorrow covers the whole next day");
+    expect(markup).toContain("Review conflicts before continuing");
+    expect(markup).not.toContain("first free slot");
+  });
+
+  it("uses the same rounded two-minute lead for the start input", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 2, 18, 10, 15, 40, 123));
+    const markup = renderToStaticMarkup(createElement(StepScheduleDetails, {
+      scheduleName: "QA event", scheduleDescription: "", timezone: "UTC",
+      startAt: "", endAt: "", priority: 0, onUpdate: () => {},
+    }));
+    expect(markup).toMatch(/id="start-at"[^>]*min="2026-03-18T10:18"/);
   });
 });

@@ -1121,8 +1121,12 @@ export default function Conversations() {
         isSuperAdmin={canHardDelete}
         pins={pinsQuery.data?.items ?? []}
         pinsLoading={pinsQuery.isLoading}
+        pinsError={pinsQuery.isError}
+        onRefreshPins={() => { void pinsQuery.refetch(); }}
         bookmarks={bookmarksQuery.data?.items ?? []}
         bookmarksLoading={bookmarksQuery.isLoading}
+        bookmarksError={bookmarksQuery.isError}
+        onRefreshBookmarks={() => { void bookmarksQuery.refetch(); }}
         bookmarkMediaById={attachmentMediaById}
         members={membersQuery.data?.items ?? []}
         membersLoading={membersQuery.isFetching}
@@ -1142,11 +1146,16 @@ export default function Conversations() {
         }}
         onSave={async (payload) => {
           if (!selectedConversation?.id) return;
+          const conversationId = selectedConversation.id, generation = apiClient.getSessionGeneration();
           try {
-            await updateSettings.mutateAsync({ conversationId: selectedConversation.id, payload });
-            toast({ title: "Saved", description: "Conversation settings updated." });
+            const result = await updateSettings.mutateAsync({ conversationId, payload });
+            if (activeConversationIdRef.current === conversationId && generation === apiClient.getSessionGeneration()) {
+              toast({ title: "Saved", description: "Conversation settings updated." });
+            }
+            return result;
           } catch (error) {
-            applyChatError(error);
+            if (activeConversationIdRef.current === conversationId && generation === apiClient.getSessionGeneration()) applyChatError(error);
+            throw error;
           }
         }}
         onArchive={async () => {

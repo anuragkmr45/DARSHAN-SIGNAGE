@@ -45,6 +45,7 @@ import { approveThenPublish, recheckRequestLivePolicy, reloadScheduleRequest, re
 interface RequestDetailDrawerProps {
   request: ScheduleRequestListItem;
   onClose: () => void;
+  onReuse?: (mode: "replay" | "reschedule") => void;
 }
 
 type ActionType = "approve" | "reject" | "approve_publish" | "cancel_request" | "take_down" | "aspect_override" | "approve_publish_aspect_override";
@@ -108,7 +109,7 @@ const normalizeLayoutSlots = (spec?: unknown): LayoutSlot[] => {
   return [];
 };
 
-export function RequestDetailDrawer({ request, onClose }: RequestDetailDrawerProps) {
+export function RequestDetailDrawer({ request, onClose, onReuse }: RequestDetailDrawerProps) {
   const { can, isLoading: isAuthzLoading } = useAuthorization();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -529,6 +530,13 @@ export function RequestDetailDrawer({ request, onClose }: RequestDetailDrawerPro
         </div>
 
         {/* Quick Actions */}
+        {onReuse && <div className="mb-3 space-y-2">
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" onClick={() => onReuse("replay")} disabled={isMutating || hasLive}>Replay schedule</Button>
+            <Button size="sm" variant="outline" onClick={() => onReuse("reschedule")} disabled={isMutating || hasLive}>Reschedule</Button>
+          </div>
+          <p className="text-xs text-muted-foreground">{hasLive ? "Create a new Live broadcast to get fresh approval and admissions." : "Open a new draft with this content and audience. The original schedule is unchanged."}</p>
+        </div>}
         {showActions && (
           <div className="flex flex-wrap gap-2">
             {showPublishOnly ? (

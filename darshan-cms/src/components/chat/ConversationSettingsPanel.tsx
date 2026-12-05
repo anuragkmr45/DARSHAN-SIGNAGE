@@ -1,10 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useServerDraft } from "@/hooks/useServerDraft";
+import { apiClient } from "@/api/apiClient";
 import { AlertTriangle } from "lucide-react";
 import type {
   ChatBookmark,
   ChatConversationListItem,
   ChatConversationMember,
   ChatConversationSettings,
+  ChatConversationResponse,
   ChatEditDeletePolicy,
   ChatInvitePolicy,
   ChatMentionPolicy,
@@ -56,8 +59,12 @@ interface ConversationSettingsPanelProps {
   isSuperAdmin?: boolean;
   pins?: ChatPin[];
   pinsLoading?: boolean;
+  pinsError?: boolean;
+  onRefreshPins?: () => void;
   bookmarks?: ChatBookmark[];
   bookmarksLoading?: boolean;
+  bookmarksError?: boolean;
+  onRefreshBookmarks?: () => void;
   bookmarkMediaById?: Record<string, MediaAsset>;
   members?: ChatConversationMember[];
   membersLoading?: boolean;
@@ -68,12 +75,12 @@ interface ConversationSettingsPanelProps {
   onRemoveMember?: (userId: string) => Promise<void> | void;
   onOpenChange: (open: boolean) => void;
   onSave: (payload: {
-    title?: string | null;
-    topic?: string | null;
-    purpose?: string | null;
+    title?: string;
+    topic?: string;
+    purpose?: string;
     invite_policy?: ChatInvitePolicy;
     settings?: ChatConversationSettings;
-  }) => Promise<void> | void;
+  }) => Promise<ChatConversationResponse | void> | ChatConversationResponse | void;
   onArchive: () => Promise<void> | void;
   onUnarchive: () => Promise<void> | void;
   onDelete: () => Promise<void> | void;
@@ -99,8 +106,12 @@ export function ConversationSettingsPanel({
   isSuperAdmin = false,
   pins = [],
   pinsLoading = false,
+  pinsError = false,
+  onRefreshPins,
   bookmarks = [],
   bookmarksLoading = false,
+  bookmarksError = false,
+  onRefreshBookmarks,
   bookmarkMediaById = {},
   members = [],
   membersLoading = false,
@@ -120,29 +131,48 @@ export function ConversationSettingsPanel({
   onDeleteBookmark,
 }: ConversationSettingsPanelProps) {
   const [tab, setTab] = useState("settings");
-  const [title, setTitle] = useState("");
-  const [topic, setTopic] = useState("");
-  const [purpose, setPurpose] = useState("");
-  const [invitePolicy, setInvitePolicy] = useState<ChatInvitePolicy>("ANY_MEMBER_CAN_INVITE");
-  const [mentionPolicy, setMentionPolicy] = useState<ChatMentionPolicy>(DEFAULT_SETTINGS.mention_policy);
-  const [editPolicy, setEditPolicy] = useState<ChatEditDeletePolicy>("OWN");
-  const [deletePolicy, setDeletePolicy] = useState<ChatEditDeletePolicy>("OWN");
+  const serverDraft = useMemo(() => {
+    const settings = resolveConversationSettings(conversation);
+    return { title: conversation?.title || "", topic: conversation?.topic || "", purpose: conversation?.purpose || "",
+      invitePolicy: conversation?.invite_policy || "ANY_MEMBER_CAN_INVITE" as ChatInvitePolicy,
+      mentionPolicy: settings.mention_policy, editPolicy: settings.edit_policy, deletePolicy: settings.delete_policy };
+  }, [conversation]);
+  const ownerKey = `${conversation?.id ?? ""}:${open}:${apiClient.getSessionGeneration()}`;
+  const ownerRef = useRef({ key: ownerKey });
+  if (ownerRef.current.key !== ownerKey) ownerRef.current = { key: ownerKey };
+  const [draft, setDraft, acceptSaved] = useServerDraft(serverDraft, serverDraft, ownerKey);
+  const { title, topic, purpose, invitePolicy, mentionPolicy, editPolicy, deletePolicy } = draft;
+  const titleValidationError = !title.trim() || title.length > 255
+    ? "Title must contain 1 to 255 characters and cannot be blank." : undefined;
+  const [isSaving, setIsSaving] = useState(false);
   const [removeTarget, setRemoveTarget] = useState<ChatConversationMember | null>(null);
 
   useEffect(() => { setRemoveTarget(null); }, [conversation?.id]);
   useEffect(() => { if (!open) setRemoveTarget(null); }, [open]);
 
-  useEffect(() => {
-    if (!conversation) return;
-    const settings = resolveConversationSettings(conversation);
-    setTitle(conversation.title || "");
-    setTopic(conversation.topic || "");
-    setPurpose(conversation.purpose || "");
-    setInvitePolicy(conversation.invite_policy || "ANY_MEMBER_CAN_INVITE");
-    setMentionPolicy(settings.mention_policy);
-    setEditPolicy(settings.edit_policy);
-    setDeletePolicy(settings.delete_policy);
-  }, [conversation]);
+  useEffect(() => { setIsSaving(false); }, [ownerKey]);
+  useEffect(() => () => { ownerRef.current = { key: ownerRef.current.key }; }, []);
+
+  const saveSettings = async () => {
+    if (!conversation || !canManage || isSaving || titleValidationError) return;
+    const owner = ownerRef.current, submitted = draft, generation = apiClient.getSessionGeneration();
+    setIsSaving(true);
+    try {
+      const result = await onSave({ title: submitted.title, topic: submitted.topic,
+        purpose: submitted.purpose, invite_policy: submitted.invitePolicy,
+        settings: { mention_policy: submitted.mentionPolicy, edit_policy: submitted.editPolicy, delete_policy: submitted.deletePolicy } });
+      if (ownerRef.current !== owner || generation !== apiClient.getSessionGeneration() ||
+        !result || !result.conversation || result.conversation.id !== conversation.id) return;
+      const saved = result.conversation, settings = resolveConversationSettings(saved);
+      acceptSaved(submitted, { title: saved.title || "", topic: saved.topic || "", purpose: saved.purpose || "",
+        invitePolicy: saved.invite_policy || "ANY_MEMBER_CAN_INVITE", mentionPolicy: settings.mention_policy,
+        editPolicy: settings.edit_policy, deletePolicy: settings.delete_policy });
+    } catch {
+      // The caller reports the error; preserve this draft, never replay the write.
+    } finally {
+      if (ownerRef.current === owner && generation === apiClient.getSessionGeneration()) setIsSaving(false);
+    }
+  };
 
   const isArchived = conversation?.state === "ARCHIVED";
 
@@ -197,16 +227,19 @@ export function ConversationSettingsPanel({
                 <Input
                   id="chat-title"
                   value={title}
-                  onChange={(event) => setTitle(event.target.value)}
+                  aria-invalid={Boolean(titleValidationError)}
+                  aria-describedby={titleValidationError ? "chat-title-validation" : undefined}
+                  onChange={(event) => setDraft(previous => ({ ...previous, title: event.target.value }))}
                   disabled={!canManage}
                 />
+                {canManage && titleValidationError && <p id="chat-title-validation" role="alert" className="text-xs text-destructive">{titleValidationError}</p>}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="chat-topic">Topic</Label>
                 <Input
                   id="chat-topic"
                   value={topic}
-                  onChange={(event) => setTopic(event.target.value)}
+                  onChange={(event) => setDraft(previous => ({ ...previous, topic: event.target.value }))}
                   disabled={!canManage}
                 />
               </div>
@@ -215,7 +248,7 @@ export function ConversationSettingsPanel({
                 <Input
                   id="chat-purpose"
                   value={purpose}
-                  onChange={(event) => setPurpose(event.target.value)}
+                  onChange={(event) => setDraft(previous => ({ ...previous, purpose: event.target.value }))}
                   disabled={!canManage}
                 />
               </div>
@@ -226,7 +259,7 @@ export function ConversationSettingsPanel({
                     <Label>Invite Policy</Label>
                     <Select
                       value={invitePolicy}
-                      onValueChange={(value) => setInvitePolicy(value as ChatInvitePolicy)}
+                      onValueChange={(value) => setDraft(previous => ({ ...previous, invitePolicy: value as ChatInvitePolicy }))}
                       disabled={!canManage}
                     >
                       <SelectTrigger>
@@ -243,17 +276,17 @@ export function ConversationSettingsPanel({
                   <div className="space-y-2 rounded-md border p-3">
                     <p className="text-xs font-semibold uppercase text-muted-foreground">Mention Policy</p>
                     {mentionPolicyField("everyone", "@everyone", mentionPolicy.everyone, (value) =>
-                      setMentionPolicy((prev) => ({ ...prev, everyone: value })))}
+                      setDraft(previous => ({ ...previous, mentionPolicy: { ...previous.mentionPolicy, everyone: value } })))}
                     {mentionPolicyField("channel", "@channel", mentionPolicy.channel, (value) =>
-                      setMentionPolicy((prev) => ({ ...prev, channel: value })))}
+                      setDraft(previous => ({ ...previous, mentionPolicy: { ...previous.mentionPolicy, channel: value } })))}
                     {mentionPolicyField("here", "@here", mentionPolicy.here, (value) =>
-                      setMentionPolicy((prev) => ({ ...prev, here: value })))}
+                      setDraft(previous => ({ ...previous, mentionPolicy: { ...previous.mentionPolicy, here: value } })))}
                   </div>
 
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1">
                       <Label>Edit Policy</Label>
-                      <Select value={editPolicy} onValueChange={(value) => setEditPolicy(value as ChatEditDeletePolicy)} disabled={!canManage}>
+                      <Select value={editPolicy} onValueChange={(value) => setDraft(previous => ({ ...previous, editPolicy: value as ChatEditDeletePolicy }))} disabled={!canManage}>
                         <SelectTrigger>
                           <SelectValue />
                         </SelectTrigger>
@@ -266,7 +299,7 @@ export function ConversationSettingsPanel({
                     </div>
                     <div className="space-y-1">
                       <Label>Delete Policy</Label>
-                      <Select value={deletePolicy} onValueChange={(value) => setDeletePolicy(value as ChatEditDeletePolicy)} disabled={!canManage}>
+                      <Select value={deletePolicy} onValueChange={(value) => setDraft(previous => ({ ...previous, deletePolicy: value as ChatEditDeletePolicy }))} disabled={!canManage}>
                         <SelectTrigger>
                           <SelectValue />
                         </SelectTrigger>
@@ -283,20 +316,8 @@ export function ConversationSettingsPanel({
 
               <Button
                 className="w-full"
-                onClick={() =>
-                  onSave({
-                    title: title || null,
-                    topic: topic || null,
-                    purpose: purpose || null,
-                    invite_policy: invitePolicy,
-                    settings: {
-                      mention_policy: mentionPolicy,
-                      edit_policy: editPolicy,
-                      delete_policy: deletePolicy,
-                    },
-                  })
-                }
-                disabled={!canManage}
+                onClick={() => void saveSettings()}
+                disabled={!canManage || isSaving || Boolean(titleValidationError)}
               >
                 Save settings
               </Button>
@@ -353,20 +374,28 @@ export function ConversationSettingsPanel({
             </TabsContent>}
 
             <TabsContent value="pins">
+              {pinsError && <div role="alert" className="mb-3 space-y-2 rounded-md border p-3 text-sm">
+                <p>Could not refresh pinned messages. Showing the last loaded data; changes are disabled until a read succeeds.</p>
+                <Button size="sm" variant="outline" onClick={onRefreshPins}>Retry pins</Button>
+              </div>}
               <PinsPanel
                 pins={pins}
                 isLoading={pinsLoading}
-                canMutate={canMutateItems}
+                canMutate={canMutateItems && !pinsError}
                 onJumpToMessage={onJumpToMessage}
                 onUnpinMessage={onUnpinMessage}
               />
             </TabsContent>
 
             <TabsContent value="bookmarks">
+              {bookmarksError && <div role="alert" className="mb-3 space-y-2 rounded-md border p-3 text-sm">
+                <p>Could not refresh bookmarks. Showing the last loaded data; changes are disabled until a read succeeds.</p>
+                <Button size="sm" variant="outline" onClick={onRefreshBookmarks}>Retry bookmarks</Button>
+              </div>}
               <BookmarksPanel
                 bookmarks={bookmarks}
                 isLoading={bookmarksLoading}
-                canMutate={canMutateItems}
+                canMutate={canMutateItems && !bookmarksError}
                 mediaById={bookmarkMediaById}
                 onCreateBookmark={async (payload) => {
                   await onCreateBookmark?.(payload);

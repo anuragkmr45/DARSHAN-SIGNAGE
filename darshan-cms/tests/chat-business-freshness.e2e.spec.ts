@@ -1,5 +1,155 @@
 import { expect, test } from '@playwright/test';
-import { installChatBusinessFixture } from './helpers/chatBusinessFixture';
+import { chatSettingsValidationError, installChatBusinessFixture } from './helpers/chatBusinessFixture';
+
+test('Chat missed socket hints reconcile open details while preserving unsaved settings and Composer', async ({ page }, testInfo) => {
+  await page.clock.install();
+  const state = await installChatBusinessFixture(page);
+  await page.routeWebSocket('**/socket.io/**', socket => {
+    socket.send('0{"sid":"chat-unavailable","upgrades":[],"pingInterval":3600000,"pingTimeout":3600000}');
+    socket.onMessage(message => {
+      const packet = String(message);
+      if (packet.startsWith('40/chat')) socket.send('44/chat,{"message":"Controlled unavailable chat socket"}');
+      if (packet.startsWith('40/notifications')) socket.send('40/notifications,{"sid":"quiet-notifications"}');
+    });
+  });
+  await page.goto('/chat/room-business');
+  const composer = page.getByLabel('Message composer', { exact: true });
+  await composer.fill('Keep my unsent operational draft');
+  await page.getByRole('button', { name: 'Details', exact: true }).click();
+  const details = page.getByRole('dialog', { name: 'Conversation Details', exact: true });
+  await details.getByLabel('Title', { exact: true }).fill('My unsaved room title');
+  await page.clock.runFor(1000);
+  let navigations = 0;
+  const writes: string[] = [];
+  page.on('framenavigated', frame => { if (frame === page.mainFrame()) navigations += 1; });
+  page.on('request', request => { if (request.url().includes('/api/') && !['GET', 'HEAD'].includes(request.method())) writes.push(request.url()); });
+  state.room.topic = 'Remotely updated clean topic';
+  state.room.last_seq = 2;
+  state.pins.push({ id: 'remote-pin', conversation_id: state.room.id, message_id: state.messages[0].id,
+    pinned_by: state.peer.id, pinned_at: new Date().toISOString(), message: state.messages[0] });
+  state.bookmarks.push({ id: 'remote-bookmark', conversation_id: state.room.id, type: 'LINK',
+    label: 'Remote runbook', url: 'https://example.invalid/runbook', created_by: state.peer.id, created_at: new Date().toISOString() });
+  state.members.push({ user_id: state.peer.id, role: 'MEMBER', email: state.peer.email,
+    first_name: state.peer.first_name, last_name: state.peer.last_name, is_active: true });
+  await page.clock.fastForward(60_001);
+  await expect(details.getByLabel('Topic', { exact: true })).toHaveValue('Remotely updated clean topic');
+  await expect(details.getByLabel('Title', { exact: true })).toHaveValue('My unsaved room title');
+  await details.getByRole('tab', { name: 'Pins', exact: true }).click();
+  await expect(details.getByText('Canonical business message', { exact: true })).toBeVisible();
+  await details.getByRole('tab', { name: 'Bookmarks', exact: true }).click();
+  await expect(details.getByText('Remote runbook', { exact: true })).toBeVisible();
+  await details.getByRole('tab', { name: 'Members', exact: true }).click();
+  await expect(details.getByText('Room Peer', { exact: true })).toBeVisible();
+  await details.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(composer).toHaveValue('Keep my unsent operational draft');
+  expect(navigations).toBe(0);
+  expect(writes).toEqual([]);
+  await page.screenshot({ path: testInfo.outputPath('chat-missed-hints-draft-preserved.png'), fullPage: true });
+});
+
+test('Chat settings save preserves newer typing and uses the canonical response without repeating the write', async ({ page }) => {
+  const state = await installChatBusinessFixture(page);
+  let releaseSave!: () => void;
+  const release = new Promise<void>(resolve => { releaseSave = resolve; });
+  let submitted = false, writes = 0;
+  await page.route('**/api/v1/chat/conversations/room-business', async route => {
+    if (route.request().method() !== 'PATCH') return route.fallback();
+    writes += 1; submitted = true;
+    const payload = route.request().postDataJSON();
+    const error = chatSettingsValidationError(payload);
+    if (error) return route.fulfill({ status: 422, contentType: 'application/json', body: JSON.stringify({ error: { code: 'VALIDATION_ERROR', message: error } }) });
+    await release;
+    Object.assign(state.room, payload, { title: payload.title.trim() });
+    return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ conversation: state.room }) });
+  });
+  await page.goto('/chat/room-business');
+  await page.getByRole('button', { name: 'Details', exact: true }).click();
+  const details = page.getByRole('dialog', { name: 'Conversation Details', exact: true });
+  await details.getByLabel('Title', { exact: true }).fill('  Canonical saved title  ');
+  await details.getByLabel('Topic', { exact: true }).fill('Submitted topic');
+  await details.getByRole('button', { name: 'Save settings', exact: true }).click();
+  await expect.poll(() => submitted).toBe(true);
+  await expect(details.getByRole('button', { name: 'Save settings', exact: true })).toBeDisabled();
+  await details.getByLabel('Topic', { exact: true }).fill('Newer unsaved topic');
+  releaseSave();
+  await expect(details.getByRole('button', { name: 'Save settings', exact: true })).toBeEnabled();
+  await expect(details.getByLabel('Title', { exact: true })).toHaveValue('Canonical saved title');
+  await expect(details.getByLabel('Topic', { exact: true })).toHaveValue('Newer unsaved topic');
+  expect(writes).toBe(1);
+});
+
+test('Chat settings accepts a title change with blank optional fields under the actual string contract', async ({ page }) => {
+  const state = await installChatBusinessFixture(page);
+  await page.goto('/chat/room-business');
+  await page.getByRole('button', { name: 'Details', exact: true }).click();
+  const details = page.getByRole('dialog', { name: 'Conversation Details', exact: true });
+  await details.getByLabel('Title', { exact: true }).fill('Updated room with no topic');
+  await details.getByRole('button', { name: 'Save settings', exact: true }).click();
+  await expect.poll(() => state.room.title).toBe('Updated room with no topic');
+  const writes = state.writes.filter(write => write.method === 'PATCH');
+  expect(writes).toHaveLength(1);
+  expect(writes[0].body).toMatchObject({ title: 'Updated room with no topic', topic: '', purpose: '' });
+  await details.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.getByRole('button', { name: 'Details', exact: true }).click();
+  await expect(details.getByLabel('Title', { exact: true })).toHaveValue('Updated room with no topic');
+});
+
+test('Chat settings clears existing optional fields with empty strings and retains one saved write', async ({ page }) => {
+  const state = await installChatBusinessFixture(page);
+  state.room.topic = 'Original topic'; state.room.purpose = 'Original purpose';
+  await page.goto('/chat/room-business');
+  await page.getByRole('button', { name: 'Details', exact: true }).click();
+  const details = page.getByRole('dialog', { name: 'Conversation Details', exact: true });
+  await details.getByLabel('Topic', { exact: true }).fill('');
+  await details.getByLabel('Purpose', { exact: true }).fill('');
+  await details.getByRole('button', { name: 'Save settings', exact: true }).click();
+  await expect.poll(() => [state.room.topic, state.room.purpose]).toEqual(['', '']);
+  const writes = state.writes.filter(write => write.method === 'PATCH');
+  expect(writes).toHaveLength(1);
+  expect(writes[0].body).toMatchObject({ title: 'Business room', topic: '', purpose: '' });
+  await expect(details.getByLabel('Topic', { exact: true })).toHaveValue('');
+  await expect(details.getByLabel('Purpose', { exact: true })).toHaveValue('');
+});
+
+test('Chat settings rejects blank and oversized titles before any write', async ({ page }) => {
+  const state = await installChatBusinessFixture(page);
+  await page.goto('/chat/room-business');
+  await page.getByRole('button', { name: 'Details', exact: true }).click();
+  const details = page.getByRole('dialog', { name: 'Conversation Details', exact: true });
+  for (const title of ['', '   ', 'x'.repeat(256)]) {
+    await details.getByLabel('Title', { exact: true }).fill(title);
+    await expect(details.getByRole('button', { name: 'Save settings', exact: true })).toBeDisabled();
+    await expect(details.getByRole('alert')).toContainText('Title must contain 1 to 255 characters');
+  }
+  expect(state.writes.filter(write => write.method === 'PATCH')).toEqual([]);
+});
+
+test('Chat saved pin with failed dependent GET stays saved and automatically recovers through reads only', async ({ page }) => {
+  await page.clock.install();
+  const state = await installChatBusinessFixture(page);
+  let failPins = false, pinWrites = 0;
+  page.on('request', request => { if (request.method() === 'POST' && new URL(request.url()).pathname.endsWith('/pin')) { pinWrites += 1; failPins = true; } });
+  await page.route('**/api/v1/chat/conversations/room-business/pins', route => failPins
+    ? route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: { message: 'Controlled read failure' } }) })
+    : route.fallback());
+  await page.goto('/chat/room-business');
+  await page.getByRole('button', { name: 'More message actions', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Pin message', exact: true }).click();
+  await page.clock.runFor(1500);
+  await page.getByRole('button', { name: 'Details', exact: true }).click();
+  const details = page.getByRole('dialog', { name: 'Conversation Details', exact: true });
+  await details.getByRole('tab', { name: 'Pins', exact: true }).click();
+  await expect(details.getByRole('alert')).toContainText('Could not refresh pinned messages');
+  await expect(details.getByText('Canonical business message', { exact: true })).toBeVisible();
+  await expect(details.getByRole('button', { name: 'Unpin', exact: true })).toBeDisabled();
+  expect(state.pins).toHaveLength(1);
+  failPins = false;
+  await page.clock.fastForward(60_001);
+  await expect(details.getByRole('alert')).toHaveCount(0);
+  await expect(details.getByRole('button', { name: 'Unpin', exact: true })).toBeEnabled();
+  expect(pinWrites).toBe(1);
+  expect(state.pins).toHaveLength(1);
+});
 
 test('CMS-FRESH15 Chat message edit pin bookmark unpin delete and restore reconcile visible evidence', async ({ page }) => {
   const state = await installChatBusinessFixture(page);

@@ -1,0 +1,109 @@
+{
+  "recorded_utc": "2026-12-05T14:29:32.832338+00:00",
+  "branch": "release-01",
+  "base_commit": "3dd8205e26069503bece44dce266611e361616fa",
+  "scope": "CMS schedule authoring, Chat freshness/settings and PDF previews; optional CMS-only media gateway signing origin",
+  "validation": {
+    "cms_build_and_budget": "PASS",
+    "cms_units": {
+      "status": "PASS",
+      "tests": 483,
+      "files": 68
+    },
+    "backend_build_and_versioned_runtime_compile": "PASS",
+    "backend_storage_focused": {
+      "status": "PASS",
+      "tests": 55
+    },
+    "pdf_lifecycle": {
+      "status": "PASS",
+      "tests": 4,
+      "red_before": 2
+    },
+    "affected_pdf_browser": {
+      "status": "SIMULATED",
+      "assertions": "PASS",
+      "cases": 3
+    },
+    "actual_pdf_library_dialog_and_mixed_grid": "PASS",
+    "actual_image_bytes": "PASS after correction; earlier DOM-only PASS retracted",
+    "actual_s3_bytes_hash_range_tamper_and_tls": "PASS",
+    "manual_business_refresh_used": false,
+    "browser_ca_import_or_tls_bypass_used": false
+  },
+  "actual_limits": [
+    "Actual stored PDF first page; second-page/deleted coverage uses controlled fixtures",
+    "Video dimensions/decoded preview verified, not sustained motion qualification",
+    "No new native Windows, fleet, soak or production deployment qualification"
+  ],
+  "known_other_results": {
+    "screens_original_full_run": "34 PASS / 1 timeout; exact unchanged viewport case then PASS at original deadline; initial trigger unresolved",
+    "cms_app_typecheck": "FAIL existing baseline, not a PASS"
+  },
+  "preservation": {
+    "device_endpoint": "https://127.0.0.1:19000 unchanged",
+    "storage_tls_verification": true,
+    "public_certificates_and_authority_witness_hashes_unchanged": true,
+    "database_storage_identity_and_player_profiles_preserved": true,
+    "previous_qa_backend_retained_for_rollback": true
+  },
+  "local_evidence_root": "outputs/cms-issues-20261205-r2/real-user-r3",
+  "evidence_files": [
+    "pdf-actual-before-fix.json",
+    "pdf-actual-new-worker-before-routing.json",
+    "pdf-library-working-no-refresh.jpg",
+    "pdf-dialog-actual.json",
+    "media-images-actual-after-routing.json",
+    "pdf-grid-media-actual.json",
+    "pdf-grid-review-actual.json",
+    "pdf-grid-review-working-no-refresh.jpg",
+    "cms-pdf-transfer-actual-r1.json",
+    "pdf-cms-current-gates-r1.json",
+    "pdf-backend-build-r1.json"
+  ],
+  "production_decision": "CANDIDATE ONLY; current source fixes verified within the stated QA scope",
+  "push_performed": false,
+  "source_and_test_sha256": {
+    "darshan-cms/src/api/domains/scheduleRequests.test.ts": "d6250de066dad88ad3eb94ea4be100e50aa1fed68388110f8857b8f018a24da7",
+    "darshan-cms/src/api/domains/scheduleRequests.ts": "bb48bd20d558171832f6a38ffcfe4a2779d0668a019ef13cd18f8d3c62e6a24c",
+    "darshan-cms/src/api/domains/scheduleReservations.ts": "9c54b6304d64c4d6257be577cad4b7ad4140013758672bd804f1f756fec26013",
+    "darshan-cms/src/components/chat/ConversationSettingsPanel.tsx": "6da30bad2eceef2e417b7e0f8df32614c38cf648fe75e5d85ef548218fdac355",
+    "darshan-cms/src/components/common/MediaPreview.pdf-lifecycle.test.ts": "fc13a52ab0238df470388d37b0a98cdbb30fbd7b3b19df50e616dc4eb74fd793",
+    "darshan-cms/src/components/common/MediaPreview.tsx": "05eca8ca48b0b4aa4fa477497a81c1d53dad63543f2c3ef31a9ac90eca5f560e",
+    "darshan-cms/src/components/schedule-creator/StepLayoutSelect.tsx": "4bbf1a46c4a7c2e083a808ab0563da6eb33ab370e70cd19d149a73e105fe90a5",
+    "darshan-cms/src/components/schedule-creator/StepReview.test.ts": "641ed3be048cbe0cd706520512427168ed4a36635e11b42764c918276573a48c",
+    "darshan-cms/src/components/schedule-creator/StepReview.tsx": "27c96bb09a2cc020e36fb84bc22d161ff3ab57074e21f544e384025f0abfa7c7",
+    "darshan-cms/src/components/schedule-creator/StepScheduleDetails.test.ts": "6337dd8ddb0b246ff602949e538c758f1a2530bf109715f1f8a35c9a3f333c5a",
+    "darshan-cms/src/components/schedule-creator/StepScheduleDetails.tsx": "168706de6ddf9df4298c81afcda002ad8665bf1137a9a7d989c9f996d43f2201",
+    "darshan-cms/src/components/schedule-creator/StepScreenSelect.test.ts": "066a6aed4e4ca0809bf28edbdc21ae291e6927604e61b911fa269ec91f38d37a",
+    "darshan-cms/src/components/schedule-creator/StepScreenSelect.tsx": "564183f47cc2003e3a491aa8a4994711883b8131a47f18f0068290e8bd0f68b9",
+    "darshan-cms/src/components/schedule-creator/scheduleTargetFreshness.test.ts": "71f278c1201d81e22ffbdbf161075858abc2acd8d5f00029029f3bb30c6746cd",
+    "darshan-cms/src/components/schedule/RequestDetailDrawer.tsx": "846c3fcb3a70fbc95a2a3ed3884b96fa72b91f26ce51bbcaf086e5755256ba01",
+    "darshan-cms/src/hooks/chat/__tests__/useChatTypingLifecycle.test.ts": "8721088de6c2ac137785958403451c25bcb749d56a1df8b7f709b559ccff1e38",
+    "darshan-cms/src/hooks/chat/useChatQueries.ts": "4865adb1164ba662735d16978b27987d54546772ed4799dbb1e35420c98c9b8a",
+    "darshan-cms/src/hooks/chat/useChatRealtime.ts": "4fb7cc1776a02f5057d0982407dd7b2fea6ba23c2122e9afae398558b24f1c4d",
+    "darshan-cms/src/lib/scheduleAccess.test.ts": "ff9731172e3aff1c5f9ea64a0e5fa4ece8f3dd43f1f7d1f80458852bf60440fb",
+    "darshan-cms/src/lib/scheduleAccess.ts": "09608c6c24cb4abcfbadd508b86880d48314d560d5a97d90f075516204cd2c6a",
+    "darshan-cms/src/lib/scheduleAvailability.test.ts": "175c3201aba2fc9f604e9bc059d5b9d476f9ea8b17d2e54a3abedd9e2dc21548",
+    "darshan-cms/src/lib/scheduleAvailability.ts": "fd2f6e90e50be13df2af80faac35f7e7e6900bf2c94eac88fe5f908143a89934",
+    "darshan-cms/src/lib/scheduleQuickPresets.test.ts": "a8479304281c3f9e2e0107abb7ef82fd5407906c28f87982441a85339b213712",
+    "darshan-cms/src/lib/scheduleQuickPresets.ts": "89dde0b2cd5cd37573dbd91625fc64082b0d12b2344a19e336fbe978fcb42fd4",
+    "darshan-cms/src/lib/scheduleReuse.test.ts": "5660407f2141246ae9adb40dbdcbc17b7d95cacff70340fd366838f60dc9cc62",
+    "darshan-cms/src/lib/scheduleReuse.ts": "7251ba0d09bcbe94054688f346182d5f9a72743072f42dfed4260de4a034f69d",
+    "darshan-cms/src/lib/scheduleTargetReads.test.ts": "ffedbfe4cafe46f48355a048bebd8454ff064620e62b80826f7e903ad62d2f9d",
+    "darshan-cms/src/lib/scheduleTargetReads.ts": "2f886e352885ff6db2f7908a7a32ebdd4f23fece756259f72d32a3fed9e4c49b",
+    "darshan-cms/src/pages/Conversations.tsx": "43c6f9639fd00d3b9a808a44b4717fc3e3aa8556c0e6f43a649079b89f615441",
+    "darshan-cms/src/pages/ScheduleCreator.tsx": "c450bc5f852e02704a1634fc7d5b735a4e35e56f9b9632e90fb0e8618408ba00",
+    "darshan-cms/src/pages/ScheduleQueue.tsx": "7ead387161373101ed3d05c159d4560a762c717f62b61dcf935a30aa18f988c5",
+    "darshan-cms/tests/chat-business-freshness.e2e.spec.ts": "cf5777e4f65058c668458e515911410ac8ef6491d5f6fcde631594779c05de14",
+    "darshan-cms/tests/helpers/chatBusinessFixture.ts": "2a0672d912ac57c7ab55de64b11afe0e816022b0bb8ceb42cd96d19924008b4e",
+    "darshan-cms/tests/schedule-authoring-reuse.e2e.spec.ts": "6455d7514bbca93ef247abb2147981562fe2a626ea111cd01a195648aa18fbcd",
+    "darshan-cms/tests/schedule-target-inspection.e2e.spec.ts": "700a9c79338c86df3e5ad8e3ae46eaa40ca135547b6836f92c5c0762973b6506",
+    "darshan-server/src/config/file-config.test.ts": "bcbe6f87f9dd4de4fd74a871e7d1bf35f86779d1518d9c088dd2c354766c1be2",
+    "darshan-server/src/config/file-config.ts": "6c00ccc296a3678befd6757b194ef927998725956998bc51e5692a69bcbff593",
+    "darshan-server/src/config/index.ts": "ec17988add503e03e34b45c5e28f88b8a28870877e104b7f37a176de20df2025",
+    "darshan-server/src/config/production-policy.test.ts": "5a3fc0a2209eb67bbfc2aa2bd644cbeb414d02f792f495b864ea0596eb05a6df",
+    "darshan-server/src/s3/cms-audience-presign.unit.test.ts": "6ef9215819560bb9799bd10dacd51a544b0172104a59c83b9b7f5a9d8e5b4b9f",
+    "darshan-server/src/s3/index.ts": "5e31667a8c12af69d902bf664e639de50921d44134e9b1f037c4ce17e53e549d"
+  }
+}
