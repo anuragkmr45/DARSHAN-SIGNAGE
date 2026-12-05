@@ -192,6 +192,11 @@ On Linux, legacy `/etc/darshan`, `/var/lib/darshan`, and `/var/cache/darshan` st
 - `qa`: fullscreen kiosk with mouse and keyboard input blocked
 - `production`: fullscreen kiosk with mouse and keyboard input blocked
 
+For a separate native QA profile that must keep an existing installation's
+identity, Chromium profile and autostart untouched, use the explicitly marked
+[isolated normal QA profile](docs/NORMAL_QA_PROFILE.md). It retains the normal
+fullscreen `qa` policy and ordinary pairing and signed playback control.
+
 ### Environment Variables
 
 All player-owned configuration options can be set via preferred `DARSHAN_` environment variables. Existing `HEXMON_` variables remain supported as one-release compatibility aliases.

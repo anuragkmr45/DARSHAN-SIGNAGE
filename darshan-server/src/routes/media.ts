@@ -1,3 +1,7 @@
+import { z } from 'zod';
+import { subject } from '@casl/ability';
+import { deletedMediaPreview } from '@/services/deleted-media-preview';
+import { MEDIA_PURGED, MEDIA_PURGE_PENDING, preparePermanentMediaDelete, finishPermanentMediaDelete } from '@/services/media-permanent-delete';
 import { handleMediaProcessingFailure } from '@/jobs/media-transient-failure';
 import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import {
@@ -51,7 +55,7 @@ import { apiEndpoints, PENDINGSTATUS } from '@/config/apiEndpoints';
 import { HTTP_STATUS } from '@/http-status-codes';
 import { respondWithError } from '@/utils/errors';
 import { getDatabase, schema } from '@/db';
-import { and, desc, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, isNull, ne, or } from 'drizzle-orm';
 import { AppError } from '@/utils/app-error';
 import { createAuditLogRepository } from '@/db/repositories/audit-log';
 import { config as appConfig } from '@/config';
@@ -193,7 +197,8 @@ export async function mediaRoutes(fastify: FastifyInstance) {
   const mediaUsageMessageByReference: Record<MediaUsageReference, string> = {
     chat_attachments: 'Media cannot be deleted because it is still used by chat messages.',
     chat_bookmarks: 'Media cannot be deleted because it is still bookmarked in chat.',
-    presentations: 'Media cannot be deleted because it is still used in presentations.',
+    presentations: 'Media cannot be deleted because it is still used in presentations. Remove it from those presentations before deleting it.',
+    publications: 'Media cannot be deleted while a current or future publication still references it, or its Take Down is not yet confirmed.',
     screens: 'Media cannot be deleted because it is currently assigned to a screen.',
     emergencies: 'Media cannot be deleted because it is used by emergency content.',
     settings: 'Media cannot be deleted because it is configured as the default media.',
@@ -1511,20 +1516,32 @@ export async function mediaRoutes(fastify: FastifyInstance) {
       const token = extractTokenFromHeader(request.headers.authorization);
       if (!token) throw AppError.unauthorized();
       const payload = await verifyAccessToken(token);
-      const result = await withCurrentMutationAuthorization(payload, async ({ ability, executor }) => {
+      const result = await withCurrentMutationAuthorization(payload, async ({ actor, ability, executor }) => {
         assertRestorePermission(ability);
         const items = await executor.select().from(schema.media)
-          .where(isNotNull(schema.media.deleted_at)).orderBy(desc(schema.media.deleted_at)).limit(100).offset(deletedListOffset(request.query));
+          .where(and(isNotNull(schema.media.deleted_at), or(isNull(schema.media.status_reason), ne(schema.media.status_reason, MEDIA_PURGED)))).orderBy(desc(schema.media.deleted_at)).limit(100).offset(deletedListOffset(request.query));
         await auditRepo.create({
           user_id: payload.sub,
           action: 'MEDIA_DELETED_LIST',
           resource_type: 'Media',
           ip_address: request.ip,
         }, executor);
-        return items.map(({ id, name, type, status, deleted_at, deleted_by, created_by, owner_scope, owner_department_id }) =>
-          ({ id, name, type, status, deleted_at, deleted_by, created_by, owner_scope, owner_department_id }));
+        return { items: items.filter(media => ability.can('manage', subject('Media', media) as never)), hasMore: items.length === 100 };
       });
-      return reply.send({ items: result });
+      const items: any[] = [];
+      // Bound object-storage work and release identity/session locks first.
+      for (let index = 0; index < result.items.length; index += 5) {
+        const page = await Promise.all(result.items.slice(index, index + 5).map(async media => ({
+          id: media.id, name: media.name, filename: media.name, type: media.type, status: media.status,
+          deleted_at: media.deleted_at, deleted_by: media.deleted_by, created_by: media.created_by,
+          owner_scope: media.owner_scope, owner_department_id: media.owner_department_id,
+          width: media.width, height: media.height, page_count: media.page_count, duration_seconds: media.duration_seconds,
+          ...await deletedMediaPreview(media),
+        })));
+        items.push(...page);
+      }
+      reply.header('Cache-Control', 'no-store');
+      return reply.send({ items, has_more: result.hasMore });
     } catch (error) { return respondWithError(reply, error); }
   });
 
@@ -1533,11 +1550,15 @@ export async function mediaRoutes(fastify: FastifyInstance) {
       const token = extractTokenFromHeader(request.headers.authorization);
       if (!token) throw AppError.unauthorized();
       const payload = await verifyAccessToken(token);
-      const restored = await withCurrentMutationAuthorization(payload, async ({ ability, executor }) => {
+      const restored = await withCurrentMutationAuthorization(payload, async ({ actor, ability, executor }) => {
         assertRestorePermission(ability);
         const [media] = await executor.select().from(schema.media)
           .where(eq(schema.media.id, (request.params as { id: string }).id)).for('update');
         if (!media) throw AppError.notFound('Media not found');
+        if (!ability.can('manage', subject('Media', media) as never)) throw AppError.forbidden('Forbidden');
+        if ([MEDIA_PURGE_PENDING, MEDIA_PURGED].includes(media.status_reason ?? '')) {
+          throw new AppError({ statusCode: 410, code: 'MEDIA_PERMANENT_DELETE_REQUESTED', message: 'Permanent deletion was requested. This media cannot be restored.' });
+        }
         if (media.type === 'WEBPAGE') {
           throw new AppError({ statusCode: 410, code: 'WEBPAGE_RETIRED', message: 'Webpage media cannot be restored.' });
         }
@@ -1585,6 +1606,35 @@ export async function mediaRoutes(fastify: FastifyInstance) {
       });
     } catch (error) { return respondWithError(reply, error); }
   });
+
+  fastify.delete<{ Params: { id: string }; Body: { confirm_name: string } }>(apiEndpoints.media.permanent,
+    { schema: { description: 'Permanently remove already deleted media after exact-name confirmation', tags: ['Media'], security: [{ bearerAuth: [] }] } },
+    async (request, reply) => {
+      try {
+        const token = extractTokenFromHeader(request.headers.authorization);
+        if (!token) throw AppError.unauthorized();
+        const payload = await verifyAccessToken(token);
+        const body = z.object({ confirm_name: z.string().min(1).max(255) }).strict().parse(request.body);
+        const mediaId = request.params.id;
+        const result = await withCurrentMutationAuthorization(payload, async ({ actor, ability, executor }) => {
+          assertRestorePermission(ability);
+          const [media] = await executor.select().from(schema.media).where(eq(schema.media.id, mediaId)).for('update');
+          if (!media) throw AppError.notFound('Media not found');
+          if (!ability.can('manage', subject('Media', media) as never)) throw AppError.forbidden('Forbidden');
+          if (body.confirm_name !== media.name) throw new AppError({ statusCode: 400, code: 'MEDIA_CONFIRMATION_MISMATCH', message: 'Type the exact media name to confirm permanent deletion.' });
+          if (!media.deleted_at) throw new AppError({ statusCode: 409, code: 'MEDIA_NOT_DELETED', message: 'Move media to Deleted Media before permanent deletion.' });
+          if (media.status_reason === MEDIA_PURGED) return { complete: true };
+          await preparePermanentMediaDelete(media, executor);
+          if (media.status_reason !== MEDIA_PURGE_PENDING) {
+            await mediaRepo.update(media.id, { status_reason: MEDIA_PURGE_PENDING, deleted_by: actor.userId }, executor);
+            await auditRepo.create({ user_id: actor.userId, action: 'MEDIA_PERMANENT_DELETE_REQUESTED', resource_type: 'Media', resource_id: media.id, ip_address: request.ip }, executor);
+          }
+          return { complete: false };
+        });
+        const complete = result.complete || await finishPermanentMediaDelete(mediaId);
+        return reply.status(complete ? 200 : 202).send({ id: mediaId, permanently_deleted: complete, cleanup_status: complete ? 'complete' : 'pending' });
+      } catch (error) { return respondWithError(reply, error); }
+    });
 
   // Deletion only hides media. Storage and the original processing state remain recoverable.
   fastify.delete<{ Params: { id: string }; Querystring: { hard?: string } }>(

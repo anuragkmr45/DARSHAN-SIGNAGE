@@ -57,9 +57,12 @@ export function GroupScreenPicker({
   return (
     <section aria-label="Group screens" className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-medium">Screens</h3>
+        <h3 className="text-sm font-medium">Screens (optional)</h3>
         <span className="text-xs text-muted-foreground">{selectedScreenIds.length} selected across pages</span>
       </div>
+      <p className="text-sm text-muted-foreground">
+        Screen selection is optional. Empty groups can be saved; add screens before assigning playback.
+      </p>
       {!enabled ? (
         <p className="text-sm text-muted-foreground">
           You can create an empty group. Read access to Screen Groups is needed to select screens.

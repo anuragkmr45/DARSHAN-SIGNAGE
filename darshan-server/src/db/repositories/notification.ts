@@ -1,5 +1,5 @@
 import { eq, and, desc, lt, sql, isNull } from 'drizzle-orm';
-import { getDatabase, schema } from '@/db';
+import { getDatabase, schema, type DbExecutor } from '@/db';
 
 export class NotificationRepository {
   async create(data: {
@@ -43,6 +43,20 @@ export class NotificationRepository {
 
       return created;
     });
+  }
+
+  /** Caller holds the recipient identity lock in the authorized mutation's
+   * ordered identity set. Keep row and unread counter in that same transaction. */
+  async createForLockedRecipient(data: {
+    user_id: string; title: string; message: string; type: string; data?: Record<string, unknown>;
+  }, tx: DbExecutor) {
+    const [created] = await tx.insert(schema.notifications).values(data).returning();
+    await tx.insert(schema.userNotificationCounters).values({
+      user_id: data.user_id, unread_total: 1, updated_at: new Date(),
+    }).onConflictDoUpdate({ target: schema.userNotificationCounters.user_id, set: {
+      unread_total: sql`GREATEST(${schema.userNotificationCounters.unread_total} + 1, 0)`, updated_at: new Date(),
+    } });
+    return created;
   }
 
   async findById(id: string) {

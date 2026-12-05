@@ -23,7 +23,12 @@ type ScreenRecord = {
   active_items?: unknown[];
   upcoming_items?: unknown[];
   publish?: { schedule_name?: string };
-  playback?: { source?: string };
+  playback?: {
+    source?: string;
+    current_media_id?: string | null;
+    current_media?: { id: string; name: string } | null;
+    heartbeat_received_at?: string | null;
+  };
 };
 
 type MockState = {
@@ -647,6 +652,17 @@ test.describe("Screens operator flow", () => {
       groups: [], pairings: [], recoveryByDeviceId: {}, confirmModeByCode: {},
       fleetSummaryUnavailable: true,
     };
+    // This case exercises the manual fallback. Keep the socket healthy and
+    // quiet so a legitimate reconnect refresh cannot win its Retry click.
+    await page.routeWebSocket("**/socket.io/**", socket => {
+      socket.send('0{"sid":"manual-count-retry","upgrades":[],"pingInterval":25000,"pingTimeout":20000}');
+      socket.onMessage(message => {
+        const packet = String(message);
+        if (packet.startsWith("40/screens")) socket.send('40/screens,{"sid":"manual-count-screens"}');
+        const match = packet.match(/^42\/screens,(\d+)\[/);
+        if (match && packet.includes('"screens:subscribe"')) socket.send(`43/screens,${match[1]}[{"accepted":[],"rejected":[]}]`);
+      });
+    });
     await installApiMocks(page, state);
     await login(page);
     await openScreensPage(page);
@@ -654,6 +670,7 @@ test.describe("Screens operator flow", () => {
     const filters = page.getByRole("group", { name: "Filter Screens by health" });
     await filters.getByRole("button", { name: "Offline", exact: true }).click();
     await expect(page.getByText("Retry Screen", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Retry fleet counts" })).toBeEnabled();
     state.fleetSummaryUnavailable = false;
     await page.getByRole("button", { name: "Retry fleet counts" }).click();
     await expect(filters.getByRole("button", { name: "Offline 1" })).toHaveAttribute("aria-pressed", "true");
@@ -737,6 +754,45 @@ test.describe("Screens operator flow", () => {
     await expect(inspector.getByText("Live updates unavailable", { exact: true })).toHaveCount(0);
   });
 
+  test("a paired player hint refreshes fleet totals and pairing diagnostics with its card without a reload", async ({ page }) => {
+    const state: MockState = { screens: [], groups: [], pairings: [], recoveryByDeviceId: {},
+      confirmModeByCode: {}, orphanPairingDeviceId: "fresh-player" };
+    let sendStateHint: (() => void) | undefined;
+    await page.routeWebSocket("**/socket.io/**", socket => {
+      socket.send('0{"sid":"pairing-freshness","upgrades":[],"pingInterval":25000,"pingTimeout":20000}');
+      socket.onMessage(message => {
+        const packet = String(message);
+        if (packet.startsWith("40/screens")) socket.send('40/screens,{"sid":"paired-screens"}');
+        const match = packet.match(/^42\/screens,(\d+)\[/);
+        if (match && packet.includes('"screens:subscribe"')) {
+          socket.send(`43/screens,${match[1]}[{"accepted":[],"rejected":[]}]`);
+        }
+      });
+      sendStateHint = () => socket.send('42/screens,["screens:state:update",{"screen":{"id":"fresh-player"}}]');
+    });
+    await installApiMocks(page, state);
+    await login(page);
+    await openScreensPage(page);
+    const filters = page.getByRole("group", { name: "Filter Screens by health" });
+    const health = page.getByRole("region", { name: "Pairing health" });
+    await expect(filters.getByRole("button", { name: "All 0", exact: true })).toBeVisible();
+    await expect(filters.getByRole("button", { name: "Online 0", exact: true })).toBeVisible();
+    await expect(health.getByText("Open pairing references a missing screen", { exact: true })).toBeVisible();
+    await expect.poll(() => Boolean(sendStateHint)).toBe(true);
+    let mainNavigations = 0;
+    page.on("framenavigated", frame => { if (frame === page.mainFrame()) mainNavigations += 1; });
+    state.screens.push({ id: "fresh-player", name: "Fresh paired player", status: "ACTIVE", health_state: "ONLINE" });
+    state.orphanPairingDeviceId = undefined;
+    sendStateHint!();
+    await expect(page.getByRole("list", { name: "Screens" }).getByText("Fresh paired player", { exact: true })).toBeVisible();
+    await expect(filters.getByRole("button", { name: "All 1", exact: true })).toBeVisible();
+    await expect(filters.getByRole("button", { name: "Online 1", exact: true })).toBeVisible();
+    await expect(health.getByText("No pairing findings", { exact: true })).toBeVisible();
+    await expect(health.getByText("Open pairing references a missing screen", { exact: true })).toHaveCount(0);
+    await expect(health.getByText("Orphan certificates", { exact: true })).toBeVisible();
+    expect(mainNavigations).toBe(0);
+  });
+
   for (const laterTyping of [false, true]) test(`screen save ${laterTyping ? "preserves later typing" : "adopts canonical clean fields and exits editing"}`, async ({ page }) => {
     const state: MockState = { screens: [{ id: "screen-1", name: "Lobby Screen", location: "Reception", status: "ACTIVE", health_state: "ONLINE" }],
       groups: [], pairings: [], recoveryByDeviceId: {}, confirmModeByCode: {}, holdScreenSave: true };
@@ -767,16 +823,24 @@ test.describe("Screens operator flow", () => {
         id: "screen-1", name: "Lobby Screen", location: "Reception", status: "ACTIVE",
         health_state: "ONLINE", last_heartbeat_at: "2026-03-12T11:59:00.000Z",
         active_items: [], upcoming_items: [],
+        playback: {
+          source: "HEARTBEAT", current_media_id: "grid-media",
+          current_media: { id: "grid-media", name: "Scheduled PDF grid" },
+        },
       }],
       groups: [], pairings: [], recoveryByDeviceId: {}, confirmModeByCode: {},
     };
     await installApiMocks(page, state);
     await login(page);
     await openScreensPage(page);
+    const reportedScreen = page.getByRole("list", { name: "Screens" }).getByRole("listitem");
+    await expect(reportedScreen.getByText("Player report", { exact: true })).toBeVisible();
+    await expect(reportedScreen.getByText("Scheduled PDF grid", { exact: true })).toBeVisible();
+    await expect(reportedScreen.getByText("Live", { exact: true })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Show pairing diagnostics" })).toBeVisible();
-    await expect(page.getByText("Certificates", { exact: true })).toHaveCount(0);
+    await expect(page.getByText("Orphan certificates", { exact: true })).toHaveCount(0);
     await page.getByRole("button", { name: "Show pairing diagnostics" }).click();
-    await expect(page.getByText("Certificates", { exact: true })).toBeVisible();
+    await expect(page.getByText("Orphan certificates", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Hide pairing diagnostics" }).click();
 
     for (const width of [1440, 820, 390]) {
@@ -789,13 +853,61 @@ test.describe("Screens operator flow", () => {
       await page.getByRole("button", { name: "Details" }).click();
       const inspector = page.getByRole("dialog", { name: /Lobby Screen/i });
       await expect(inspector).toBeVisible();
+      const closeBounds = await inspector.getByRole("button", { name: "Close", exact: true }).boundingBox();
+      const editBounds = await inspector.getByRole("button", { name: "Edit", exact: true }).boundingBox();
+      expect(closeBounds).not.toBeNull();
+      expect(editBounds).not.toBeNull();
+      // Header actions must reserve the sheet's absolute close-button area.
+      expect(editBounds!.x + editBounds!.width <= closeBounds!.x || editBounds!.y >= closeBounds!.y + closeBounds!.height).toBe(true);
       await expect(inspector.getByRole("tab", { name: "Now Playing" })).toBeVisible();
+      await inspector.getByRole("tab", { name: "Status", exact: true }).click();
+      await expect(inspector.getByText("Player report", { exact: true })).toBeVisible();
+      await expect(inspector.getByText("Live", { exact: true })).toHaveCount(0);
       await expect.poll(async () => {
         const bounds = await inspector.boundingBox();
         return bounds ? Math.abs(bounds.x + bounds.width - width) : Infinity;
       }).toBeLessThan(3);
+      await inspector.screenshot({ path: testInfo.outputPath(`screen-details-${width}.png`) });
       await inspector.getByRole("button", { name: "Close" }).click();
     }
+  });
+
+  test("labels a never-seen configured default without claiming player playback", async ({ page }, testInfo) => {
+    const configuredPlayback = {
+      source: "DEFAULT",
+      current_media_id: "configured-default-media",
+      current_media: { id: "configured-default-media", name: "Configured lobby fallback" },
+      heartbeat_received_at: null,
+    };
+    const state: MockState = {
+      screens: [{
+        id: "screen-never-seen", name: "Never-seen display", status: "OFFLINE",
+        health_state: "RECOVERY_REQUIRED", last_heartbeat_at: null,
+        auth_diagnostics: { state: "MISSING_CERTIFICATE" },
+        playback: configuredPlayback, active_items: [], upcoming_items: [],
+      }],
+      groups: [], pairings: [], recoveryByDeviceId: {}, confirmModeByCode: {},
+      nowPlayingOverride: {
+        status: "OFFLINE", health_state: "RECOVERY_REQUIRED", last_heartbeat_at: null,
+        playback: configuredPlayback,
+      },
+    };
+    await installApiMocks(page, state);
+    await login(page);
+    await openScreensPage(page);
+    const row = page.getByRole("list", { name: "Screens" }).getByRole("listitem");
+    await expect(row.getByText("Configured lobby fallback", { exact: true })).toBeVisible();
+    await expect(row.getByText("Screen offline; default media configured", { exact: true })).toBeVisible();
+    await expect(row.getByText("Default fallback is active", { exact: true })).toHaveCount(0);
+    await row.getByRole("button", { name: "Details", exact: true }).click();
+    const inspector = page.getByRole("dialog", { name: /Never-seen display/i });
+    await inspector.getByRole("tab", { name: "Now Playing", exact: true }).click();
+    await expect(inspector.getByRole("heading", { name: "Configured playback", exact: true })).toBeVisible();
+    await expect(inspector.getByText("Resolved media", { exact: true })).toBeVisible();
+    await expect(inspector.getByText("Expected content from the server configuration. This does not confirm player playback.", { exact: true })).toBeVisible();
+    await expect(inspector.getByText("Configured lobby fallback", { exact: true })).toBeVisible();
+    await expect(inspector.getByText("No active scene reported", { exact: true })).toBeVisible();
+    await inspector.screenshot({ path: testInfo.outputPath("configured-default-not-renderer-proof.png") });
   });
 
   test("does not present an ended publish as current playback or a booking", async ({ page }) => {
@@ -828,7 +940,7 @@ test.describe("Screens operator flow", () => {
     await expect(inspector.getByText("No current or upcoming booking")).toBeVisible();
     await expect(inspector.getByText("3/11/2026", { exact: false })).toHaveCount(0);
     await inspector.getByRole("tab", { name: "Now Playing" }).click();
-    await expect(inspector.getByRole("heading", { name: "Playback now" })).toBeVisible();
+    await expect(inspector.getByRole("heading", { name: "Player playback report" })).toBeVisible();
     await expect(inspector.getByText("No active playback window")).toBeVisible();
     await expect(inspector.getByText("Latest published schedule")).toBeVisible();
     await expect(inspector.getByText("Yesterday's event")).toBeVisible();
@@ -1660,4 +1772,28 @@ test("CMS-FRESH15 Pairing health revoke reconciles the orphan diagnostic list", 
   await page.getByRole("dialog", { name: "Revoke pairing?", exact: true }).getByRole("button", { name: "Revoke Pairing", exact: true }).click();
   await expect(page.getByText("No orphan device state was reported by the backend.", { exact: true })).toBeVisible();
   expect(writes).toBe(1);
+});
+
+test("create and edit consistently explain and allow an empty Screen Group", async ({ page }) => {
+  const state: MockState = { screens: [], groups: [], pairings: [], recoveryByDeviceId: {}, confirmModeByCode: {}, groupCreateBodies: [], groupUpdateBodies: [] };
+  await installApiMocks(page, state);
+  await login(page);
+  await openScreensPage(page);
+  await page.getByRole("button", { name: /Screen Groups/ }).click();
+  await page.getByRole("button", { name: "Create Group", exact: true }).click();
+  let dialog = page.getByRole("dialog", { name: "Create Screen Group", exact: true });
+  await expect(dialog.getByText("Screen selection is optional. Empty groups can be saved; add screens before assigning playback.", { exact: true })).toBeVisible();
+  await dialog.getByLabel("Group Name", { exact: true }).fill("Empty staged group");
+  await expect(dialog.getByRole("button", { name: "Create Group", exact: true })).toBeEnabled();
+  await dialog.getByRole("button", { name: "Create Group", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Edit Group Empty staged group", exact: true })).toBeVisible();
+  expect(state.groups[0].screen_ids).toEqual([]);
+  await page.getByRole("button", { name: "Edit Group Empty staged group", exact: true }).click();
+  dialog = page.getByRole("dialog", { name: "Edit Screen Group", exact: true });
+  await expect(dialog.getByText("Screen selection is optional. Empty groups can be saved; add screens before assigning playback.", { exact: true })).toBeVisible();
+  await dialog.getByLabel("Group Name", { exact: true }).fill("Empty staged group updated");
+  await expect(dialog.getByRole("button", { name: "Save Changes", exact: true })).toBeEnabled();
+  await dialog.getByRole("button", { name: "Save Changes", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Edit Group Empty staged group updated", exact: true })).toBeVisible();
+  expect(state.groupUpdateBodies?.[0].screen_ids).toEqual([]);
 });

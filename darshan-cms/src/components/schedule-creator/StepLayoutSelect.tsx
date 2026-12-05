@@ -99,7 +99,7 @@ export function StepLayoutSelect({ selectedLayout, onSelectLayout }: StepLayoutS
 
   const renderLayoutPreview = (layout: Layout) => {
     return (
-      <AspectFrame aspectRatio={layout.aspect_ratio} className="relative w-[120px] max-w-full border rounded bg-muted/30">
+      <AspectFrame aspectRatio={layout.aspect_ratio} className="relative w-[120px] max-w-full shrink-0 border rounded bg-muted/30">
         {layout.spec.slots.map((slot) => (
           <div
             key={slot.id}
@@ -120,7 +120,7 @@ export function StepLayoutSelect({ selectedLayout, onSelectLayout }: StepLayoutS
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-xl font-semibold">Choose a Layout</h2>
           <p className="text-sm text-muted-foreground">
@@ -150,10 +150,11 @@ export function StepLayoutSelect({ selectedLayout, onSelectLayout }: StepLayoutS
             }
           }}
         >
-          <SelectTrigger className="w-[200px]">
+          <SelectTrigger className="w-[200px]" aria-label="Layout aspect ratio">
             <SelectValue placeholder="Aspect Ratio" />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent position="popper" align="end" collisionPadding={12}
+            className="max-h-[min(24rem,var(--radix-select-content-available-height))]">
             <div className="px-3 pt-3 pb-2">
               <Input
                 value={aspectRatioSearch}
@@ -236,7 +237,7 @@ export function StepLayoutSelect({ selectedLayout, onSelectLayout }: StepLayoutS
                     <p className="text-sm text-muted-foreground line-clamp-2 mt-1">
                       {layout.description || "No description"}
                     </p>
-                    <div className="flex gap-2 mt-2">
+                    <div className="mt-2 flex flex-wrap gap-2 [&>div]:max-w-full [&>div]:break-words [&>div]:leading-snug">
                       <Badge variant="outline">{layout.aspect_ratio}</Badge>
                       <Badge variant="secondary">{layout.spec.slots.length} slots</Badge>
                       {getContentOwnershipLabel(layout) ? (

@@ -1,4 +1,5 @@
 import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
+import { registerUserPasswordPolicy } from './user-password-policy';
 import { createUserSchema, updateUserSchema, listUsersQuerySchema } from '@/schemas/user';
 import { createUserRepository } from '@/db/repositories/user';
 import { hashPassword } from '@/auth/password';
@@ -23,6 +24,7 @@ const logger = createLogger('user-routes');
 const { CREATED, OK } = HTTP_STATUS;
 
 export async function userRoutes(fastify: FastifyInstance) {
+  registerUserPasswordPolicy(fastify);
   const userRepo = createUserRepository();
   const roleRepo = createRoleRepository();
   const uploadSessionRepo = createMediaUploadSessionRepository();

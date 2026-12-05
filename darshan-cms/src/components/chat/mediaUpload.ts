@@ -5,6 +5,7 @@ export {
   getFriendlyUploadError,
   readMediaMetadata,
   waitForMediaReady,
+  MediaReadinessPendingError,
   uploadMediaWithPresign as uploadFileToMedia,
   validateUploadFile,
 } from "@/lib/mediaUploadFlow";

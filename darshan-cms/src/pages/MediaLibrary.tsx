@@ -22,6 +22,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useAppSelector } from "@/store/hooks";
 import {
   getFriendlyUploadError,
+  MediaReadinessPendingError,
   waitForMediaReady,
   uploadMediaWithPresign,
   validateUploadFile,
@@ -32,6 +33,7 @@ import { mapMediaDeleteError } from "@/lib/mediaDeleteErrors";
 import { deriveDisplayNameFromFilename, describeMediaStatusReason, isPdfLikeMedia, resolveMediaDisplayName, resolveMediaSourceFormat } from "@/lib/media";
 import { canDeleteMediaRecord, getContentCreatorLabel, getContentOwnershipLabel } from "@/lib/access";
 import { PageNavigation } from "@/components/common/PageNavigation";
+import { DeletedMediaDialog } from "@/components/media/DeletedMediaDialog";
 import { MediaPreview } from "@/components/common/MediaPreview";
 import { useAuthorization } from "@/hooks/useAuthorization";
 
@@ -165,18 +167,7 @@ export default function MediaLibrary() {
   const previewRecord = previewDetailQuery.data?.id === previewMedia?.id ? previewDetailQuery.data : previewMedia;
   const [deleteTarget, setDeleteTarget] = useState<MediaAsset | null>(null);
   const [showDeleted, setShowDeleted] = useState(false);
-  const [deletedPage, setDeletedPage] = useState(1);
   const canRestore = can('manage', 'Media');
-  const deletedMediaQuery = useQuery({ queryKey: ['media', 'deleted', deletedPage], queryFn: ({ signal }) => mediaApi.deleted(deletedPage, signal), enabled: canRestore && showDeleted });
-  const restoreMutation = useMutation({
-    retry: false,
-    mutationFn: mediaApi.restore,
-    onSuccess: async () => {
-      const result = await applyMutationEffects(queryClient, { domain: "media" });
-      toast({ title: 'Media restored', description: result.refreshed ? undefined : "Restore saved. Active data could not refresh; reload the data." });
-    },
-    onError: (error: Error) => toast({ title: 'Restore failed', description: error.message, variant: 'destructive' }),
-  });
 
   const uploadMutation = useMutation({
     retry: false,
@@ -232,10 +223,12 @@ export default function MediaLibrary() {
           })
           .catch((error) => {
             if (expectedGeneration !== apiClient.getSessionGeneration()) return;
+            const pending = error instanceof MediaReadinessPendingError;
             toast({
-              title: "Verification delayed",
-              description: getFriendlyUploadError(error),
-              variant: "destructive",
+              title: pending ? "Media still preparing" : "Media status needs attention",
+              description: pending ? error.message : `The upload is saved. ${getFriendlyUploadError(error)}`,
+              variant: pending ? "default" : "destructive",
+              action: <ToastAction altText="Refresh Media Library" onClick={() => { void refetch(); }}>Refresh status</ToastAction>,
             });
           });
       }
@@ -299,7 +292,7 @@ export default function MediaLibrary() {
         page: activePage,
         type: typeFilter,
       }, signal),
-    refetchInterval: 45 * 60 * 1000,
+    refetchInterval: (query) => query.state.data?.items.some((media) => media.status === "PROCESSING") ? 2_000 : 45 * 60 * 1000,
   });
 
   const isUploading = uploadMutation.isPending;
@@ -787,27 +780,7 @@ export default function MediaLibrary() {
           </DialogContent>
         </Dialog>
       )}
-      <Dialog open={showDeleted} onOpenChange={setShowDeleted}>
-        <DialogContent>
-          <DialogHeader><DialogTitle>Deleted Media</DialogTitle></DialogHeader>
-          <div className="max-h-80 space-y-2 overflow-y-auto">
-            {deletedMediaQuery.isLoading && <p role="status" className="text-sm text-muted-foreground">Loading deleted media…</p>}
-            {deletedMediaQuery.isError && <div role="alert" className="space-y-2 text-sm"><p>Unable to load deleted media.</p><Button variant="outline" size="sm" onClick={() => void deletedMediaQuery.refetch()}>Retry</Button></div>}
-            {deletedMediaQuery.data?.items.length === 0 && !deletedMediaQuery.isError && <p>No deleted media.</p>}
-            {deletedMediaQuery.data?.items.map((item) => (
-              <div key={item.id} className="flex items-center justify-between gap-2 border-b py-2">
-                <span>{item.name}</span>
-                <Button variant="outline" disabled={restoreMutation.isPending} onClick={() => restoreMutation.mutate(item.id)}>Restore</Button>
-              </div>
-            ))}
-          </div>
-          <div className="flex items-center justify-between gap-2" aria-label="Deleted media pages">
-            <Button variant="outline" disabled={deletedPage === 1 || deletedMediaQuery.isFetching} onClick={() => setDeletedPage((page) => page - 1)}>Previous</Button>
-            <span>Page {deletedPage}</span>
-            <Button variant="outline" disabled={deletedMediaQuery.isFetching || (deletedMediaQuery.data?.items.length ?? 0) < 100} onClick={() => setDeletedPage((page) => page + 1)}>Next</Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <DeletedMediaDialog open={showDeleted} onOpenChange={setShowDeleted} enabled={canRestore} />
     </div>
   );
 }

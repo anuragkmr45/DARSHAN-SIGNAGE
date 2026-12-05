@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Mail, MoreVertical, Edit, Trash2, RefreshCw, CheckCircle, Plus, Loader2, Copy } from "lucide-react";
+import { Mail, MoreVertical, Edit, Trash2, RefreshCw, CheckCircle, Plus, Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { usersApi } from "@/api/domains/users";
 import type { User as ApiUser } from "@/api/types";
 import { useToast } from "@/hooks/use-toast";
-import { ApiError } from "@/api/apiClient";
+import { ApiError, apiClient } from "@/api/apiClient";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -33,11 +33,13 @@ import { departmentsApi } from "@/api/domains/departments";
 import { useAuthorization } from "@/hooks/useAuthorization";
 import { AdditionalDepartmentsPicker } from "@/components/users/AdditionalDepartmentsPicker";
 import { useServerDraft } from "@/hooks/useServerDraft";
+import { ResetPasswordDialog } from "@/components/users/ResetPasswordDialog";
 
 const PAGE_SIZE = 9;
 
 export default function Operators() {
   const currentUser = useAppSelector((state) => state.auth.user);
+  const sessionGeneration = apiClient.getSessionGeneration();
   const { can } = useAuthorization();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -49,7 +51,6 @@ export default function Operators() {
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
   const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
   const [isActivateConfirmOpen, setIsActivateConfirmOpen] = useState(false);
-  const [temporaryPassword, setTemporaryPassword] = useState<string | null>(null);
   const operatorsQueryKey = ["users", "operators", page, PAGE_SIZE, searchQuery] as const;
 
   const { data, isLoading, isFetching, isError, error, isPlaceholderData, refetch } = useQuery({
@@ -88,6 +89,11 @@ export default function Operators() {
   useEffect(() => {
     setPage(1);
   }, [searchQuery]);
+
+  useEffect(() => {
+    setIsResetConfirmOpen(false);
+    setPendingActionUser(null);
+  }, [currentUser?.id, sessionGeneration]);
 
   useEffect(() => {
     if (data && !isPlaceholderData && page > totalPages) {
@@ -149,15 +155,6 @@ export default function Operators() {
       setIsDeleteConfirmOpen(false);
     },
   }, "Unable to delete operator.");
-
-  const resetPassword = useSafeMutation({
-    mutationFn: (id: string) => usersApi.resetPassword(id),
-    onSuccess: (data) => {
-      setPendingActionUser(null);
-      setIsResetConfirmOpen(false);
-      setTemporaryPassword(data.temp_password);
-    },
-  }, "Unable to reset password.");
 
   const activateUser = useSafeMutation({
     mutationFn: (id: string) => usersApi.update(id, { is_active: true } as Partial<ApiUser>),
@@ -459,28 +456,11 @@ export default function Operators() {
         }}
         isLoading={deleteUser.isPending}
       />
-      <Dialog open={Boolean(temporaryPassword)} onOpenChange={(open) => { if (!open) setTemporaryPassword(null); }}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader><DialogTitle>Temporary password</DialogTitle><p className="text-sm text-muted-foreground">Copy this password now and give it to the operator through your approved channel. It will not be shown again. Their previous sessions were ended.</p></DialogHeader>
-          <div className="space-y-3"><code className="block break-all rounded-md border bg-muted/40 p-3 text-sm" aria-label="Temporary password">{temporaryPassword}</code><Button variant="outline" onClick={async () => { try { if (temporaryPassword) { await navigator.clipboard.writeText(temporaryPassword); toast({ title: "Password copied" }); } } catch { toast({ title: "Copy failed", description: "Select and copy the password manually.", variant: "destructive" }); } }}><Copy aria-hidden="true" className="mr-2 h-4 w-4" />Copy password</Button></div>
-          <DialogFooter><Button onClick={() => setTemporaryPassword(null)}>Done</Button></DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <ConfirmDialog
-        open={isResetConfirmOpen}
-        title="Reset password?"
-        description={`A temporary password will be generated for ${pendingActionUser?.email ?? "this operator"}.`}
-        confirmLabel="Reset"
-        onCancel={() => {
-          setPendingActionUser(null);
-          setIsResetConfirmOpen(false);
-        }}
-        onConfirm={() => {
-          if (pendingActionUser) resetPassword.mutate(pendingActionUser.id);
-        }}
-        isLoading={resetPassword.isPending}
-      />
+      {canUpdate && isResetConfirmOpen && pendingActionUser && <ResetPasswordDialog
+        key={`${currentUser?.id}:${sessionGeneration}:${pendingActionUser.id}`}
+        user={pendingActionUser}
+        onClose={() => { setPendingActionUser(null); setIsResetConfirmOpen(false); }}
+      />}
 
       <ConfirmDialog
         open={isActivateConfirmOpen}

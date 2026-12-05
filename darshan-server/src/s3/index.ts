@@ -12,6 +12,7 @@ import {
   AbortMultipartUploadCommand,
   ListPartsCommand,
   CopyObjectCommand,
+  ListObjectsV2Command,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { createHash } from 'crypto';
@@ -199,6 +200,26 @@ export async function computeObjectSha256(bucket: string, key: string): Promise<
 export async function deleteObject(bucket: string, key: string): Promise<void> {
   const client = getS3Client();
   await observeS3Operation('delete_object', () => client.send(new DeleteObjectCommand({ Bucket: bucket, Key: key })));
+}
+
+/** Enumerate only an exact, caller-owned media prefix; never a bucket sweep. */
+export async function listObjectKeys(bucket: string, prefix: string, limit = 10000): Promise<string[]> {
+  const keys: string[] = [];
+  let continuation: string | undefined;
+  do {
+    const response = await getS3Client().send(new ListObjectsV2Command({ Bucket: bucket, Prefix: prefix,
+      ContinuationToken: continuation, MaxKeys: 1000 })).catch((error: any) => {
+      // A fresh image-only installation need not have a derived-media bucket.
+      // Authorization/transport errors remain failures, never an empty list.
+      if (error?.name === 'NoSuchBucket' || error?.Code === 'NoSuchBucket' || error?.$metadata?.httpStatusCode === 404) return { Contents: [], IsTruncated: false, NextContinuationToken: undefined };
+      throw error;
+    });
+    keys.push(...(response.Contents ?? []).flatMap(item => item.Key ? [item.Key] : []));
+    if (keys.length > limit) throw new Error('Media object prefix exceeds bounded cleanup limit');
+    if (response.IsTruncated && !response.NextContinuationToken) throw new Error('Incomplete media object listing');
+    continuation = response.IsTruncated ? response.NextContinuationToken : undefined;
+  } while (continuation);
+  return keys;
 }
 
 export async function headObject(bucket: string, key: string): Promise<any> {

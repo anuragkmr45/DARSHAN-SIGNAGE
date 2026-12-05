@@ -19,6 +19,7 @@ export interface SchedulePayload {
   start_at: string;
   end_at: string;
   is_active?: boolean;
+  scope_to_presentation_id?: string;
 }
 
 export const schedulesApi = {

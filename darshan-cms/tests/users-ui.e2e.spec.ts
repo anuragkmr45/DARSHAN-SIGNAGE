@@ -6,7 +6,7 @@ const actor = { id: ADMIN_TEST_USER_ID, email: "accounts@example.invalid", role_
 const account = { id: "00000000-0000-4000-8000-000000000030", email: "person@example.invalid", first_name: "Alex", last_name: "Person", role_id: "custom-role", role: "CUSTOM", department_id: null, is_active: true };
 const invitation = { id: "00000000-0000-4000-8000-000000000031", email: "invitee@example.invalid", role: "OPERATOR", invite_status: "PENDING", invited_at: "2026-11-03T00:00:00Z", invite_expires_at: "2026-11-10T00:00:00Z" };
 
-async function setup(page: Page, grants: TestCapability[], options: { failUsers?: boolean; failInvites?: boolean } = {}) {
+async function setup(page: Page, grants: TestCapability[], options: { failUsers?: boolean; failInvites?: boolean; passwordPolicy?: { min_length: number; require_uppercase: boolean; require_lowercase: boolean; require_number: boolean; require_special: boolean }; failPolicy?: boolean } = {}) {
   let failUsers = Boolean(options.failUsers);
   let failInvites = Boolean(options.failInvites);
   let currentInvitation = invitation;
@@ -29,6 +29,7 @@ async function setup(page: Page, grants: TestCapability[], options: { failUsers?
     if (url.pathname === "/api/v1/auth/me") return json(actor);
     if (url.pathname === "/api/v1/auth/authorization") return json(testAuthorization(actor, grants, { roleId: ADMIN_TEST_ROLE_ID }));
     if (url.pathname === "/api/v1/notifications/unread-count") return json({ unread_total: 0 });
+    if (url.pathname === "/api/v1/users/password-policy") return options.failPolicy ? json({}, 503) : json(options.passwordPolicy ?? { min_length: 12, require_uppercase: true, require_lowercase: true, require_number: true, require_special: true });
     if (url.pathname === "/api/v1/roles") return json({ items: [{ id: "custom-role", name: "CUSTOM", is_system: false }], page: 1, limit: 100, total: 1 });
     if (url.pathname === "/api/v1/departments") return json({ items: [], page: 1, limit: 100, total: 0 });
     if (url.pathname === `/api/v1/users/${account.id}` && route.request().method() === "DELETE") { accountRemoved = true; return json({ id: account.id }); }
@@ -52,7 +53,7 @@ async function setup(page: Page, grants: TestCapability[], options: { failUsers?
     }
     return json({});
   });
-  return { requests, restoreUsers: () => { failUsers = false; }, restoreInvites: () => { failInvites = false; },
+  return { requests, failPasswordPolicy: () => { options.failPolicy = true; }, restoreUsers: () => { failUsers = false; }, restoreInvites: () => { failInvites = false; },
     changeAccount: (next: Partial<typeof account>) => { currentAccount = { ...currentAccount, ...next }; } };
 }
 
@@ -188,4 +189,49 @@ test("User create and delete reconcile the roster after confirmed writes in one 
   await expect(page.getByRole("tab", { name: "Users (0)", exact: true })).toBeVisible();
   expect(state.requests.filter(value => value === "POST /api/v1/users")).toHaveLength(1);
   expect(state.requests.filter(value => value.startsWith("DELETE "))).toHaveLength(1);
+});
+
+
+test("create account follows effective password policy and keeps draft on policy failure", async ({ page }) => {
+  const state = await setup(page, [{ action: "read", subject: "User" }, { action: "create", subject: "User" }, { action: "manage", subject: "User" }], { passwordPolicy: { min_length: 16, require_uppercase: false, require_lowercase: true, require_number: false, require_special: false } });
+  await page.goto("/users");
+  await page.getByRole("button", { name: "New User" }).click();
+  await page.getByRole("menuitem", { name: "Create User Directly" }).click();
+  const dialog = page.getByRole("dialog", { name: "Create New User" });
+  await expect(dialog.getByPlaceholder("Enter password (min 16 characters)")).toBeVisible();
+  await dialog.getByLabel("Email", { exact: true }).fill("new@example.invalid");
+  await dialog.getByLabel("First Name", { exact: true }).fill("New");
+  await dialog.getByLabel("Last Name", { exact: true }).fill("Person");
+  await dialog.getByLabel("Password", { exact: true }).fill("lowercaseonly");
+  await expect(dialog.getByRole("button", { name: "Create User", exact: true })).toBeDisabled();
+  await dialog.getByLabel("Password", { exact: true }).fill("lowercaseonlylongenough");
+  await expect(dialog.getByRole("button", { name: "Create User", exact: true })).toBeEnabled();
+  expect(state.requests.filter(r => r.startsWith("POST /api/v1/users"))).toEqual([]);
+});
+
+test("missing password policy blocks creation with a read-only retry", async ({ page }) => {
+  const state = await setup(page, [{ action: "read", subject: "User" }, { action: "create", subject: "User" }, { action: "manage", subject: "User" }], { failPolicy: true });
+  await page.goto("/users");
+  await page.getByRole("button", { name: "New User" }).click();
+  await page.getByRole("menuitem", { name: "Create User Directly" }).click();
+  const dialog = page.getByRole("dialog", { name: "Create New User" });
+  await expect(dialog.getByText("Password requirements could not load.")).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Create User", exact: true })).toBeDisabled();
+  await dialog.getByRole("button", { name: "Retry password requirements" }).click();
+  expect(state.requests.filter(r => r.startsWith("POST /api/v1/users"))).toEqual([]);
+});
+
+
+test("cached password requirements cannot authorize creation after a failed reopen refresh", async ({ page }) => {
+  const state = await setup(page, [{ action: "read", subject: "User" }, { action: "create", subject: "User" }, { action: "manage", subject: "User" }]);
+  await page.goto("/users");
+  const open = async () => { await page.getByRole("button", { name: "New User" }).click(); await page.getByRole("menuitem", { name: "Create User Directly" }).click(); };
+  await open();
+  const dialog = page.getByRole("dialog", { name: "Create New User" });
+  await expect(dialog.getByPlaceholder("Enter password (min 12 characters)")).toBeVisible();
+  await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+  state.failPasswordPolicy();
+  await open();
+  await expect(dialog.getByText("Password requirements could not load.")).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Create User", exact: true })).toBeDisabled();
 });

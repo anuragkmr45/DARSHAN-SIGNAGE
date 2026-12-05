@@ -16,7 +16,7 @@ import {
 import './types'
 import { DefaultMediaPlayer } from './default-media-player'
 import { checkMediaCompatibility, CompatResult } from '../common/media-compat'
-import { createPdfPlaybackElement } from './pdf-playback'
+import { attachPdfPlaybackReadiness, createPdfPlaybackElement } from './pdf-playback'
 import { DeferredPlaybackGate } from './deferred-playback-gate'
 import {
   resolveFailedSingleItemRetryPosition,
@@ -105,7 +105,7 @@ export class Player {
   private topLevelRenderAbortController?: AbortController
   private activeSource: 'schedule' | 'default' | 'none' = 'none'
   private authorityRequest?: RendererAuthorityRequest
-  private installedScheduled?: { selection: PlaybackSelection; itemId: string; mediaId: string; renderToken?: string; requiredSlots?: string[] }
+  private installedScheduled?: { selection: PlaybackSelection; itemId: string; mediaId: string; renderToken?: string; requiredSlots?: string[]; ready?: boolean }
 
   constructor() {
     this.initializeElements()
@@ -416,7 +416,7 @@ export class Player {
       const slots = new Set(Array.from(this.activeSlotPlaybacks.values()).map(slot => slot.slot_id))
       window.darshan.reportAuthorityObservation({ ...request, selection: installed.selection,
         itemId: installed.itemId, mediaId: installed.mediaId, renderToken: installed.renderToken,
-        ready: !installed.requiredSlots || installed.requiredSlots.every(id => slots.has(id)) })
+        ready: installed.ready !== false && (!installed.requiredSlots || installed.requiredSlots.every(id => slots.has(id))) })
       return
     }
     if (!this.mediaContainer?.firstChild || this.activeSource === 'none') {
@@ -489,6 +489,7 @@ export class Player {
       }
 
       let element: HTMLElement
+      let pdfElement: HTMLElement | undefined
       let shouldWrapEmergencyMedia = item.type !== 'message' && typeof item.meta?.['emergency_message'] === 'string'
       // Emergency instructions are a fresh safety takeover, never a continuation
       // of ordinary playback. A stalled resume-state IPC must not leave only the
@@ -527,6 +528,7 @@ export class Player {
           break
         case 'pdf':
           element = await this.renderPDF(item)
+          pdfElement = element
           break
         case 'office':
           element = this.renderDocumentPlaceholder(item, compat)
@@ -553,6 +555,10 @@ export class Player {
       this.applyFitMode(element, item.fit)
       if (shouldWrapEmergencyMedia) {
         element = this.wrapEmergencyMedia(element, item)
+        if (pdfElement) {
+          const ownedPdf = pdfElement
+          ;(element as DisposableMediaNode).__darshanCleanup = () => this.disposeScheduledElement(ownedPdf)
+        }
       }
 
       if (sessionId !== this.playbackSession) {
@@ -565,18 +571,39 @@ export class Player {
 
       this.currentElement = element
       this.installedScheduled = options.selection ? { selection: options.selection, itemId: item.id,
-        mediaId: item.mediaId || item.objectKey || item.id, renderToken: options.renderToken } : undefined
+        mediaId: item.mediaId || item.objectKey || item.id, renderToken: options.renderToken, ready: item.type !== 'pdf' } : undefined
       this.reportAuthorityObservation()
       const mediaId = item.mediaId || item.objectKey || item.id
-      const result = await window.darshan?.reportMediaStarted?.({
-        contentEpoch: options.contentEpoch,
-        itemId: item.id,
-        mediaId,
-        renderToken: options.renderToken || '',
-        pageNumber: item.type === 'pdf' ? item.pageNumber ?? 1 : undefined,
-      })
-      if (result && !result.accepted) {
-        this.log('warn', 'Main process rejected stale rendered playback confirmation', { itemId: item.id })
+      const reportStarted = async (): Promise<void> => {
+        const result = await window.darshan?.reportMediaStarted?.({
+          contentEpoch: options.contentEpoch,
+          itemId: item.id,
+          mediaId,
+          renderToken: options.renderToken || '',
+          pageNumber: item.type === 'pdf' ? item.pageNumber ?? 1 : undefined,
+        })
+        if (result && !result.accepted) {
+          this.log('warn', 'Main process rejected stale rendered playback confirmation', { itemId: item.id })
+        }
+      }
+      if (item.type === 'pdf') {
+        let started = false
+        attachPdfPlaybackReadiness(pdfElement || element, {
+          isCurrent: () => sessionId === this.playbackSession && options.contentEpoch === this.latestStatus?.contentEpoch && this.currentElement === element,
+          onReady: () => {
+            if (this.installedScheduled) this.installedScheduled.ready = true
+            this.reportAuthorityObservation()
+            if (started) return
+            started = true
+            void reportStarted().catch(error => this.log('warn', 'PDF playback confirmation failed', { itemId: item.id, error: (error as Error).message }))
+          },
+          onError: () => {
+            if (this.installedScheduled) this.installedScheduled.ready = false
+            this.reportAuthorityObservation()
+          },
+        })
+      } else {
+        await reportStarted()
       }
     } catch (error) {
       // Async acquisition and disposal can reject after a newer scene owns the
@@ -1587,9 +1614,10 @@ export class Player {
         activeElement = renderedElement
         const compatibility = this.getItemCompatibility(item)
         const playable = item.type === 'message' || compatibility.status === 'PLAYABLE_NOW'
-        if (!shouldReportSceneSlotPlayback(item.type, resumeDecision.completed, playable)) {
-          this.clearActiveSlotPlayback(slot.id, contentEpoch)
-        } else {
+        let reported = false
+        const reportReadySlot = (): void => {
+          if (reported) return
+          reported = true
           this.setActiveSlotPlayback(contentEpoch, slot.id, {
             scene_id: sceneId,
             slot_id: slot.id,
@@ -1601,6 +1629,19 @@ export class Player {
             started_at: new Date(Date.now() + serverTimeOffsetMs).toISOString(),
             page_number: item.type === 'pdf' ? item.pageNumber ?? 1 : undefined,
           })
+        }
+        if (!shouldReportSceneSlotPlayback(item.type, resumeDecision.completed, playable)) {
+          this.clearActiveSlotPlayback(slot.id, contentEpoch)
+        } else if (item.type === 'pdf') {
+          this.clearActiveSlotPlayback(slot.id, contentEpoch)
+          attachPdfPlaybackReadiness(renderedElement, {
+            isCurrent: () => !disposed && generation === renderGeneration && activeElement === renderedElement &&
+              contentEpoch === this.activeContentEpoch && contentEpoch === this.latestStatus?.contentEpoch,
+            onReady: reportReadySlot,
+            onError: () => this.clearActiveSlotPlayback(slot.id, contentEpoch),
+          })
+        } else {
+          reportReadySlot()
         }
         if (pendingRuntimeError) {
           handleVideoRuntimeError(pendingRuntimeError)

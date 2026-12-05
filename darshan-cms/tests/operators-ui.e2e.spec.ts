@@ -27,8 +27,9 @@ async function setup(page: Page, grants: TestCapability[], options: { failList?:
     if (url.pathname === "/api/v1/roles") return json({ items: [{ id: "operator-role", name: "OPERATOR", is_system: true }], page: 1, limit: 100, total: 1 });
     if (url.pathname === "/api/v1/departments") return json({ items: [{ id: "dept-a", name: "Operations" }], page: 1, limit: 100, total: 1 });
     if (url.pathname === "/api/v1/notifications/unread-count") return json({ unread_total: 0 });
+    if (url.pathname === "/api/v1/users/password-policy") return json({ min_length: 12, require_uppercase: true, require_lowercase: true, require_number: true, require_special: true });
     if (url.pathname === "/api/v1/users" && method === "GET") return failList ? json({ error: { message: "Service unavailable" } }, 503) : json({ items: [operator], pagination: { page: 1, limit: 9, total: 1 } });
-    if (url.pathname.endsWith(`/users/${operator.id}/reset-password`) && method === "POST") return json({ id: operator.id, temp_password: "local-secret-123A!" });
+    if (url.pathname.endsWith(`/users/${operator.id}/reset-password`) && method === "POST") return json({ id: operator.id, email: operator.email, message: "Password updated successfully" });
     return json({});
   });
   return { requests, restoreList: () => { failList = false; } };
@@ -54,11 +55,14 @@ test("update-only operator may edit and reset but not create or delete", async (
   await expect(page.getByRole("menuitem", { name: "Reset Password" })).toBeVisible();
   await expect(page.getByRole("menuitem", { name: "Delete" })).toHaveCount(0);
   await page.getByRole("menuitem", { name: "Reset Password" }).click();
-  await page.getByRole("button", { name: "Reset", exact: true }).click();
-  await expect(page.getByRole("dialog", { name: "Temporary password" })).toBeVisible();
-  await expect(page.getByRole("dialog", { name: "Temporary password" }).getByText("local-secret-123A!")).toBeVisible();
+  const reset = page.getByRole("dialog", { name: "Reset password", exact: true });
+  await reset.getByLabel("New password", { exact: true }).fill("ChosenResetPassword123!");
+  await reset.getByLabel("Confirm new password", { exact: true }).fill("ChosenResetPassword123!");
+  await reset.getByRole("button", { name: "Reset password", exact: true }).click();
+  await expect(reset.getByRole("status")).toContainText("Password updated");
+  await expect(page.getByText("ChosenResetPassword123!", { exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "Done" }).click();
-  await expect(page.getByText("local-secret-123A!")).toHaveCount(0);
+  await expect(reset).toHaveCount(0);
 });
 
 test("create-only grant does not reveal existing-account actions", async ({ page }) => {

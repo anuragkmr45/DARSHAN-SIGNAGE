@@ -95,11 +95,19 @@ export const useChatRealtime = ({
   }, [activeConversationId, subscribedConversationIds]);
 
   useEffect(() => {
+    const typingTimeouts = typingTimeoutRef.current;
+    const resetTyping = () => {
+      clearChatTypingTimeouts(typingTimeouts);
+      setTypingMap({});
+    };
+    // A subscription/session replacement owns both the TTL and its UI hint.
+    // Canceling only timers leaves the previous hook state visible forever.
+    resetTyping();
     if (!isAuthenticated) return;
     const socket = connectChatSocket(authToken);
     if (!socket) return;
-    const typingTimeouts = typingTimeoutRef.current;
     let disposed = false;
+    let typingConnectionActive = socket.connected;
     const hintRefresher = createQueryHintRefresher(queryClient);
     const pendingHints = new Map<string, readonly unknown[]>();
     const afterHints = new Set<() => void>();
@@ -178,6 +186,9 @@ export const useChatRealtime = ({
     };
 
     const onConnect = () => {
+      if (disposed) return;
+      typingConnectionActive = true;
+      resetTyping();
       setIsConnected(true); subscribe();
       queueHints([chatQueryKeys.conversations]);
       if (!activeConversationId) return;
@@ -187,7 +198,12 @@ export const useChatRealtime = ({
         if (!disposed) queueHints(mutationDependencyKeys("chat-message", activeConversationId));
       });
     };
-    const onDisconnect = () => setIsConnected(false);
+    const onDisconnect = () => {
+      if (disposed) return;
+      typingConnectionActive = false;
+      resetTyping();
+      setIsConnected(false);
+    };
 
     const onMessageNew = (payload: ChatMessageNewEvent) => {
       if (subscriptionIds.includes(payload.conversationId)) queueHints(mutationDependencyKeys("chat-message", payload.conversationId));
@@ -228,11 +244,18 @@ export const useChatRealtime = ({
     };
 
     const onTyping = (payload: ChatTypingEvent) => {
-      if (payload.userId === selfUserId) return;
+      if (disposed || !typingConnectionActive || !payload ||
+        typeof payload.conversationId !== "string" || typeof payload.userId !== "string" ||
+        typeof payload.isTyping !== "boolean" || !subscriptionIds.includes(payload.conversationId) ||
+        !payload.userId || payload.userId === selfUserId) return;
       const key = `${payload.conversationId}:${payload.userId}`;
-      const ttl = (payload.ttlSeconds ?? 4) * 1000;
+      // Server hints currently expire in7s. Never accept an unbounded/invalid
+      // lifetime; absence of a stop packet is normal on route/network loss.
+      const ttl = typeof payload.ttlSeconds === "number" && Number.isFinite(payload.ttlSeconds) && payload.ttlSeconds > 0
+        ? Math.min(payload.ttlSeconds * 1000, 7000) : 4000;
 
       setTypingMap((prev) => {
+        if (disposed) return prev;
         const currentUsers = new Set(prev[payload.conversationId] ?? []);
         if (payload.isTyping) {
           currentUsers.add(payload.userId);
@@ -248,12 +271,15 @@ export const useChatRealtime = ({
       }
 
       if (payload.isTyping) {
-        typingTimeoutRef.current[key] = window.setTimeout(() => {
-          setTypingMap((prev) => ({
+        const timeout = window.setTimeout(() => {
+          if (disposed || typingTimeouts[key] !== timeout) return;
+          delete typingTimeouts[key];
+          setTypingMap((prev) => disposed ? prev : ({
             ...prev,
             [payload.conversationId]: (prev[payload.conversationId] ?? []).filter((id) => id !== payload.userId),
           }));
         }, ttl);
+        typingTimeouts[key] = timeout;
       }
     };
 
@@ -280,7 +306,7 @@ export const useChatRealtime = ({
       if (hintTimer !== undefined) window.clearTimeout(hintTimer);
       accessProbe?.abort();
       for (const id of activeSyncs.keys()) void queryClient.cancelQueries({ queryKey: ["chat", "catch-up", id] });
-      clearChatTypingTimeouts(typingTimeouts);
+      resetTyping();
       socket.off("connect", onConnect);
       socket.off("disconnect", onDisconnect);
       socket.off("reconnect", onReconnect);

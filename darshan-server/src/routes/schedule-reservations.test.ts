@@ -1,7 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { FastifyInstance } from 'fastify';
 import { randomUUID } from 'crypto';
-import { eq } from 'drizzle-orm';
+import { eq, and } from 'drizzle-orm';
+import { NotificationRepository } from '@/db/repositories/notification';
+import * as notificationEvents from '@/realtime/notifications-namespace';
 import { closeTestServer, createTestServer, testUser } from '@/test/helpers';
 import { getDatabase, schema } from '@/db';
 import { generateAccessToken } from '@/auth/jwt';
@@ -120,6 +122,54 @@ describe('Hybrid schedule reservations', () => {
   afterAll(async () => {
     await closeTestServer(server);
   });
+
+  it('persists scoped approval notifications with the request, keeps counters and suppresses replay duplicates', async () => {
+    const db = getDatabase();
+    const screenId = randomUUID();
+    await db.insert(schema.screens).values({ id: screenId, name: 'Notification fixture', status: 'OFFLINE' });
+    const seed = async (hours: number) => seedReadySchedule({ screenId, createdBy: testUser.id,
+      name: `Notification schedule ${hours}`, startAt: new Date(Date.now() + hours * 3600000),
+      endAt: new Date(Date.now() + (hours + 1) * 3600000) });
+    const notices = async (id: string) => (await db.select().from(schema.notifications))
+      .filter(row => (row.data as any)?.schedule_request_id === id);
+    const submit = (scheduleId: string) => server.inject({ method: 'POST', url: '/api/v1/schedule-requests',
+      headers: { authorization: `Bearer ${tokenOne}` }, payload: { schedule_id: scheduleId } });
+    const first = await seed(72);
+    const created = await submit(first.scheduleId);
+    expect(created.statusCode, created.body).toBe(201);
+    const id = created.json().id;
+    expect(await notices(id)).toEqual(expect.arrayContaining([expect.objectContaining({
+      user_id: secondUserId, type: 'SCHEDULE_REQUEST_SUBMITTED', is_read: false,
+    })]));
+    expect((await notices(id)).some(row => row.user_id === testUser.id)).toBe(false);
+    const wakeFailure = vi.spyOn(notificationEvents, 'emitNotificationCountEvent').mockImplementation(() => { throw Error('fixture dropped socket'); });
+    const approve = () => server.inject({ method: 'POST', url: `/api/v1/schedule-requests/${id}/approve`,
+      headers: { authorization: `Bearer ${tokenTwo}` }, payload: { comment: 'reviewed' } });
+    expect((await approve()).statusCode).toBe(200);
+    wakeFailure.mockRestore();
+    expect((await approve()).statusCode).toBe(200);
+    const approved = (await notices(id)).filter(row => row.type === 'SCHEDULE_REQUEST_APPROVED');
+    expect(approved).toHaveLength(1);
+    expect(approved[0].user_id).toBe(testUser.id);
+    const counter = await db.select().from(schema.userNotificationCounters).where(eq(schema.userNotificationCounters.user_id, testUser.id));
+    const unread = await db.select().from(schema.notifications).where(and(eq(schema.notifications.user_id, testUser.id), eq(schema.notifications.is_read, false)));
+    expect(counter[0].unread_total).toBe(unread.length);
+    const second = await seed(75);
+    const rejection = await submit(second.scheduleId);
+    expect(rejection.statusCode, rejection.body).toBe(201);
+    const reject = () => server.inject({ method: 'POST', url: `/api/v1/schedule-requests/${rejection.json().id}/reject`,
+      headers: { authorization: `Bearer ${tokenTwo}` }, payload: { comment: 'needs changes' } });
+    expect((await reject()).statusCode).toBe(200);
+    expect((await reject()).statusCode).toBe(200);
+    expect((await notices(rejection.json().id)).filter(row => row.type === 'SCHEDULE_REQUEST_REJECTED')).toHaveLength(1);
+    const third = await seed(78);
+    const failWrite = vi.spyOn(NotificationRepository.prototype, 'createForLockedRecipient').mockRejectedValueOnce(Error('fixture persistence failure'));
+    try {
+      expect((await submit(third.scheduleId)).statusCode).toBe(500);
+      expect(await db.select().from(schema.scheduleRequests).where(eq(schema.scheduleRequests.schedule_id, third.scheduleId))).toHaveLength(0);
+      expect(await db.select().from(schema.scheduleReservations).where(eq(schema.scheduleReservations.schedule_id, third.scheduleId))).toHaveLength(0);
+    } finally { failWrite.mockRestore(); }
+  }, 20_000);
 
   it('acquires a hold on submit and blocks overlapping request submission for another user', async () => {
     const db = getDatabase();

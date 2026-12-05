@@ -320,7 +320,7 @@ export default function ScheduleCreator() {
 
   const createPresentationMutation = useSafeMutation(
     {
-      mutationFn: (payload: { name: string; description?: string; layout_id: string }) =>
+      mutationFn: (payload: { name: string; description?: string; layout_id: string; scope_to_layout: true }) =>
         presentationsApi.create(payload),
       onSuccess: () => refreshSavedDraft("presentation"),
     },
@@ -348,6 +348,7 @@ export default function ScheduleCreator() {
         timezone?: string;
         start_at: string;
         end_at: string;
+        scope_to_presentation_id: string;
       }) =>
         schedulesApi.create(payload),
       onSuccess: () => refreshSavedDraft("schedule"),
@@ -455,6 +456,7 @@ export default function ScheduleCreator() {
           name: wizardState.selectedLayout.name,
           description: wizardState.selectedLayout.description || undefined,
           layout_id: layoutId,
+          scope_to_layout: true,
         });
         if (expectedGeneration !== apiClient.getSessionGeneration()) return;
         updateState({
@@ -538,6 +540,7 @@ export default function ScheduleCreator() {
             timezone: wizardState.timezone || undefined,
             start_at: formatScheduleTimestamp(wizardState.startAt),
             end_at: formatScheduleTimestamp(wizardState.endAt),
+            scope_to_presentation_id: wizardState.presentationId,
           });
           if (expectedGeneration !== apiClient.getSessionGeneration()) return;
           scheduleId = schedule.id;

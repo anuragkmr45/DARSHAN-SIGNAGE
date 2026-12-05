@@ -1,4 +1,4 @@
-import { ApiError } from "@/api/apiClient";
+import { ApiError, apiClient } from "@/api/apiClient";
 import { mediaApi, type MediaUploadPolicy, type UploadSessionResponse } from "@/api/domains/media";
 import type { MediaAsset } from "@/api/types";
 import { maybeCompressForUpload, type CompressionResult } from "@/lib/mediaCompression";
@@ -523,6 +523,14 @@ export const getFriendlyUploadError = (error: unknown): string => {
   return "Upload failed. Please try again.";
 };
 
+/** A committed upload whose readiness could not yet be confirmed is not a failed upload. */
+export class MediaReadinessPendingError extends Error {
+  constructor() {
+    super("The upload is saved. Processing is still pending or its status could not be refreshed. Check its status in Media Library; do not upload it again.");
+    this.name = "MediaReadinessPendingError";
+  }
+}
+
 const getFriendlyProcessingFailure = (media: MediaAsset): string => {
   switch (media.status_reason) {
     case "DOCUMENT_CONVERSION_FAILED":
@@ -539,9 +547,25 @@ export const waitForMediaReady = async (
   const timeoutMs = options?.timeoutMs ?? 120_000;
   const intervalMs = options?.intervalMs ?? 2_000;
   const deadline = Date.now() + timeoutMs;
+  const generation = apiClient.getSessionGeneration();
+  const assertCurrentSession = () => {
+    if (generation !== apiClient.getSessionGeneration()) throw new Error("The session changed while media readiness was being checked.");
+  };
 
   while (Date.now() <= deadline) {
-    const media = await mediaApi.getById(mediaId);
+    assertCurrentSession();
+    let media: MediaAsset;
+    try {
+      media = await mediaApi.getById(mediaId);
+      assertCurrentSession();
+    } catch (error) {
+      assertCurrentSession();
+      // Retry only status reads, within the original observation bound. An
+      // unavailable GET cannot undo the already committed upload.
+      if (!(error instanceof ApiError) || !(error.status === 408 || error.status === 429 || error.status >= 500)) throw error;
+      await sleep(intervalMs);
+      continue;
+    }
     if (media.status === "READY") {
       return media;
     }
@@ -552,10 +576,7 @@ export const waitForMediaReady = async (
     await sleep(intervalMs);
   }
 
-  throw new UploadPipelineError(
-    "verification",
-    new Error("Server verification is taking longer than expected. Please refresh and try again."),
-  );
+  throw new MediaReadinessPendingError();
 };
 
 export const createLocalPreviewUrl = (file: File) => {

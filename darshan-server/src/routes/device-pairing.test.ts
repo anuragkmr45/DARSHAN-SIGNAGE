@@ -304,6 +304,49 @@ describe('Device Pairing Routes', () => {
     expect(latest.active_pairing.confirmed).toBe(false);
   });
 
+  it('keeps a genuine first pairing pending until completion without hiding an issued missing-screen identity', async () => {
+    const db = getDatabase();
+    const request = await server.inject({ method: 'POST', url: '/api/v1/device-pairing/request',
+      payload: { pairing_credential: randomBytes(32).toString('hex'), device_label: 'Pending lifecycle fixture' } });
+    expect(request.statusCode).toBe(HTTP_STATUS.CREATED);
+    const pairing = JSON.parse(request.body);
+    const report = async () => {
+      const response = await server.inject({ method: 'GET', url: '/api/v1/device-pairing/orphans?limit=100',
+        headers: { authorization: `Bearer ${adminToken}` } });
+      expect(response.statusCode).toBe(HTTP_STATUS.OK);
+      return JSON.parse(response.body);
+    };
+    const includesDevice = (body: any) => body.orphans.device_pairings.some((row: any) => row.device_id === pairing.device_id);
+    try {
+      expect(await db.select().from(schema.screens).where(eq(schema.screens.id, pairing.device_id))).toHaveLength(0);
+      expect(includesDevice(await report())).toBe(false);
+      const confirmed = await server.inject({ method: 'POST', url: '/api/v1/device-pairing/confirm',
+        headers: { authorization: `Bearer ${adminToken}` },
+        payload: { pairing_code: pairing.pairing_code, name: 'Pending lifecycle fixture' } });
+      expect(confirmed.statusCode).toBe(HTTP_STATUS.OK);
+      expect(includesDevice(await report())).toBe(false);
+
+      // Retain the existing stale-expired-request contract in this narrow fix.
+      await db.update(schema.devicePairings).set({ expires_at: new Date(Date.now() - 1000) })
+        .where(eq(schema.devicePairings.id, pairing.id));
+      expect(includesDevice(await report())).toBe(true);
+      await db.update(schema.devicePairings).set({ expires_at: new Date(Date.now() + 600_000) })
+        .where(eq(schema.devicePairings.id, pairing.id));
+      // Canonical consumed history, not client device_info, makes a missing
+      // Screen anomalous even when a newer unconsumed OTP is still live.
+      await db.insert(schema.devicePairings).values({ device_id: pairing.device_id,
+        pairing_code: `USED${randomUUID().replace(/-/g, '')}`, used: true,
+        used_at: new Date(), retired_reason: 'CONSUMED', expires_at: new Date(Date.now() - 1000) });
+      const orphan = await report();
+      expect(orphan.orphans.device_pairings.some((row: any) => row.id === pairing.id)).toBe(true);
+      expect(orphan.counts.device_pairings).toBeGreaterThanOrEqual(2);
+      expect(JSON.stringify(orphan)).not.toContain(pairing.pairing_code);
+    } finally {
+      await db.delete(schema.devicePairings).where(eq(schema.devicePairings.device_id, pairing.device_id));
+      await db.delete(schema.devicePairingSessions).where(eq(schema.devicePairingSessions.device_id, pairing.device_id));
+    }
+  });
+
   it('lists orphan device pairing state without exposing full credential material', async () => {
     const db = getDatabase();
     const orphanDeviceId = randomUUID();

@@ -45,6 +45,7 @@ import {
   useCreateShareLink,
   useChatMessages,
   useChatUserDirectory,
+  useChatParticipants,
   useCreateBookmark,
   useCreateChatConversation,
   useCreateDm,
@@ -254,6 +255,7 @@ export default function Conversations() {
   }, [currentUserId]);
 
   const routeConversationId = params.conversationId;
+  const participantsQuery = useChatParticipants(routeConversationId, isAuthenticated);
   const activeConversationIdRef = useRef(routeConversationId);
   activeConversationIdRef.current = routeConversationId;
   useEffect(() => {
@@ -312,13 +314,13 @@ export default function Conversations() {
   const createShareLink = useCreateShareLink();
 
   const mentionDisplayById = useMemo(() => {
-    const users = usersDirectoryQuery.data?.users ?? [];
+    const users = [...usersDirectoryQuery.data?.users ?? [], ...participantsQuery.data?.items ?? []];
     return users.reduce<Record<string, string>>((acc, user) => {
       const displayName = `${user.first_name || ""} ${user.last_name || ""}`.trim() || user.email || user.id;
       acc[user.id] = displayName;
       return acc;
     }, {});
-  }, [usersDirectoryQuery.data?.users]);
+  }, [usersDirectoryQuery.data?.users, participantsQuery.data?.items]);
 
   const handleActiveConversationRejected = useCallback(() => {
     setPendingUiMessages([]);
@@ -826,7 +828,7 @@ export default function Conversations() {
   return (
     <div
       className={cn(
-        "grid h-[calc(100dvh-7rem)] min-h-[28rem] min-w-0 grid-cols-1 overflow-hidden rounded-xl border bg-card lg:h-[calc(100dvh-9rem)]",
+        "grid h-[calc(100dvh-7rem)] min-h-0 min-w-0 grid-cols-1 overflow-hidden rounded-xl border bg-card lg:h-[calc(100dvh-9rem)]",
         isSidebarCollapsed && !isCompactChatLayout ? "lg:grid-cols-[68px_minmax(0,1fr)]" : "lg:grid-cols-[320px_minmax(0,1fr)]",
       )}
     >
@@ -893,7 +895,8 @@ export default function Conversations() {
               />
             </div>
             {canShowModeration && isModerationPanelOpen && (
-              <div className="rounded-md border bg-card p-2">
+              <section aria-label="Conversation moderation" tabIndex={0}
+                className="max-h-[60%] min-h-0 shrink-0 overflow-y-auto overscroll-contain border-t bg-card p-2">
                 <ModerationControls
                   conversation={selectedConversation}
                   canModerate={canModerate}
@@ -910,7 +913,7 @@ export default function Conversations() {
                     }
                   }}
                 />
-              </div>
+              </section>
             )}
           </div>
         )}
@@ -962,7 +965,8 @@ export default function Conversations() {
           </div>
         ) : (
           <>
-            <div ref={messageViewportRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+            <div className="relative min-h-0 flex-1">
+            <div ref={messageViewportRef} role="region" aria-label="Conversation messages" className="h-full min-h-0 overflow-y-auto overscroll-contain">
               <MessageList
                 conversationId={selectedConversation.id}
                 messages={messages}
@@ -1034,7 +1038,7 @@ export default function Conversations() {
 
             {showJumpToLatest && (
               <Button
-                className="absolute bottom-24 right-6 z-10 shadow-md"
+                className="absolute bottom-3 right-3 z-10 shadow-md"
                 size="sm"
                 onClick={jumpToLatest}
                 aria-label="Jump to latest message"
@@ -1043,6 +1047,7 @@ export default function Conversations() {
                 Jump to latest
               </Button>
             )}
+            </div>
 
             <TypingIndicator
               userIds={realtime.typingByConversation[selectedConversation.id] ?? []}
@@ -1061,6 +1066,7 @@ export default function Conversations() {
               className="sticky bottom-0 z-10 border-t bg-card p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
             >
               <Composer
+                conversationId={conversationId}
                 key={`${currentUserId ?? "anonymous"}:${conversationId}`}
                 active={active}
                 draftText={composerDrafts[conversationId] ?? ""}

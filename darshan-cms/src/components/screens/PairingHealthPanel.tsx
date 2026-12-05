@@ -212,19 +212,19 @@ export function PairingHealthPanel({
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-md border p-3">
-          <p className="text-xs text-muted-foreground">Certificates</p>
+          <p className="text-xs text-muted-foreground">Orphan certificates</p>
           <p className="text-xl font-semibold">{report?.counts?.device_certificates ?? "—"}</p>
         </div>
         <div className="rounded-md border p-3">
-          <p className="text-xs text-muted-foreground">Pairing records</p>
+          <p className="text-xs text-muted-foreground">Orphan pairing records</p>
           <p className="text-xl font-semibold">{report?.counts?.device_pairings ?? "—"}</p>
         </div>
         <div className="rounded-md border p-3">
-          <p className="text-xs text-muted-foreground">Heartbeats</p>
+          <p className="text-xs text-muted-foreground">Orphan heartbeats</p>
           <p className="text-xl font-semibold">{report?.counts?.heartbeats ?? "—"}</p>
         </div>
         <div className="rounded-md border p-3">
-          <p className="text-xs text-muted-foreground">Commands</p>
+          <p className="text-xs text-muted-foreground">Orphan commands</p>
           <p className="text-xl font-semibold">{report?.counts?.device_commands ?? "—"}</p>
         </div>
         <div className="rounded-md border p-3">

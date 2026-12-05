@@ -16,6 +16,8 @@ import { useAppSelector } from "@/store/hooks";
 import { canAssignUserRole } from "@/lib/access";
 import { useAuthorization } from "@/hooks/useAuthorization";
 import { AdditionalDepartmentsPicker } from "@/components/users/AdditionalDepartmentsPicker";
+import { usersApi } from "@/api/domains/users";
+import { parsePasswordPolicy, validateNewPassword, describePasswordPolicy } from "@/lib/passwordPolicy";
 import { useServerDraft } from "@/hooks/useServerDraft";
 
 interface UserFormProps {
@@ -56,6 +58,14 @@ export function UserForm({ user, onSubmit, onCancel, isLoading }: UserFormProps)
             ),
         [canManageUsersGlobally, currentUser, formData.department_id, rolesData?.items, user],
     );
+    const policyQuery = useQuery({
+        queryKey: ["users", "password-policy"],
+        queryFn: async ({ signal }) => parsePasswordPolicy(await usersApi.passwordPolicy(signal)),
+        enabled: !user,
+        staleTime: 0,
+        retry: false,
+    });
+    const policy = !policyQuery.isError && !policyQuery.isFetching ? policyQuery.data : undefined;
     const rolesErrorMessage = rolesError ? mapUsersErrorToUx(rolesError, "Failed to load roles") : null;
 
     useEffect(() => {
@@ -88,30 +98,9 @@ export function UserForm({ user, onSubmit, onCancel, isLoading }: UserFormProps)
         Boolean(formData.role_id);
     const requiresPassword = !user && !formData.password;
 
-    // Password validation
-    const validatePassword = (password: string) => {
-        if (!password) return { valid: false, message: "" };
-
-        const hasUpper = /[A-Z]/.test(password);
-        const hasLower = /[a-z]/.test(password);
-        const hasNumber = /[0-9]/.test(password);
-        const hasSpecial = /[!@#$%^&*(),.?":{}|<>]/.test(password);
-        const isLongEnough = password.length >= 8;
-
-        const missing = [];
-        if (!hasUpper) missing.push("uppercase letter");
-        if (!hasLower) missing.push("lowercase letter");
-        if (!hasNumber) missing.push("number");
-        if (!hasSpecial) missing.push("special character");
-        if (!isLongEnough) missing.push("at least 8 characters");
-
-        return {
-            valid: hasUpper && hasLower && hasNumber && hasSpecial && isLongEnough,
-            message: missing.length > 0 ? `Missing: ${missing.join(", ")}` : ""
-        };
-    };
-
-    const passwordValidation = !user ? validatePassword(formData.password || "") : { valid: true, message: "" };
+    const passwordValidation = user ? { valid: true, message: "" }
+        : policy ? validateNewPassword(formData.password || "", policy)
+        : { valid: false, message: "" };
 
     return (
         <fieldset className="min-w-0 space-y-4 py-2" disabled={isLoading}>
@@ -135,11 +124,12 @@ export function UserForm({ user, onSubmit, onCancel, isLoading }: UserFormProps)
                             type={showPassword ? "text" : "password"}
                             value={formData.password || ""}
                             onChange={(e) => updateField("password", e.target.value)}
-                            placeholder="Enter password (min 8 chars)"
+                            placeholder={policy ? `Enter password (min ${policy.min_length} characters)` : "Enter password"}
                             className="pr-10"
                         />
                         <button
                             type="button"
+                            aria-label={showPassword ? "Hide password" : "Show password"}
                             onClick={() => setShowPassword(!showPassword)}
                             className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
                         >
@@ -150,6 +140,7 @@ export function UserForm({ user, onSubmit, onCancel, isLoading }: UserFormProps)
                             )}
                         </button>
                     </div>
+                    {policyQuery.isError && <Button type="button" variant="outline" onClick={() => void policyQuery.refetch()}>Retry password requirements</Button>}
                     {formData.password && !passwordValidation.valid && (
                         <Alert variant="destructive" className="py-2">
                             <AlertCircle className="h-4 w-4" />
@@ -159,7 +150,7 @@ export function UserForm({ user, onSubmit, onCancel, isLoading }: UserFormProps)
                         </Alert>
                     )}
                     <p className="text-xs text-muted-foreground">
-                        Must include: uppercase, lowercase, number, special character (!@#$%^&*), min 8 characters
+                        {policy ? describePasswordPolicy(policy) : policyQuery.isError ? "Password requirements could not load." : "Loading password requirements…"}
                     </p>
                 </div>
             )}

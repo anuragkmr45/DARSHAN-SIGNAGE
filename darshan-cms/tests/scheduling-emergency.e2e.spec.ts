@@ -36,6 +36,7 @@ const layoutPayload = {
       id: "layout-1",
       name: "Lobby Layout",
       description: "Primary lobby layout",
+      ownership: { scope: "DEPARTMENT", department_id: "ops", department_name: "Operations", creator: { id: "creator", display_name: "Long Department Administrator", status: "ACTIVE" } },
       aspect_ratio: "16:9",
       spec: {
         slots: [{ id: "main", x: 0, y: 0, w: 1, h: 1 }],
@@ -60,7 +61,7 @@ const mediaPayload = {
   items: [
     {
       id: "media-1",
-      name: "Hero Loop",
+      name: "Hero Loop — WhatsApp Video 2026-12-02 at 08.48.11 with a very long original filename",
       filename: "hero-loop.mp4",
       type: "VIDEO",
       status: "READY",
@@ -129,7 +130,9 @@ const login = async (page: Page) => {
 
 test.describe("Scheduling and emergency operator flow", () => {
   test("schedule creator reviews named targets, content and timing across viewports", async ({ page }, testInfo) => {
+    test.setTimeout(60_000);
     let capturedSchedulePayload: Record<string, unknown> | null = null;
+    let capturedPresentationPayload: Record<string, unknown> | null = null;
     let capturedSlotPayload: { items?: Array<Record<string, unknown>> } | null = null;
     let reservationConflictOnReview = false;
     let malformedReservationPreview = false;
@@ -179,6 +182,7 @@ test.describe("Scheduling and emergency operator flow", () => {
       }
 
       if (pathname === "/api/v1/presentations" && method === "POST") {
+        capturedPresentationPayload = route.request().postDataJSON() as Record<string, unknown>;
         return route.fulfill({
           status: 201,
           contentType: "application/json",
@@ -293,17 +297,51 @@ test.describe("Scheduling and emergency operator flow", () => {
     await page.getByRole("button", { name: "Create Schedule", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Create Schedule", exact: true })).toBeVisible({ timeout: 15_000 });
 
+    const layoutCard = page.getByText("Lobby Layout", { exact: true }).locator("xpath=ancestor::div[contains(@class,'cursor-pointer')][1]");
+    // Ownership/creator badges belong inside the card at narrow card widths.
+    await expect(layoutCard.getByText("Operations owned", { exact: true })).toBeVisible();
+    expect(await layoutCard.evaluate((card) => {
+      const bounds = card.getBoundingClientRect();
+      return Array.from(card.querySelectorAll("[class*='rounded-full']")).every((badge) => {
+        const b = badge.getBoundingClientRect();
+        return b.left >= bounds.left && b.right <= bounds.right;
+      });
+    })).toBe(true);
+    await layoutCard.screenshot({ path: testInfo.outputPath("layout-card-badges.png") });
     await page.getByText("Lobby Layout", { exact: true }).click();
     await page.getByRole("button", { name: "Continue" }).click();
 
+    await page.getByRole("button", { name: "Add Media", exact: true }).click();
+    const picker = page.getByRole("dialog");
+    await expect(picker.getByRole("button", { name: "Cancel", exact: true })).toHaveCount(0);
+    const pickerClose = await picker.getByRole("button", { name: "Close", exact: true }).boundingBox();
+    const pickerUpload = await picker.getByRole("button", { name: "Upload Media", exact: true }).boundingBox();
+    expect(pickerUpload!.x + pickerUpload!.width).toBeLessThanOrEqual(pickerClose!.x);
+    await picker.screenshot({ path: testInfo.outputPath("media-picker-single-close.png") });
+    await page.keyboard.press("Escape");
+    await expect(picker).not.toBeVisible();
+    await expect(page.getByRole("button", { name: "Add Media", exact: true })).toBeFocused();
     await page.getByRole("button", { name: "Add Media", exact: true }).click();
     await expect(page.getByText("Organization owned", { exact: true })).toBeVisible();
     await expect(page.getByText("Operations owned", { exact: true })).toBeVisible();
     await expect(page.getByText("Created by Former User (Deleted)", { exact: true })).toBeVisible();
     await expect(page.getByText(/former-user@/i)).toHaveCount(0);
-    await page.getByRole("dialog").getByText("Hero Loop", { exact: true }).click();
+    await page.getByRole("dialog").getByText("Hero Loop — WhatsApp Video 2026-12-02 at 08.48.11 with a very long original filename", { exact: true }).click();
     await page.getByText("Loop video Off", { exact: true }).click();
     await expect(page.getByText("Loop video On", { exact: true })).toBeVisible();
+    for (const width of [1280, 1024, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      const assigned = page.getByLabel("Assigned slot media");
+      expect(await assigned.evaluate((panel) => {
+        const bounds = panel.getBoundingClientRect();
+        return Array.from(panel.querySelectorAll("input,button,[role='combobox']")).every((control) => {
+          const b = control.getBoundingClientRect();
+          return b.left >= bounds.left - 1 && b.right <= bounds.right + 1;
+        });
+      })).toBe(true);
+      await assigned.screenshot({ path: testInfo.outputPath(`assigned-media-${width}.png`) });
+    }
+    await page.setViewportSize({ width: 1280, height: 900 });
 
     await page.getByRole("button", { name: "Add Media", exact: true }).click();
     await page.getByRole("dialog").getByText("Operations Handbook", { exact: true }).click();
@@ -376,6 +414,8 @@ test.describe("Scheduling and emergency operator flow", () => {
     await expect(page.getByText("Page 5 of 5", { exact: true })).toBeVisible();
     await expect(page.getByText("Loop On", { exact: true }).first()).toBeVisible();
     expect(capturedSchedulePayload).not.toBeNull();
+    expect(capturedPresentationPayload?.scope_to_layout).toBe(true);
+    expect(capturedSchedulePayload?.scope_to_presentation_id).toBe("presentation-1");
     expect(capturedSchedulePayload?.timezone).toBe("Asia/Kolkata");
     await page.getByRole("button", { name: "Submit for Approval", exact: true }).click();
     await expect(page.getByRole("tab", { name: "Pending 1", exact: true })).toBeVisible();

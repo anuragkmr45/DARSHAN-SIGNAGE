@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Plus,
@@ -31,7 +31,6 @@ import {
 import {
   Dialog,
   DialogContent,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -127,6 +126,11 @@ export function StepMediaAssign({ layout, slotMedia, onUpdateSlotMedia }: StepMe
   const navigate = useNavigate();
   const [selectedSlotId, setSelectedSlotId] = useState<string | null>(layout.spec.slots[0]?.id || null);
   const [isMediaPickerOpen, setIsMediaPickerOpen] = useState(false);
+  const mediaPickerTrigger = useRef<HTMLButtonElement | null>(null);
+  const openMediaPicker = (event: { currentTarget: HTMLButtonElement }) => {
+    mediaPickerTrigger.current = event.currentTarget;
+    setIsMediaPickerOpen(true);
+  };
   const [mediaSearch, setMediaSearch] = useState("");
   const [mediaTypeFilter, setMediaTypeFilter] = useState("all");
 
@@ -332,24 +336,24 @@ export function StepMediaAssign({ layout, slotMedia, onUpdateSlotMedia }: StepMe
         </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div className="space-y-4">
+      <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-2">
+        <div className="min-w-0 space-y-4">
           <h3 className="text-sm font-medium text-muted-foreground">Layout Preview</h3>
           {renderLayoutPreview()}
           <p className="text-center text-xs text-muted-foreground">Click a slot to edit it.</p>
         </div>
 
-        <div className="space-y-4">
-          <div className="flex items-center justify-between gap-3">
-            <h3 className="font-medium">
+        <div className="min-w-0 space-y-4" aria-label="Assigned slot media">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h3 className="min-w-0 break-words font-medium">
               Slot: <span className="text-primary">{selectedSlotId || "None selected"}</span>
             </h3>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button size="sm" variant="outline" onClick={handleUploadNavigate}>
                 <Upload className="mr-2 h-4 w-4" />
                 Upload Media
               </Button>
-              <Button size="sm" onClick={() => setIsMediaPickerOpen(true)} disabled={!selectedSlotId}>
+              <Button size="sm" onClick={openMediaPicker} disabled={!selectedSlotId}>
                 <Plus className="mr-2 h-4 w-4" />
                 Add Media
               </Button>
@@ -357,12 +361,12 @@ export function StepMediaAssign({ layout, slotMedia, onUpdateSlotMedia }: StepMe
           </div>
 
           {selectedSlotId ? (
-            <ScrollArea className="h-[360px] rounded-lg border p-3">
+            <ScrollArea className="h-[360px] min-w-0 rounded-lg border p-3 [&_[data-radix-scroll-area-viewport]>div]:!block">
               {getSlotMedia(selectedSlotId).length === 0 ? (
                 <div className="py-8 text-center text-muted-foreground">
                   <ImageIcon className="mx-auto mb-2 h-8 w-8 opacity-50" />
                   <p className="text-sm">No media assigned to this slot</p>
-                  <Button variant="link" size="sm" onClick={() => setIsMediaPickerOpen(true)}>
+                  <Button variant="link" size="sm" onClick={openMediaPicker}>
                     Add media
                   </Button>
                 </div>
@@ -377,7 +381,7 @@ export function StepMediaAssign({ layout, slotMedia, onUpdateSlotMedia }: StepMe
                         </div>
 
                         <div className="flex-1 space-y-3 min-w-0">
-                          <div className="flex gap-3">
+                          <div className="flex flex-col gap-3 sm:flex-row">
                             <SlotMediaPreview item={item} className="h-24 w-32 flex-shrink-0" />
                             <div className="min-w-0 flex-1 space-y-2">
                               <div className="flex items-center gap-2">
@@ -548,9 +552,12 @@ export function StepMediaAssign({ layout, slotMedia, onUpdateSlotMedia }: StepMe
       </div>
 
       <Dialog open={isMediaPickerOpen} onOpenChange={setIsMediaPickerOpen}>
-        <DialogContent className="max-w-3xl">
-          <DialogHeader>
-            <div className="flex items-center justify-between gap-3">
+        <DialogContent className="max-w-3xl" onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          if (mediaPickerTrigger.current?.isConnected) mediaPickerTrigger.current.focus();
+        }}>
+          <DialogHeader className="pr-8">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <DialogTitle>Select Media for "{selectedSlotId}"</DialogTitle>
               <Button size="sm" variant="outline" onClick={handleUploadNavigate}>
                 <Upload className="mr-2 h-4 w-4" />
@@ -646,11 +653,6 @@ export function StepMediaAssign({ layout, slotMedia, onUpdateSlotMedia }: StepMe
             ) : null}
           </div>
 
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsMediaPickerOpen(false)}>
-              Cancel
-            </Button>
-          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

@@ -79,6 +79,40 @@ async function setupNotifications(page: Page, context: BrowserContext) {
   return { items };
 }
 
+test("without notification sockets the fallback refreshes same-count rows and preserves filter/page without navigation or writes", async ({ page, context }, testInfo) => {
+  await page.clock.install();
+  const fixture = await setupNotifications(page, context);
+  await page.routeWebSocket("**/socket.io/**", socket => {
+    // A namespace denial has no automatic namespace reconnect. A long engine
+    // heartbeat avoids manufacturing extra connect/error hints in this test.
+    socket.send('0{"sid":"notifications-unavailable","upgrades":[],"pingInterval":3600000,"pingTimeout":3600000}');
+    socket.onMessage(message => {
+      const packet = String(message);
+      if (packet.startsWith("40/notifications")) socket.send('44/notifications,{"message":"Controlled notification socket unavailable"}');
+      if (packet.startsWith("40/chat")) socket.send('40/chat,{"sid":"quiet-chat"}');
+    });
+  });
+  await page.goto("/notifications");
+  await expect(page.getByRole("tab", { name: "Unread (55)" })).toBeVisible();
+  await page.getByRole("tab", { name: "Unread (55)" }).click();
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(page.getByText("Page 2 of 2 · 55 notifications")).toBeVisible();
+  await page.clock.runFor(1000); // Settle the initial unavailable-socket hint.
+  let navigations = 0;
+  const writes: string[] = [];
+  page.on("framenavigated", frame => { if (frame === page.mainFrame()) navigations += 1; });
+  page.on("request", request => { if (request.url().includes("/api/") && !["GET", "HEAD"].includes(request.method())) writes.push(request.method()); });
+  fixture.items[50] = { ...fixture.items[50], id: "notification-replacement", title: "Schedule approval requested", message: "A new request replaced another unread event; total remains55" };
+  await page.clock.fastForward(60_001);
+  await expect(page.getByRole("heading", { name: "Schedule approval requested", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "System event 51", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("tab", { name: "Unread (55)" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByText("Page 2 of 2 · 55 notifications")).toBeVisible();
+  expect(navigations).toBe(0);
+  expect(writes).toEqual([]);
+  await page.screenshot({ path: testInfo.outputPath("notifications-fallback-same-count.png"), fullPage: true });
+});
+
 test("notification totals, older pages, and non-chat read action use server data", async ({ page, context }) => {
   await setupNotifications(page, context);
   await page.goto("/notifications");

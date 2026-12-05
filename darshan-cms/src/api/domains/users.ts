@@ -1,6 +1,6 @@
 import { apiClient } from "../apiClient";
 import { endpoints } from "../endpoints";
-import type { PaginatedResponse, PaginationParams, User } from "../types";
+import type { PaginatedResponse, PaginationParams, User, PasswordPolicySettings } from "../types";
 
 export interface InviteUserPayload {
   email: string;
@@ -51,6 +51,9 @@ const normalizePaginatedResponse = <T>(
 };
 
 export const usersApi = {
+  passwordPolicy: (signal?: AbortSignal, targetUserId?: string) =>
+    apiClient.request<PasswordPolicySettings>({ path: endpoints.users.passwordPolicy, method: "GET", signal,
+      query: targetUserId ? { target_user_id: targetUserId } : undefined }),
   create: (payload: CreateUserPayload) =>
     apiClient.request<User>({
       path: endpoints.users.base,
@@ -91,11 +94,14 @@ export const usersApi = {
       body: payload,
     }),
 
-  resetPassword: (userId: string) =>
-    apiClient.request<{ temp_password: string }>({
+  resetPassword: (userId: string, payload: { new_password: string }) => {
+    if (typeof payload?.new_password !== "string" || !payload.new_password.length) throw new Error("An explicit new password is required.");
+    return apiClient.request<{ id: string; email: string; message: string }>({
       path: endpoints.users.resetPassword(userId),
       method: "POST",
-    }),
+      body: { new_password: payload.new_password },
+    });
+  },
 
   list: (
     params?: PaginationParams & {

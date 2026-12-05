@@ -2,6 +2,30 @@ import { apiClient } from "../apiClient";
 import { endpoints } from "../endpoints";
 import type { MediaAsset, MediaListParams, MediaType, PaginatedResponse } from "../types";
 
+export interface DeletedMediaAsset {
+  id: string;
+  name: string;
+  type: string;
+  status?: string;
+  deleted_at: string;
+  preview_url?: string | null;
+  thumbnail_url?: string | null;
+  content_type?: string | null;
+  source_content_type?: string | null;
+  width?: number | null;
+  height?: number | null;
+  page_count?: number | null;
+  duration_seconds?: number | null;
+  preview_unavailable_reason?: string | null;
+  permanent_delete_state?: "none" | "pending";
+}
+
+export interface PermanentDeleteMediaResult {
+  id: string;
+  permanently_deleted: boolean;
+  cleanup_status: "complete" | "pending";
+}
+
 export interface PresignPayload {
   filename: string;
   display_name?: string;
@@ -178,8 +202,10 @@ export const mediaApi = {
       signal,
     }),
 
-  deleted: (page = 1, signal?: AbortSignal) => apiClient.request<{ items: Array<{ id: string; name: string; type: string; deleted_at: string }> }>({ path: `${endpoints.media.deleted}?page=${page}`, method: 'GET', signal }),
+  deleted: (page = 1, signal?: AbortSignal) => apiClient.request<{ items: DeletedMediaAsset[]; has_more?: boolean }>({ path: `${endpoints.media.deleted}?page=${page}`, method: 'GET', signal }).then(value => { if (!value || !Array.isArray(value.items)) throw new Error('Invalid deleted-media response. Reload the list.'); return value; }),
   restore: (mediaId: string) => apiClient.request<{ id: string; already_restored: boolean }>({ path: endpoints.media.restore(mediaId), method: 'POST' }),
+  permanentlyDelete: ({ id, confirm_name }: { id: string; confirm_name: string }) =>
+    apiClient.request<PermanentDeleteMediaResult>({ path: endpoints.media.permanent(id), method: "DELETE", body: { confirm_name } }),
   remove: (mediaId: string) =>
     apiClient.request<{ message?: string } | void>({
       path: endpoints.media.byId(mediaId),

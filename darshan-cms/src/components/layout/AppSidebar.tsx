@@ -29,6 +29,8 @@ import { cn } from "@/lib/utils";
 import { useAuthorization } from "@/hooks/useAuthorization";
 import { useAppSelector } from "@/store/hooks";
 import { canAccessModule, type ModuleKey } from "@/lib/access";
+import { useChatInboxUnread } from "@/hooks/chat/useChatInboxUnread";
+import { useNotificationUnreadCount } from "@/hooks/notifications/useNotificationUnreadCount";
 import { useBrandingSettings } from "@/hooks/useSettingsApi";
 
 type NavItem = {
@@ -149,6 +151,8 @@ export function AppSidebar() {
   const { can, isLoading: isAuthzLoading } = useAuthorization();
   const user = useAppSelector((appState) => appState.auth.user);
   const { data: branding } = useBrandingSettings();
+  const { unreadTotal: chatUnread } = useChatInboxUnread(!isAuthzLoading && can("read", "Conversation"));
+  const { unreadTotal: notificationUnread, isError: notificationError } = useNotificationUnreadCount();
 
   const canShowItem = (item: NavItem) => {
     if (item.moduleKey) {
@@ -202,6 +206,7 @@ export function AppSidebar() {
             <SidebarGroupContent>
               <SidebarMenu className="space-y-1">
                 {section.items.map((item) => {
+                  const unread = item.url === "/chat" ? chatUnread : item.url === "/notifications" && !notificationError ? notificationUnread : undefined;
                   const isActive = location.pathname === item.url
                     || location.pathname.startsWith(`${item.url}/`)
                     || (item.url === "/chat" && location.pathname.startsWith("/conversations"));
@@ -210,6 +215,7 @@ export function AppSidebar() {
                       <NavLink
                         to={item.url}
                         end={item.url === "/"}
+                        aria-label={unread ? `${item.title}, ${unread} unread` : item.title}
                         className={cn(
                           "group relative flex min-w-0 items-center gap-2 rounded-md px-3 py-2 text-sm transition-colors duration-150",
                           isActive
@@ -225,6 +231,7 @@ export function AppSidebar() {
                           aria-hidden="true"
                         />
                         <span className="truncate">{item.title}</span>
+                        {typeof unread === "number" && unread > 0 && <span aria-hidden="true" className={cn("ml-auto rounded-full bg-primary px-1.5 text-[10px] font-semibold leading-5 text-primary-foreground", isCollapsed && "absolute right-0 top-0 h-2 w-2 p-0")} >{isCollapsed ? "" : unread > 99 ? "99+" : unread}</span>}
                       </NavLink>
                     </SidebarMenuButton>
                   </SidebarMenuItem>;

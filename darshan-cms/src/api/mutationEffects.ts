@@ -39,7 +39,7 @@ export function mutationDependencyKeys(domain: MutationDomain, id?: string): Que
     case "chat-pins": return [["chat", "pins", id]];
     case "chat-bookmarks": return [["chat", "bookmarks", id]];
     case "chat-read": return [["chat", "conversations"]];
-    case "chat-conversation": return [["chat", "conversations"], ...(id ? [["chat", "resolve-conversation", id], ["chat", "members", id]] : [])];
+    case "chat-conversation": return [["chat", "conversations"], ...(id ? [["chat", "resolve-conversation", id], ["chat", "members", id], ["chat", "participants", id]] : [])];
     case "chat-restore": return [["chat", "conversations"], ["chat", "deleted-conversations"], ["chat", "deleted-messages"], ["chat", "resolve-conversation"], ["chat", "messages"], ["chat", "thread"], ["chat", "pins"], ["chat", "bookmarks"]];
   }
 }

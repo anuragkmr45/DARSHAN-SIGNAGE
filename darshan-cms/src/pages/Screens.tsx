@@ -61,6 +61,9 @@ import {
 } from "@/lib/screens";
 
 const PAGE_SIZE = 9;
+// A device can finish pairing outside this CMS session. Reconcile coupled
+// fleet/diagnostic reads with the same fenced realtime hints as the card list.
+const SCREEN_STATE_QUERY_KEYS = [queryKeys.screensSummary(), ["device-pairing", "orphans"]] as const;
 type HealthFilter = "ALL" | "ONLINE" | "OFFLINE" | "STALE" | "ERROR" | "RECOVERY_REQUIRED";
 
 const HEALTH_PRIORITY: Record<string, number> = {
@@ -213,6 +216,7 @@ export default function Screens() {
     syncMode: "invalidate",
     listQueryKey: screensListQueryKey,
     groupsQueryKey: screenGroupsListQueryKey,
+    stateQueryKeys: SCREEN_STATE_QUERY_KEYS,
   });
 
   const deleteScreen = useSafeMutation({
@@ -464,12 +468,14 @@ export default function Screens() {
                     serverNowMs,
                   );
                   const playbackSubLabel =
-                    timingLabel ||
-                    (isEmergency
-                      ? "Emergency content is active"
-                      : playback?.source === "DEFAULT"
-                        ? "Default fallback is active"
-                        : isOffline
+                    playback?.source === "DEFAULT"
+                      ? isOffline
+                        ? "Screen offline; default media configured"
+                        : "Default media configured; awaiting player playback report"
+                      : timingLabel ||
+                        (isEmergency
+                          ? "Emergency content is active"
+                          : isOffline
                           ? "Screen offline"
                           : active_items?.length
                             ? "Awaiting player playback report"

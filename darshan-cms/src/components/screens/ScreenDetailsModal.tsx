@@ -310,6 +310,9 @@ export function ScreenDetailsModal({
     hasStaleHeartbeat,
   );
   const playback = nowPlaying?.playback;
+  // Server-resolved schedules/defaults are configuration, not renderer evidence.
+  const hasPlayerPlaybackReport = playback?.source === "HEARTBEAT";
+  const playbackMediaLabel = hasPlayerPlaybackReport ? "Last reported media" : "Resolved media";
   const currentMedia = playback?.current_media;
   const currentSceneId = playback?.current_scene_id ?? nowPlaying?.current_scene_id ?? null;
   const activeSlots = playback?.active_slots ?? nowPlaying?.active_slots ?? [];
@@ -456,8 +459,8 @@ export function ScreenDetailsModal({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="h-dvh w-full max-w-none overflow-y-auto border-l border-border p-4 data-[state=open]:duration-200 data-[state=closed]:duration-150 sm:max-w-4xl sm:p-6">
-        <DialogHeader>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <DialogHeader className="pr-8">
+          <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0 space-y-1">
               <DialogTitle className="flex items-center gap-2">
                 {isEditing ? (
@@ -1204,15 +1207,20 @@ export function ScreenDetailsModal({
                   <Card className="p-4 space-y-3">
                     <div className="flex items-center gap-2">
                       <RadioTower className="h-4 w-4 text-primary" />
-                      <h3 className="font-semibold">Playback now</h3>
+                      <h3 className="font-semibold">{hasPlayerPlaybackReport ? "Player playback report" : "Configured playback"}</h3>
                     </div>
+                    <p className="text-sm text-muted-foreground">
+                      {hasPlayerPlaybackReport
+                        ? "Last player-reported state. This does not confirm what appeared on the physical display."
+                        : "Expected content from the server configuration. This does not confirm player playback."}
+                    </p>
                     <div className="space-y-2">
                       <div>
                         <Label className="text-muted-foreground">
-                          {activeSlots.length > 1 ? "Current media (primary slot)" : "Current media"}
+                          {activeSlots.length > 1 ? `${playbackMediaLabel} (primary slot)` : playbackMediaLabel}
                         </Label>
                         <p className="text-lg font-semibold">
-                          {currentMedia?.name || playback?.current_media_id || "No media playing"}
+                          {currentMedia?.name || playback?.current_media_id || (hasPlayerPlaybackReport ? "No media reported" : "No media resolved")}
                         </p>
                         {playback?.current_media_id && (
                           <p className="text-xs font-mono text-muted-foreground">
@@ -1425,7 +1433,7 @@ export function ScreenDetailsModal({
 
                   {playback?.current_media && (
                     <div>
-                      <Label className="text-muted-foreground">Current Media</Label>
+                      <Label className="text-muted-foreground">{playbackMediaLabel}</Label>
                       <p className="font-semibold">
                         {playback.current_media.name || playback.current_media.filename || "Unknown media"}
                       </p>

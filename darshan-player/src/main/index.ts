@@ -1,7 +1,8 @@
 /** Dispatch before loading ordinary player configuration, identity or services. */
 import { app } from 'electron'
+import * as fs from 'fs'
 import { assertLivePrototypeMode, parseLivePrototypeArgument } from './live-prototype/config'
-import { developmentLiveTestRoot } from './live-development-profile'
+import { normalPlayerTestRoot, normalPlayerTestSessionDataPath } from './live-development-profile'
 
 try {
   const prototypePath = parseLivePrototypeArgument(process.argv)
@@ -14,12 +15,17 @@ try {
         app.exit(1)
       })
   } else {
-    const testRoot = developmentLiveTestRoot()
-    if (testRoot) app.setPath('userData', testRoot)
+    const testRoot = normalPlayerTestRoot()
+    if (testRoot) {
+      const sessionData = normalPlayerTestSessionDataPath()
+      if (sessionData) fs.mkdirSync(sessionData, { recursive: true, mode: 0o700 })
+      app.setPath('userData', testRoot)
+      if (sessionData) app.setPath('sessionData', sessionData)
+    }
     // Synchronous load preserves registration of the ordinary ready handler.
     require('./application')
   }
 } catch {
-  console.error('Invalid live launch; development overrides require their explicit private configuration.')
+  console.error('Invalid isolated player launch; check the explicit private profile and runtime mode.')
   app.exit(1)
 }

@@ -116,6 +116,38 @@ async function buildPdfDocumentOptions(source: string): Promise<{ url?: string; 
 
 type ManagedPdfElement = HTMLDivElement & { __darshanCleanup?: () => void }
 
+/** A mounted PDF container is not evidence that its selected page rendered. */
+export function attachPdfPlaybackReadiness(
+  element: HTMLElement,
+  options: { isCurrent: () => boolean; onReady: () => void; onError: () => void },
+): void {
+  const managed = element as ManagedPdfElement
+  const previousCleanup = managed.__darshanCleanup
+  let disposed = false
+  let failed = false
+  const onReady = (): void => {
+    if (!disposed && !failed && options.isCurrent() && element.getAttribute('data-pdf-rendered') === 'true') options.onReady()
+  }
+  const onError = (): void => {
+    if (!disposed && options.isCurrent()) {
+      failed = true
+      options.onError()
+    }
+  }
+  element.addEventListener('darshan-pdf-rendered', onReady)
+  element.addEventListener('darshan-pdf-error', onError)
+  managed.__darshanCleanup = () => {
+    if (disposed) return
+    disposed = true
+    element.removeEventListener('darshan-pdf-rendered', onReady)
+    element.removeEventListener('darshan-pdf-error', onError)
+    previousCleanup?.()
+  }
+  // A first frame can complete before the caller attaches its observer.
+  if (element.getAttribute('data-pdf-rendered') === 'true') onReady()
+  else if (element.getAttribute('data-pdf-rendered') === 'false') onError()
+}
+
 /** Keeps one PDF document alive while its slot changes size. */
 export class PdfPlaybackController {
   private disposed = false

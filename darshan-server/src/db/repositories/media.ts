@@ -3,6 +3,7 @@ import { getDatabase, schema, type DbExecutor } from '@/db';
 import type { ActorContext } from '@/rbac/policy';
 import { contentReadCondition, type ContentAbility, type ContentOwnerScope } from '@/rbac/content-ownership';
 import { activeLiveOccurrenceReference } from '@/services/live-reference-guards';
+import { hasActiveOrUnconfirmedSnapshotReference } from '@/services/media-authority-references';
 import {
   DEFAULT_MEDIA_SETTING_KEY,
   DEFAULT_MEDIA_TARGETS_SETTING_KEY,
@@ -13,6 +14,7 @@ export type MediaUsageReference =
   | 'chat_attachments'
   | 'chat_bookmarks'
   | 'presentations'
+  | 'publications'
   | 'screens'
   | 'emergencies'
   | 'settings'
@@ -135,6 +137,7 @@ export class MediaRepository {
     const chatBookmark = await db.select({ id: schema.chatBookmarks.id }).from(schema.chatBookmarks).where(eq(schema.chatBookmarks.media_asset_id, id)).limit(1);
     const presentationItem = await db.select({ id: schema.presentationItems.id }).from(schema.presentationItems).where(eq(schema.presentationItems.media_id, id)).limit(1);
     const presentationSlotItem = await db.select({ id: schema.presentationSlotItems.id }).from(schema.presentationSlotItems).where(eq(schema.presentationSlotItems.media_id, id)).limit(1);
+    const frozenPublication = await hasActiveOrUnconfirmedSnapshotReference(id, db);
     const screen = await db.select({ id: schema.screens.id }).from(schema.screens).where(eq(schema.screens.current_media_id, id)).limit(1);
     const emergency = await db.select({ id: schema.emergencies.id }).from(schema.emergencies).where(eq(schema.emergencies.media_id, id)).limit(1);
     const emergencyType = await db.select({ id: schema.emergencyTypes.id }).from(schema.emergencyTypes).where(eq(schema.emergencyTypes.media_id, id)).limit(1);
@@ -159,6 +162,7 @@ export class MediaRepository {
     if (presentationItem.length > 0 || presentationSlotItem.length > 0) {
       references.push('presentations');
     }
+    if (frozenPublication) references.push('publications');
     if (screen.length > 0) {
       references.push('screens');
     }

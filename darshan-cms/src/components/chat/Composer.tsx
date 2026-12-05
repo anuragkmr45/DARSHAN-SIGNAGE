@@ -16,15 +16,17 @@ import {
   uploadFileToMedia,
   validateUploadFile,
   waitForMediaReady,
+  MediaReadinessPendingError,
 } from "@/components/chat/mediaUpload";
 import type { UploadMediaResult } from "@/components/chat/mediaUpload";
 import type { ChatPendingAttachment, ComposerUploadItem } from "@/components/chat/types";
 import { useToast } from "@/hooks/use-toast";
-import { useChatUserDirectory } from "@/hooks/chat/useChatQueries";
-import type { ChatMentionPolicy, User } from "@/api/types";
+import { useChatParticipants, useChatUserDirectory } from "@/hooks/chat/useChatQueries";
+import type { ChatMentionPolicy } from "@/api/types";
 import { resolveMediaDisplayName } from "@/lib/media";
 
 interface ComposerProps {
+  conversationId?: string;
   draftText?: string;
   onDraftChange?: (text: string) => void;
   active?: boolean;
@@ -45,6 +47,7 @@ const formatUploadMb = (bytes?: number) => (typeof bytes === "number" ? `${(byte
 const isMediaReady = (status?: string) => status === "READY";
 
 export function Composer({
+  conversationId,
   draftText,
   onDraftChange,
   active = true,
@@ -61,7 +64,8 @@ export function Composer({
 }: ComposerProps) {
   const queryClient = useQueryClient();
   const { toast } = useToast();
-  const usersDirectoryQuery = useChatUserDirectory(!disabled);
+  const usersDirectoryQuery = useChatUserDirectory(!disabled && !conversationId);
+  const participantsQuery = useChatParticipants(conversationId, !disabled);
   const [openPicker, setOpenPicker] = useState(false);
   const [localContent, setLocalContent] = useState("");
   const content = draftText ?? localContent;
@@ -137,7 +141,7 @@ export function Composer({
   }, [unresolvedAttachmentIds, unresolvedAttachmentQueries]);
 
   const mentionUsers = useMemo(() => {
-    const users = usersDirectoryQuery.data?.users ?? [];
+    const users = conversationId ? participantsQuery.data?.items ?? [] : usersDirectoryQuery.data?.users ?? [];
     const query = mentionQuery.trim().toLowerCase();
     const filtered = users.filter((user) => {
       if (!query) return true;
@@ -149,9 +153,9 @@ export function Composer({
       );
     });
     return filtered.slice(0, 8);
-  }, [mentionQuery, usersDirectoryQuery.data?.users]);
+  }, [conversationId, mentionQuery, participantsQuery.data?.items, usersDirectoryQuery.data?.users]);
 
-  const labelForUser = (user: User) =>
+  const labelForUser = (user: { id: string; email: string; first_name?: string | null; last_name?: string | null }) =>
     `${user.first_name || ""} ${user.last_name || ""}`.trim() || user.email || user.id;
 
   const closeMention = () => {
@@ -362,6 +366,11 @@ export function Composer({
             })
             .catch((error: unknown) => {
               if (expectedGeneration !== apiClient.getSessionGeneration()) return;
+              if (error instanceof MediaReadinessPendingError) {
+                updateUploadItem(localId, (item) => ({ ...item, status: "pending", error: undefined }));
+                toast({ title: "Upload saved; still processing", description: "Server verification is not complete. Select this file from Existing Media when it becomes ready; do not upload it again." });
+                return;
+              }
               updateUploadItem(localId, (item) => ({
                 ...item,
                 status: "failed",
@@ -538,7 +547,7 @@ export function Composer({
             <h4 className="text-xs font-semibold uppercase text-muted-foreground">Uploads</h4>
             <Button variant="ghost" size="sm" onClick={clearUploads}>
               <Trash2 className="h-3.5 w-3.5 mr-1" />
-              Clear finished or failed
+              Clear finished or pending
             </Button>
           </div>
           <div className="space-y-2 max-h-36 overflow-auto pr-1">
@@ -546,7 +555,7 @@ export function Composer({
               <div key={item.localId} className="rounded-md border p-2">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-xs font-medium truncate">{item.fileName}</p>
-                  <Badge variant={item.status === "failed" ? "destructive" : "secondary"}>{item.status}</Badge>
+                  <Badge variant={item.status === "failed" ? "destructive" : "secondary"}>{item.status === "pending" ? "saved; processing" : item.status}</Badge>
                 </div>
                 <Progress value={item.progress} className="h-1.5 mt-2" />
                 {item.didCompress && typeof item.originalSize === "number" && typeof item.finalSize === "number" && (

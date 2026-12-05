@@ -11,13 +11,52 @@ import {
 const DEFAULT_ORIGIN = 'http://localhost:8080';
 const DEVELOPMENT_LOCAL_ORIGIN_HOSTS = new Set(['localhost', '127.0.0.1', '::1']);
 const SOCKET_SERVER_KEY = Symbol.for('darshan.socket.io.server');
+const SOCKET_SHUTDOWN_KEY = Symbol.for('darshan.socket.io.shutdown');
 const SOCKET_OBSERVABILITY_KEY = Symbol.for('darshan.socket.io.observability');
 const NAMESPACE_OBSERVABILITY_KEY = Symbol.for('darshan.socket.io.namespace.observability');
 let socketServer: SocketIOServer | null = null;
 
 type HttpServerWithSocket = {
   [SOCKET_SERVER_KEY]?: SocketIOServer;
+  [SOCKET_SHUTDOWN_KEY]?: {
+    io: SocketIOServer;
+    close: () => Promise<void>;
+    consumers: Set<FastifyInstance>;
+  };
 };
+
+function attachSocketShutdown(fastify: FastifyInstance, io: SocketIOServer): void {
+  const httpServer = fastify.server as HttpServerWithSocket;
+  const existing = httpServer[SOCKET_SHUTDOWN_KEY];
+  if (existing) {
+    if (existing.io !== io) throw new Error('HTTP server already owns another Socket.IO transport');
+    existing.consumers.add(fastify);
+    return;
+  }
+
+  let closing: Promise<void> | undefined;
+  const consumers = new Set([fastify]);
+  const close = () => {
+    if (!closing) {
+      closing = (async () => {
+        // Upgraded sockets must drain before Fastify awaits http.Server.close().
+        // A route onClose hook runs too late to release that wait.
+        await io.close();
+        if (httpServer[SOCKET_SERVER_KEY] === io) delete httpServer[SOCKET_SERVER_KEY];
+        for (const consumer of consumers) {
+          if ((consumer as any).io === io) delete (consumer as any).io;
+        }
+        if (socketServer === io) socketServer = null;
+      })();
+    }
+    return closing;
+  };
+  httpServer[SOCKET_SHUTDOWN_KEY] = { io, close, consumers };
+  fastify.addHook('preClose', async () => { await close(); });
+  // Fastify 4 does not propagate a preClose rejection through its HTTP-close
+  // callback. Re-await the same promise so shutdown cannot report false success.
+  fastify.addHook('onClose', async () => { await close(); });
+}
 
 type SocketServerWithObservability = SocketIOServer & {
   [SOCKET_OBSERVABILITY_KEY]?: boolean;
@@ -158,13 +197,16 @@ export function getOrCreateSocketServer(fastify: FastifyInstance): SocketIOServe
   if (existingOnServer) {
     (fastify as any).io = existingOnServer;
     socketServer = existingOnServer;
+    attachSocketShutdown(fastify, existingOnServer);
     attachSocketObservability(existingOnServer);
     return existingOnServer;
   }
 
   const existing = (fastify as any).io as SocketIOServer | undefined;
   if (existing) {
+    httpServer[SOCKET_SERVER_KEY] = existing;
     socketServer = existing;
+    attachSocketShutdown(fastify, existing);
     attachSocketObservability(existing);
     return existing;
   }
@@ -174,6 +216,7 @@ export function getOrCreateSocketServer(fastify: FastifyInstance): SocketIOServe
   (fastify as any).io = io;
   httpServer[SOCKET_SERVER_KEY] = io;
   socketServer = io;
+  attachSocketShutdown(fastify, io);
   attachSocketObservability(io);
   return io;
 }

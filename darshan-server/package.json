@@ -46,6 +46,7 @@
     "verify": "tsx scripts/verify-build.ts",
     "chat:backfill-legacy": "tsx scripts/chat-backfill-legacy.ts",
     "document-pages:backfill": "tsx scripts/backfill-document-page-counts.ts",
+    "document-pdf:repair": "DARSHAN_PROCESS_ROLE=worker tsx scripts/repair-native-pdf.ts",
     "chat:dry-run": "tsx scripts/chat-dry-run.ts",
     "schedule:dry-run": "tsx scripts/schedule-dry-run.ts",
     "emergency:dry-run": "tsx scripts/emergency-dry-run.ts",
@@ -73,6 +74,7 @@
     "production:doctor": "node dist-cli/scripts/runtime-doctor.js",
     "production:jobs:repair-pgboss-queues": "node dist-cli/scripts/repair-pgboss-queues.js",
     "production:document-pages:backfill": "node dist-cli/scripts/backfill-document-page-counts.js",
+    "production:document-pdf:repair": "DARSHAN_PROCESS_ROLE=worker node dist-cli/scripts/repair-native-pdf.js",
     "reset:data": "bash scripts/reset-local-data.sh",
     "live:preflight": "tsx scripts/live-runtime-preflight.ts",
     "production:live-preflight": "node dist-cli/scripts/live-runtime-preflight.js"

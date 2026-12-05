@@ -546,7 +546,7 @@ describe('Media Routes - delete ownership and usage protection', () => {
     const body = JSON.parse(response.body);
     expect(body.error.code).toBe('MEDIA_IN_USE');
     expect(body.error.message).toBe(
-      'Media cannot be deleted because it is still used in presentations.'
+      'Media cannot be deleted because it is still used in presentations. Remove it from those presentations before deleting it.'
     );
     expect(body.error.details.references).toContain('presentations');
   });

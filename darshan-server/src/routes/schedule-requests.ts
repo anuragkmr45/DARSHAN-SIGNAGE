@@ -35,10 +35,22 @@ import { liveFallbackPreparationIdsSchema } from '@/schemas/schedule';
 import { preloadLiveSchedulingHints, prepareLiveSchedule, type LiveSchedulingHints } from '@/services/live-scheduling';
 import { existingRequestPublish, freezeLiveApproval, liveApprovalMetadata, prepareStoredLiveApproval } from './live-publishing-helpers';
 import { canReadScheduleRecord, canReadScheduleRequestRecord } from '@/rbac/schedule-read-authorization';
+import { persistScheduleRequestNotifications, scheduleNotificationCandidateIds } from '@/services/schedule-request-notifications';
+import { createNotificationCounterRepository } from '@/db/repositories/notification-counter';
+import { emitNotificationCountEvent } from '@/realtime/notifications-namespace';
 import { registerPlaybackTransitionRoutes } from './playback-transitions';
 
 const logger = createLogger('schedule-request-routes');
 const { CREATED } = HTTP_STATUS;
+
+// Socket delivery is a wakeup only; notification rows committed with the request.
+async function emitScheduleNotificationCounts(fastify: FastifyInstance, ids: string[]) {
+  for (const id of ids) {
+    try { emitNotificationCountEvent(fastify, id, await createNotificationCounterRepository().getUnreadTotal(id)); }
+    catch (error) { logger.warn({ error, userId: id }, 'Schedule notification wakeup failed'); }
+  }
+}
+
 
 const createRequestSchema = z.object({
   schedule_id: z.string().uuid(),
@@ -686,7 +698,7 @@ export async function scheduleRequestRoutes(fastify: FastifyInstance) {
   ) => {
     const action = options.action ?? 'update';
     const [reference] = action === 'approve' || action === 'publish'
-      ? await db.select({ schedule_id: schema.scheduleRequests.schedule_id }).from(schema.scheduleRequests).where(eq(schema.scheduleRequests.id, requestId)) : [];
+      ? await db.select({ schedule_id: schema.scheduleRequests.schedule_id, requested_by: schema.scheduleRequests.requested_by }).from(schema.scheduleRequests).where(eq(schema.scheduleRequests.id, requestId)) : [];
     const liveHints = reference ? await preloadLiveSchedulingHints(reference.schedule_id) : undefined;
     return withCurrentMutationAuthorization(payload, async (context) => {
       const action = options.action ?? 'update';
@@ -735,7 +747,9 @@ export async function scheduleRequestRoutes(fastify: FastifyInstance) {
       }
 
       return execute({ ...context, scheduleRequest, schedule, liveHints });
-    }, liveHints?.sessions.length ? { userLock: 'share', additionalUserIdsToLock: liveHints.presenter_user_ids } : {});
+    }, { ...(liveHints?.sessions.length ? { userLock: 'share' as const } : {}),
+      additionalUserIdsToLock: [...(liveHints?.presenter_user_ids ?? []), ...(action === 'approve' && reference ? [reference.requested_by] : [])],
+    });
   };
 
   registerPlaybackTransitionRoutes(fastify, `${apiEndpoints.scheduleRequests.get}/playback-transitions`, async (request, action, run) => {
@@ -768,6 +782,7 @@ export async function scheduleRequestRoutes(fastify: FastifyInstance) {
         const query = createRequestQuerySchema.parse(request.query);
         const include = parseInclude(query.include);
         const liveHints = await preloadLiveSchedulingHints(data.schedule_id);
+        const notificationCandidates = await scheduleNotificationCandidateIds();
         const authorized = await withCurrentMutationAuthorization(payload, async context => {
           const { actor, ability, executor } = context;
           if (!ability.can('create', 'ScheduleRequest')) throw AppError.forbidden('Forbidden');
@@ -819,13 +834,13 @@ export async function scheduleRequestRoutes(fastify: FastifyInstance) {
             .from(schema.scheduleRequests)
             .where(eq(schema.scheduleRequests.id, createdRequest.id));
 
-          return {
-            created: updatedRequest ?? createdRequest,
-            actor,
-            ability,
-          };
-        }, liveHints.sessions.length ? { userLock: 'share', additionalUserIdsToLock: liveHints.presenter_user_ids } : {});
+          const created = updatedRequest ?? createdRequest;
+          const notificationUserIds = await persistScheduleRequestNotifications({ executor, event: 'SUBMITTED',
+            actorId: actor.userId, schedule, request: created, candidateIds: notificationCandidates });
+          return { created, actor, ability, notificationUserIds };
+        }, { userLock: 'share', additionalUserIdsToLock: [...notificationCandidates, ...liveHints.presenter_user_ids] });
         const { created } = authorized;
+        await emitScheduleNotificationCounts(fastify, authorized.notificationUserIds);
 
         emitScheduleRequestsChanged(fastify);
 
@@ -1128,7 +1143,7 @@ export async function scheduleRequestRoutes(fastify: FastifyInstance) {
           payload,
           (request.params as any).id,
           async (context) => {
-          const { scheduleRequest, actor, executor, liveHints } = context;
+          const { scheduleRequest, schedule, actor, executor, liveHints } = context;
           const prepared = await prepareStoredLiveApproval(context, scheduleRequest.schedule_id, liveHints!, scheduleRequest.schedule_payload);
           await reservationService.promoteRequestHold(
             {
@@ -1144,10 +1159,14 @@ export async function scheduleRequestRoutes(fastify: FastifyInstance) {
             .select()
             .from(schema.scheduleRequests)
             .where(eq(schema.scheduleRequests.id, scheduleRequest.id));
-          return row;
+          const notificationUserIds = row && scheduleRequest.status !== row.status
+            ? await persistScheduleRequestNotifications({ executor, event: 'APPROVED', actorId: actor.userId,
+                schedule, request: row, candidateIds: [row.requested_by] }) : [];
+          return { ...row!, notificationUserIds };
           },
           { action: 'approve' }
         );
+        await emitScheduleNotificationCounts(fastify, updated.notificationUserIds);
         emitScheduleRequestsChanged(fastify);
         return reply.send({
           id: updated!.id,
@@ -1303,7 +1322,7 @@ export async function scheduleRequestRoutes(fastify: FastifyInstance) {
         const updated = await withScheduleRequestMutation(
           payload,
           (request.params as any).id,
-          async ({ scheduleRequest, actor, executor }) => {
+          async ({ scheduleRequest, schedule, actor, executor }) => {
           await reservationService.releaseRequestReservations(
             {
               scheduleRequestId: scheduleRequest.id,
@@ -1319,10 +1338,14 @@ export async function scheduleRequestRoutes(fastify: FastifyInstance) {
             .select()
             .from(schema.scheduleRequests)
             .where(eq(schema.scheduleRequests.id, scheduleRequest.id));
-          return row;
+          const notificationUserIds = row && scheduleRequest.status !== row.status
+            ? await persistScheduleRequestNotifications({ executor, event: 'REJECTED', actorId: actor.userId,
+                schedule, request: row, candidateIds: [row.requested_by] }) : [];
+          return { ...row!, notificationUserIds };
           },
           { action: 'approve' }
         );
+        await emitScheduleNotificationCounts(fastify, updated.notificationUserIds);
         emitScheduleRequestsChanged(fastify);
         return reply.send({
           id: updated!.id,

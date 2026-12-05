@@ -20,3 +20,19 @@
 - `npm run build`
 - `npm run test:unit`
 - `npx playwright test tests/screens.e2e.spec.ts`
+
+## Player report source label (2026-12-05)
+
+Actual ordinary Windows scheduled PDF-grid playback exposed a CMS badge named
+`Live` for source `HEARTBEAT`. That source identifies the player's report; it
+does not identify a Live broadcast. Screens and its shared detail-source helper
+now say `Player report`, matching Dashboard. If the report has no media name,
+the existing headline fallback says `Player-reported playback`; a supplied
+current-media name remains unchanged. Status, slots, source values, API reads
+and playback authority are unchanged.
+
+The existing responsive Screens browser case checks the card and Status detail
+source labels at desktop, tablet and phone widths, retaining the named scheduled
+media. Helper assertions cover the missing-name fallback. These are controlled
+regressions; actual post-update CMS observation is recorded separately by the
+coordinator and is not inferred from a mocked heartbeat response.

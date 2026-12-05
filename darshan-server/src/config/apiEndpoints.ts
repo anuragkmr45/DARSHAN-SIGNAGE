@@ -12,6 +12,7 @@ export const apiEndpoints = {
     authorization: withBase('/auth/authorization'),
   },
   users: {
+    passwordPolicy: withBase('/users/password-policy'),
     create: withBase('/users'),
     list: withBase('/users'),
     get: withBase('/users/:id'),
@@ -47,6 +48,7 @@ export const apiEndpoints = {
     get: withBase('/media/:id'),
     deleted: withBase('/media/deleted'),
     restore: withBase('/media/:id/restore'),
+    permanent: withBase('/media/:id/permanent'),
     delete: withBase('/media/:id'),
     complete: withBase('/media/:id/complete'),
   },
@@ -273,6 +275,7 @@ export const apiEndpoints = {
     restoreMessage: withBase('/chat/messages/:id/restore'),
     inviteMembers: withBase('/chat/conversations/:id/invite'),
     listMembers: withBase('/chat/conversations/:id/members'),
+    participants: withBase('/chat/conversations/:id/participants'),
     removeMember: withBase('/chat/conversations/:id/members/remove'),
     listMessages: withBase('/chat/conversations/:id/messages'),
     attachmentMedia: withBase('/chat/conversations/:id/attachments/:mediaId'),

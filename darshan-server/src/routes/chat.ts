@@ -401,6 +401,26 @@ export async function chatRoutes(fastify: FastifyInstance) {
     ) throw AppError.notFound('User not found');
   };
 
+  const assertMentionTargets = async (conversationId: string, payload: any, ability: any, ids: string[]) => {
+    if (ids.length === 0) return;
+    const participants = new Set((await chatRepo.listParticipantIdentities(conversationId)).map((p) => p.id));
+    // Existing participants can identify and mention each other, including a departmentless
+    // administrator. Unrelated targets still require the unchanged directory policy.
+    await assertDirectoryTargets(payload, ability, ids.filter((id) => !participants.has(id)));
+  };
+
+  fastify.get<{ Params: { id: string } }>(apiEndpoints.chat.participants,
+    { preHandler: chatAuthPreHandler, schema: { tags: ['Chat'], security: [{ bearerAuth: [] }] } },
+    async (request, reply) => {
+      try {
+        const { payload } = await authenticate(request);
+        const id = request.params.id;
+        await getConversationForAccess(id, payload.sub, payload.role);
+        assertNotBanned(await chatRepo.getModeration(id, payload.sub));
+        return reply.send({ items: await chatRepo.listParticipantIdentities(id) });
+      } catch (error) { return respondWithError(reply, error); }
+    });
+
   fastify.post<{ Body: typeof createDmSchema._type }>(
     apiEndpoints.chat.createDm,
     { preHandler: chatAuthPreHandler, schema: { tags: ['Chat'], security: [{ bearerAuth: [] }] } },
@@ -781,7 +801,7 @@ export async function chatRoutes(fastify: FastifyInstance) {
         }
 
         const mentionedUserIds = parseMentionedUserIds(data.text);
-        await assertDirectoryTargets(payload, ability, mentionedUserIds);
+        await assertMentionTargets(conversationId, payload, ability, mentionedUserIds);
         const bodyRich = { mentions: mentionedUserIds };
 
         const { message, threadRootSenderId } = await chatRepo.sendMessageTx({
@@ -795,6 +815,10 @@ export async function chatRoutes(fastify: FastifyInstance) {
         });
 
         const members = conversation.type === 'DM' ? await chatRepo.listMembers(conversationId) : [];
+        // A refresh hint must not turn a committed send into a failed write response.
+        void chatRepo.listMembers(conversationId).then((recipients) => {
+          emitChatInboxChanged(fastify, recipients.map((member) => member.user_id), conversationId);
+        }).catch((error) => logger.warn(error, 'Message saved but inbox wake could not be sent'));
         const participantA = members[0]?.user_id ?? null;
         const participantB = members[1]?.user_id ?? null;
         notifyMessageEvent({
@@ -1326,6 +1350,8 @@ export async function chatRoutes(fastify: FastifyInstance) {
         assertNotBanned(moderation);
 
         const receipt = await chatRepo.markRead(conversationId, payload.sub, data.lastReadSeq);
+        try { emitChatInboxChanged(fastify, [payload.sub], conversationId); }
+        catch (error) { logger.warn(error, 'Read position saved but inbox wake could not be sent'); }
         return reply.send({ receipt });
       } catch (error) {
         logger.error(error, 'Mark read error');

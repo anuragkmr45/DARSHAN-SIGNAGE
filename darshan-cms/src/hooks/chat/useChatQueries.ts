@@ -36,6 +36,7 @@ export const chatQueryKeys = {
   conversations: ["chat", "conversations"] as const,
   resolveConversation: (conversationId?: string) => ["chat", "resolve-conversation", conversationId] as const,
   usersDirectory: ["chat", "users-directory"] as const,
+  participants: (conversationId?: string) => ["chat", "participants", conversationId] as const,
   members: (conversationId?: string) => ["chat", "members", conversationId] as const,
   pins: (conversationId?: string) => ["chat", "pins", conversationId] as const,
   bookmarks: (conversationId?: string) => ["chat", "bookmarks", conversationId] as const,
@@ -70,9 +71,10 @@ const includeInMainTimeline = (
   return false;
 };
 
-export const useChatConversationsList = () =>
+export const useChatConversationsList = (enabled = true) =>
   useQuery({
     queryKey: chatQueryKeys.conversations,
+    enabled,
     queryFn: ({ signal }) => chatApi.listConversations(signal),
     staleTime: 20_000,
     refetchInterval: 60_000,
@@ -133,6 +135,11 @@ export const useChatUserDirectory = (enabled = true) =>
       };
     },
   });
+
+export const useChatParticipants = (conversationId?: string, enabled = true) => useQuery({
+  queryKey: chatQueryKeys.participants(conversationId), enabled: enabled && Boolean(conversationId),
+  queryFn: ({ signal }) => chatApi.listParticipants(conversationId!, signal), staleTime: 30_000,
+});
 
 type ChatHistoryCursor = { latest: true } | { beforeSeq: number } | { aroundMessageId: string };
 type ChatPage = ChatListMessagesResponse | ChatThreadResponse;

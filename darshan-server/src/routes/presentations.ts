@@ -22,6 +22,8 @@ import { serializeMediaRecord } from '@/utils/media';
 import { normalizeDocumentPage } from '@/utils/document-page-selection';
 import { normalizeVideoLoopEnabled } from '@/utils/video-loop';
 import type { ActorContext } from '@/rbac/policy';
+import { narrowAuthoringOwnership } from '@/services/authoring-ownership';
+import { subject } from '@casl/ability';
 import {
   canManageContentResource,
   canReadContentResource,
@@ -38,6 +40,9 @@ const createPresentationSchema = z.object({
   name: z.string().min(1).max(255),
   description: z.string().optional(),
   layout_id: z.string().uuid().optional(),
+});
+const createAuthoringPresentationSchema = createPresentationSchema.extend({
+  scope_to_layout: z.literal(true).optional(),
 });
 
 const listPresentationsQuerySchema = z.object({
@@ -178,19 +183,28 @@ export async function presentationRoutes(fastify: FastifyInstance) {
         }
 
         const payload = await verifyAccessToken(token);
-        const data = createPresentationSchema.parse(request.body);
+        const { scope_to_layout, ...data } = createAuthoringPresentationSchema.parse(request.body);
+        if (scope_to_layout && !data.layout_id) throw AppError.badRequest('Select a layout for this authoring draft.');
         const authorized = await withCurrentMutationAuthorization(payload, async ({ actor, ability, executor }) => {
           if (!ability.can('create', 'Presentation')) throw AppError.forbidden('Forbidden');
-          const newOwnership = ownershipForNewContent(actor, ability, 'Presentation');
+          let newOwnership = ownershipForNewContent(actor, ability, 'Presentation');
 
           if (data.layout_id) {
             const layout = await layoutRepo.findById(data.layout_id, executor);
             if (!layout) throw AppError.notFound('Layout not found');
-            if (!canReadContentResource(actor, layout, ability, 'Layout')) throw AppError.forbidden('Forbidden');
+            const readAbility = scope_to_layout
+              ? { can: (action: string) => ability.can(action as never, subject('Layout', layout) as never) }
+              : ability;
+            if (!canReadContentResource(actor, layout, readAbility, 'Layout')) throw AppError.forbidden('Forbidden');
+            if (scope_to_layout) newOwnership = narrowAuthoringOwnership(newOwnership, layout);
             if (!canReferenceContentResource({ id: 'new-presentation', ...newOwnership }, layout)) {
               throw AppError.badRequest('The selected layout has narrower ownership than the presentation.');
             }
           }
+
+          if (scope_to_layout && !ability.can('create', subject('Presentation', {
+            ...data, created_by: actor.userId, ...newOwnership,
+          }) as never)) throw AppError.forbidden('Forbidden');
 
           const presentation = await presRepo.create({
             ...data,

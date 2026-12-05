@@ -356,7 +356,7 @@ export const presentationItems = pgTable(
   'presentation_items',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    presentation_id: uuid('presentation_id').notNull(),
+    presentation_id: uuid('presentation_id').notNull().references(() => presentations.id, { onDelete: 'cascade' }),
     media_id: uuid('media_id').notNull(),
     order: integer('order').notNull(),
     duration_seconds: integer('duration_seconds'),
@@ -373,7 +373,7 @@ export const presentationSlotItems = pgTable(
   'presentation_slot_items',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    presentation_id: uuid('presentation_id').notNull(),
+    presentation_id: uuid('presentation_id').notNull().references(() => presentations.id, { onDelete: 'cascade' }),
     slot_id: varchar('slot_id', { length: 255 }).notNull(),
     media_id: uuid('media_id').notNull(),
     order: integer('order').notNull().default(0),
@@ -646,7 +646,7 @@ export const scheduleItems = pgTable(
   {
     id: uuid('id').primaryKey().defaultRandom(),
     schedule_id: uuid('schedule_id').notNull(),
-    presentation_id: uuid('presentation_id').notNull(),
+    presentation_id: uuid('presentation_id').notNull().references(() => presentations.id, { onDelete: 'restrict' }),
     source_kind: varchar('source_kind', { length: 16 }).$type<'PRESENTATION' | 'LIVE'>().notNull().default('PRESENTATION'),
     live_session_id: uuid('live_session_id').references(() => liveSessions.id, { onDelete: 'restrict' }),
     start_at: timestamp('start_at').notNull(),

@@ -49,6 +49,11 @@ export default function Notifications() {
 
   const notificationsQuery = useQuery({
     queryKey: ["notifications", "list", readFilter, page],
+    enabled: Boolean(currentUserId),
+    // Counts can stay equal while rows/read state change. Reconcile the mounted
+    // list independently when a socket hint is missed or unavailable.
+    refetchInterval: 60_000,
+    refetchIntervalInBackground: false,
     queryFn: ({ signal }) =>
       notificationsApi.list({
         page,

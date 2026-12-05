@@ -33,6 +33,7 @@ import {
 import z from 'zod';
 import { AppError } from '@/utils/app-error';
 import { type ActorContext } from '@/rbac/policy';
+import { narrowAuthoringOwnership } from '@/services/authoring-ownership';
 import {
   canAccessContentMutationScope,
   canManageContentResource,
@@ -54,6 +55,9 @@ const logger = createLogger('schedule-routes');
 const { CREATED } = HTTP_STATUS;
 
 const scheduleItemSchema = createScheduleItemSchema;
+const createAuthoringScheduleSchema = createScheduleSchema.extend({
+  scope_to_presentation_id: z.string().uuid().optional(),
+});
 
 const takeDownPublishSchema = z.object({
   reason: z.string().optional(),
@@ -315,7 +319,7 @@ export async function scheduleRoutes(fastify: FastifyInstance) {
         }
 
         const payload = await verifyAccessToken(token);
-        const data = createScheduleSchema.parse(request.body);
+        const { scope_to_presentation_id, ...data } = createAuthoringScheduleSchema.parse(request.body);
         const startIso = data.start_at ?? new Date().toISOString();
         const endIso =
           data.end_at ?? new Date(new Date(startIso).getTime() + 24 * 60 * 60 * 1000).toISOString();
@@ -323,13 +327,28 @@ export async function scheduleRoutes(fastify: FastifyInstance) {
         const timezone = validateTimeZone(data.timezone);
         const authorized = await withCurrentMutationAuthorization(payload, async ({ actor, ability, executor }) => {
           if (!ability.can('create', 'Schedule')) throw AppError.forbidden('Forbidden');
+          let newOwnership = ownershipForNewContent(actor, ability, 'Schedule');
+          if (scope_to_presentation_id) {
+            const [presentation] = await executor.select().from(schema.presentations)
+              .where(eq(schema.presentations.id, scope_to_presentation_id)).for('share');
+            if (!presentation) throw AppError.notFound('Presentation not found');
+            if (!canReadContentResource(actor, presentation,
+              { can: action => ability.can(action as never, subject('Presentation', presentation) as never) }, 'Presentation')) throw AppError.forbidden('Forbidden');
+            newOwnership = narrowAuthoringOwnership(newOwnership, presentation);
+            if (!canReferenceContentResource({ id: 'new-schedule', ...newOwnership }, presentation)) {
+              throw AppError.badRequest('The selected presentation has incompatible ownership.');
+            }
+            if (!ability.can('create', subject('Schedule', {
+              ...data, created_by: actor.userId, ...newOwnership,
+            }) as never)) throw AppError.forbidden('Forbidden');
+          }
           const schedule = await scheduleRepo.create({
             ...data,
             timezone,
             start_at: startAt,
             end_at: endAt,
             created_by: actor.userId,
-            ...ownershipForNewContent(actor, ability, 'Schedule'),
+            ...newOwnership,
           }, executor);
           return { schedule, actor, ability };
         });
@@ -722,7 +741,9 @@ export async function scheduleRoutes(fastify: FastifyInstance) {
                 throw AppError.badRequest('The selected live source has narrower ownership than the schedule.');
               }
             }
-            const pres = await presentationRepo.findById(data.presentation_id, executor);
+            // Serialize a new reference with parent presentation deletion.
+            const [pres] = await executor.select().from(schema.presentations)
+              .where(eq(schema.presentations.id, data.presentation_id)).for('share');
             if (!pres) throw AppError.notFound('Presentation not found');
             if (!canReadContentResource(actor, pres, ability, 'Presentation')) {
               throw AppError.forbidden('Forbidden');

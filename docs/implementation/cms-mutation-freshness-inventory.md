@@ -257,3 +257,56 @@ The three exact gaps listed above now have source-backed controlled mounted brow
 - Supplemental `sendLiveAdminIntent` STOP/ENABLE: **CMS-FRESH15 caller LIVE administrative stop and enable retain current revision in one SPA** (lead-owned `live-page-ui`). Confirmed ADMIN STOP revision1→2 disables and shows STOPPING; ENABLE revision2→3 enables while remaining STOPPING, with fresh list reads, one POST per action and one SPA document. It makes no frame/start confirmation claim.
 
 First upload invocation failed2/2 on strict duplicate document-preview/display-label selectors, after MediaLibrary had already completed its upload. Tests were corrected to target each actual picker card's Add control via its exact canonical label; no force/hidden-element workaround or product change. A lead-only LIVE initial run had already passed1/1; the final3-case run above qualifies all corrected sources together. These entries supersede the three missing-caller bullets for this narrow controlled scope. No additional independently executable generic mounted caller gap was identified in this bounded inventory review; this is not a full CMS-FRESH15, all-permutation, native/fleet, external-service or all-browser-files cumulative claim.
+
+
+## 2026-12-04 Media Library saved-upload readiness
+
+MediaLibrary upload completion still applies the existing `media` dependency set after a committed response. A bounded readiness GET observer now retries transient reads and distinguishes unconfirmed/pending from server FAILED. Its pending toast offers a read-only library refresh; it never repeats upload-session/storage/completion writes. Visible PROCESSING rows keep read polling until READY/FAILED. Controlled browser tests in `media-library-ui.e2e.spec.ts` assert transient503→READY and pending→read-only refresh with exactly one create/PUT/complete sequence. This is controlled-browser evidence, not native processing/fleet qualification.
+
+Conversation identity follow-through (2026-12-04): `chat-conversation` mutations also invalidate `[chat, participants, id]`. Participant identity reads are conversation-authorized and forward AbortSignal; they do not replace the generic directory for DM creation/invites. The global sidebar observer listens only to authenticated-user inbox hints and reconciles `[chat, conversations]` through REST without taking room/subscription or read-position ownership. Chat uploads whose committed media remains pending never retry the upload POST automatically and retain a neutral pending result until selected from READY existing media.
+
+
+### 2026-12-04 new-account policy and schedule-review notifications
+
+- UserForm reads `/users/password-policy` with AbortSignal under the session-scoped users query prefix. A current failed/in-flight policy read cannot validate a new password using stale cached policy; the form's dirty inputs are preserved and read-only Retry does not replay Create. No new password-reset write is introduced.
+- Schedule request submit/approve/reject preserve existing mutation callers and canonical response contracts. New notification rows/counters commit in that same authorized backend transaction; postcommit count events are refresh hints to the current notification REST list/count. Review replays do not create additional decision notices. No playback transition, Take Down or authority deadline is altered.
+
+
+### 2026-12-04 Deleted Media restore and permanent deletion
+
+- Caller: `components/media/DeletedMediaDialog.tsx`; `useSessionMutation` owns restore and explicit `DELETE /media/:id/permanent` invocation before asynchronous hooks. Existing normal-list/picker/default/branding/presentation dependencies use the existing media mutation graph.
+- Reads: deleted-list `['media','deleted',page]` forwards AbortSignal. Record-scoped `has_more` controls Next even for an empty authorized slice. Signed deleted previews remain separate from normal live-media lookup.
+- Restore and confirmed purge cancel older reads, patch all deleted-page caches from the acknowledged result, then await dependent refresh. Pending purge replaces its cached row with disabled preview/restore; complete purge removes it. Failed refresh is saved/read-failed with GET-only retry. Explicit server409 retains the target and confirmation.
+- Confirmation is target-ID/current-name bound; Cancel sends nothing. Only matching complete/true or pending/false receipts count as acknowledged state. Unverified receipts reconcile through GET and cannot silently count as completed deletion. Session/mount/current-open ownership fences local dialogs, errors and toasts; global dependencies still reconcile for committed writes.
+- Single-SPA browser cases: restore, confirmed purge, cancel,409, pending cleanup and explicit retry, failed postcommit refresh with one DELETE, late canceled old GET, malformed receipt, read-only capability denial and scoped empty-page pagination. Target-site checks remain separate.
+
+### 2026-12-05 Administrator-chosen operator password reset (point 6)
+
+- Actual caller: `Operators → Actions → Reset Password`, implemented by `components/users/ResetPasswordDialog.tsx`. The Users page has no password-reset entry; this change does not add one.
+- Before submission the administrator enters New password and Confirm new password. Effective policy is read from `/users/password-policy?target_user_id=<exact target>` with AbortSignal and a target-specific users query key. Loading, failed or malformed policy blocks Reset; retry is a GET and preserves the unsent draft. Server record permissions and hierarchy remain authoritative.
+- Explicit POST `/users/:id/reset-password` sends only `{new_password}`. The API adapter rejects absent/empty input rather than falling back to server-generated credentials. No generated-password display/copy surface remains. The mutation cache stores only the target ID; both input fields and the short-lived request ref clear at dispatch, completion and close. Conditional mounting and session-generation ownership clear drafts across account/session changes.
+- Pre-submit Cancel/Close sends no write. During an in-flight request the action is labelled Close form and explains that closing cannot cancel a submitted password change. Late completion cannot replace a reopened draft, display stale results, or affect the next authenticated session.
+- An exact target-ID/email/success-message receipt acknowledges the reset. The existing user/auth/directory dependency graph refreshes after commit using the invocation generation. A saved reset followed by failed reads offers only Retry loading account data; it never repeats a credential write. An unverified receipt, transport failure, timeout or server error stays neutral and removes the form instead of claiming success/failure or inviting a repeated credential write. Deterministic validation/authorization rejections can offer corrected input; no request is replayed automatically.
+- Browser coverage: blank desktop/phone form, policy requirements, mismatch/empty values, cancel and close, update-only authorization, exact request, permission denial, policy failures/retry, saved/read-failed recovery, delayed completion after close/reopen, same-account new-session fence, and malformed success receipt. API units verify no missing-password fallback and exact request fields. No real account is reset by these controlled tests.
+
+### 2026-12-05 Schedule authoring scope intent (test-sheet15)
+
+- `ScheduleCreator` creates a presentation with `scope_to_layout:true`, then its schedule with `scope_to_presentation_id` bound to that saved presentation. Server-derived new-parent narrowing fixes the valid narrower-layout case at both boundaries; unchanged ordinary create behavior and all read/reference/descendant guards remain.
+- The caller keeps the existing invocation/session fencing and normal presentation/schedule mutation effects. Selecting another layout clears saved presentation/schedule sync identity, so an earlier broader schedule cannot be reused as the new narrower draft.
+- Controlled full-wizard regression asserts both POST intent fields; separate newly migrated PostgreSQL route checks exercise actual narrowing, slot/item writes, reader boundaries, operator writable ownership and foreign denial. No publication/player claim follows.
+
+### 2026-12-05 first-pair external completion hint
+
+`Screens.tsx` passes stable fleet-summary and orphan-diagnostic keys into the existing `useScreensRealtime` dependent-read path. External Player completion/heartbeat hints refresh the card list, summary and diagnostics through the same cancel-before-REST fence; socket fields never manufacture aggregate/credential truth. Mounted permission-owned queries stay authoritative, and initial pairing is not a completed credential. Focused `screens.e2e.spec.ts` coverage expects all coupled views to reconcile in one SPA session without navigation/reload. The existing polling of active pairing codes remains unchanged.
+
+### 2026-12-05 Chat typing recipient lifecycle
+
+Typing is an ephemeral socket hint, not message or membership authority. `useChatRealtime` clears both rendered hints and expiry timers whenever its subscription/session owner changes or disconnects. Current connected/subscribed nonself events receive a maximum7second lifetime, renewed under an exact timer identity; disposed handlers/timeouts cannot change the replacement lifecycle. REST-driven conversation-list replacement must not cancel only the timer and strand a visible hint. Focused hook cases and one controlled Chromium metadata-refresh/expiry/disconnect case cover this without navigation or polling; sender message/stop writes and authorization are unchanged.
+
+### 2026-12-05 Notifications visible-page safety read
+
+The mounted Notifications list reconciles every60seconds while the current user is present and the page is foreground. It retains the same filter/page query key and passes the owned AbortSignal into the existing domain GET; central session-generation fencing remains authoritative. This read is independent of badge-count changes/socket success, so same-count row updates cannot strand a warmed list. Existing successful read-status mutations still cancel/invalidate notification reads normally; no read marker or other write is replayed by the timer. A controlled no-socket, same-count replacement on Unread page2 covers selection preservation and zero navigation/writes.
+
+### 2026-12-05 Chat Jump pointer access
+
+The floating Jump button anchors to a bounded message-area wrapper rather than the entire Chat pane's fixed footer offset. The exact existing scroll node/ref and normal scroll/read handlers remain unchanged; ordinary clicking can now reach the action above the variable-height Composer. Real Chromium wheel/hit-test/click cases on short desktop and narrow viewports verify bottom reach, original latest-sequence read request and draft preservation. The measured before-state was pointer occlusion; normal wheel-to-end already cleared unread, so no unread mutation or Backend semantics were changed.

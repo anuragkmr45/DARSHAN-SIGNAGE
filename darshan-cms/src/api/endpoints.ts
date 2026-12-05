@@ -47,6 +47,7 @@ export const endpoints = {
     read: (conversationId: string) => `/chat/conversations/${conversationId}/read`,
     invite: (conversationId: string) => `/chat/conversations/${conversationId}/invite`,
     listMembers: (conversationId: string) => `/chat/conversations/${conversationId}/members`,
+    participants: (conversationId: string) => `/chat/conversations/${conversationId}/participants`,
     removeMember: (conversationId: string) => `/chat/conversations/${conversationId}/members/remove`,
     updateConversation: (conversationId: string) => `/chat/conversations/${conversationId}`,
     archiveConversation: (conversationId: string) => `/chat/conversations/${conversationId}/archive`,
@@ -105,6 +106,7 @@ export const endpoints = {
     byId: (mediaId: string) => `/media/${mediaId}`,
     deleted: '/media/deleted',
     restore: (mediaId: string) => `/media/${mediaId}/restore`,
+    permanent: (mediaId: string) => `/media/${mediaId}/permanent`,
   },
   metrics: {
     overview: "/metrics/overview",
@@ -231,6 +233,7 @@ export const endpoints = {
     defaultMediaTargets: "/settings/default-media/targets",
   },
   users: {
+    passwordPolicy: "/users/password-policy",
     base: "/users",
     invite: "/users/invite",
     reissueInvite: (userId: string) => `/users/invite/${userId}/reissue`,

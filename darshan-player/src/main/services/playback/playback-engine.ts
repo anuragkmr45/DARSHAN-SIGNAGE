@@ -7,6 +7,7 @@ import { randomUUID } from 'crypto'
 import { BrowserWindow } from 'electron'
 import { EventEmitter } from 'events'
 import { getLogger } from '../../../common/logger'
+import { immutableMediaDescriptor } from '../../../common/media-integrity'
 import { ActiveSlotPlayback, PlaybackError, TimelineItem } from '../../../common/types'
 import { getCacheManager } from '../cache/cache-manager'
 import { getProofOfPlayService } from '../pop-service'
@@ -536,22 +537,35 @@ export class PlaybackEngine extends EventEmitter {
       loop: item.loop,
       pageNumber: item.type === 'pdf' ? item.pageNumber ?? 1 : null,
       sha256: item.sha256 ?? null,
+      size: item.size ?? null,
+      localPath: item.localPath ?? null,
+      localUrl: this.normalizeComparableUrl(item.localUrl, false),
       transitionDurationMs: item.transitionDurationMs,
       remoteUrl:
         item.type === 'url' ? this.normalizeComparableUrl(liveUrl, true) : this.normalizeComparableUrl(liveUrl, false),
-      meta: this.normalizeComparableMeta(item.meta),
+      meta: this.normalizeComparableMeta(item.meta, undefined, this.isImmutableCachedMedia(item)),
     }
   }
 
-  private normalizeComparableMeta(value: unknown, key?: string): unknown {
+  private isImmutableCachedMedia(value: unknown): boolean {
+    if (!value || typeof value !== 'object') return false
+    const item = value as Record<string, unknown>
+    return ['image', 'video', 'pdf'].includes(String(item['type'])) &&
+      Boolean(immutableMediaDescriptor({ sha256: item['sha256'], size: item['size'] })) &&
+      typeof item['localPath'] === 'string' && item['localPath'].length > 0
+  }
+
+  private normalizeComparableMeta(value: unknown, key?: string, immutableCachedMedia = false): unknown {
     if (Array.isArray(value)) {
-      return value.map((entry) => this.normalizeComparableMeta(entry))
+      return value.map((entry) => this.normalizeComparableMeta(entry, undefined, immutableCachedMedia))
     }
 
     if (!value || typeof value !== 'object') {
       if (typeof value === 'string' && key) {
         if (key === 'source_url') {
-          return this.normalizeComparableUrl(value, true)
+          return immutableCachedMedia
+            ? this.normalizeComparableStorageSourceUrl(value)
+            : this.normalizeComparableUrl(value, true)
         }
 
         if (
@@ -571,6 +585,11 @@ export class PlaybackEngine extends EventEmitter {
     }
 
     const record = value as Record<string, unknown>
+    // Nested scene slots contain complete timeline items. Carry their verified
+    // byte/cache identity into metadata, but never inherit it into a URL item.
+    const cachedMedia = Object.prototype.hasOwnProperty.call(record, 'type')
+      ? this.isImmutableCachedMedia(record)
+      : immutableCachedMedia
 
     if (record['type'] === 'url') {
       return {
@@ -582,11 +601,11 @@ export class PlaybackEngine extends EventEmitter {
               acc[currentKey] =
                 typeof currentValue === 'string'
                   ? this.normalizeComparableUrl(currentValue, true)
-                  : this.normalizeComparableMeta(currentValue, currentKey)
+                  : this.normalizeComparableMeta(currentValue, currentKey, false)
               return acc
             }
 
-            acc[currentKey] = this.normalizeComparableMeta(currentValue, currentKey)
+            acc[currentKey] = this.normalizeComparableMeta(currentValue, currentKey, false)
             return acc
           }, {}),
       }
@@ -598,9 +617,30 @@ export class PlaybackEngine extends EventEmitter {
         if (currentKey === 'serverTimeOffsetMs') {
           return acc
         }
-        acc[currentKey] = this.normalizeComparableMeta(record[currentKey], currentKey)
+        acc[currentKey] = this.normalizeComparableMeta(record[currentKey], currentKey, cachedMedia)
         return acc
       }, {})
+  }
+
+  /** A renewed S3 signing credential is transport metadata for already cached,
+   * hash/size-bound media. Keep object paths and all non-auth query parameters.
+   * This comparison grants no read/playback authority and does not change URLs. */
+  private normalizeComparableStorageSourceUrl(value: string): string {
+    try {
+      const parsed = new URL(value)
+      const keys = Array.from(parsed.searchParams.keys())
+      const names = new Set(keys.map(name => name.toLowerCase()))
+      if (!['http:', 'https:'].includes(parsed.protocol) || !names.has('x-amz-date') || !names.has('x-amz-signature')) {
+        return this.normalizeComparableUrl(value, true) ?? value
+      }
+      const auth = new Set(['x-amz-algorithm', 'x-amz-credential', 'x-amz-date', 'x-amz-expires',
+        'x-amz-signedheaders', 'x-amz-signature', 'x-amz-security-token'])
+      for (const name of keys) if (auth.has(name.toLowerCase())) parsed.searchParams.delete(name)
+      parsed.hash = ''
+      return parsed.toString()
+    } catch {
+      return value
+    }
   }
 
   private normalizeComparableUrl(value?: string, preserveQuery: boolean = false): string | null {

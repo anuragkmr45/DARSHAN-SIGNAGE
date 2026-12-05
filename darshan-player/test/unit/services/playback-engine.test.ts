@@ -3,6 +3,80 @@ const { expect } = require('chai')
 const sinon = require('sinon')
 const { createTempDir, cleanupTempDir } = require('../../helpers/test-utils.ts')
 
+// Shape captured from the ordinary paired Windows three-slot scene IPC. The
+// fixture keeps its immutable descriptor/layout fields but uses public example
+// URLs, generic identities and owned example paths, never captured credentials.
+function makePresignedThreeSlotPlaylist() {
+  const layout = {
+    id: 'layout-grid',
+    name: 'PDF image video grid',
+    aspect_ratio: '16:9',
+    spec: { slots: [
+      { id: 'slot-1', x: 0, y: 0, w: 0.5, h: 1 },
+      { id: 'slot-2', x: 0.5, y: 0, w: 0.5, h: 0.5 },
+      { id: 'slot-3', x: 0.5, y: 0.5, w: 0.5, h: 0.5 },
+    ] },
+  }
+  const occurrence = {
+    source: 'schedule', scheduleId: 'schedule-grid', snapshotId: 'snapshot-grid',
+    publishId: 'publish-grid', presentationId: 'presentation-grid',
+    presentationName: 'Three immutable ready assets',
+  }
+  const slots = ['pdf', 'image', 'video'].map((type, index) => {
+    const mediaId = `media-${type}`
+    const sha256 = String(index + 1).repeat(64)
+    const bounds = layout.spec.slots[index]
+    const sourceUrl = new URL(`https://storage.example.invalid/ready/${mediaId}`)
+    for (const [key, value] of Object.entries({
+      'X-Amz-Algorithm': 'AWS4-HMAC-SHA256',
+      'X-Amz-Content-Sha256': 'UNSIGNED-PAYLOAD',
+      'X-Amz-Credential': 'qa/20261205/us-east-1/s3/aws4_request',
+      'X-Amz-Date': '20261205T072459Z',
+      'X-Amz-Expires': '600',
+      'X-Amz-Signature': 'a'.repeat(64),
+      'X-Amz-SignedHeaders': 'host',
+      'response-content-disposition': 'inline',
+      'response-content-type': type === 'pdf' ? 'application/pdf' : `${type}/${type === 'image' ? 'png' : 'mp4'}`,
+      'x-amz-checksum-mode': 'ENABLED',
+      'x-id': 'GetObject',
+    })) sourceUrl.searchParams.set(key, value)
+    return {
+      id: bounds.id,
+      bounds: { x: bounds.x, y: bounds.y, w: bounds.w, h: bounds.h },
+      items: [{
+        id: `item-${type}`, mediaId, type, displayMs: 10000, fit: 'contain',
+        muted: true, loop: type === 'video', ...(type === 'pdf' ? { pageNumber: 1 } : {}),
+        sha256, size: 1000 + index, transitionDurationMs: 0,
+        localPath: `C:\\owned-qa\\cache\\${mediaId}`, localUrl: `file:///C:/owned-qa/cache/${mediaId}`,
+        meta: {
+          ...occurrence, layout, slotId: bounds.id, name: `${type} ready asset`,
+          content_type: type === 'pdf' ? 'application/pdf' : `${type}/${type === 'image' ? 'png' : 'mp4'}`,
+          source_url: sourceUrl.toString(),
+          cache_key: `${mediaId}:${sha256}`, scheduleWindowId: 'window-grid',
+          scheduleWindowStartsAt: '2026-12-05T07:25:00.000Z',
+          scheduleWindowEndsAt: '2026-12-05T07:29:00.000Z', serverTimeOffsetMs: 0,
+        },
+      }],
+    }
+  })
+  return {
+    mode: 'normal', scheduleId: occurrence.scheduleId, snapshotId: occurrence.snapshotId,
+    publishId: occurrence.publishId,
+    items: [{
+      id: 'scene:window-grid', type: 'scene', displayMs: 239000, fit: 'contain',
+      muted: true, loop: false, transitionDurationMs: 0,
+      meta: {
+        ...occurrence, layout,
+        scene: {
+          layoutId: layout.id, layoutName: layout.name, aspectRatio: '16:9',
+          startsAt: '2026-12-05T07:25:00.000Z', endsAt: '2026-12-05T07:29:00.000Z',
+          serverTimeOffsetMs: 0, slots,
+        },
+      },
+    }],
+  }
+}
+
 describe('Playback Engine', () => {
   let sandbox
   let tempDir
@@ -407,5 +481,139 @@ describe('Playback Engine', () => {
 
     expect(engine.stop.called).to.equal(false)
     expect(startPlaylistStub.called).to.equal(false)
+  })
+
+  for (const [index, type] of ['pdf', 'image', 'video'].entries()) {
+    it(`ignores immutable scene ${type} source presigning query rotation`, async () => {
+      const { getPlaybackEngine } = require('../../../src/main/services/playback/playback-engine')
+      const { getSnapshotManager } = require('../../../src/main/services/snapshot-manager')
+      const engine = getPlaybackEngine()
+      sandbox.stub(engine, 'stop')
+      const startPlaylist = sandbox.stub(engine, 'startPlaylist').resolves()
+      const before = makePresignedThreeSlotPlaylist()
+      const after = structuredClone(before)
+      const item = after.items[0].meta.scene.slots[index].items[0]
+      const source = new URL(item.meta.source_url)
+      source.searchParams.set('X-Amz-Date', '20261205T072502Z')
+      source.searchParams.set('X-Amz-Signature', 'b'.repeat(64))
+      item.meta.source_url = source.toString()
+      const withoutTransportChange = structuredClone(after)
+      withoutTransportChange.items[0].meta.scene.slots[index].items[0].meta.source_url =
+        before.items[0].meta.scene.slots[index].items[0].meta.source_url
+      expect(withoutTransportChange).to.deep.equal(before)
+
+      engine.state = 'playing'
+      engine.currentTimelineFingerprint = engine.fingerprintPlaylist(before)
+      getSnapshotManager().emit('playlist-updated', after)
+      await Promise.resolve()
+
+      expect(engine.stop.called).to.equal(false)
+      expect(startPlaylist.called).to.equal(false)
+    })
+  }
+
+  it('retains scene asset, geometry, cache-path and genuine webpage query distinctions', () => {
+    const { getPlaybackEngine } = require('../../../src/main/services/playback/playback-engine')
+    const engine = getPlaybackEngine()
+    const before = makePresignedThreeSlotPlaylist()
+    const fingerprint = engine.fingerprintPlaylist(before)
+    const changed = (mutate) => {
+      const after = structuredClone(before)
+      mutate(after)
+      expect(engine.fingerprintPlaylist(after)).not.to.equal(fingerprint)
+    }
+    changed((value) => { value.items[0].meta.scene.slots[0].items[0].mediaId = 'different-media' })
+    changed((value) => { value.items[0].meta.scene.slots[0].items[0].sha256 = 'f'.repeat(64) })
+    changed((value) => { value.items[0].meta.scene.slots[0].items[0].size++ })
+    changed((value) => { value.items[0].meta.scene.slots[0].items[0].type = 'image' })
+    changed((value) => { value.items[0].meta.scene.slots[0].items[0].localPath += '-different' })
+    changed((value) => { value.items[0].meta.scene.slots[0].items[0].localUrl += '-different' })
+    changed((value) => { value.items[0].meta.scene.slots[0].bounds.w = 0.4 })
+    changed((value) => { value.items[0].meta.publishId = 'different-publication' })
+    changed((value) => { value.items[0].meta.snapshotId = 'different-snapshot' })
+    changed((value) => {
+      const item = value.items[0].meta.scene.slots[0].items[0]
+      const source = new URL(item.meta.source_url)
+      source.pathname += '-different'
+      item.meta.source_url = source.toString()
+    })
+    changed((value) => {
+      const item = value.items[0].meta.scene.slots[0].items[0]
+      const source = new URL(item.meta.source_url)
+      source.searchParams.set('versionId', 'different-object-version')
+      item.meta.source_url = source.toString()
+    })
+
+    const webpage = structuredClone(before)
+    const urlItem = webpage.items[0].meta.scene.slots[0].items[0]
+    urlItem.type = 'url'
+    urlItem.remoteUrl = 'https://status.example.invalid/dashboard?view=ops'
+    urlItem.meta.source_url = urlItem.remoteUrl
+    const webpageFingerprint = engine.fingerprintPlaylist(webpage)
+    const differentPage = structuredClone(webpage)
+    differentPage.items[0].meta.scene.slots[0].items[0].meta.source_url =
+      'https://status.example.invalid/dashboard?view=engineering'
+    expect(engine.fingerprintPlaylist(differentPage)).not.to.equal(webpageFingerprint)
+    const differentRemotePage = structuredClone(webpage)
+    differentRemotePage.items[0].meta.scene.slots[0].items[0].remoteUrl =
+      'https://status.example.invalid/dashboard?view=engineering'
+    expect(engine.fingerprintPlaylist(differentRemotePage)).not.to.equal(webpageFingerprint)
+
+    const directPage = { mode: 'normal', scheduleId: 'schedule-webpage', items: [urlItem] }
+    const differentDirectPage = structuredClone(directPage)
+    differentDirectPage.items[0].meta.source_url = 'https://status.example.invalid/dashboard?view=engineering'
+    expect(engine.fingerprintPlaylist(differentDirectPage)).not.to.equal(engine.fingerprintPlaylist(directPage))
+  })
+
+  it('preserves source queries for unknown, unverified, uncached and unrecognized-signing sources', () => {
+    const { getPlaybackEngine } = require('../../../src/main/services/playback/playback-engine')
+    const engine = getPlaybackEngine()
+    for (const makeUntrusted of [
+      (item) => { item.type = 'unknown' },
+      (item) => { delete item.type },
+      (item) => { delete item.sha256 },
+      (item) => { item.sha256 = 'invalid-descriptor' },
+      (item) => { item.sha256 = 'A'.repeat(64) },
+      (item) => { delete item.size },
+      (item) => { item.size = 0 },
+      (item) => { item.size = -1 },
+      (item) => { delete item.localPath },
+      (item) => { delete item.localPath; delete item.localUrl },
+      (item) => { item.meta.source_url = 'https://storage.example.invalid/ready/pdf?token=one' },
+    ]) {
+      const before = makePresignedThreeSlotPlaylist()
+      makeUntrusted(before.items[0].meta.scene.slots[0].items[0])
+      const after = structuredClone(before)
+      const item = after.items[0].meta.scene.slots[0].items[0]
+      const source = new URL(item.meta.source_url)
+      const key = source.searchParams.has('token') ? 'token' : 'X-Amz-Signature'
+      source.searchParams.set(key, key === 'token' ? 'two' : 'b'.repeat(64))
+      item.meta.source_url = source.toString()
+      expect(engine.fingerprintPlaylist(after)).not.to.equal(engine.fingerprintPlaylist(before))
+    }
+  })
+
+  it('retains direct immutable media size and local cache paths during signing renewal', () => {
+    const { getPlaybackEngine } = require('../../../src/main/services/playback/playback-engine')
+    const engine = getPlaybackEngine()
+    for (const index of [0, 1, 2]) {
+      const item = makePresignedThreeSlotPlaylist().items[0].meta.scene.slots[index].items[0]
+      const before = { mode: 'normal', scheduleId: 'schedule-direct', items: [item] }
+      const beforeFingerprint = engine.fingerprintPlaylist(before)
+      for (const mutate of [
+        (value) => { value.size++ },
+        (value) => { value.localPath += '-changed' },
+        (value) => { value.localUrl += '-changed' },
+      ]) {
+        const after = structuredClone(before)
+        const nextItem = after.items[0]
+        const source = new URL(nextItem.meta.source_url)
+        source.searchParams.set('X-Amz-Date', '20261205T072502Z')
+        source.searchParams.set('X-Amz-Signature', 'b'.repeat(64))
+        nextItem.meta.source_url = source.toString()
+        mutate(nextItem)
+        expect(engine.fingerprintPlaylist(after)).not.to.equal(beforeFingerprint)
+      }
+    }
   })
 })

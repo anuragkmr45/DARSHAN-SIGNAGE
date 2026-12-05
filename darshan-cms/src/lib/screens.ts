@@ -39,7 +39,7 @@ export function getScreenPlaybackSourceLabel(
     case "EMERGENCY":
       return "Emergency";
     case "HEARTBEAT":
-      return "Live";
+      return "Player report";
     case "SCHEDULE":
       return "Scheduled";
     case "DEFAULT":
@@ -88,7 +88,7 @@ export function getScreenPlaybackHeadline(
     case "SCHEDULE":
       return screen.publish?.schedule_name ? `Schedule: ${screen.publish.schedule_name}` : "Scheduled content";
     case "HEARTBEAT":
-      return "Live playback";
+      return "Player-reported playback";
     case "UNKNOWN":
     case undefined:
     case null:

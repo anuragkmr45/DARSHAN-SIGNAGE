@@ -74,11 +74,6 @@ export async function emergencyRoutes(fastify: FastifyInstance) {
   const db = getDatabase();
   const io: SocketIOServer = getOrCreateSocketServer(fastify);
 
-  fastify.addHook('onClose', (_, done) => {
-    io.close();
-    done();
-  });
-
   const resolveEmergencyAccess = async (payload: any) => {
     const ability = await defineAbilityFor(payload.role_id, payload.sub, payload.department_id);
     if (isGlobalEmergencyController(ability)) {

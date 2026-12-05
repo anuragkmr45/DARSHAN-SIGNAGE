@@ -55,6 +55,22 @@ export type DevicePairingOrphanReport = {
 const DEFAULT_LIMIT = 50;
 const MAX_LIMIT = 100;
 
+// A first pairing deliberately has no Screen until protected completion. Only
+// hide its current live request when canonical records contain no evidence of
+// an issued/consumed identity. A missing Screen for an issued identity remains
+// an orphan even if another open OTP exists; client device_info is not proof.
+const currentInitialPairing = sql`
+  dp.used = false
+  AND dp.expires_at > (clock_timestamp() AT TIME ZONE 'UTC')
+  AND NOT EXISTS (SELECT 1 FROM device_certificates issued WHERE issued.screen_id = dp.device_id)
+  AND NOT EXISTS (SELECT 1 FROM device_pairing_completions completed WHERE completed.device_id = dp.device_id)
+  AND NOT EXISTS (
+    SELECT 1 FROM device_pairings prior
+    WHERE prior.device_id = dp.device_id AND prior.used = true
+      AND (prior.retired_reason = 'CONSUMED' OR prior.retired_reason IS NULL)
+  )
+`;
+
 function normalizeLimit(limit?: number) {
   if (!Number.isFinite(limit) || !limit || limit <= 0) return DEFAULT_LIMIT;
   return Math.min(Math.trunc(limit), MAX_LIMIT);
@@ -117,7 +133,7 @@ export async function detectDevicePairingOrphans(options: { limit?: number } = {
         dp.expires_at AS expires_at
       FROM device_pairings dp
       LEFT JOIN screens s ON s.id = dp.device_id
-      WHERE dp.device_id IS NOT NULL AND s.id IS NULL
+      WHERE dp.device_id IS NOT NULL AND s.id IS NULL AND NOT (${currentInitialPairing})
       ORDER BY dp.created_at DESC
       LIMIT ${limit}
     `),
@@ -155,7 +171,7 @@ export async function detectDevicePairingOrphans(options: { limit?: number } = {
       SELECT count(*)::int AS count
       FROM device_pairings dp
       LEFT JOIN screens s ON s.id = dp.device_id
-      WHERE dp.device_id IS NOT NULL AND s.id IS NULL
+      WHERE dp.device_id IS NOT NULL AND s.id IS NULL AND NOT (${currentInitialPairing})
     `),
     db.execute(sql`
       SELECT count(DISTINCT h.screen_id)::int AS count

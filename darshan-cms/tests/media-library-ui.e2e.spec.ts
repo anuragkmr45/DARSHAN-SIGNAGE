@@ -238,3 +238,59 @@ test("CMS-FRESH15 caller MediaLibrary upload refreshes warmed library and Chat m
   ]);
   expect(await page.evaluate(() => (window as any).__callerUploadSpa)).toBe('retained');
 });
+
+
+test("a saved processing upload survives temporary status failures and becomes ready without another upload", async ({ page }) => {
+  const items: typeof assets = [];
+  await setup(page, items);
+  const upload = await installControlledMediaUpload(page, media => { media.status = "PROCESSING"; items.push(media); });
+  let reads = 0;
+  await page.route(`**/api/v1/media/${upload.id}`, route => {
+    reads += 1;
+    if (reads === 1) return route.fulfill({ status: 503, json: { error: { message: "Status temporarily unavailable" } } });
+    items[0].status = "READY";
+    return route.fulfill({ json: items[0] });
+  });
+  await page.goto("/media");
+  await page.getByRole("button", { name: "Upload Media", exact: true }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Upload Media", exact: true });
+  await dialog.locator('input[type="file"]').setInputFiles({ name: "Saved processing.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\nprocessing fixture\n") });
+  await dialog.getByRole("button", { name: "Upload", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByText("Media ready", { exact: true })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Saved processing", exact: true }).getByText("Ready", { exact: true })).toBeVisible();
+  await expect(page.getByText("Verification delayed", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Upload failed", { exact: true })).toHaveCount(0);
+  expect(reads).toBe(2);
+  expect(upload.writes).toEqual(["create", "storage", "complete"]);
+});
+
+test("a slow committed upload stays pending and refreshes only reads", async ({ page }, testInfo) => {
+  const items: typeof assets = [];
+  await setup(page, items);
+  const upload = await installControlledMediaUpload(page, media => { media.status = "PROCESSING"; items.push(media); });
+  let reads = 0;
+  await page.route(`**/api/v1/media/${upload.id}`, route => { reads++; return route.fulfill({ json: items[0] }); });
+  await page.clock.install();
+  await page.goto("/media");
+  await page.getByRole("button", { name: "Upload Media", exact: true }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Upload Media", exact: true });
+  await dialog.locator('input[type="file"]').setInputFiles({ name: "Slow processing.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\nslow fixture\n") });
+  await dialog.getByRole("button", { name: "Upload", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect.poll(() => reads).toBeGreaterThan(0);
+  // Advance the bounded observer without running a two-minute wall-clock test.
+  await page.clock.fastForward(121_000);
+  await page.clock.runFor(2_100);
+  await expect(page.getByText("Media still preparing", { exact: true })).toBeVisible();
+  await expect(page.getByText("The upload is saved.", { exact: false })).toBeVisible();
+  await expect(page.getByText("Verification delayed", { exact: true })).toHaveCount(0);
+  const notice = page.locator("li[data-state=open]").filter({ hasText: "Media still preparing" });
+  await expect(notice).not.toHaveClass(/destructive/);
+  await page.screenshot({ path: testInfo.outputPath("saved-upload-pending.png") });
+  items[0].status = "READY";
+  await page.getByRole("button", { name: "Refresh status", exact: true }).click();
+  await expect(page.getByRole("group", { name: "Slow processing", exact: true }).getByText("Ready", { exact: true })).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("saved-upload-ready-after-read-refresh.png") });
+  expect(upload.writes).toEqual(["create", "storage", "complete"]);
+});

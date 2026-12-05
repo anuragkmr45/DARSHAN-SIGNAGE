@@ -1,6 +1,8 @@
+import { retryPendingMediaDeletes } from '@/services/media-permanent-delete';
 import { handleMediaProcessingFailure,isTransientMediaFailure } from '@/jobs/media-transient-failure';
 import PgBoss from 'pg-boss';
 import ffmpeg from 'fluent-ffmpeg';
+import { runVideoTranscode } from './video-transcode';
 import { createHash } from 'crypto';
 import { execFile as execFileCallback } from 'child_process';
 import { promises as fs } from 'fs';
@@ -14,7 +16,8 @@ import { createLogger } from '@/utils/logger';
 import { createBackupRun, getLatestBackupRun, runFullBackup } from '@/utils/backup-runs';
 import { getCachedSettings } from '@/utils/settings';
 import { buildSourceFilename, isPdfDocument, requiresDocumentConversion } from '@/utils/media-processing';
-import { inspectPdfPageCount, PdfInspectionError } from '@/utils/pdf-metadata';
+import { PdfInspectionError } from '@/utils/pdf-metadata';
+import { materializeDocumentReadyPdf } from '@/services/document-ready-object';
 import { getLibreOfficeExecutable, getResolvedFfmpegPath } from '@/utils/runtime-dependencies';
 import {
   buildLibreOfficeConversionArgs,
@@ -52,57 +55,12 @@ const ARCHIVE_BUCKET = 'archives';
 const HLS_SEGMENT_CONTENT_TYPE = 'video/mp2t';
 const THUMBNAIL_CONTENT_TYPE = 'image/jpeg';
 const NDJSON_CONTENT_TYPE = 'application/x-ndjson';
-const DOCUMENT_READY_CONTENT_TYPE = 'application/pdf';
-
-const QUALITY_OPTIONS: Record<FFmpegTranscodeJob['quality'], string[]> = {
-  low: ['-preset', 'veryfast', '-crf', '30', '-b:a', '96k'],
-  medium: ['-preset', 'fast', '-crf', '24', '-b:a', '128k'],
-  high: ['-preset', 'slower', '-crf', '20', '-b:a', '192k'],
-};
 
 const FORMAT_CONTENT_TYPE: Record<FFmpegTranscodeJob['targetFormat'], string> = {
   mp4: 'video/mp4',
   webm: 'video/webm',
   hls: 'application/vnd.apple.mpegurl',
 };
-
-async function runTranscode(
-  inputPath: string,
-  outputPath: string,
-  job: FFmpegTranscodeJob,
-  segmentTemplate: string
-) {
-  const qualityFlags = QUALITY_OPTIONS[job.quality] ?? QUALITY_OPTIONS.medium;
-
-  return new Promise<void>((resolve, reject) => {
-    const command = ffmpeg(inputPath).outputOptions([...qualityFlags]);
-
-    if (job.targetFormat === 'hls') {
-      command.videoCodec('libx264').audioCodec('aac').format('hls');
-      command.outputOptions([
-        '-hls_time',
-        '6',
-        '-hls_list_size',
-        '0',
-        '-hls_playlist_type',
-        'vod',
-        '-hls_segment_filename',
-        segmentTemplate,
-      ]);
-    } else if (job.targetFormat === 'webm') {
-      command.videoCodec('libvpx-vp9').audioCodec('libopus').format('webm');
-    } else {
-      command.videoCodec('libx264').audioCodec('aac').format('mp4');
-      command.outputOptions(['-movflags', 'faststart']);
-    }
-
-    command
-      .output(outputPath)
-      .on('end', () => resolve())
-      .on('error', (error) => reject(error))
-      .run();
-  });
-}
 
 async function cleanupTempDir(dir: string | null) {
   if (!dir) return;
@@ -700,6 +658,101 @@ export async function cleanupOrphanedStorageObjects(options: {
   return { cleaned: cleanedIds.length, pending };
 }
 
+/** Process one explicitly owned document job; queue registration remains separate. */
+export async function processDocumentConversionJob(job: DocumentConvertJob) {
+  const db = getDatabase();
+  const { mediaId, sourceObjectId } = job;
+  let tempDir: string | null = null;
+
+  try {
+    const [media] = await db.select().from(schema.media).where(eq(schema.media.id, mediaId));
+    if (!media || media.deleted_at) {
+      logger.warn({ mediaId }, 'Media not found for document conversion');
+      return;
+    }
+    if (media.status !== 'PROCESSING') {
+      logger.warn({ mediaId, status: media.status }, 'Skipping stale document conversion job');
+      return;
+    }
+
+    const [sourceObject] =
+      sourceObjectId && !media.source_bucket
+        ? await db
+            .select()
+            .from(schema.storageObjects)
+            .where(eq(schema.storageObjects.id, sourceObjectId))
+        : [];
+
+    const sourceBucket = media.source_bucket ?? sourceObject?.bucket;
+    const sourceKey = media.source_object_key ?? sourceObject?.object_key;
+
+    if (!sourceBucket || !sourceKey) {
+      await failMediaIfProcessing({
+        mediaId,
+        statusReason: 'DOCUMENT_SOURCE_MISSING',
+        executor: db,
+      });
+      return;
+    }
+
+    const sourceBuffer = await getObject(sourceBucket, sourceKey);
+    tempDir = await fs.mkdtemp(join(tmpdir(), 'doc-convert-'));
+    const sourceFilename = buildSourceFilename({
+      fallbackName: media.name,
+      sourceObjectKey: sourceKey,
+      sourceContentType: media.source_content_type,
+    });
+    const inputPath = join(tempDir, sourceFilename);
+    await fs.writeFile(inputPath, sourceBuffer);
+
+    const nativePdf = isPdfDocument({
+      sourceContentType: media.source_content_type,
+      filename: media.name,
+      objectKey: sourceKey,
+    });
+    const shouldConvert = requiresDocumentConversion({
+      type: media.type,
+      sourceContentType: media.source_content_type,
+      filename: media.name,
+      objectKey: sourceKey,
+    });
+    if (!nativePdf && !shouldConvert) {
+      throw new PdfInspectionError('DOCUMENT_PDF_INVALID', 'Unsupported document format');
+    }
+
+    const outputBuffer = nativePdf
+      ? sourceBuffer
+      : await fs.readFile(await convertDocumentToPdf(inputPath, tempDir));
+    // Native PDFs need the same verified delivered-object identity as
+    // converted documents. The upload source may be nullable/legacy or
+    // still have a previous PUT capability; never treat its URL alone as
+    // an immutable playback descriptor. Validated native bytes are copied
+    // unchanged, and the original source remains untouched for download.
+    const { object: readyObject, pageCount, key: producedReadyKey } = await materializeDocumentReadyPdf(mediaId, outputBuffer);
+
+    const commitResult = await commitReadyMediaIfProcessing({
+      mediaId,
+      readyObjectId: readyObject.id,
+      values: {
+        page_count: pageCount,
+      },
+      executor: db,
+      compensateStaleResult: async () => {
+        await deleteObject(READY_BUCKET, producedReadyKey);
+      },
+    });
+    if (commitResult === 'STALE') {
+      logger.warn({ mediaId }, 'Discarded document conversion after media authority changed');
+    }
+  } catch (error) {
+    logger.error({ error, mediaId }, 'Document conversion failed');
+    const statusReason = error instanceof PdfInspectionError ? error.code : 'DOCUMENT_CONVERSION_FAILED';
+    await handleMediaProcessingFailure({mediaId,error,statusReason,executor:db});
+  } finally {
+    await cleanupTempDir(tempDir);
+  }
+}
+
 // Job handlers registration
 export async function registerJobHandlers() {
   const jobs = getJobs();
@@ -812,7 +865,7 @@ export async function registerJobHandlers() {
         const outputPath = join(workDir, `output.${outputExt}`);
         const segmentTemplate = join(workDir, 'segment_%03d.ts');
 
-        await runTranscode(inputPath, outputPath, { mediaId, sourceObjectId, targetFormat, quality }, segmentTemplate);
+        const encodedMetadata = await runVideoTranscode(inputPath, outputPath, { targetFormat, quality }, segmentTemplate);
 
         if (targetFormat === 'hls') {
           const playlistBuffer = await fs.readFile(outputPath);
@@ -863,6 +916,7 @@ export async function registerJobHandlers() {
           const result = await commitReadyMediaIfProcessing({
             mediaId,
             readyObjectId: readyObject.id,
+            values: encodedMetadata,
             executor: db,
             compensateStaleResult: async () => {
               for (const produced of producedObjects) {
@@ -907,6 +961,7 @@ export async function registerJobHandlers() {
           const result = await commitReadyMediaIfProcessing({
             mediaId,
             readyObjectId: readyObject.id,
+            values: encodedMetadata,
             executor: db,
             compensateStaleResult: async () => {
               await deleteObject(READY_BUCKET, readyKey);
@@ -1027,113 +1082,7 @@ export async function registerJobHandlers() {
   });
 
   await registerObservedWorker<DocumentConvertJob>('document:convert', async (batch) => {
-    const db = getDatabase();
-
-    for (const job of batch) {
-      const { mediaId, sourceObjectId } = job.data;
-      let tempDir: string | null = null;
-
-      try {
-        const [media] = await db.select().from(schema.media).where(eq(schema.media.id, mediaId));
-        if (!media || media.deleted_at) {
-          logger.warn({ mediaId }, 'Media not found for document conversion');
-          continue;
-        }
-        if (media.status !== 'PROCESSING') {
-          logger.warn({ mediaId, status: media.status }, 'Skipping stale document conversion job');
-          continue;
-        }
-
-        const [sourceObject] =
-          sourceObjectId && !media.source_bucket
-            ? await db
-                .select()
-                .from(schema.storageObjects)
-                .where(eq(schema.storageObjects.id, sourceObjectId))
-            : [];
-
-        const sourceBucket = media.source_bucket ?? sourceObject?.bucket;
-        const sourceKey = media.source_object_key ?? sourceObject?.object_key;
-
-        if (!sourceBucket || !sourceKey) {
-          await failMediaIfProcessing({
-            mediaId,
-            statusReason: 'DOCUMENT_SOURCE_MISSING',
-            executor: db,
-          });
-          continue;
-        }
-
-        const sourceBuffer = await getObject(sourceBucket, sourceKey);
-        tempDir = await fs.mkdtemp(join(tmpdir(), 'doc-convert-'));
-        const sourceFilename = buildSourceFilename({
-          fallbackName: media.name,
-          sourceObjectKey: sourceKey,
-          sourceContentType: media.source_content_type,
-        });
-        const inputPath = join(tempDir, sourceFilename);
-        await fs.writeFile(inputPath, sourceBuffer);
-
-        const nativePdf = isPdfDocument({
-          sourceContentType: media.source_content_type,
-          filename: media.name,
-          objectKey: sourceKey,
-        });
-        const shouldConvert = requiresDocumentConversion({
-          type: media.type,
-          sourceContentType: media.source_content_type,
-          filename: media.name,
-          objectKey: sourceKey,
-        });
-        if (!nativePdf && !shouldConvert) {
-          throw new PdfInspectionError('DOCUMENT_PDF_INVALID', 'Unsupported document format');
-        }
-
-        const outputBuffer = nativePdf
-          ? sourceBuffer
-          : await fs.readFile(await convertDocumentToPdf(inputPath, tempDir));
-        const pageCount = await inspectPdfPageCount(outputBuffer);
-
-        let readyObjectId: string | null = media.ready_object_id ?? null;
-        let producedReadyKey: string | null = null;
-        if (!nativePdf) {
-          const readyKey = `${mediaId}/ready.pdf`;
-          const upload = await putObject(READY_BUCKET, readyKey, outputBuffer, DOCUMENT_READY_CONTENT_TYPE);
-          const readyObject = await upsertStorageObject({
-            bucket: READY_BUCKET,
-            objectKey: readyKey,
-            contentType: DOCUMENT_READY_CONTENT_TYPE,
-            size: outputBuffer.length,
-            sha256: upload.sha256,
-          });
-          readyObjectId = readyObject.id;
-          producedReadyKey = readyKey;
-        }
-
-        const commitResult = await commitReadyMediaIfProcessing({
-          mediaId,
-          readyObjectId,
-          values: {
-            page_count: pageCount,
-          },
-          executor: db,
-          compensateStaleResult: producedReadyKey
-            ? async () => {
-                await deleteObject(READY_BUCKET, producedReadyKey!);
-              }
-            : undefined,
-        });
-        if (commitResult === 'STALE') {
-          logger.warn({ mediaId }, 'Discarded document conversion after media authority changed');
-        }
-      } catch (error) {
-        logger.error({ error, mediaId }, 'Document conversion failed');
-        const statusReason = error instanceof PdfInspectionError ? error.code : 'DOCUMENT_CONVERSION_FAILED';
-        await handleMediaProcessingFailure({mediaId,error,statusReason,executor:db});
-      } finally {
-        await cleanupTempDir(tempDir);
-      }
-    }
+    for (const job of batch) await processDocumentConversionJob(job.data);
   });
 
   // Archive handler
@@ -1254,6 +1203,7 @@ export async function registerJobHandlers() {
             logger.info(`Cleaned up ${expiredUploads.length} expired media upload sessions`);
 
             await cleanupDeletedUserUploads();
+            await retryPendingMediaDeletes();
             await cleanupOrphanedStorageObjects();
             break;
           }

@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { writeFile } from "node:fs/promises";
 import { installControlledMediaUpload } from "./helpers/controlledMediaUpload";
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { OPERATOR_TEST_ROLE_ID, testAuthorization } from "./helpers/selfAuthorization";
@@ -18,7 +19,8 @@ const rooms = [
   { id: "room-b", type: "GROUP_CLOSED", state: "ACTIVE", title: "Planning room", last_seq: 1, unread_count: 0, viewer_is_member: true, last_message: { id: "root-room-b", seq: 1, body_text: "Welcome to planning" } },
 ];
 
-async function installChatFixture(page: Page, options: { chatAdmin?: boolean; rejectRemoval?: boolean; rootOutsideTimeline?: boolean; rootDeleted?: boolean; threadFailsInitially?: boolean; longHistory?: boolean; sendFails?: boolean } = {}) {
+async function installChatFixture(page: Page, options: { chatAdmin?: boolean; platformModerator?: boolean; rejectRemoval?: boolean; rootOutsideTimeline?: boolean; rootDeleted?: boolean; threadFailsInitially?: boolean; longHistory?: boolean; sendFails?: boolean } = {}) {
+  const actor = options.platformModerator ? { ...user, role: "SUPER_ADMIN" } : user;
   const conversations = rooms.map((room) => ({
     ...room,
     last_seq: options.longHistory && room.id === "room-a" ? 240 : room.last_seq,
@@ -74,10 +76,11 @@ async function installChatFixture(page: Page, options: { chatAdmin?: boolean; re
     const requestUrl = new URL(route.request().url());
     const path = requestUrl.pathname;
     const json = (body: unknown, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
-    if (path === "/api/v1/auth/me") return json(user);
-    if (path === "/api/v1/auth/authorization") return json(testAuthorization(user, [
+    if (path === "/api/v1/auth/me") return json(actor);
+    if (path === "/api/v1/auth/authorization") return json(testAuthorization(actor, [
       { action: "read", subject: "Conversation" },
       { action: "create", subject: "Conversation" },
+      ...(options.platformModerator ? [{ action: "manage", subject: "Conversation" }] : []),
     ], { roleId: OPERATOR_TEST_ROLE_ID }));
     if (path === "/api/v1/roles") return json({ items: [{ id: OPERATOR_TEST_ROLE_ID, name: "OPERATOR", permissions: { inherits: [], grants: [{ action: "read", subject: "Conversation" }] } }], page: 1, limit: 100, total: 1 });
     if (path === "/api/v1/users") return json({ items: [user], page: 1, limit: 100, total: 1 });
@@ -93,6 +96,7 @@ async function installChatFixture(page: Page, options: { chatAdmin?: boolean; re
       return json({ error: { code: "EDIT_REJECTED", message: "Message could not be saved." } }, 500);
     }
     if (path === "/api/v1/chat/conversations") return json({ items: conversations });
+    if (/^\/api\/v1\/chat\/conversations\/room-[ab]\/participants$/.test(path)) return json({ items: members.map(({ user_id, email, first_name, last_name }) => ({ id: user_id, email, first_name, last_name })) });
     if (/^\/api\/v1\/chat\/conversations\/room-[ab]\/members$/.test(path) && route.request().method() === "GET") {
       return options.chatAdmin ? json({ items: members }) : json({ error: { code: "FORBIDDEN", message: "Forbidden" } }, 403);
     }
@@ -158,8 +162,108 @@ async function installChatFixture(page: Page, options: { chatAdmin?: boolean; re
   return {
     addMainMessages: (count: number) => { longMainCount += count; },
     getSendWrites: () => sendWrites,
+    renameOperationsRoom: (title: string) => { conversations[0].title = title; },
   };
 }
+
+test("Jump to latest stays above the composer and a normal pointer click scrolls and marks the latest message read", async ({ page }, testInfo) => {
+  const fixture = await installChatFixture(page, { longHistory: true });
+  let sendChat: ((event: string, payload: unknown) => void) | undefined;
+  await page.routeWebSocket("**/socket.io/**", socket => {
+    socket.send('0{"sid":"jump-pointer","upgrades":[],"pingInterval":3600000,"pingTimeout":3600000}');
+    socket.onMessage(message => {
+      const packet = String(message);
+      if (packet.startsWith("40/chat")) socket.send('40/chat,{"sid":"jump-chat"}');
+      const match = packet.match(/^42\/chat,(\d+)\[/);
+      if (match && packet.includes('"chat:subscribe"')) socket.send(`43/chat,${match[1]}[{"subscribed":["room-a","room-b"],"rejected":[]}]`);
+    });
+    sendChat = (event, payload) => socket.send(`42/chat,${JSON.stringify([event, payload])}`);
+  });
+  const reads: number[] = [];
+  page.on("request", request => {
+    if (request.method() === "POST" && new URL(request.url()).pathname === "/api/v1/chat/conversations/room-a/read") {
+      reads.push(request.postDataJSON()?.lastReadSeq);
+    }
+  });
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/chat/room-a");
+  const viewport = page.getByRole("region", { name: "Conversation messages", exact: true });
+  const composer = page.getByLabel("Message composer", { exact: true });
+  await expect(page.getByText("Main message 120", { exact: true })).toBeVisible();
+  await expect.poll(() => reads.includes(120)).toBe(true);
+  await composer.fill("Keep this unsent draft");
+  let navigations = 0;
+  page.on("framenavigated", frame => { if (frame === page.mainFrame()) navigations += 1; });
+  let latest = 120;
+  for (const size of [{ width: 1280, height: 720 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(size);
+    await viewport.hover();
+    await page.mouse.wheel(0, -1600);
+    await expect.poll(() => viewport.evaluate(el => el.scrollHeight - el.clientHeight - el.scrollTop)).toBeGreaterThan(100);
+    fixture.addMainMessages(1); latest += 1;
+    await expect.poll(() => Boolean(sendChat)).toBe(true);
+    sendChat!("chat:message:new", { conversationId: "room-a", message: { id: `main-${latest}`, seq: latest,
+      conversation_id: "room-a", sender_id: user.id, body_text: `Main message ${latest}`, created_at: new Date().toISOString(), attachments: [], reactions: [] } });
+    const jump = page.getByRole("button", { name: "Jump to latest message", exact: true });
+    await expect(jump).toBeVisible();
+    expect(reads).not.toContain(latest);
+    const hit = await jump.evaluate(button => {
+      const rect = button.getBoundingClientRect(), x = rect.x + rect.width / 2, y = rect.y + rect.height / 2;
+      const actual = document.elementFromPoint(x, y);
+      return { x, y, rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
+        actualHit: actual === button || Boolean(actual && button.contains(actual)), hitTag: actual?.tagName ?? null };
+    });
+    expect(hit.actualHit).toBe(true);
+    const viewportBox = (await viewport.boundingBox())!, composerBox = (await composer.boundingBox())!;
+    expect(hit.rect.y).toBeGreaterThanOrEqual(viewportBox.y);
+    expect(hit.rect.y + hit.rect.height).toBeLessThanOrEqual(viewportBox.y + viewportBox.height);
+    expect(hit.rect.y + hit.rect.height).toBeLessThan(composerBox.y);
+    await writeFile(testInfo.outputPath(`jump-pointer-${size.width}.json`), JSON.stringify({ ...size, ...hit }, null, 2));
+    await page.screenshot({ path: testInfo.outputPath(`jump-pointer-${size.width}.png`), fullPage: true });
+    await jump.click(); // Real pointer hit; no forced click or DOM dispatch.
+    await expect.poll(() => viewport.evaluate(el => el.scrollHeight - el.clientHeight - el.scrollTop)).toBeLessThanOrEqual(24);
+    await expect(jump).toHaveCount(0);
+    await expect.poll(() => reads.includes(latest)).toBe(true);
+    await expect(composer).toHaveValue("Keep this unsent draft");
+  }
+  expect(navigations).toBe(0);
+});
+
+test("typing expires without a stop packet and cannot stick across a subscription refresh or disconnect", async ({ page }, testInfo) => {
+  const fixture = await installChatFixture(page);
+  let sendChat: ((event: string, payload: unknown) => void) | undefined;
+  let disconnectChat: (() => void) | undefined;
+  await page.routeWebSocket("**/socket.io/**", socket => {
+    socket.send('0{"sid":"typing-lifecycle","upgrades":[],"pingInterval":25000,"pingTimeout":20000}');
+    socket.onMessage(message => {
+      const packet = String(message);
+      if (packet.startsWith("40/chat")) socket.send('40/chat,{"sid":"typing-chat"}');
+      const match = packet.match(/^42\/chat,(\d+)\[/);
+      if (match && packet.includes('"chat:subscribe"')) socket.send(`43/chat,${match[1]}[{"subscribed":["room-a","room-b"],"rejected":[]}]`);
+    });
+    sendChat = (event, payload) => socket.send(`42/chat,${JSON.stringify([event, payload])}`);
+    disconnectChat = () => socket.close();
+  });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/chat/room-a");
+  await expect(page.getByText("Welcome to room-a", { exact: true })).toBeVisible();
+  await expect.poll(() => Boolean(sendChat)).toBe(true);
+  let navigations = 0;
+  page.on("framenavigated", frame => { if (frame === page.mainFrame()) navigations += 1; });
+  const typing = page.getByText("Room Peer is typing...", { exact: true });
+  const hint = () => sendChat!("chat:typing", { conversationId: "room-a", userId: "44444444-4444-4444-8444-444444444444", isTyping: true, ttlSeconds: 7 });
+  hint(); await expect(typing).toBeVisible();
+  fixture.renameOperationsRoom("Operations room updated");
+  sendChat!("chat:inbox:changed", { conversationId: "room-a" });
+  await expect(page.getByText("Operations room updated", { exact: true }).first()).toBeVisible();
+  await expect(typing).toHaveCount(0);
+  hint(); await expect(typing).toBeVisible();
+  await expect(typing).toHaveCount(0, { timeout: 8500 });
+  hint(); await expect(typing).toBeVisible();
+  disconnectChat!(); await expect(typing).toHaveCount(0);
+  expect(navigations).toBe(0);
+  await page.screenshot({ path: testInfo.outputPath("typing-expired-without-refresh.png"), fullPage: true });
+});
 
 test("an uncertain send response is not retried automatically", async ({ page }) => {
   const fixture = await installChatFixture(page, { sendFails: true });
@@ -509,4 +613,58 @@ test("CMS-FRESH15 caller direct Composer drop upload refreshes warmed picker and
     { method: 'POST', path: `/api/v1/media/uploads/${upload.sessionId}/complete`, body: {} },
   ]);
   expect(await page.evaluate(() => (window as any).__callerUploadSpa)).toBe('retained');
+});
+
+
+test("operator sees participant names and mentions an existing administrator outside their user directory", async ({ page }, testInfo) => {
+  await installChatFixture(page);
+  const adminId = "55555555-5555-4555-8555-555555555555";
+  await page.route("**/api/v1/chat/conversations/room-a/messages?**", route => route.fulfill({
+    contentType: "application/json", body: JSON.stringify({ items: [{ id: "admin-message", seq: 1,
+      sender_id: adminId, body_text: "Welcome from administrator", created_at: "2026-12-04T01:00:00Z", attachments: [], reactions: [] }] }),
+  }));
+  await page.goto("/chat/room-a");
+  const message = page.locator('[data-chat-message-id="admin-message"]');
+  await expect(message.getByText("Site Admin", { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(message.getByText(adminId, { exact: true })).toHaveCount(0);
+  const composer = page.getByLabel("Message composer");
+  await composer.fill("@Site");
+  await expect(page.getByRole("option", { name: /Site Admin/ })).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("operator-participant-name-and-mention.png"), fullPage: true });
+  await page.getByRole("option", { name: /Site Admin/ }).click();
+  await expect(composer).toHaveValue(`@${adminId} `);
+});
+
+test("sidebar shows conversation unread activity outside the inbox", async ({ page }, testInfo) => {
+  await installChatFixture(page);
+  await page.route("**/api/v1/auth/authorization", route => route.fulfill({ contentType: "application/json", body: JSON.stringify(testAuthorization(user, [
+    { action: "read", subject: "Conversation" }, { action: "read", subject: "Notification" },
+  ], { roleId: OPERATOR_TEST_ROLE_ID })) }));
+  await page.route("**/api/v1/notifications?**", route => route.fulfill({ contentType: "application/json", body: JSON.stringify({ items: [], pagination: { total: 0, limit: 50, page: 1 } }) }));
+  await page.goto("/notifications");
+  await expect(page.getByRole("link", { name: "Conversations, 2 unread" })).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("sidebar-unread-outside-chat.png"), fullPage: true });
+});
+
+test("superadmin moderation tools scroll to the bottom without clipping or issuing an action", async ({ page }, info) => {
+  await installChatFixture(page, { platformModerator: true });
+  let moderationWrites = 0;
+  page.on("request", request => { if (request.method() === "POST" && new URL(request.url()).pathname.endsWith("/moderation")) moderationWrites++; });
+  for (const height of [600, 420]) {
+    await page.setViewportSize({ width: 1366, height });
+    await page.goto("/chat/room-a");
+    await page.getByRole("button", { name: "Show moderation tools", exact: true }).click();
+    const tools = page.getByRole("region", { name: "Conversation moderation", exact: true });
+    await expect(tools).toBeVisible();
+    const bounds = await tools.boundingBox();
+    expect(bounds!.y).toBeGreaterThanOrEqual(0);
+    expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(height);
+    await tools.focus();
+    await page.keyboard.press("End");
+    await expect(tools.getByRole("button", { name: "Unban member", exact: true })).toBeInViewport({ ratio: 1 });
+    await expect.poll(() => tools.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+    await page.screenshot({ path: info.outputPath(`moderation-bottom-${height}.png`) });
+    await page.getByRole("button", { name: "Hide moderation tools", exact: true }).click();
+  }
+  expect(moderationWrites).toBe(0);
 });

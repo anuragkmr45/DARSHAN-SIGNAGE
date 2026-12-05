@@ -21,6 +21,7 @@ import {
   uploadFileToMedia,
   validateUploadFile,
   waitForMediaReady,
+  MediaReadinessPendingError,
 } from "@/components/chat/mediaUpload";
 import type { UploadMediaResult } from "@/components/chat/mediaUpload";
 import type { ChatPendingAttachment, ComposerUploadItem } from "@/components/chat/types";
@@ -256,6 +257,11 @@ export function AttachmentPicker({
             })
             .catch((error: unknown) => {
               if (expectedGeneration !== apiClient.getSessionGeneration()) return;
+              if (error instanceof MediaReadinessPendingError) {
+                updateUploadItem(localId, (item) => ({ ...item, status: "pending", error: undefined }));
+                toast({ title: "Upload saved; still processing", description: "Server verification is not complete. Select this file from Existing Media when it becomes ready; do not upload it again." });
+                return;
+              }
               updateUploadItem(localId, (item) => ({
                 ...item,
                 status: "failed",
@@ -305,7 +311,7 @@ export function AttachmentPicker({
     setUploadItems((prev) => {
       prev.forEach((item) => {
         if (
-          (item.status !== "uploaded" && item.status !== "failed") ||
+          (item.status !== "uploaded" && item.status !== "failed" && item.status !== "pending") ||
           !item.previewUrl?.startsWith("blob:")
         ) {
           return;
@@ -314,7 +320,7 @@ export function AttachmentPicker({
         delete objectUrlsRef.current[item.localId];
       });
       return prev.filter(
-        (item) => item.status !== "uploaded" && item.status !== "failed",
+        (item) => item.status !== "uploaded" && item.status !== "failed" && item.status !== "pending",
       );
     });
   };
@@ -437,7 +443,7 @@ export function AttachmentPicker({
               <div className="flex items-center justify-between">
                 <h4 className="text-sm font-semibold">Upload Queue</h4>
                 <Button variant="ghost" size="sm" onClick={clearCompleted} disabled={uploadItems.length === 0}>
-                  Clear completed
+                  Clear finished or pending
                 </Button>
               </div>
 
@@ -462,7 +468,7 @@ export function AttachmentPicker({
                             </p>
                           </div>
                           <Badge variant={item.status === "failed" ? "destructive" : "secondary"}>
-                            {item.status === "uploading" ? <Loader2 className="h-3 w-3 animate-spin" /> : item.status}
+                            {item.status === "uploading" ? <Loader2 className="h-3 w-3 animate-spin" /> : item.status === "pending" ? "saved; processing" : item.status}
                           </Badge>
                         </div>
                         <Progress value={item.progress} className="h-2" />

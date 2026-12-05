@@ -231,7 +231,7 @@ describe('socket-server origin handling', () => {
 
     const { authenticatedUserRoom, disconnectAuthenticatedUserSockets, getOrCreateSocketServer } =
       await loadSocketServer();
-    const fastify = { server: {} } as unknown as FastifyInstance;
+    const fastify = { server: {}, addHook: vi.fn() } as unknown as FastifyInstance;
     getOrCreateSocketServer(fastify);
 
     const userId = '00000000-0000-0000-0000-000000000123';

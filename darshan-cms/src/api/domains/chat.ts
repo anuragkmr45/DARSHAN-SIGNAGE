@@ -294,6 +294,11 @@ export const chatApi = {
       body: { userId },
     }),
 
+  listParticipants: (conversationId: string, signal?: AbortSignal) =>
+    apiClient.request<{ items: Array<{ id: string; first_name: string | null; last_name: string | null; email: string }> }>({
+      path: endpoints.chat.participants(conversationId), method: "GET", signal,
+    }),
+
   listMembers: (conversationId: string, signal?: AbortSignal) =>
     apiClient.request<{ items: ChatConversationMember[] }>({
       path: endpoints.chat.listMembers(conversationId),

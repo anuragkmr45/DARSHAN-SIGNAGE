@@ -123,6 +123,17 @@ export class ChatRepository {
       );
   }
 
+  // Identity labels for a conversation the caller can read; not the admin roster.
+  async listParticipantIdentities(conversationId: string) {
+    const db = getDatabase();
+    return db.select({ id: schema.users.id, first_name: schema.users.first_name,
+      last_name: schema.users.last_name, email: schema.users.email })
+      .from(schema.chatMembers).innerJoin(schema.users, eq(schema.chatMembers.user_id, schema.users.id))
+      .where(and(eq(schema.chatMembers.conversation_id, conversationId),
+        isNull(schema.chatMembers.left_at), eq(schema.users.is_active, true), isNull(schema.users.deleted_at)))
+      .orderBy(schema.users.email);
+  }
+
   async getModeration(conversationId: string, userId: string) {
     const db = getDatabase();
     const [row] = await db

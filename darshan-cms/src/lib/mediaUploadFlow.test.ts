@@ -1,7 +1,9 @@
-import { ApiError } from "@/api/apiClient";
+import { ApiError, apiClient } from "@/api/apiClient";
 import { mediaApi } from "@/api/domains/media";
 import {
   getFriendlyUploadError,
+  waitForMediaReady,
+  MediaReadinessPendingError,
   sha256File,
   uploadMediaWithPresign,
   validateUploadFile,
@@ -15,6 +17,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 vi.mock("@/api/domains/media", () => ({
   mediaApi: {
     getUploadPolicy: vi.fn(),
+    getById: vi.fn(),
     createUploadSession: vi.fn(),
     getUploadSession: vi.fn(),
     presignUploadParts: vi.fn(),
@@ -369,5 +372,55 @@ describe("sha256File", () => {
     await expect(sha256File(makeFile("payload.bin", "application/octet-stream", 1), 0)).rejects.toThrow(
       "Hash chunk size must be a positive safe integer.",
     );
+  });
+});
+
+
+describe("readiness after a committed upload", () => {
+  beforeEach(() => { vi.useFakeTimers(); vi.clearAllMocks(); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  test("retries only transient GETs and observes READY without replaying completion", async () => {
+    mockedMediaApi.getById.mockRejectedValueOnce(new ApiError({ status: 503, message: "Unavailable" }))
+      .mockResolvedValueOnce({ id: "saved", status: "PROCESSING" })
+      .mockResolvedValueOnce({ id: "saved", status: "READY" });
+    const pending = waitForMediaReady("saved", { intervalMs: 10, timeoutMs: 100 });
+    await vi.advanceTimersByTimeAsync(20);
+    await expect(pending).resolves.toMatchObject({ id: "saved", status: "READY" });
+    expect(mockedMediaApi.getById).toHaveBeenCalledTimes(3);
+    expect(mockedMediaApi.createUploadSession).not.toHaveBeenCalled();
+    expect(mockedMediaApi.completeUploadSession).not.toHaveBeenCalled();
+  });
+
+  test.each(["processing", "unavailable"])("%s at the observation bound stays pending, not failed", async (kind) => {
+    if (kind === "processing") mockedMediaApi.getById.mockResolvedValue({ id: "saved", status: "PROCESSING" });
+    else mockedMediaApi.getById.mockRejectedValue(new ApiError({ status: 408, message: "Read timed out" }));
+    const pending = waitForMediaReady("saved", { intervalMs: 10, timeoutMs: 20 });
+    const assertion = expect(pending).rejects.toBeInstanceOf(MediaReadinessPendingError);
+    await vi.advanceTimersByTimeAsync(40);
+    await assertion;
+    expect(mockedMediaApi.completeUploadSession).not.toHaveBeenCalled();
+  });
+
+  test("a confirmed processing failure remains a failure", async () => {
+    mockedMediaApi.getById.mockResolvedValue({ id: "saved", status: "FAILED", status_reason: "DOCUMENT_CONVERSION_FAILED" });
+    await expect(waitForMediaReady("saved")).rejects.toMatchObject({ stage: "verification", message: "The server could not convert this document into a displayable PDF." });
+  });
+
+  test("a pending observer never reads the old media under a new session", async () => {
+    mockedMediaApi.getById.mockResolvedValue({ id: "saved", status: "PROCESSING" });
+    const pending = waitForMediaReady("saved", { intervalMs: 10, timeoutMs: 100 });
+    const assertion = expect(pending).rejects.toThrow("The session changed");
+    await vi.advanceTimersByTimeAsync(1);
+    apiClient.invalidateSession();
+    await vi.advanceTimersByTimeAsync(10);
+    await assertion;
+    expect(mockedMediaApi.getById).toHaveBeenCalledTimes(1);
+  });
+
+  test("an access denial is not retried as successful processing", async () => {
+    mockedMediaApi.getById.mockRejectedValue(new ApiError({ status: 403, message: "Access denied" }));
+    await expect(waitForMediaReady("saved")).rejects.toMatchObject({ status: 403 });
+    expect(mockedMediaApi.getById).toHaveBeenCalledTimes(1);
   });
 });

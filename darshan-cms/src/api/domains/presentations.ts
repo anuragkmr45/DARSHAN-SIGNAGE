@@ -11,7 +11,7 @@ import type {
 } from "../types";
 
 export const presentationsApi = {
-  create: (payload: { name: string; description?: string; layout_id: string }) =>
+  create: (payload: { name: string; description?: string; layout_id: string; scope_to_layout?: true }) =>
     apiClient.request<Presentation>({
       path: endpoints.presentations.base,
       method: "POST",
