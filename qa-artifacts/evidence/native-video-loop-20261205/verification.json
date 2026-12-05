@@ -1,0 +1,75 @@
+{
+  "status": "PASS",
+  "scope": "Measured native Windows loop mechanism and corrected QA check; no claim of complete pixel continuity",
+  "parent_source_commit": "0bc99170844d7f1ba39bbb6133a3b823dfb46bd7",
+  "original_1_of_309": {
+    "status": "FAIL",
+    "path": "outputs/cms-issues-20261205-r2/windows/normal-player-uat/resume-r2b-6015-20261205-grid.json",
+    "sha256": "49b50fb3a16469e6e0450c482db782ab6605a6c2ab078139483f9b7d2d1f138e",
+    "raw_evidence_unchanged": true,
+    "retrospective_native_qualification": "BLOCKED"
+  },
+  "corrected_native_check": {
+    "status": "PASS",
+    "scope": "Tracked video native loop lifecycle and frame callback cadence only; current visible owner and physical pixels require separate evidence",
+    "physical_pixel_continuity": "NOT RUN",
+    "failures": [],
+    "policy": {
+      "fps": 12,
+      "max_seek_ms": 83.33333333333333,
+      "max_callback_gap_ms": 166.66666666666666,
+      "minimum_loops": 2
+    },
+    "metrics": {
+      "native_loops": 28,
+      "frame_callbacks": 1030,
+      "max_callback_gap_ms": 100.29999999981374,
+      "max_wrap_callback_gap_ms": 83.60000000009313,
+      "max_seek_ms": 10.400000000372529,
+      "observed_duration_ms": 84991.40000000037
+    },
+    "reason": "NATIVE_LOOP_RECOVERY_AND_CADENCE_VERIFIED",
+    "trace_sha256": "7fcc23963c01489c67774ea496a260ad839cf2dc5c5d572398f7bd350197c590",
+    "timestamp_utc": "2026-12-05T11:18:47.305841+00:00",
+    "command": "node scripts/qa/native-video-loop-evidence.cjs TRACE.json 12",
+    "checker_sha256": "273c4f4d559ae7215ffde0cbe4b30fdb0e39bde8b8d0a9cd2a6c78536af6e15b",
+    "player_asar_sha256": "6015373f66eccb3e0e0a0b9e3e1d0e1203e182c35bfd3fdda37dad3a14fa5ae8",
+    "product_code_changed": false
+  },
+  "checker_controls": {
+    "status": "PASS",
+    "scope": "Checker controls only; synthetic inputs do not prove Windows playback",
+    "tests": 30,
+    "command": "node --test scripts/qa/native-video-loop-evidence.test.cjs",
+    "exit_code": 0,
+    "timestamp_utc": "2026-12-05T11:18:47.244439+00:00",
+    "log_sha256": "c0cd5e8867cd36c8026c610074fd58c2e8b65c2f8b13e027acb54f77594e63ee",
+    "checker_sha256": "273c4f4d559ae7215ffde0cbe4b30fdb0e39bde8b8d0a9cd2a6c78536af6e15b",
+    "test_sha256": "fa16b8e9adf66874880ccfd213928a33bb5694cfc7ab8b3c4270c3b37bfe6738"
+  },
+  "source_mp4_sha256": "9dfb3468a502e360fe5607648b44c603a317b553c574a18f7f28776229761879",
+  "visible_owner": {
+    "status": "PASS",
+    "scope": "Independent current DOM snapshots plus one actual matching ordinary IPC event; fixed initial references alone were not used"
+  },
+  "pixels": {
+    "initial_handover": "FAIL",
+    "later_compositor_samples": 127,
+    "official_desktop_burst": "BLOCKED",
+    "retained_desktop_samples": 26,
+    "exact_brief_seek_pixel_continuity": "NOT RUN",
+    "limitations": "Initial handover near-black before first loop remains unresolved; screenshot queue latency162\u20132008ms, desktop~2.6Hz and terminal metadata failure prevent exact2\u201310ms continuity claims"
+  },
+  "take_down_and_default": "PASS",
+  "identity_original_profile_autostart_preservation": "PASS",
+  "decision": "CANDIDATE ONLY",
+  "product_rebuild": "NOT RUN",
+  "product_rebuild_reason": "Only QA checker/tests/docs changed; unchanged Player binary and prior scoped component gates reused",
+  "push_performed": false,
+  "evidence_directory": "outputs/cms-issues-20261205-r2/windows/normal-player-uat",
+  "independent_review": {
+    "status": "PASS",
+    "path": "qa-artifacts/evidence/native-video-loop-20261205/independent-review.json",
+    "sha256": "9e79173e8f186486b29113fa7489e65f346c86b5baff6317f988119f877d0dd2"
+  }
+}

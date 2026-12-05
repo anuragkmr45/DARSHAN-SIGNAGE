@@ -98,6 +98,36 @@ normal security guard can purge and reacquire its own ephemeral media on startup
 
 No production deployment, final ZIP or Git push is part of this review.
 
+## Follow-up: the 1/309 native video-loop readiness failure
+
+The 5 December focused Windows run identifies a faulty QA assumption: native
+video looping briefly seeks to zero with `readyState=1`. The Player does not
+seek/reload on each loop. On the unchanged `6015373…` ASAR and exact 3-second,
+12-fps MP4, 28 native seek/wait/recovery sequences took 2.3–9.5 ms; including
+property-before-event observations through playing, the maximum was 10.4 ms.
+All 28 frame-wrap callback gaps were 66.4–83.6 ms, with 1,030 callbacks overall
+and a maximum gap of 100.3 ms. Current-DOM and actual IPC observations separately
+confirmed the same visible scene/video owner and publication.
+
+The tracked `scripts/qa/native-video-loop-evidence.cjs` replaces the all-samples
+readiness rule for this scoped check. It requires bounded native seek recovery,
+correlated frame wraps and continuing frame callbacks; stalls, unexpected low
+readiness, errors and owner changes fail. Sparse old polling logs remain BLOCKED
+for this new analysis, and their original FAIL stays unchanged. Meaningful
+positive/negative controls accompany the checker. Application playback code,
+watchdogs, deadlines, authority, TLS and the built Player are unchanged, so the
+previous component build gates retain their scope.
+
+This is **not** a blanket pixel-continuity PASS. One initial handover compositor
+ROI was near-black before the first loop; its cause remains unresolved. The
+127 later ROIs did not sample the exact brief seek intervals. A separate Windows
+desktop burst retained 26 nonblack frames at approximately 2.6 Hz and then ended
+BLOCKED on a foreground-metadata read. Normal CMS Take Down, visible default
+restoration and final identity/profile/autostart preservation passed again.
+The new receipts are linked in the same HTML report. CANDIDATE ONLY remains the
+decision; physical continuity, long soak and the earlier qualification gaps are
+still explicit.
+
 ## Final source and native checks
 
 - CMS build and bundle budget: PASS; 356 unit cases: PASS. The complete

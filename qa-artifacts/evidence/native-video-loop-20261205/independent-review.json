@@ -1,0 +1,48 @@
+{
+  "recorded_at_utc": "2026-12-05T11:19:27.472298+00:00",
+  "status": "PASS",
+  "scope": "Independent source/control review of a read-only QA trace evaluator. PASS is limited to native seek recovery and frame-callback cadence evaluation, not product pixel continuity, physical display qualification or production readiness.",
+  "paths": [
+    "scripts/qa/native-video-loop-evidence.cjs",
+    "scripts/qa/native-video-loop-evidence.test.cjs",
+    "scripts/qa/native-video-loop-evidence.README.md"
+  ],
+  "reviewed_sha256": {
+    "scripts/qa/native-video-loop-evidence.cjs": "273c4f4d559ae7215ffde0cbe4b30fdb0e39bde8b8d0a9cd2a6c78536af6e15b",
+    "scripts/qa/native-video-loop-evidence.test.cjs": "fa16b8e9adf66874880ccfd213928a33bb5694cfc7ab8b3c4270c3b37bfe6738",
+    "scripts/qa/native-video-loop-evidence.README.md": "718086d250e15937ed7891f364a5837ba68fd2d685be71c51617bf91aca32f96"
+  },
+  "findings": [
+    {
+      "status": "PASS",
+      "id": "C1_RESOLVED",
+      "description": "Known decoder/media interruption, pause/end, observed owner change and dropped-frame failures retain FAIL dominance even when cadence data is truncated or FPS is missing. Missing native cadence without known failure remains BLOCKED.",
+      "verification": "One pure cloned two-frame+decoder-error control now returns FAIL/MEDIA_ERROR_OR_INTERRUPTION; original input unchanged."
+    },
+    {
+      "status": "PASS",
+      "description": "Native seek property may precede queued event dispatch. Each bounded low-readiness interval is tied to a unique observed frame wrap and recovered seek/playing pair; one-source-frame seek and two-frame callback budgets are explicit QA limits, not product watchdog changes."
+    },
+    {
+      "status": "PASS",
+      "description": "Controls cover callback stall, paused/ended video, media errors, owner/scene change, frame-counter and media-time freeze, dropped frames, unexplained low readiness, failed/long/middle seek, uncorrelated reset, terminal coverage and malformed/sparse native inputs."
+    },
+    {
+      "status": "PASS",
+      "description": "Checker is offline/read-only and does not call or modify Player lifecycle, playback controls, network authority, TLS, identity, teardown or deadlines. Production Live media health remains unchanged."
+    }
+  ],
+  "open_material_findings": [],
+  "limitations": [
+    "Stable IDs from a retained element reference do not independently establish current visible owner; use separate current-DOM and genuine IPC evidence.",
+    "Caller supplies independently verified source FPS; the evaluator does not discover or certify file encoding/provenance.",
+    "A frame-callback cadence PASS is not exact compositor-pixel or physical-panel continuity. Queued CDP captures and partial low-rate WGC frames do not settle sub10ms seek pixels.",
+    "Original1/309 all-samples-readiness FAIL is preserved and sparse historic logs are not retroactively changed to PASS.",
+    "First-handover near-black compositor ROI remains a separate unresolved FAIL; partial WGC burst remains BLOCKED.",
+    "Actual native positive CLI run is coordinator-owned. No new native/runtime case, guard relaxation, EXE/ASAR rebuild or production deployment was performed by reviewer."
+  ],
+  "coordinator_validation": "Coordinator reports30/30 node:test controls passed at this frozen source; independent review did not duplicate that full suite.",
+  "no_runtime_tests": true,
+  "pure_negative_control_only": true,
+  "product_source_edits_by_reviewer": false
+}
