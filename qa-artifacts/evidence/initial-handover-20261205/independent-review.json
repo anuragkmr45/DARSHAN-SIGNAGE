@@ -1,0 +1,119 @@
+{
+  "status": "PASS",
+  "release_decision": "CANDIDATE ONLY",
+  "recorded_utc": "2026-12-05T12:30:42.946822+00:00",
+  "scope": "Independent source, canonical coverage and existing actual Windows evidence review of the implicit initial scheduled-scene fade correction only; no broad release or physical gap-free acceptance.",
+  "source_head": "b94254f23dc2687a694c6619f8647574684c7983",
+  "source_is_uncommitted_relative_to_head": true,
+  "source_review": {
+    "status": "PASS",
+    "production_change": "showElement default fade duration 500ms to 0; explicit configured durations unchanged. Source selection already hides the default, so implicit fade dims against black. No authority, expiry, identity, emergency, teardown or watchdog code changed.",
+    "tests": "Four production-method regressions cover immediate omitted fade, managed cleanup, explicit 450ms fade and explicit zero-duration takeover.",
+    "material_findings": []
+  },
+  "gates": {
+    "supported_node20_build": "PASS",
+    "focused_checks": "PASS: 28",
+    "canonical_unit": "PASS: 798 cases, 79 unique files, five disjoint exhaustive fresh-process batches [164,153,55,197,229]",
+    "integration": "PASS: 36",
+    "retained_failures": "Single-process OOM exit 134 and contaminated batch fixture failures remain preserved. They are not counted as passing runs.",
+    "partition_limit": "Cross-partition shared-module/global-order behavior is not qualified by the fresh-process aggregate."
+  },
+  "actual_windows": {
+    "status": "PASS",
+    "asar_sha256": "ac1b110d1711d99012e034de60ee6d48ae56d7d35e6a25a66945b53224a58d03",
+    "publication_id": "745c7c73-ebd6-441b-88d5-db193c8a713a",
+    "snapshot_id": "997c1bab-3d48-4343-aa9b-f010cff2fa07",
+    "scene_id": "scene:efae853f-978f-4e9a-a5b0-d4921d2968b1",
+    "instrumented_baseline": "500ms implicit opacity ramp; first fully opaque at 499ms. Computed-style/bounds reads can flush initial style; historical uninstrumented dim-frame cause is not conclusively established.",
+    "candidate": "Raw trace independently recomputed: 127 scene rAF samples, one scene identity, all scene/ancestor opacity 1, scene transition 0s, no animations. First scene 12:26:00.132Z.",
+    "readiness": "Video RS4 at 164.3ms and PDF committed at 497.8ms after scene insertion; no claim of instantaneous all-slot readiness.",
+    "desktop": "Reviewed guarded official 1920x1080 screenshot: readable PDF left, image upper right and bright video lower right. Before/after foreground PID7152, same session/window; a single frame does not prove motion or continuous physical panel output.",
+    "compositor": "Four sampled video ROIs bright, means 135.9\u2013136.3; request/reply queues retained, timer labels are not exact capture/presentation instants.",
+    "take_down": "Normal CMS exact active publication withdrawn at 12:26:51.571Z, 248.429s before natural expiry; canonical renderer 12:26:53.653/default replacement 12:26:53.998. Exact old publication denied and reservation released; safety skipped without action.",
+    "default": "Native read-only actual default observed 12:27:42.526Z; this observation is not the exact switch timestamp.",
+    "preservation": "PASS: six QA identity files, all 46 original profile files, autostart and three native unpacked files unchanged; same AC1 mounted, probe task absent."
+  },
+  "limitations": [
+    {
+      "status": "FAIL",
+      "scope": "Historical strict raw loop oracle remains 1/309 low-readyState sample; no retrospective PASS relabel. Separate event/frame-based native cadence evidence is scoped independently."
+    },
+    {
+      "status": "NOT RUN",
+      "scope": "Gap-free physical panel output, sub-frame pixel continuity, instantaneous decode/readiness and historical uninstrumented first dim-image causality."
+    },
+    {
+      "status": "NOT RUN",
+      "scope": "Production target, fleet/capacity/soak, recovery/rollback, Windows10, target Live/emergency and installer/EXE qualification."
+    },
+    {
+      "status": "BLOCKED",
+      "scope": "Prior browser CA trust/UI upload and credential UI handoff qualifications remain separate; this source fix does not resolve them."
+    }
+  ],
+  "review_execution": {
+    "new_runtime_tests_performed": false,
+    "new_builds_or_test_runs_during_this_final_review": false,
+    "read_only_evidence_recomputation": true,
+    "prior_authorized_fixture_probe": "One isolated 55-case canonical cache test process, already included exactly once in the 798-case aggregate; no fixture/product source edits."
+  },
+  "evidence": [
+    {
+      "path": "darshan-player/src/renderer/player.ts",
+      "sha256": "542783fa3b9d6d9d3cbf06232c539eb63a67b228fcacbdb10737665808a65a1c"
+    },
+    {
+      "path": "darshan-player/test/unit/renderer/scheduled-handover.test.ts",
+      "sha256": "d35d0474f8af2ad570b4f2b94557c3f22f5195d7ee4d418cec74b121db79b09e"
+    },
+    {
+      "path": "outputs/cms-issues-20261205-r2/windows/handover-final-gates/build-node20.json",
+      "sha256": "0770ad5fd9e16d7575bf0a30427a0013b2002d39291776f6ff5a8267732d5aec"
+    },
+    {
+      "path": "outputs/cms-issues-20261205-r2/windows/handover-final-gates-r2/unit.json",
+      "sha256": "a17255107b09f65a691478cc5d36071a284659a810c12702220b0bc310c8edb1"
+    },
+    {
+      "path": "outputs/cms-issues-20261205-r2/windows/handover-final-gates-r2/integration.json",
+      "sha256": "b526e5ef425b1373b8c0dec938c1a6eed498c26ccc1c3997a0cb45d6414a5e46"
+    },
+    {
+      "path": "outputs/cms-issues-20261205-r2/windows/normal-player-uat/handover-opacity-6015-r1-analysis.json",
+      "sha256": "39cbc74e27e5c12d06f98a7eedc4a9509b590c391ad2f2ec5519adb97d0056e8"
+    },
+    {
+      "path": "outputs/cms-issues-20261205-r2/windows/normal-player-uat/handover-opacity-ac1-r3-trace.json",
+      "sha256": "85b17e04ddc458319520dbe3d5dca156e6d8f72bdc167bbf40b1aefd855c1a07"
+    },
+    {
+      "path": "outputs/cms-issues-20261205-r2/windows/normal-player-uat/handover-opacity-ac1-r3-analysis.json",
+      "sha256": "ffaab0cf65d38075e693a5f1159a04ba66002e27ea59fd1e960e2c9c9d6f43e7"
+    },
+    {
+      "path": "outputs/cms-issues-20261205-r2/windows/normal-player-uat/handover-opacity-ac1-r3-default-after-takedown.json",
+      "sha256": "2930776c8b1e1d9bb70e2ed80d1741176ad5191091ff3376f202604ec4c0391d"
+    },
+    {
+      "path": "outputs/cms-issues-20261205-r2/windows/normal-player-uat/handover-opacity-ac1-r3-final-preservation.json",
+      "sha256": "305243cad916ce4101fb68f1bf04a18661a2c8c87c793c243829a7ef67f4fb5b"
+    },
+    {
+      "path": "outputs/cms-issues-20261205-r2/windows/desktop-capturer-handover-ac1-r2/receipt.json",
+      "sha256": "02fd58800300a41b7a7b6f4af92fbc79f803e79e5ae40b4a7070c6aeded2760c"
+    },
+    {
+      "path": "outputs/cms-issues-20261205-r2/windows/desktop-capturer-handover-ac1-r2/desktop-capturer-handover-ac1-1.png",
+      "sha256": "586257afbf843ec92b32be0387092b207a0135cde82985f10bc49bda6c703278"
+    },
+    {
+      "path": "outputs/cms-issues-20261205-r2/windows/handover-asar-provenance-v2.json",
+      "sha256": "d9e73e97675a03e2dfa908691a45759a92cfbde8a150f98f4f035d19995cdbd6"
+    },
+    {
+      "path": "outputs/cms-issues-20261205-r2/real-user-r3/handover-dimming-api-closeout.json",
+      "sha256": "b9b6cb4e88e7bd66db132c9c0b03183658a06174c83379f16d30426e5d37433f"
+    }
+  ]
+}

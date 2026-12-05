@@ -128,6 +128,71 @@ The new receipts are linked in the same HTML report. CANDIDATE ONLY remains the
 decision; physical continuity, long soak and the earlier qualification gaps are
 still explicit.
 
+## Follow-up: initial scheduled handover dimming
+
+The top-level renderer previously defaulted an omitted transition duration to
+500 ms. Source selection already hides and clears default playback, so the new
+scheduled scene faded from transparent against black instead of crossfading
+from default content. The supplied MP4's decoded frame is bright; its dim
+compositor counterpart is approximately a uniform five-percent intensity.
+
+An instrumented actual Windows baseline on the retained `6015373…` ASAR measured
+the new scene at opacity 0, approximately 0.081 at 98.6 ms, 0.500 at 248.4 ms,
+and 1 at 499 ms. Default content remained hidden; the other ancestors remained
+opaque. Video was ready by 81.6 ms and the PDF committed by 304.9 ms, while the
+whole-scene opacity ramp continued. The observer reads computed styles and
+bounds, which can resolve the initial opacity before the single animation-frame
+commit; this is an instrumented reproduction, not a reconstruction of the exact
+historical capture's timing.
+
+The correction changes only the omitted top-level transition duration to zero.
+Configured transition durations and slot fades remain available; emergency
+takeover still cuts immediately. Existing content cleanup, epoch and authority
+fences, PDF readiness, video loops, TLS and identity handling are unchanged.
+Four tests exercise the production presentation method: immediate opaque first
+frame, previous-owner disposal, explicit fade and managed safety takeover.
+Before the fix, two failed and two passed. All 28 focused renderer checks pass
+afterward. A supported Node 20 build also passes.
+
+The supported-engine monolithic unit attempt reached its 768 MiB heap limit
+after 637 passing assertions and remains FAIL. The file-partitioned retry also
+exposed a fixture dependency: approved-cache tests read the shared 1 GiB cache
+configuration instead of their intended private 10 MiB configuration. Its eight
+failures remain preserved. A fresh process ran all 55 unchanged cache assertions
+against the intended private paths successfully; no cache/product assertion was
+removed or changed. The remaining partition was rerun without that file.
+
+The final unit gate covers exactly 79 files and 798 cases in five disjoint fresh
+Node 20 processes with the same Mocha configuration, npm unit command and 768 MiB
+budget: 164 + 153 + 55 + 197 + 229 passed. All 36 integration cases also pass.
+This qualifies file-isolated unit coverage; cross-file singleton/module-order
+behavior in a single long-lived test process remains outside that PASS.
+
+The first repacked QA candidate was blocked before activation because it lost
+the native PDF library's unpacked-file flags. The corrected version retains all
+6,793 entry flags and all 6,190 file contents except the two changed renderer
+JavaScript outputs; its three adjacent native-library files remain identical.
+Raw blocked and failed attempts are retained. Matching native acceptance and
+the complete source gate receipts are recorded separately in the same report;
+this change does not qualify unrelated startup loading gaps or physical panels.
+
+The corrected ASAR is
+`ac1b110d1711d99012e034de60ee6d48ae56d7d35e6a25a66945b53224a58d03`.
+On the same normally paired Windows player, all 127 scene observations were
+fully opaque from first insertion, with zero-duration transitions and no opacity
+animation. All four captured video ROIs were bright; a separate guarded official
+1920×1080 desktop capture shows the readable PDF, image and video. Video readiness
+at 164.3 ms and PDF commitment at 497.8 ms are recorded separately: the fix removes
+the decorative dimming, not asynchronous content loading.
+
+Normal CMS Take Down committed 248.429 seconds before expiry; matching renderer
+and default-ready receipts completed in 2.427 seconds. Native default restoration
+and final preservation passed for all six QA identity files, all 46 original
+profile files, autostart and the three unpacked native-library files. The owned
+capture task was removed. The previous ASAR remains available for rollback.
+Original failures and prior qualification limits stay preserved; no production
+deployment or Git push was performed.
+
 ## Final source and native checks
 
 - CMS build and bundle budget: PASS; 356 unit cases: PASS. The complete

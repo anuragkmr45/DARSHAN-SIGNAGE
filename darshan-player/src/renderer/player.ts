@@ -1085,11 +1085,13 @@ export class Player {
   }
 
   /**
-   * Show element with fade in
+   * Install scheduled content; animate only an explicitly requested transition.
    */
-  private showElement(element: HTMLElement, nextCleanup?: () => void, fadeMs: number = 500): void {
+  private showElement(element: HTMLElement, nextCleanup?: () => void, fadeMs: number = 0): void {
     if (!this.mediaContainer) return
 
+    // Source selection already hides default playback. An implicit fade would
+    // therefore dim the first scheduled frame against black, not crossfade it.
     const safeFadeMs = Math.max(0, fadeMs)
 
     this.runCurrentCleanup()

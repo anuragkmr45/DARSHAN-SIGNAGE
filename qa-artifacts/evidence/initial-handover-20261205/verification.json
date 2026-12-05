@@ -1,0 +1,92 @@
+{
+  "status": "PASS",
+  "recorded_utc": "2026-12-05T12:29:30.243240+00:00",
+  "scope": "Source-confirmed unrequested initial opacity fade removed; actual normally paired Windows renderer/desktop and scoped regression checks",
+  "parent_commit": "b94254f23dc2687a694c6619f8647574684c7983",
+  "source_sha256": "542783fa3b9d6d9d3cbf06232c539eb63a67b228fcacbdb10737665808a65a1c",
+  "base_asar_sha256": "6015373f66eccb3e0e0a0b9e3e1d0e1203e182c35bfd3fdda37dad3a14fa5ae8",
+  "tested_asar_sha256": "ac1b110d1711d99012e034de60ee6d48ae56d7d35e6a25a66945b53224a58d03",
+  "cause": "Omitted top-level transition defaulted to500ms after default content was hidden; computed-style sampling can resolve the initial opacity and expose this unrequested fade",
+  "change": "Only omitted top-level fade defaults to0; configured transitions/slots, emergency cuts and authority/cleanup remain unchanged",
+  "baseline": {
+    "status": "FAIL",
+    "scope": "Instrumented actual6015 reproduction; opacity0->1/499ms, default hidden; no reconstruction of exact historical001timing"
+  },
+  "candidate": {
+    "status": "PASS",
+    "scene_samples": 127,
+    "all_scene_opacity": 1,
+    "opacity_animations": 0,
+    "video_ready_ms": 164.3,
+    "pdf_committed_ms": 497.8,
+    "scope": "Brightness only; content readiness is asynchronous and physical zero-gap output is not qualified"
+  },
+  "gates": {
+    "supported_node20_build": "PASS",
+    "focused_renderer_cases": 28,
+    "unit_status": "PASS",
+    "unit_cases": 798,
+    "unit_files": 79,
+    "unit_execution": "five disjoint fresh processes, same canonicalnpm/Mocha/Node20/768MB; no cross-file/global-order qualification",
+    "integration_status": "PASS",
+    "integration_cases": 36,
+    "original_monolithic_oom": "FAIL",
+    "original_partition_fixture_context": "FAIL",
+    "failed_first_qa_pack": "BLOCKED before activation; original unpacked-native flags restored in testedv2"
+  },
+  "take_down_default_preservation": "PASS",
+  "identity_file_count": 6,
+  "original_profile_file_count": 46,
+  "native_unpacked_file_count": 3,
+  "rollback": "Retained6015ASAR backup in owned Windows QA runtime; see activation receipt for exact path. Production rollout/rollback is NOT RUN.",
+  "evidence": [
+    {
+      "path": "outputs/cms-issues-20261205-r2/windows/normal-player-uat/handover-opacity-6015-r1-analysis.json",
+      "sha256": "39cbc74e27e5c12d06f98a7eedc4a9509b590c391ad2f2ec5519adb97d0056e8"
+    },
+    {
+      "path": "outputs/cms-issues-20261205-r2/windows/normal-player-uat/handover-opacity-ac1-r3-analysis.json",
+      "sha256": "ffaab0cf65d38075e693a5f1159a04ba66002e27ea59fd1e960e2c9c9d6f43e7"
+    },
+    {
+      "path": "outputs/cms-issues-20261205-r2/windows/handover-asar-provenance-v2.json",
+      "sha256": "d9e73e97675a03e2dfa908691a45759a92cfbde8a150f98f4f035d19995cdbd6"
+    },
+    {
+      "path": "outputs/cms-issues-20261205-r2/windows/handover-node20-candidate-binding-v2.json",
+      "sha256": "b0fe03735e083addac7026d823b2c3e84bdac5e6d6de7fcac74aa30e79c4f264"
+    },
+    {
+      "path": "outputs/cms-issues-20261205-r2/windows/handover-final-gates-r2/unit.json",
+      "sha256": "a17255107b09f65a691478cc5d36071a284659a810c12702220b0bc310c8edb1"
+    },
+    {
+      "path": "outputs/cms-issues-20261205-r2/windows/handover-final-gates-r2/integration.json",
+      "sha256": "b526e5ef425b1373b8c0dec938c1a6eed498c26ccc1c3997a0cb45d6414a5e46"
+    },
+    {
+      "path": "outputs/cms-issues-20261205-r2/windows/desktop-capturer-handover-ac1-r2/receipt.json",
+      "sha256": "02fd58800300a41b7a7b6f4af92fbc79f803e79e5ae40b4a7070c6aeded2760c"
+    },
+    {
+      "path": "outputs/cms-issues-20261205-r2/windows/normal-player-uat/handover-opacity-ac1-r3-default-after-takedown.json",
+      "sha256": "2930776c8b1e1d9bb70e2ed80d1741176ad5191091ff3376f202604ec4c0391d"
+    },
+    {
+      "path": "outputs/cms-issues-20261205-r2/windows/normal-player-uat/handover-opacity-ac1-r3-final-preservation.json",
+      "sha256": "305243cad916ce4101fb68f1bf04a18661a2c8c87c793c243829a7ef67f4fb5b"
+    },
+    {
+      "path": "outputs/cms-issues-20261205-r2/real-user-r3/handover-dimming-api-closeout.json",
+      "sha256": "b9b6cb4e88e7bd66db132c9c0b03183658a06174c83379f16d30426e5d37433f"
+    }
+  ],
+  "decision": "CANDIDATE ONLY",
+  "production_deployment": "NOT RUN",
+  "push_performed": false,
+  "independent_review": {
+    "status": "PASS",
+    "path": "qa-artifacts/evidence/initial-handover-20261205/independent-review.json",
+    "sha256": "c81cfc7e24434054cec5559223613af0791b7237fecc71a603f0fec3be395938"
+  }
+}
