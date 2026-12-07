@@ -80,3 +80,23 @@ test("failed sign-in explains the next step and preserves entered credentials fo
   await expect(page.getByRole("alert")).toHaveText("Too many sign-in attempts. Try again in about 3 minutes.");
   expect(attempts).toBe(2);
 });
+
+test("sign-in accepts an existing password without advertising a new-password length policy", async ({ page }) => {
+  await installConfig(page);
+  const submitted: string[] = [];
+  await page.route("**/api/v1/**", route => {
+    if (new URL(route.request().url()).pathname === "/api/v1/auth/login") {
+      submitted.push(route.request().postDataJSON().password);
+    }
+    return route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ error: { message: "Invalid credentials" } }) });
+  });
+  await page.goto("/login");
+  await page.getByLabel("Email").fill("existing-operator@example.invalid");
+  for (const password of ["legacy7", "existing8", "NewPassword12!"]) {
+    await page.getByLabel("Password", { exact: true }).fill(password);
+    await page.getByRole("button", { name: "Sign In" }).click();
+    await expect.poll(() => submitted.at(-1)).toBe(password);
+    await expect(page.getByRole("alert")).toHaveText("Email or password is incorrect. Check both and try again.");
+    await expect(page.getByText(/at least (8|12) (characters|digits)/)).toHaveCount(0);
+  }
+});

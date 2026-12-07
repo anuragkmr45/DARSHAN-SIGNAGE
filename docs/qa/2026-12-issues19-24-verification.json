@@ -1,0 +1,371 @@
+{
+  "status": "COMPLETE",
+  "completed_utc": "2026-12-07T12:37:19.900335+00:00",
+  "decision": "CANDIDATE ONLY",
+  "source": {
+    "branch": "release-01",
+    "base_commit": "6140e80bcab5e67bba9c83c18762137082e3ec5e",
+    "cms": "final production build r3; same-source full units488PASS",
+    "backend": "versioned local QA runtime r2; normal runtime entrypoint and verified-TLS readiness",
+    "player": "unchanged prior AC1 ASAR ac1b110d1711d99012e034de60ee6d48ae56d7d35e6a25a66945b53224a58d03"
+  },
+  "points": [
+    {
+      "number": 19,
+      "page": "Sign in",
+      "before": "Sign-in advertised an eight-character minimum although new-password writes require twelve.",
+      "cause": "CMS and both Backend login schemas confused credential verification with password creation.",
+      "fix": "Require the existing nonempty credential at login; preserve normal verifier, throttling and unchanged twelve-character creation/reset policy.",
+      "actual": {
+        "status": "PASS",
+        "details": "Actual final-client wording inspected and normal existing Operator login succeeded; no password reset."
+      },
+      "controlled": {
+        "status": "SIMULATED",
+        "details": "Login payload/error tests; ten focused Backend unit/route cases and one real PostgreSQL legacy-login case separately PASS."
+      },
+      "evidence": [
+        {
+          "path": "outputs/cms-issues-20261205-r2/points19-24-20261207/login-after-existing-password-wording.jpg",
+          "label": "login-after-existing-password-wording.jpg"
+        },
+        {
+          "path": "outputs/cms-issues-20261205-r2/points19-24-20261207/login-actual.json",
+          "label": "login-actual.json"
+        }
+      ]
+    },
+    {
+      "number": 20,
+      "page": "Conversations — pinned reminders",
+      "before": "Pin appeared only as a badge/Details item, without a reminder above the timeline.",
+      "cause": "Main conversation view never rendered the already-available pin list. Thread-only pins also reused a main-timeline jump.",
+      "fix": "Add a bounded reminder bar outside the message scroller; use the existing contextual route for exact main or thread message navigation.",
+      "actual": {
+        "status": "PASS",
+        "details": "Actual exact-message jump and two-account automatic unpin/re-pin passed in one SPA session, without manual refresh."
+      },
+      "controlled": {
+        "status": "SIMULATED",
+        "details": "Focused pin/thread context and deleted-pin cases; no physical Player behavior implied."
+      },
+      "evidence": [
+        {
+          "path": "outputs/cms-issues-20261205-r2/points19-24-20261207/chat-pin-reaction-before.jpg",
+          "label": "chat-pin-reaction-before.jpg"
+        },
+        {
+          "path": "outputs/cms-issues-20261205-r2/points19-24-20261207/pinned-reminder-and-legacy-emoji-after.jpg",
+          "label": "pinned-reminder-and-legacy-emoji-after.jpg"
+        },
+        {
+          "path": "outputs/cms-issues-20261205-r2/points19-24-20261207/operator-pin-added-automatically.jpg",
+          "label": "operator-pin-added-automatically.jpg"
+        },
+        {
+          "path": "outputs/cms-issues-20261205-r2/points19-24-20261207/pins-actual.json",
+          "label": "pins-actual.json"
+        }
+      ]
+    },
+    {
+      "number": 21,
+      "page": "Conversations — reactions",
+      "before": "The existing React action stored :thumbsup: and rendered that literal text.",
+      "cause": "No alias presentation or emoji chooser; mixed legacy/Unicode keys could duplicate counts.",
+      "fix": "Unicode picker plus own-property alias lookup; group equivalent emoji by unique user, keep exact raw removal keys, fence pending mutations and failures.",
+      "actual": {
+        "status": "PASS",
+        "details": "Two real accounts produced one combined thumbs-up chip with count two. Removing the owner’s legacy key left the Operator’s reaction and count one. Duplicate picker choice was disabled."
+      },
+      "controlled": {
+        "status": "SIMULATED",
+        "details": "Legacy/Unicode overlap, prototype-like keys, pending navigation/session and first-write failure covered."
+      },
+      "evidence": [
+        {
+          "path": "outputs/cms-issues-20261205-r2/points19-24-20261207/reaction-two-users-legacy-unicode-settled.jpg",
+          "label": "reaction-two-users-legacy-unicode-settled.jpg"
+        },
+        {
+          "path": "outputs/cms-issues-20261205-r2/points19-24-20261207/reaction-existing-legacy-choice-disabled.txt",
+          "label": "reaction-existing-legacy-choice-disabled.txt"
+        },
+        {
+          "path": "outputs/cms-issues-20261205-r2/points19-24-20261207/reactions-actual.json",
+          "label": "reactions-actual.json"
+        }
+      ]
+    },
+    {
+      "number": 22,
+      "page": "Conversations — Deleted content and restoration",
+      "before": "Only opaque IDs identified deleted messages. Actual first retest also left another open chat showing a restored message as a tombstone.",
+      "cause": "Restore-admin read omitted retained preview metadata; restore transaction emitted no refresh hint, leaving other readers dependent on the sixty-second fallback poll.",
+      "fix": "Add bounded authorized text/sender/time/conversation/attachment-name previews; retain ordinary tombstones. Emit content-free canonical-read hints only after commit and refresh active deleted-list reads with existing cancellation/session fences.",
+      "actual": {
+        "status": "PASS",
+        "details": "Three distinguishable QA messages previewed; only blue B restored. Operator timeline and an already-open second administrator view updated automatically in approximately 1.5 seconds including tool checks; A/C remained deleted. The unsent Operator draft survived. Two real accounts, three views; both administrator views use the same SUPER_ADMIN account."
+      },
+      "controlled": {
+        "status": "SIMULATED",
+        "details": "Real PostgreSQL/Socket.IO postcommit/idempotency and hint-failure safety checks PASS; controlled late GET/event replay and independent-admin list race assertions pass."
+      },
+      "evidence": [
+        {
+          "path": "outputs/cms-issues-20261205-r2/points19-24-20261207/deleted-message-preview-before.jpg",
+          "label": "deleted-message-preview-before.jpg"
+        },
+        {
+          "path": "outputs/cms-issues-20261205-r2/points19-24-20261207/deleted-three-previews-final-before-restore.jpg",
+          "label": "deleted-three-previews-final-before-restore.jpg"
+        },
+        {
+          "path": "outputs/cms-issues-20261205-r2/points19-24-20261207/selective-restore-operator-final.jpg",
+          "label": "selective-restore-operator-final.jpg"
+        },
+        {
+          "path": "outputs/cms-issues-20261205-r2/points19-24-20261207/selective-restore-second-admin-final.jpg",
+          "label": "selective-restore-second-admin-final.jpg"
+        },
+        {
+          "path": "outputs/cms-issues-20261205-r2/points19-24-20261207/restore-actual-final.json",
+          "label": "restore-actual-final.json"
+        },
+        {
+          "path": "outputs/cms-issues-20261205-r2/points19-24-20261207/selective-restore-before-followup.json",
+          "label": "selective-restore-before-followup.json"
+        }
+      ]
+    },
+    {
+      "number": 23,
+      "page": "Reports & Logs — Availability Period",
+      "before": "Original screenshot and actual baseline showed the Period label touching/overlapping its select.",
+      "cause": "Inline label/select siblings were not stacked by vertical spacing; header switched to a row too early.",
+      "fix": "Stack the field with a real gap/minimum width; avoid control shrinking and stack the header below the desktop breakpoint.",
+      "actual": {
+        "status": "PASS",
+        "details": "Actual 1280/820/390-pixel views had no label/control overlap or page overflow. Period choices changed normally without clicking Refresh."
+      },
+      "controlled": {
+        "status": "SIMULATED",
+        "details": "Controlled 390/820/1024/1440 geometry and existing report regression suite pass."
+      },
+      "evidence": [
+        {
+          "path": "outputs/cms-issues-20261205-r2/points19-24-20261207/reports-before-desktop.jpg",
+          "label": "reports-before-desktop.jpg"
+        },
+        {
+          "path": "outputs/cms-issues-20261205-r2/points19-24-20261207/reports-after-1280.jpg",
+          "label": "reports-after-1280.jpg"
+        },
+        {
+          "path": "outputs/cms-issues-20261205-r2/points19-24-20261207/reports-after-390.jpg",
+          "label": "reports-after-390.jpg"
+        },
+        {
+          "path": "outputs/cms-issues-20261205-r2/points19-24-20261207/reports-actual.json",
+          "label": "reports-actual.json"
+        }
+      ]
+    },
+    {
+      "number": 24,
+      "page": "Site Settings — Appearance",
+      "before": "Actual successful Always collapsed save left the sidebar expanded at 256 pixels. Auto had no responsive desktop behavior.",
+      "cause": "SidebarProvider.defaultOpen was read only at initial mount and ignored delayed/saved preferences.",
+      "fix": "Control the existing provider from saved settings and a responsive media query, preserving route/draft ownership and the header toggle. Auto uses the existing 1024-pixel desktop breakpoint and normal phone drawer.",
+      "actual": {
+        "status": "PASS",
+        "details": "Collapsed save immediately produced a 48-pixel icon sidebar. Expanded/Auto saves, desktop-to-tablet-to-desktop resizing and readable phone drawer passed without manual refresh. Dirty General draft survived; original saved expanded mode restored."
+      },
+      "controlled": {
+        "status": "SIMULATED",
+        "details": "Delayed settings, saves, manual toggle, mobile drawer, permissions and dirty-draft regression checks pass."
+      },
+      "evidence": [
+        {
+          "path": "outputs/cms-issues-20261205-r2/points19-24-20261207/sidebar-before-collapsed-save.jpg",
+          "label": "sidebar-before-collapsed-save.jpg"
+        },
+        {
+          "path": "outputs/cms-issues-20261205-r2/points19-24-20261207/sidebar-after-collapsed-save.jpg",
+          "label": "sidebar-after-collapsed-save.jpg"
+        },
+        {
+          "path": "outputs/cms-issues-20261205-r2/points19-24-20261207/sidebar-auto-tablet-after.jpg",
+          "label": "sidebar-auto-tablet-after.jpg"
+        },
+        {
+          "path": "outputs/cms-issues-20261205-r2/points19-24-20261207/sidebar-auto-mobile-drawer-settled.jpg",
+          "label": "sidebar-auto-mobile-drawer-settled.jpg"
+        },
+        {
+          "path": "outputs/cms-issues-20261205-r2/points19-24-20261207/appearance-actual.json",
+          "label": "appearance-actual.json"
+        }
+      ]
+    }
+  ],
+  "tests": [
+    {
+      "name": "CMS final build, budget and complete units",
+      "status": "PASS",
+      "details": "npm run build and npm run test:unit: 488 passed, 0 failed. Source unchanged during final build.",
+      "evidence": [
+        {
+          "path": "outputs/cms-issues-20261205-r2/points19-24-20261207/cms-build-units-r3.json",
+          "label": "cms-build-units-r3.json"
+        }
+      ]
+    },
+    {
+      "name": "Backend final build and production runtime compile",
+      "status": "PASS",
+      "details": "Normal npm build plus versioned production compile/alias passed; same env, resource limits, protected inputs and volumes; no migration or production deployment.",
+      "evidence": [
+        {
+          "path": "outputs/cms-issues-20261205-r2/points19-24-20261207/backend-build-r2.json",
+          "label": "backend-build-r2.json"
+        },
+        {
+          "path": "outputs/cms-issues-20261205-r2/points19-24-20261207/runtime-activation-r2.json",
+          "label": "runtime-activation-r2.json"
+        }
+      ]
+    },
+    {
+      "name": "Affected controlled browser flows",
+      "status": "SIMULATED",
+      "details": "23 auth/Reports/Settings regression cases; 6 final chat cases plus 1 focused thread-pin case and 1 focused two-admin stale-read case, all assertions passed. Mock API/auth scope is explicit.",
+      "evidence": [
+        {
+          "path": "outputs/cms-issues-20261205-r2/points19-24-20261207/login-reports-appearance-verified-r2.json",
+          "label": "login-reports-appearance-verified-r2.json"
+        },
+        {
+          "path": "outputs/cms-issues-20261205-r2/points19-24-20261207/chat-reminders-browser-final.json",
+          "label": "chat-reminders-browser-final.json"
+        },
+        {
+          "path": "outputs/cms-issues-20261205-r2/points19-24-20261207/chat-thread-pin-browser.json",
+          "label": "chat-thread-pin-browser.json"
+        },
+        {
+          "path": "outputs/cms-issues-20261205-r2/points19-24-20261207/restore-two-admin-browser-r2.json",
+          "label": "restore-two-admin-browser-r2.json"
+        }
+      ]
+    },
+    {
+      "name": "Real PostgreSQL and Socket.IO affected routes",
+      "status": "PASS",
+      "details": "Separate dedicated migrated _test database only: three chat lifecycle/preview cases, one legacy login, and two affected restore hint/committed-write safety cases. No UAT DB reset.",
+      "evidence": [
+        {
+          "path": "outputs/cms-issues-20261205-r2/points19-24-20261207/chat-route-focused-2026-12-07T12-15-41-256Z.json",
+          "label": "chat-route-focused-2026-12-07T12-15-41-256Z.json"
+        },
+        {
+          "path": "outputs/cms-issues-20261205-r2/points19-24-20261207/chat-route-focused-2026-12-07T12-16-59-153Z.json",
+          "label": "chat-route-focused-2026-12-07T12-16-59-153Z.json"
+        },
+        {
+          "path": "outputs/cms-issues-20261205-r2/points19-24-20261207/chat-route-focused-2026-12-07T12-31-09-550Z.json",
+          "label": "chat-route-focused-2026-12-07T12-31-09-550Z.json"
+        }
+      ]
+    },
+    {
+      "name": "Independent source review",
+      "status": "PASS",
+      "details": "Separate reviewer checked auth, responsive layout, preview authorization, exact mutation identity, hint scope and stale-read ownership. Resolved alias collision and prototype-property findings retained.",
+      "evidence": [
+        {
+          "path": "outputs/cms-issues-20261205-r2/points19-24-chat-independent-review.json"
+        },
+        {
+          "path": "outputs/cms-issues-20261205-r2/points19-24-restore-hint-independent-review.json"
+        }
+      ]
+    }
+  ],
+  "windows": {
+    "status": "PASS",
+    "details": "Existing approved ANURAGKMR45 on192.168.1.5, normal interactive account: unchanged AC1 Player, seven protected input hashes preserved, actual foreground desktop default image visible. After the final Backend restart the native observer reports ONLINE, paired, default image decoded and API available. No Player source change, rebuild, new publication or new scheduling/Live qualification.",
+    "evidence": [
+      {
+        "path": "outputs/cms-issues-20261205-r2/windows/desktop-capturer-points19-24-r1/desktop-capturer-points19-24-1.png",
+        "label": "Actual Windows foreground default image"
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/windows/points19-24-native-after-backend-r2-20261207.json"
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/windows/points19-24-independent-access-review.json"
+      }
+    ]
+  },
+  "known_limits": [
+    "Actual CMS checks use the retained isolated QA database, ordinary credentials and verified-TLS upstreams on this Ubuntu laptop. They are not a production deployment or whole-site qualification.",
+    "Final code is loaded once after builds for actual flows; no Refresh/reload was used to update business data. An earlier client code replacement triggered normal chunk recovery between feature observations; final restore checks used the final client cohort.",
+    "Controlled browser fixtures are SIMULATED. Real PostgreSQL/socket tests use an isolated _test database. Actual restore verification uses two real QA accounts and three views, not three different users.",
+    "Actual standard ADMIN identity acceptance and physical observation by a human are NOT RUN in this follow-up; actual SUPER_ADMIN/Operator flows and unchanged native Windows desktop evidence are scoped separately.",
+    "Current native scheduling, Take Down, Live, emergency, fleet/capacity, soak and backup/restore qualification were NOT RUN again for these CMS/auth/chat-only changes; earlier evidence is preserved without relabeling.",
+    "Existing broad app-typecheck baseline errors and prior original full-browser viewport timeout retain their earlier dispositions; they are not erased by the current passing focused checks.",
+    "Initial real cross-user restore delay FAIL, invalid HTML value-attribute draft observation and controlled runner/fixture failures remain preserved with their corrective retests.",
+    "About190GiB disk remains free; only obsolete agent browser tabs/test processes were closed. Source, signed artifacts, services, databases, volumes, certificates, identities, profiles, caches and evidence were preserved."
+  ],
+  "push_performed": false,
+  "production_deployed": false,
+  "final_zip_created": false,
+  "cleanup": {
+    "status": "NOT RUN",
+    "reason": "Adequate disk space; no data/build-cache deletion necessary"
+  },
+  "test_data": {
+    "room": "4f8fa5ea-872f-41ca-be75-f5967186c9f6",
+    "pinned_qa_message": "d95d91c3-cd05-4a21-9a42-0dce57cb117c",
+    "restored_blue_B": "0ae04ded-13b1-4960-bc49-96dc6cd97099",
+    "A_C_remain_recoverably_deleted": [
+      "93c3d538-2526-4ce0-95ee-cde72a073c65",
+      "07096eb4-5680-4109-83ec-9ddacde90b0c"
+    ],
+    "previous_saved_appearance_restored": "expanded",
+    "unsent_operator_draft_discarded_without_sending": true
+  },
+  "raw_evidence_policy": "Raw evidence retained outside Git; relative paths resolve in authoritative workspace.",
+  "source_sha256": {
+    "darshan-cms/src/AuthenticatedAppShell.tsx": "b9b2677a4c2d08766282fa92981916ad38cc3e15d526849c56dbb1d9f2642ca3",
+    "darshan-cms/src/api/domains/chat.ts": "1233fe223c026dc09a1f232aaca507bb28ce73a9de029d2736171c07a65c36fd",
+    "darshan-cms/src/components/chat/DeletedChatContentDialog.tsx": "d4874f1da13941af4d84ec402882716add70dba6a1d18a330634041da24a2796",
+    "darshan-cms/src/components/chat/MessageItem.tsx": "fb1331c0b750c9683221943d0dea25cdc06c34324711ae4fa0e1238947130d7b",
+    "darshan-cms/src/components/chat/MessageList.tsx": "ee282caeb8a4605bb9e8777300402593e2af3783046d0f5310573337d964da5f",
+    "darshan-cms/src/components/chat/PinnedMessagesBar.tsx": "85d678d4714263010385c64da75a2aafe190d355b08d697e48f5d336d1291df1",
+    "darshan-cms/src/components/layout/SiteSidebarProvider.tsx": "b44343a6cdaee8a4fad3407cea45dbe0c1707e286c99a905dc338d96fc48babf",
+    "darshan-cms/src/hooks/chat/useChatHintFreshness.test.ts": "1aa63d7a5b4d8a4bae5ebb41ffde3b271b4c78899d3e0fac09579a4800518207",
+    "darshan-cms/src/hooks/chat/useChatRealtime.ts": "25bff3314e75d51115cb2a2add4ac39e1831ace4fb2eabce9342ece2529c9515",
+    "darshan-cms/src/lib/chatReactions.test.ts": "1cb0426e490cae41548bcd79ec97e78a35fee865717432b2df32327372af9430",
+    "darshan-cms/src/lib/chatReactions.ts": "3a13c89d71e76c4be567c411344cca05f8cd226f4e62a9fe32987245635a6a98",
+    "darshan-cms/src/pages/Auth.tsx": "c39880456546b84896702f68a13156014b250bc9ef64233261b638fb4217a39c",
+    "darshan-cms/src/pages/Conversations.tsx": "7a5775ff40503f04df514f55244eb120b46af35e153b51e7c5135f44103df434",
+    "darshan-cms/src/pages/Reports.tsx": "07a56d0b62790e8ee4d55aa9ac7f28070a70fd66070c27bb3d9a727ff65ff8ab",
+    "darshan-cms/src/pages/Settings.tsx": "e639acc76cfdff7694e769e69d68d2c3e9a3d2e76c58147e916c1a1e261bd1a7",
+    "darshan-cms/tests/chat-reminders-recovery.e2e.spec.ts": "ba00221207ab20d703fde931054b14dc8be0c893b11863eaad3c99dbb179721a",
+    "darshan-cms/tests/entry-auth.e2e.spec.ts": "f261848788c0301fa6e3642aa215cdd3ee47345025de3218f1826c37b1eea73b",
+    "darshan-cms/tests/helpers/chatBusinessFixture.ts": "9ed767c0ee8b0f35edf3b185c8eb2374cb0ddb0f6ec0e47c21288d7fd851501d",
+    "darshan-cms/tests/reports-ui.e2e.spec.ts": "cfe9a7010169834a1180d546beeabd9559cc4cb44d1cbc13bb3ad0c1816631b1",
+    "darshan-cms/tests/settings-ui.e2e.spec.ts": "9aecac486f381ef03eb82f44f3524134a0c741e8dd864053f432d8f4091400ea",
+    "darshan-server/src/auth/existing-password-login.unit.test.ts": "8825a2fa596dc768029edf4292d7daa7ef9d1d98d009946d18f30e8dfba0119f",
+    "darshan-server/src/realtime/chat-namespace.test.ts": "676d303389825026167d7dcb31f4604068b5536f211685901104cedfeff10510",
+    "darshan-server/src/routes/auth-throttle.test.ts": "2d60631b0ecbb837562745fdc3de97c862bd682737f293040677f1a4f6413f41",
+    "darshan-server/src/routes/auth.test.ts": "0f7d7b52369810e865b699b41ff08d9b40c87838f3d5af695f2440df7432c0c4",
+    "darshan-server/src/routes/auth.ts": "44a843a7b76d8fded8a81dfab8fe414c003bdc0ef2205bef508c21a03c9b837a",
+    "darshan-server/src/routes/chat.test.ts": "93aa2658c42de97b6bb96f6624eb50ae2d42444ef66cbb30b7dfc49cdb912ce1",
+    "darshan-server/src/routes/chat.ts": "81c17f46ddfb090e4443e66b089a57d4cea257cbafff8de0765bcb17e5eb02e6",
+    "darshan-server/src/schemas/auth.ts": "a19b6dc56570686155fd472daf2085f9ccfe79e45f6e108ce1adaafca3a8988b",
+    "docs/implementation/cms-mutation-freshness-inventory.md": "b801f051ca863320733ac8c81981a9feb660fe499c7ef7a9eb2574c121d08041"
+  }
+}

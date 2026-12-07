@@ -71,6 +71,29 @@ test("Report-only role sees availability and PDF without requesting private PoP 
   await expect(page.getByRole("button", { name: "Export snapshot PDF" })).toBeEnabled();
 });
 
+test("availability period label stays above its control and clear of the heading at responsive widths", async ({ page }, testInfo) => {
+  await setup(page, [{ action: "read", subject: "Report" }]);
+  await page.goto("/reports");
+  for (const width of [390, 820, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const label = page.locator('label[for="availability-period"]');
+    const control = page.getByLabel("Period", { exact: true });
+    await expect(control).toBeVisible();
+    const labelRect = await label.boundingBox();
+    const controlRect = await control.boundingBox();
+    expect(labelRect).not.toBeNull();
+    expect(controlRect).not.toBeNull();
+    expect(labelRect!.y + labelRect!.height).toBeLessThanOrEqual(controlRect!.y);
+    const headerRect = await page.getByRole("heading", { name: "Player availability", exact: true }).boundingBox();
+    const overlaps = headerRect!.x < controlRect!.x + controlRect!.width && headerRect!.x + headerRect!.width > controlRect!.x && headerRect!.y < controlRect!.y + controlRect!.height && headerRect!.y + headerRect!.height > controlRect!.y;
+    expect(overlaps).toBe(false);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await control.selectOption("30");
+    await expect(control).toHaveValue("30");
+    await page.screenshot({ path: testInfo.outputPath(`availability-period-${width}.png`) });
+  }
+});
+
 test("Audit-only role can inspect, filter, page, and export logs without report calls", async ({ page }) => {
   const state = await setup(page, [{ action: "read", subject: "AuditLog" }]);
   await page.goto("/reports");

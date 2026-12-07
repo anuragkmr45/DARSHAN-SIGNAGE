@@ -15,6 +15,7 @@ import type {
   ChatPin,
 } from "@/api/types";
 import { ChatHeader } from "@/components/chat/ChatHeader";
+import { PinnedMessagesBar } from "@/components/chat/PinnedMessagesBar";
 import { Composer } from "@/components/chat/Composer";
 import { ConversationList } from "@/components/chat/ConversationList";
 import { ConversationSettingsPanel } from "@/components/chat/ConversationSettingsPanel";
@@ -588,6 +589,12 @@ export default function Conversations() {
     () => new Set((pinsQuery.data?.items ?? []).map((pin) => pin.message_id)),
     [pinsQuery.data?.items],
   );
+  const jumpToPinnedMessage = (messageId: string) => {
+    if (!selectedConversation?.id) return;
+    const pin = (pinsQuery.data?.items ?? []).find(item => item.message_id === messageId);
+    navigate(buildContextualSharePath(`/chat/${selectedConversation.id}`, pin?.message?.thread_root_id ?? undefined, messageId));
+    setSettingsOpen(false);
+  };
   const bookmarkedMessageIds = useMemo(
     () =>
       new Set(
@@ -965,6 +972,7 @@ export default function Conversations() {
           </div>
         ) : (
           <>
+            <PinnedMessagesBar pins={pinsQuery.data?.items ?? []} onJumpToMessage={jumpToPinnedMessage} />
             <div className="relative min-h-0 flex-1">
             <div ref={messageViewportRef} role="region" aria-label="Conversation messages" className="h-full min-h-0 overflow-y-auto overscroll-contain">
               <MessageList
@@ -1006,10 +1014,13 @@ export default function Conversations() {
                 onDiscardPendingMessage={removePendingMessage}
                 onReply={(messageId) => navigate(`/chat/${selectedConversation.id}/thread/${messageId}`)}
                 onReact={async (messageId, emoji, op) => {
+                  const conversationId = selectedConversation.id;
+                  const generation = apiClient.getSessionGeneration();
                   try {
-                    await reactMessage.mutateAsync({ conversationId: selectedConversation.id, messageId, emoji, op });
+                    await reactMessage.mutateAsync({ conversationId, messageId, emoji, op });
                   } catch (error) {
-                    applyChatError(error);
+                    if (activeConversationIdRef.current === conversationId && generation === apiClient.getSessionGeneration()) applyChatError(error);
+                    throw error;
                   }
                 }}
                 onEdit={async (messageId, text) => {
@@ -1193,11 +1204,7 @@ export default function Conversations() {
             applyChatError(error);
           }
         }}
-        onJumpToMessage={(messageId) => {
-          if (!selectedConversation?.id) return;
-          navigate(`/chat/${selectedConversation.id}?focusMessageId=${encodeURIComponent(messageId)}`);
-          setSettingsOpen(false);
-        }}
+        onJumpToMessage={jumpToPinnedMessage}
         onUnpinMessage={async (messageId) => {
           if (!selectedConversation?.id) return;
           try {

@@ -35,7 +35,7 @@ interface MessageListProps {
   onDiscardPendingMessage?: (localId: string) => void;
   onMentionClick?: (userId: string) => void;
   onReply?: (messageId: string) => void;
-  onReact?: (messageId: string, emoji: string, op: "add" | "remove") => void;
+  onReact?: (messageId: string, emoji: string, op: "add" | "remove") => Promise<void> | void;
   onEdit?: (messageId: string, text: string) => void;
   onDelete?: (messageId: string) => void;
   onTogglePin?: (messageId: string, shouldPin: boolean) => void;

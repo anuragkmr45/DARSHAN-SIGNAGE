@@ -235,6 +235,37 @@ describe('chat namespace socket payload hardening', () => {
     expect(chatSocket.connected).toBe(true);
   });
 
+  it('publishes canonical refresh hints after message and conversation restoration', async () => {
+    const conversation = await createChatRepository().createConversation({ type: 'GROUP_CLOSED', title: 'Restored message realtime', createdBy: testUser.id });
+    const auth = { authorization: `Bearer ${token}` };
+    const sent = await server!.inject({ method: 'POST', url: `/api/v1/chat/conversations/${conversation.id}/messages`, headers: auth, payload: { text: 'Restore this exact retained instruction' } });
+    expect(sent.statusCode).toBe(200);
+    const messageId = sent.json().message.id;
+    const chatSocket = await connectChatSocket();
+    expect((await emitWithAck<any>(chatSocket, 'chat:subscribe', { conversationIds: [conversation.id] })).subscribed).toContain(conversation.id);
+    const nextEvent = (event: string) => new Promise<any>((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error(`Expected ${event} refresh hint`)), 3000);
+      chatSocket.once(event, payload => { clearTimeout(timer); resolve(payload); });
+    });
+    expect((await server!.inject({ method: 'DELETE', url: `/api/v1/chat/messages/${messageId}`, headers: auth })).statusCode).toBe(200);
+    for (const already of [false, true]) {
+      const hint = nextEvent('chat:message:updated');
+      const deletedListHint = nextEvent('chat:inbox:changed');
+      const restore = await server!.inject({ method: 'POST', url: `/api/v1/chat/messages/${messageId}/restore`, headers: auth });
+      expect(restore.statusCode).toBe(200);
+      expect(restore.json()).toEqual({ messageId, already_restored: already });
+      expect(await hint).toEqual({ conversationId: conversation.id, messageId, patch: {} });
+      expect(await deletedListHint).toEqual({});
+      const history = await server!.inject({ method: 'GET', url: `/api/v1/chat/conversations/${conversation.id}/messages`, headers: auth });
+      expect(history.json().items.find((message: { id: string }) => message.id === messageId)).toMatchObject({ body_text: 'Restore this exact retained instruction', deleted_at: null });
+    }
+    expect((await server!.inject({ method: 'DELETE', url: `/api/v1/chat/conversations/${conversation.id}`, headers: auth })).statusCode).toBe(200);
+    const inbox = nextEvent('chat:inbox:changed');
+    const restoredConversation = await server!.inject({ method: 'POST', url: `/api/v1/chat/conversations/${conversation.id}/restore`, headers: auth });
+    expect(restoredConversation.statusCode).toBe(200);
+    expect(await inbox).toEqual({});
+  });
+
   it('refreshes a recipient inbox and removes revoked room membership', async () => {
     const conversation = await createChatRepository().createConversation({
       type: 'GROUP_CLOSED', title: 'Recipient refresh test', createdBy: testUser.id,

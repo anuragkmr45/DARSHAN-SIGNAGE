@@ -724,7 +724,7 @@ const Settings = () => {
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label>Sidebar mode</Label>
+                  <Label htmlFor="sidebar-mode">Sidebar mode</Label>
                   <Select
                     value={appearance.sidebar_mode}
                     disabled={!canEditOrg}
@@ -732,7 +732,7 @@ const Settings = () => {
                       setAppearance((current) => ({ ...current, sidebar_mode: value }))
                     }
                   >
-                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectTrigger id="sidebar-mode" aria-describedby="sidebar-mode-help"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       {sidebarModes.map((mode) => (
                         <SelectItem key={mode.value} value={mode.value}>
@@ -741,6 +741,7 @@ const Settings = () => {
                       ))}
                     </SelectContent>
                   </Select>
+                  <p id="sidebar-mode-help" className="text-xs text-muted-foreground">Auto responsive uses icons below 1024 px and expanded navigation on wider screens. Phones use the navigation drawer. The header button can temporarily toggle the current view.</p>
                 </div>
               </div>
               <Button onClick={saveAppearance} disabled={!canEditOrg || updateAppearance.isPending}>

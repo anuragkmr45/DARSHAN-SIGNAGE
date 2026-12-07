@@ -68,7 +68,11 @@ export async function installChatBusinessFixture(page: Page, options: { holdDele
     if (message && path.endsWith('/pin')) { const pin = { id: 'pin-business', conversation_id: message.conversation_id, message_id: message.id, pinned_by: actor.id, pinned_at: stamp, message }; pins.push(pin); return json({ pin }); }
     if (path.endsWith('/unpin')) { pins.splice(0); return json({ success: true }); }
     if (message && path.endsWith('/restore')) { delete message.deleted_at; message.body_text = 'Restored business message'; deletedMessages.splice(0); return json({ messageId, already_restored: false }); }
-    if (message && path.endsWith('/reactions')) { message.reactions = [{ user_id: actor.id, emoji: body.emoji }]; return json({ message: { id: message.id }, reactions: message.reactions }); }
+    if (message && path.endsWith('/reactions')) {
+      message.reactions = (message.reactions ?? []).filter((reaction: any) => !(reaction.user_id === actor.id && reaction.emoji === body.emoji));
+      if (body.op === 'add') message.reactions.push({ message_id: message.id, user_id: actor.id, emoji: body.emoji });
+      return json({ message: { id: message.id }, reactions: message.reactions });
+    }
     if (message && method === 'PATCH') { message.body_text = body.text; message.edited_at = stamp; return json({ message }); }
     if (message && method === 'DELETE') { message.deleted_at = stamp; deletedMessages.push({ id: message.id, conversation_id: message.conversation_id, deleted_at: stamp }); return json({ message }); }
     if (path === `/api/v1/chat/conversations/${roomId}` && current) {

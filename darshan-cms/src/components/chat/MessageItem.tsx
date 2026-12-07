@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { BookmarkPlus, CornerDownRight, MoreHorizontal, Pencil, Pin, PinOff, SmilePlus, Trash2 } from "lucide-react";
 import { MediaPreview } from "@/components/common/MediaPreview";
 import { Badge } from "@/components/ui/badge";
@@ -10,6 +10,8 @@ import { Input } from "@/components/ui/input";
 import { formatChatTime } from "@/lib/chatTime";
 import type { ChatMessage, MediaAsset } from "@/api/types";
 import { resolveMediaDisplayName } from "@/lib/media";
+import { apiClient } from "@/api/apiClient";
+import { reactionDisplay, reactionChoices, groupChatReactions } from "@/lib/chatReactions";
 
 interface MessageItemProps {
   message: ChatMessage;
@@ -23,7 +25,7 @@ interface MessageItemProps {
   canEditMessage?: boolean;
   canDeleteMessage?: boolean;
   onReply?: (messageId: string) => void;
-  onReact?: (messageId: string, emoji: string, op: "add" | "remove") => void;
+  onReact?: (messageId: string, emoji: string, op: "add" | "remove") => Promise<void> | void;
   onEdit?: (messageId: string, text: string) => Promise<void> | void;
   onDelete?: (messageId: string) => void;
   onTogglePin?: (messageId: string, shouldPin: boolean) => void;
@@ -106,14 +108,35 @@ export function MessageItem({
     if (!isEditing) setDraft(message.body_text || "");
   }, [isEditing, message.body_text]);
 
-  const reactionsByEmoji = useMemo(() => {
-    const map = new Map<string, Set<string>>();
-    (message.reactions ?? []).forEach((reaction) => {
-      if (!map.has(reaction.emoji)) map.set(reaction.emoji, new Set());
-      map.get(reaction.emoji)?.add(reaction.user_id);
-    });
-    return map;
-  }, [message.reactions]);
+  const reactionGroups = useMemo(() => groupChatReactions(message.reactions ?? [], currentUserId), [message.reactions, currentUserId]);
+  const [reactionPending, setReactionPending] = useState(false);
+  const reactionLifetime = useRef(0);
+  const reactionBusy = useRef(false);
+  const reactionPolicyEpoch = useRef(0);
+  useEffect(() => {
+    if (!canMutate || isDeleted) reactionPolicyEpoch.current += 1;
+  }, [canMutate, isDeleted]);
+  useEffect(() => {
+    reactionLifetime.current += 1;
+    reactionBusy.current = false;
+    setReactionPending(false);
+    return () => { reactionLifetime.current += 1; };
+  }, [message.id, currentUserId]);
+  const react = async (keys: string[], op: "add" | "remove") => {
+    if (!onReact || !canMutate || isDeleted || reactionBusy.current) return;
+    const generation = apiClient.getSessionGeneration(), lifetime = reactionLifetime.current, policyEpoch = reactionPolicyEpoch.current;
+    reactionBusy.current = true;
+    setReactionPending(true);
+    try {
+      for (const key of keys) {
+        if (generation !== apiClient.getSessionGeneration() || lifetime !== reactionLifetime.current || policyEpoch !== reactionPolicyEpoch.current) return;
+        await onReact(message.id, key, op);
+      }
+    } finally {
+      if (lifetime === reactionLifetime.current) reactionBusy.current = false;
+      if (generation === apiClient.getSessionGeneration() && lifetime === reactionLifetime.current) setReactionPending(false);
+    }
+  };
 
   useEffect(() => {
     if (isDeleted && viewer) {
@@ -225,8 +248,8 @@ export function MessageItem({
 
       {!isDeleted && (
         <div className="flex flex-wrap items-center gap-2">
-          {Array.from(reactionsByEmoji.entries()).map(([emoji, users]) => {
-            const reactedByMe = currentUserId ? users.has(currentUserId) : false;
+          {reactionGroups.map(({ emoji, users, ownedRawKeys }) => {
+            const reactedByMe = ownedRawKeys.size > 0;
             return (
               <button
                 key={`${message.id}-${emoji}`}
@@ -234,11 +257,13 @@ export function MessageItem({
                 className={`rounded-full border px-2 py-0.5 text-xs ${
                   reactedByMe ? "border-primary bg-primary/10 text-primary" : "border-border"
                 }`}
-                onClick={() => onReact?.(message.id, emoji, reactedByMe ? "remove" : "add")}
-                disabled={!canMutate}
-                aria-label={`React with ${emoji}`}
+                onClick={() => { void react(reactedByMe ? [...ownedRawKeys] : [emoji], reactedByMe ? "remove" : "add").catch(() => undefined); }}
+                disabled={!canMutate || reactionPending}
+                aria-label={`React with ${reactionDisplay(emoji)}`}
+                title={`${reactionDisplay(emoji)} · ${users.size} reaction${users.size === 1 ? "" : "s"}`}
+                aria-pressed={reactedByMe}
               >
-                {emoji} {users.size}
+                <span className="text-base" aria-hidden="true">{reactionDisplay(emoji)}</span> {users.size}
               </button>
             );
           })}
@@ -248,10 +273,18 @@ export function MessageItem({
             Reply
           </Button>}
 
-          {onReact && <Button size="sm" variant="ghost" onClick={() => onReact(message.id, ":thumbsup:", "add")} disabled={!canMutate} aria-label="Add reaction">
-            <SmilePlus className="mr-1 h-3.5 w-3.5" />
-            React
-          </Button>}
+          {onReact && <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button size="sm" variant="ghost" disabled={!canMutate || reactionPending} aria-label="Add reaction">
+                <SmilePlus className="mr-1 h-3.5 w-3.5" />React
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" aria-label="Choose reaction">
+              {reactionChoices.map(({ emoji, label }) => <DropdownMenuItem key={emoji} disabled={reactionPending || reactionGroups.some(group => group.emoji === emoji && group.ownedRawKeys.size > 0)} onSelect={() => { void react([emoji], "add").catch(() => undefined); }}>
+                <span className="mr-2 text-lg" aria-hidden="true">{emoji}</span>{label}
+              </DropdownMenuItem>)}
+            </DropdownMenuContent>
+          </DropdownMenu>}
 
           {(canEditResolved || canDeleteResolved || onTogglePin || onBookmark) && (
             <DropdownMenu>

@@ -12,6 +12,7 @@ import { createSessionRepository } from '@/db/repositories/session';
 import { hashPassword } from '@/auth/password';
 import { cleanupChatMediaAssets } from '@/jobs';
 import * as mediaAccess from '@/utils/media-access';
+import * as chatNamespace from '@/realtime/chat-namespace';
 
 async function applyMigrationFile(filename: string) {
   const db = getDatabase();
@@ -589,6 +590,57 @@ describe('Chat Routes - lifecycle and tombstone safety', () => {
     const conversationAudit = await db.select().from(schema.auditLogs).where(eq(schema.auditLogs.entity_id, conversationId));
     expect(messageAudit.map((row) => row.action)).toContain('CHAT_MESSAGE_RESTORE');
     expect(conversationAudit.map((row) => row.action)).toContain('CHAT_CONVERSATION_RESTORE');
+  });
+
+  it('previews retained deleted messages only for restore administrators without exposing storage capabilities', async () => {
+    const db = getDatabase();
+    const conversationId = randomUUID(), messageId = randomUUID(), mediaId = randomUUID(), peerId = randomUUID();
+    const auth = { authorization: `Bearer ${adminToken}` };
+    const operatorRole = await ensureRole('OPERATOR');
+    await db.insert(schema.users).values({ id: peerId, email: `deleted-preview-${peerId}@example.invalid`, password_hash: await hashPassword('Password123!'), role_id: operatorRole.id, first_name: 'Preview', last_name: 'Operator', is_active: true });
+    const peerToken = await issueTokenForUser({ id: peerId, email: `deleted-preview-${peerId}@example.invalid`, roleId: operatorRole.id, roleName: operatorRole.name });
+    await db.insert(schema.chatConversations).values({ id: conversationId, type: 'GROUP_CLOSED', created_by: testUser.id, title: 'Deleted preview room', state: 'ACTIVE', last_seq: 1, metadata: {} });
+    await db.insert(schema.chatMembers).values([{ conversation_id: conversationId, user_id: testUser.id, role: 'OWNER' }, { conversation_id: conversationId, user_id: peerId, role: 'MEMBER' }]);
+    await db.insert(schema.media).values({ id: mediaId, name: 'Retained floor plan', type: 'IMAGE', status: 'READY', source_content_type: 'image/png', source_bucket: 'private-bucket', source_object_key: 'must-not-leak', source_url: 'https://must-not-leak.invalid/private', created_by: testUser.id });
+    await db.insert(schema.chatMessages).values({ id: messageId, conversation_id: conversationId, seq: 1, sender_id: peerId, body_text: 'x'.repeat(1001), deleted_at: new Date() });
+    await db.insert(schema.chatAttachments).values({ message_id: messageId, media_asset_id: mediaId });
+    const denied = await server.inject({ method: 'GET', url: '/api/v1/chat/deleted/messages', headers: { authorization: `Bearer ${peerToken}` } });
+    expect(denied.statusCode).toBe(HTTP_STATUS.FORBIDDEN);
+    expect(denied.body).not.toContain('Retained floor plan');
+    const result = await server.inject({ method: 'GET', url: '/api/v1/chat/deleted/messages', headers: auth });
+    expect(result.statusCode).toBe(HTTP_STATUS.OK);
+    const preview = result.json().items.find((item: { id: string }) => item.id === messageId);
+    expect(preview).toMatchObject({ body_text: 'x'.repeat(1000), preview_truncated: true, conversation_title: 'Deleted preview room', sender_first_name: 'Preview', sender_last_name: 'Operator', preview_attachments: [{ name: 'Retained floor plan', content_type: 'image/png' }] });
+    expect(preview.created_at).toBeTruthy(); expect(preview.deleted_at).toBeTruthy();
+    expect(JSON.stringify(preview)).not.toMatch(/must-not-leak|private-bucket|media_url|object_key|X-Amz/);
+    const timeline = await server.inject({ method: 'GET', url: `/api/v1/chat/conversations/${conversationId}/messages`, headers: auth });
+    expect(timeline.statusCode).toBe(HTTP_STATUS.OK);
+    expect(timeline.json().items.find((item: { id: string }) => item.id === messageId)).toMatchObject({ body_text: null, attachments: [], deleted_at: expect.any(String) });
+    const audit = await db.select().from(schema.auditLogs).where(eq(schema.auditLogs.action, 'CHAT_DELETED_MESSAGES_LIST'));
+    expect(audit.length).toBeGreaterThan(0);
+  });
+
+  it('keeps a committed restore successful when its realtime refresh hint cannot publish', async () => {
+    const db = getDatabase(), conversationId = randomUUID(), messageId = randomUUID();
+    const auth = { authorization: `Bearer ${adminToken}` };
+    await db.insert(schema.chatConversations).values({ id: conversationId, type: 'GROUP_CLOSED', created_by: testUser.id, title: 'Restore hint failure', state: 'ACTIVE', last_seq: 1, metadata: {} });
+    await db.insert(schema.chatMembers).values({ conversation_id: conversationId, user_id: testUser.id, role: 'OWNER' });
+    await db.insert(schema.chatMessages).values({ id: messageId, conversation_id: conversationId, seq: 1, sender_id: testUser.id, body_text: 'Committed restored instruction', deleted_at: new Date() });
+    const publish = vi.spyOn(chatNamespace, 'emitChatEvent').mockImplementation(() => { throw new Error('Controlled unavailable hint channel'); });
+    const inbox = vi.spyOn(chatNamespace, 'emitChatInboxChanged').mockImplementation(() => { throw new Error('Controlled unavailable inbox channel'); });
+    try {
+      const restored = await server.inject({ method: 'POST', url: `/api/v1/chat/messages/${messageId}/restore`, headers: auth });
+      expect(restored.statusCode).toBe(HTTP_STATUS.OK);
+      expect(restored.json()).toEqual({ messageId, already_restored: false });
+      expect(publish).toHaveBeenCalledTimes(1);
+      expect(publish.mock.calls[0].slice(1)).toEqual([conversationId, 'chat:message:updated', { conversationId, messageId, patch: {} }]);
+      const [row] = await db.select().from(schema.chatMessages).where(eq(schema.chatMessages.id, messageId));
+      expect(row.deleted_at).toBeNull(); expect(row.body_text).toBe('Committed restored instruction');
+      const repeated = await server.inject({ method: 'POST', url: `/api/v1/chat/messages/${messageId}/restore`, headers: auth });
+      expect(repeated.json()).toEqual({ messageId, already_restored: true });
+      expect(publish).toHaveBeenCalledTimes(2);
+      expect(inbox).toHaveBeenCalledTimes(2);
+    } finally { publish.mockRestore(); inbox.mockRestore(); }
   });
 
   it('returns an explicit restore conflict when an archived DM owns the same pair', async () => {

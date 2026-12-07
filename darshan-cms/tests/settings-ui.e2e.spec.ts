@@ -362,3 +362,66 @@ test("Security Appearance and backup writes preserve canonical controls and trut
   await expect(page.getByLabel("Backup interval (hours)")).toHaveValue("48");
   expect(writes).toEqual(["/api/v1/settings/security", "/api/v1/settings/appearance", "/api/v1/settings/backups", "run", "delete"]);
 });
+
+test("saved sidebar mode applies immediately and auto responds to desktop width without reloading", async ({ page }) => {
+  await setup(page, [{ action: "read", subject: "OrgSettings" }, { action: "update", subject: "OrgSettings" }]);
+  const appearance = { theme_mode: "light", accent_preset: "crimson", sidebar_mode: "expanded" };
+  let writes = 0;
+  await page.route("**/api/v1/settings/appearance", route => {
+    if (route.request().method() === "PUT") {
+      writes++;
+      Object.assign(appearance, route.request().postDataJSON());
+    }
+    return route.fulfill({ contentType: "application/json", body: JSON.stringify(appearance) });
+  });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/settings");
+  await page.getByLabel("Company name").fill("Unsaved organization draft");
+  await page.getByRole("tab", { name: "Appearance", exact: true }).click();
+  const sidebar = page.locator('[data-side="left"][data-state]');
+  await expect(sidebar).toHaveAttribute("data-state", "expanded");
+  const setMode = async (name: string, state: "expanded" | "collapsed") => {
+    await page.getByRole("combobox", { name: "Sidebar mode", exact: true }).click();
+    await page.getByRole("option", { name, exact: true }).click();
+    await page.getByRole("button", { name: "Save Appearance", exact: true }).click();
+    await expect(sidebar).toHaveAttribute("data-state", state);
+  };
+  await setMode("Always collapsed", "collapsed");
+  await page.setViewportSize({ width: 820, height: 900 });
+  await expect(sidebar).toHaveAttribute("data-state", "collapsed");
+  await setMode("Always expanded", "expanded");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await setMode("Auto responsive", "expanded");
+  await page.setViewportSize({ width: 820, height: 900 });
+  await expect(sidebar).toHaveAttribute("data-state", "collapsed");
+  await page.getByRole("button", { name: "Toggle Sidebar", exact: true }).click();
+  await expect(sidebar).toHaveAttribute("data-state", "expanded");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(sidebar).toHaveAttribute("data-state", "expanded");
+  await page.setViewportSize({ width: 820, height: 900 });
+  await expect(sidebar).toHaveAttribute("data-state", "collapsed");
+  await page.getByRole("tab", { name: "General", exact: true }).click();
+  await expect(page.getByLabel("Company name")).toHaveValue("Unsaved organization draft");
+  await page.setViewportSize({ width: 390, height: 900 });
+  await expect(page.getByRole("button", { name: "Toggle Sidebar", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Toggle Sidebar", exact: true }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  expect(writes).toBe(3);
+});
+
+test("delayed saved collapsed mode takes effect after the shell mounted without losing the route", async ({ page }) => {
+  await setup(page, [{ action: "read", subject: "OrgSettings" }]);
+  let release: (() => void) | undefined;
+  await page.route("**/api/v1/settings/appearance", async route => {
+    await new Promise<void>(resolve => { release = resolve; });
+    await route.fulfill({ contentType: "application/json", body: JSON.stringify({ theme_mode: "light", accent_preset: "crimson", sidebar_mode: "collapsed" }) });
+  });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/settings");
+  await expect(page.getByLabel("Company name")).toHaveValue("DARSHAN");
+  await expect.poll(() => Boolean(release)).toBe(true);
+  release!();
+  await expect(page.locator('[data-side="left"][data-state]')).toHaveAttribute("data-state", "collapsed");
+  await expect(page).toHaveURL(/\/settings$/);
+  await expect(page.getByLabel("Company name")).toHaveValue("DARSHAN");
+});

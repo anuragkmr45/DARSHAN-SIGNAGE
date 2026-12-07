@@ -83,6 +83,28 @@ describe('Auth Routes', () => {
       expect(body).toHaveProperty('expiresAt');
     });
 
+    it('authenticates an existing legacy password without reapplying the new-password length policy', async () => {
+      const db = getDatabase();
+      const userId = randomUUID();
+      const email = `legacy-login-${userId}@example.test`;
+      // Existing stored credentials are verified, not created/reset by login.
+      // New credentials still use validatePasswordStrength on their write paths.
+      const password = 'old7!Ab';
+      await db.insert(schema.users).values({
+        id: userId, email, password_hash: await hashPassword(password),
+        role_id: testRoles.ADMIN.id, is_active: true,
+      });
+      try {
+        const response = await server.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { email, password } });
+        expect(response.statusCode).toBe(HTTP_STATUS.OK);
+        expect(response.json().user.id).toBe(userId);
+        expect(await db.select().from(schema.sessions).where(eq(schema.sessions.user_id, userId))).toHaveLength(1);
+      } finally {
+        await db.delete(schema.sessions).where(eq(schema.sessions.user_id, userId));
+        await db.delete(schema.users).where(eq(schema.users.id, userId));
+      }
+    });
+
     it('allows a fresh login when the browser still sends a revoked access token', async () => {
       const staleToken = await generateTestToken(testUser.id, 'ADMIN');
       const stalePayload = await verifyAccessToken(staleToken);

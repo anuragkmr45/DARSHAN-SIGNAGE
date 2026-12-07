@@ -2,7 +2,9 @@ import { z } from 'zod';
 
 export const loginSchema = z.object({
   email: z.string().email('Invalid email address'),
-  password: z.string().min(8, 'Password must be at least 8 characters'),
+  // Authenticate the existing credential. Creation/reset policy belongs to
+  // those write paths and may differ from the policy used by an older account.
+  password: z.string().min(1, 'Enter your existing password'),
 });
 
 export type LoginRequest = z.infer<typeof loginSchema>;

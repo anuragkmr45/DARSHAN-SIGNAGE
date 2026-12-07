@@ -1,11 +1,10 @@
 import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router-dom";
-import { SidebarProvider } from "@/components/ui/sidebar";
+import { SiteSidebarProvider } from "@/components/layout/SiteSidebarProvider";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { AppSidebar } from "@/components/layout/AppSidebar";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { AppSettingsBootstrap } from "@/components/settings/AppSettingsBootstrap";
-import { useAppearanceSettings } from "@/hooks/useSettingsApi";
 import NotFound from "./pages/NotFound";
 
 const Dashboard = lazy(() => import("./pages/Dashboard"));
@@ -34,13 +33,10 @@ const RouteLoadingFallback = () => (
 );
 
 export default function AuthenticatedAppShell() {
-  const { data: appearance } = useAppearanceSettings();
-  const sidebarDefaultOpen = appearance?.sidebar_mode !== "collapsed";
-
   return (
     <ProtectedRoute>
       <AppSettingsBootstrap />
-      <SidebarProvider defaultOpen={sidebarDefaultOpen}>
+      <SiteSidebarProvider>
         <div className="operational-shell flex min-h-screen w-full bg-background">
           <AppSidebar />
           <div className="flex min-w-0 flex-1 flex-col">
@@ -78,7 +74,7 @@ export default function AuthenticatedAppShell() {
             </main>
           </div>
         </div>
-      </SidebarProvider>
+      </SiteSidebarProvider>
     </ProtectedRoute>
   );
 }

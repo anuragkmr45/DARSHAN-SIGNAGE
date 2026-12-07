@@ -231,7 +231,7 @@ export const useChatRealtime = ({
     };
 
     const onInboxChanged = (payload?: { conversationId?: string }) => {
-      queueHints([chatQueryKeys.conversations], subscribe);
+      queueHints([chatQueryKeys.conversations, ["chat", "deleted-conversations"], ["chat", "deleted-messages"]], subscribe);
       if (!activeConversationId || payload?.conversationId !== activeConversationId) return;
       queueHints([chatQueryKeys.resolveConversation(activeConversationId), chatQueryKeys.members(activeConversationId)]);
       accessProbe?.abort();

@@ -107,6 +107,23 @@ describe('auth route login throttle fail-closed behavior', () => {
     expect(mocks.findByEmail).not.toHaveBeenCalled();
   });
 
+  it.each(['four', 'legacy7', 'existing8', 'NewPassword12!'])('checks existing credential %s without applying the new-password policy', async (password) => {
+    mocks.findByEmail.mockResolvedValue({ id: 'existing-user', password_hash: 'existing-hash', is_active: true });
+    mocks.verifyPassword.mockResolvedValue(false);
+    const response = await injectLogin({ email: 'existing@example.test', password });
+    expect(response.statusCode).toBe(401);
+    expect(mocks.verifyPassword).toHaveBeenCalledWith(password, 'existing-hash');
+    expect(mocks.throttle.isLocked).toHaveBeenCalledOnce();
+    expect(mocks.throttle.recordFailure).toHaveBeenCalledOnce();
+  });
+
+  it('rejects an empty existing password before user lookup', async () => {
+    const response = await injectLogin({ email: 'existing@example.test', password: '' });
+    expect(response.statusCode).toBe(400);
+    expect(mocks.findByEmail).not.toHaveBeenCalled();
+    expect(mocks.verifyPassword).not.toHaveBeenCalled();
+  });
+
   it('returns 503 instead of invalid credentials when failure recording is unavailable', async () => {
     mocks.findByEmail.mockResolvedValue(null);
     mocks.throttle.recordFailure.mockResolvedValue({ status: 'unavailable' });

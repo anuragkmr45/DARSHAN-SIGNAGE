@@ -291,13 +291,13 @@ export default function Reports() {
 
       {canReadReports && <TabsContent value="availability" className="mt-5 space-y-8">
         <section aria-labelledby="availability-heading" className="space-y-5">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <div>
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+            <div className="min-w-0 flex-1">
               <h2 id="availability-heading" className="text-lg font-semibold">Player availability</h2>
               <p className="mt-1 max-w-2xl text-sm text-muted-foreground">Estimated from server-received heartbeats. A gap after 90 seconds counts as offline; time when the server could not receive heartbeats stays unknown.</p>
             </div>
-            <div className="flex flex-wrap items-end gap-2">
-              <div className="space-y-1"><Label htmlFor="availability-period">Period</Label><select id="availability-period" className="h-9 rounded-md border border-input bg-background px-3 text-sm" value={availabilityDays} onChange={(event) => setAvailabilityDays(Number(event.target.value))}>
+            <div className="flex shrink-0 flex-wrap items-end gap-2">
+              <div className="flex min-w-40 flex-col gap-1"><Label htmlFor="availability-period">Period</Label><select id="availability-period" className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm" value={availabilityDays} onChange={(event) => setAvailabilityDays(Number(event.target.value))}>
                 <option value={1}>Last 24 hours</option><option value={7}>Last 7 days</option><option value={30}>Last 30 days</option>
               </select></div>
               <Button variant="outline" size="sm" onClick={() => { void availabilityQuery.refetch(); if (canReadProofOfPlay) void popQuery.refetch(); }} disabled={availabilityQuery.isFetching}><RefreshCw aria-hidden="true" className="mr-2 h-4 w-4" />Refresh</Button>

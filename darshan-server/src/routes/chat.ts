@@ -965,11 +965,40 @@ export async function chatRoutes(fastify: FastifyInstance) {
       const { payload, ability } = authenticate(request);
       assertRestoreAdmin(payload, ability);
       const items = await db.transaction(async (tx) => {
-        const rows = await tx.select({ id: schema.chatMessages.id, conversation_id: schema.chatMessages.conversation_id, sender_id: schema.chatMessages.sender_id, deleted_at: schema.chatMessages.deleted_at })
-          .from(schema.chatMessages).where(isNotNull(schema.chatMessages.deleted_at))
-          .orderBy(desc(schema.chatMessages.deleted_at)).limit(100).offset(deletedListOffset(request.query));
+        // This retained-content preview is deliberately limited to the existing
+        // audited restore-administrator API. Normal timelines still use tombstones.
+        const rows = await tx.select({
+          id: schema.chatMessages.id,
+          conversation_id: schema.chatMessages.conversation_id,
+          sender_id: schema.chatMessages.sender_id,
+          deleted_at: schema.chatMessages.deleted_at,
+          created_at: schema.chatMessages.created_at,
+          body_text: sql<string | null>`left(${schema.chatMessages.body_text}, 1000)`,
+          preview_truncated: sql<boolean>`coalesce(length(${schema.chatMessages.body_text}), 0) > 1000`,
+          conversation_title: schema.chatConversations.title,
+          sender_first_name: schema.users.first_name,
+          sender_last_name: schema.users.last_name,
+        }).from(schema.chatMessages)
+          .leftJoin(schema.chatConversations, eq(schema.chatConversations.id, schema.chatMessages.conversation_id))
+          .leftJoin(schema.users, eq(schema.users.id, schema.chatMessages.sender_id))
+          .where(isNotNull(schema.chatMessages.deleted_at))
+          .orderBy(desc(schema.chatMessages.deleted_at), desc(schema.chatMessages.id))
+          .limit(100).offset(deletedListOffset(request.query));
+        const attachments = rows.length ? await tx.select({
+          message_id: schema.chatAttachments.message_id,
+          name: schema.media.name,
+          content_type: schema.media.source_content_type,
+        }).from(schema.chatAttachments)
+          .leftJoin(schema.media, eq(schema.media.id, schema.chatAttachments.media_asset_id))
+          .where(inArray(schema.chatAttachments.message_id, rows.map(row => row.id)))
+          .orderBy(schema.chatAttachments.ord) : [];
         await appendRequiredAudit(request, tx, payload.sub, 'CHAT_DELETED_MESSAGES_LIST', 'ChatMessage');
-        return rows;
+        return rows.map(row => ({ ...row,
+          // Names/types identify attachment-only messages without granting access
+          // to deleted file bytes, storage keys or presigned capabilities.
+          preview_attachments: attachments.filter(item => item.message_id === row.id)
+            .map(({ name, content_type }) => ({ name: name || 'Attachment', content_type })),
+        }));
       });
       return reply.send({ items });
     } catch (error) { return respondWithError(reply, error); }
@@ -1003,6 +1032,12 @@ export async function chatRoutes(fastify: FastifyInstance) {
         await appendRequiredAudit(request, tx, payload.sub, 'CHAT_CONVERSATION_RESTORE', 'ChatConversation', id);
         return { conversationId: id, already_restored: false };
       });
+      // The restore is committed. Hints only request canonical, permission-checked
+      // reads; a delivery failure must not turn this into a failed write to retry.
+      try { emitChatEvent(fastify, id, 'chat:conversation:updated', { conversationId: id, patch: {} }); }
+      catch { logger.warn({ conversationId: id }, 'Conversation restored; room refresh hint unavailable'); }
+      try { emitChatInboxChanged(fastify); }
+      catch { logger.warn({ conversationId: id }, 'Conversation restored; inbox refresh hint unavailable'); }
       return reply.send(result);
     } catch (error) {
       if (postgresErrorCode(error) === '23505') {
@@ -1024,14 +1059,21 @@ export async function chatRoutes(fastify: FastifyInstance) {
         if (!conversation || conversation.state === 'DELETED') throw new AppError({ statusCode: 409, code: 'CHAT_RESTORE_CONVERSATION_FIRST', message: 'Restore the conversation first.' });
         if (!message.deleted_at) {
           await appendRequiredAudit(request, tx, payload.sub, 'CHAT_MESSAGE_RESTORE', 'ChatMessage', id);
-          return { messageId: id, already_restored: true };
+          return { conversationId: message.conversation_id, messageId: id, already_restored: true };
         }
         await verifyMessageObjects(id, tx);
         await tx.update(schema.chatMessages).set({ deleted_at: null }).where(eq(schema.chatMessages.id, id));
         await appendRequiredAudit(request, tx, payload.sub, 'CHAT_MESSAGE_RESTORE', 'ChatMessage', id);
-        return { messageId: id, already_restored: false };
+        return { conversationId: message.conversation_id, messageId: id, already_restored: false };
       });
-      return reply.send(result);
+      const { conversationId, ...response } = result;
+      try { emitChatEvent(fastify, conversationId, 'chat:message:updated', { conversationId, messageId: id, patch: {} }); }
+      catch { logger.warn({ conversationId, messageId: id }, 'Message restored; refresh hint unavailable'); }
+      // Other restore administrators may have an already-open deleted-content
+      // list without belonging to this conversation. Share no content or ID.
+      try { emitChatInboxChanged(fastify); }
+      catch { logger.warn({ conversationId, messageId: id }, 'Message restored; inbox refresh hint unavailable'); }
+      return reply.send(response);
     } catch (error) { return respondWithError(reply, error); }
   });
 

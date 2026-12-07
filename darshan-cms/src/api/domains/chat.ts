@@ -130,6 +130,20 @@ export const normalizeChatError = (error: unknown): ChatNormalizedError => {
   };
 };
 
+export interface DeletedChatMessagePreview {
+  id: string;
+  conversation_id: string;
+  sender_id?: string;
+  deleted_at: string;
+  created_at?: string;
+  body_text?: string | null;
+  preview_truncated?: boolean;
+  conversation_title?: string | null;
+  sender_first_name?: string | null;
+  sender_last_name?: string | null;
+  preview_attachments?: Array<{ name: string; content_type?: string | null }>;
+}
+
 export const chatApi = {
   getAttachmentMedia: (conversationId: string, mediaId: string, signal?: AbortSignal) =>
     apiClient.request<MediaAsset>({
@@ -138,7 +152,7 @@ export const chatApi = {
       signal,
     }),
   deletedConversations: (page = 1, signal?: AbortSignal) => apiClient.request<{ items: Array<{ id: string; title: string | null; type: string; deleted_at: string }> }>({ path: `${endpoints.chat.deletedConversations}?page=${page}`, method: 'GET', signal }),
-  deletedMessages: (page = 1, signal?: AbortSignal) => apiClient.request<{ items: Array<{ id: string; conversation_id: string; deleted_at: string }> }>({ path: `${endpoints.chat.deletedMessages}?page=${page}`, method: 'GET', signal }),
+  deletedMessages: (page = 1, signal?: AbortSignal) => apiClient.request<{ items: DeletedChatMessagePreview[] }>({ path: `${endpoints.chat.deletedMessages}?page=${page}`, method: 'GET', signal }),
   restoreConversation: (id: string) => apiClient.request<{ conversationId: string; already_restored: boolean }>({ path: endpoints.chat.restoreConversation(id), method: 'POST' }),
   restoreMessage: (id: string) => apiClient.request<{ messageId: string; already_restored: boolean }>({ path: endpoints.chat.restoreMessage(id), method: 'POST' }),
   createDm: (otherUserId: string) =>

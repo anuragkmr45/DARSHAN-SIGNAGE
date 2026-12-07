@@ -53,8 +53,8 @@ const Auth = () => {
       setFormError("Enter a valid email address.");
       return;
     }
-    if (password.length < 8) {
-      setFormError("Enter your password. It must contain at least 8 characters.");
+    if (!password.length) {
+      setFormError("Enter your existing password.");
       return;
     }
 
@@ -120,6 +120,7 @@ const Auth = () => {
                   {showPassword ? <EyeOff aria-hidden="true" className="h-4 w-4" /> : <Eye aria-hidden="true" className="h-4 w-4" />}
                 </button>
               </div>
+              <p className="text-xs text-muted-foreground">Enter your existing account password. New-password requirements apply when an account is created or its password is changed.</p>
             </div>
 
             {formError && <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">{formError}</p>}
