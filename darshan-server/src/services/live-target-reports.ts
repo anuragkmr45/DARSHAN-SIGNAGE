@@ -32,7 +32,8 @@ export async function getLiveTargetReports(payload: Pick<JWTPayload, 'sub' | 'jt
         const screen = screens.find(row => row.id === screenId), selected = latest.get(screenId), observation = selected?.observation, admission = selected?.admission;
         const screenName = screen && context.actor?.ability.can('read', subject('Screen', screen) as never, 'name') ? screen.name : null;
         const bound = admission && observation && admission.runtime_session_id === observation.runtime_session_id &&
-          admission.participant_id === `receiver_${screenId}_${admission.runtime_session_id}`;
+          (admission.participant_id === `receiver_${screenId}_${admission.runtime_session_id}_${admission.id}` ||
+            admission.participant_id === `receiver_${screenId}_${admission.runtime_session_id}`);
         const age = observation ? now - observation.received_at.getTime() : null;
         // Fallback reasons are diagnostics codes only. Never reflect arbitrary
         // client text which may contain paths, URLs or transient credentials.

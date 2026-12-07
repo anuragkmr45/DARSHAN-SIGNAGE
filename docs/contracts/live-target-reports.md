@@ -25,7 +25,12 @@ sequence, connection, subscription, frame, audio, fallback_ready, fallback_reaso
 ```
 
 The latest sequence-ordered observation must match its admission's runtime and
-canonical receiver participant identity. Freshness uses **server receipt time**,
+canonical receiver participant identity. The current identity binds the exact admission as
+`receiver_<screen UUID>_<runtime UUID>_<admission UUID>`. Retained legacy
+`receiver_<screen UUID>_<runtime UUID>` identities remain supported. Both forms
+require whole-string equality and the observation's exact admission/runtime
+binding; a different suffix, screen, runtime or presenter identity is Unknown.
+Freshness uses **server receipt time**,
 not a player clock. An active current admission with a valid report aged at most
 ten seconds can be Fresh. Missing reports/admissions, pending/revoked admissions,
 stale reports, runtime mismatches, disabled/stopped/obsolete authority, inactive

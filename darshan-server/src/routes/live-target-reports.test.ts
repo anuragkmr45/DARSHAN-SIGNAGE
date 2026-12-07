@@ -76,11 +76,12 @@ describe('current live target reports on an owned PostgreSQL database', () => {
     await pool.query(`INSERT INTO live_occurrence_controls(occurrence_id,generation,current_run_id) VALUES($1,$2,$3) ON CONFLICT(occurrence_id) DO UPDATE SET generation=$2,current_run_id=$3`, [data.id, generation, id]);
     return { id, generation };
   }
-  async function admission(run: { id: string; generation: number }, screen: string, state = 'ACTIVE', createdAt = new Date()) {
+  async function admission(run: { id: string; generation: number }, screen: string, state = 'ACTIVE', createdAt = new Date(),
+    options: { participantId?: (id: string, runtime: string) => string } = {}) {
     const id = randomUUID(), runtime = randomUUID();
     await pool.query(`INSERT INTO live_admissions(id,run_id,generation,role,participant_id,screen_id,certificate_serial,runtime_session_id,readiness,state,created_at,revoked_at,teardown_confirmed_at)
       VALUES($1,$2,$3,'receiver',$4,$5,'SYNTHETIC_PRIVATE_CERTIFICATE_SERIAL',$6,'{}',$7,$8,$9,$9)`,
-    [id, run.id, run.generation, `receiver_${screen}_${runtime}`, screen, runtime, state, createdAt.toISOString(), state === 'REVOKED' ? new Date().toISOString() : null]);
+    [id, run.id, run.generation, options.participantId?.(id, runtime) ?? `receiver_${screen}_${runtime}_${id}`, screen, runtime, state, createdAt.toISOString(), state === 'REVOKED' ? new Date().toISOString() : null]);
     return { id, runtime };
   }
   async function observe(admission: { id: string; runtime: string }, change: { runtime?: string; age?: number; frame?: string; fallback?: boolean; reason?: string } = {}) {
@@ -109,7 +110,7 @@ describe('current live target reports on an owned PostgreSQL database', () => {
       await pool.query(`CREATE TABLE ${quote(table)} (${definitions.join(',')})`);
     }
     await pool.query(`CREATE EXTENSION btree_gist WITH SCHEMA ${quote(namespace)}`);
-    for (const migration of ['0057_live_broadcast_sessions.sql', '0058_live_scheduling.sql', '0060_live_runtime_authority.sql']) {
+    for (const migration of ['0057_live_broadcast_sessions.sql', '0058_live_scheduling.sql', '0060_live_runtime_authority.sql', '0064_live_runtime_utc_defaults.sql']) {
       const client = await pool.connect(); try { await client.query('BEGIN'); await client.query(await readFile(new URL(`../../drizzle/migrations/${migration}`, import.meta.url), 'utf8')); await client.query('COMMIT'); }
       catch (error) { await client.query('ROLLBACK'); throw error; } finally { client.release(); }
     }
@@ -131,6 +132,35 @@ describe('current live target reports on an owned PostgreSQL database', () => {
     expect(result.json().targets[0]).toMatchObject({ screen_name: null, freshness: 'FRESH', reason: null, report: { connection: 'CONNECTED', frame: 'NONE', audio: 'NONE' } });
     expect(result.json().targets[1]).toMatchObject({ freshness: 'UNKNOWN', reason: 'NO_ADMISSION', received_at: null, age_ms: null, report: null });
     expect(result.body).not.toContain('NEVER_RETURN_THIS'); expect(result.body).not.toContain('PRIVATE_CERTIFICATE'); expect(result.body).not.toContain(outside); expect(result.body).not.toContain('ticket');
+  });
+  it('projects a fresh report for the exact current admission identity and preserves exact legacy identities', async () => {
+    const data = await seed(), active = await run(data), current = await admission(active, data.screenIds[0]),
+      legacy = await admission(active, data.screenIds[1], 'ACTIVE', new Date(), { participantId: (_id, runtime) => `receiver_${data.screenIds[1]}_${runtime}` });
+    await observe(current, { frame: 'READY' }); await observe(legacy, { frame: 'READY' });
+    const result = await invoke(presenter, data.id); expect(result.statusCode, result.body).toBe(200);
+    for (const target of result.json().targets.slice(0, 2)) expect(target).toMatchObject({ freshness: 'FRESH', reason: null,
+      received_at: expect.any(String), age_ms: expect.any(Number), report: { connection: 'CONNECTED', subscription: 'SUBSCRIBED', frame: 'READY' } });
+    expect(result.body).not.toContain(current.id); expect(result.body).not.toContain(current.runtime); expect(result.body).not.toContain('receiver_');
+  });
+  it.each(['wrong-admission', 'wrong-screen', 'wrong-runtime', 'truncated', 'extra-suffix', 'presenter'] as const)(
+    'does not project an observation whose participant has a %s identity', async kind => {
+      const data = await seed(), active = await run(data), joined = await admission(active, data.screenIds[0], 'ACTIVE', new Date(), { participantId: (id, runtime) => {
+        const canonical = `receiver_${data.screenIds[0]}_${runtime}_${id}`;
+        return kind === 'wrong-admission' ? `receiver_${data.screenIds[0]}_${runtime}_${randomUUID()}`
+          : kind === 'wrong-screen' ? `receiver_${randomUUID()}_${runtime}_${id}`
+          : kind === 'wrong-runtime' ? `receiver_${data.screenIds[0]}_${randomUUID()}_${id}`
+          : kind === 'truncated' ? canonical.slice(0, -1) : kind === 'extra-suffix' ? `${canonical}_unexpected` : `presenter_${active.id}`;
+      } }); await observe(joined, { frame: 'READY' });
+      const result = await invoke(presenter, data.id); expect(result.statusCode, result.body).toBe(200);
+      expect(result.json().targets[0]).toMatchObject({ freshness: 'UNKNOWN', reason: 'RUNTIME_MISMATCH', received_at: null, age_ms: null, report: null });
+    });
+  it('does not project a presenter admission or observation as a receiver report', async () => {
+    const data = await seed(), active = await run(data), joined = { id: randomUUID(), runtime: randomUUID() };
+    await pool.query(`INSERT INTO live_admissions(id,run_id,generation,role,participant_id,user_id,session_jti,runtime_session_id,state)
+      VALUES($1,$2,$3,'presenter',$4,$5,$6,$7,'ACTIVE')`, [joined.id, active.id, active.generation, `presenter_${active.id}`, presenter.id, presenter.token, joined.runtime]);
+    await observe(joined, { frame: 'READY' });
+    const result = await invoke(presenter, data.id); expect(result.statusCode, result.body).toBe(200);
+    expect(result.json().targets[0]).toMatchObject({ freshness: 'UNKNOWN', reason: 'NO_ADMISSION', received_at: null, age_ms: null, report: null });
   });
   it('requires current record-bound source/department and session authorization, not token-carried cached grants', async () => {
     const data = await seed(); expect((await invoke(foreign, data.id)).statusCode).toBe(403);
