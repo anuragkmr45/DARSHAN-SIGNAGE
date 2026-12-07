@@ -364,52 +364,85 @@ export class DefaultMediaService extends EventEmitter {
     }
 
     const cacheManager = getCacheManager()
-    const descriptor = immutableMediaDescriptor(media)
-    if (this.strictMedia && !descriptor) throw new CacheError('Default media has no immutable delivered-object descriptor', { reason: 'INVALID_MEDIA_DESCRIPTOR' })
-    const cacheRevision = descriptor?.sha256
-    const cacheKey = buildRevisionedCacheKey(mediaId, cacheRevision)
-    const cacheUrl = media.media_url
-    if (descriptor && /^[a-f0-9-]{36}$/i.test(mediaId)) {
-      const hash = descriptor.sha256
-      const owner = { publishId: `${hash.slice(0, 8)}-${hash.slice(8, 12)}-4${hash.slice(13, 16)}-8${hash.slice(17, 20)}-${hash.slice(20, 32)}`, scheduleItemId: mediaId }
-      if (this.defaultPin && (this.defaultPin.publishId !== owner.publishId || this.defaultPin.scheduleItemId !== owner.scheduleItemId)) this.releaseDefaultPin()
-      this.defaultPin = owner
-      await cacheManager.pinPublishedOccurrence(owner, [{ cacheKey, ...descriptor }], { retainMissing: true, protectKeys: [cacheKey] })
-    }
-
+    const generation = this.refreshGeneration
+    let invalidated = false
+    const unsubscribe = cacheManager.onInvalidated(() => { invalidated = true })
+    let pinOwner: PublishedCachePinOwner | undefined
     try {
-      if (cacheUrl) {
-        await cacheManager.add(cacheKey, cacheUrl, descriptor?.sha256 ?? media.fallback_media_sha256, {
-          expectedSize: descriptor?.size,
-          contentType: media.content_type,
-          source: 'DEFAULT_MEDIA',
-          defaultMediaVersion: media.fallback_media_revision || media.id,
-          playbackMode: 'default',
-        })
+      const descriptor = immutableMediaDescriptor(media)
+      if (this.strictMedia && !descriptor) throw new CacheError('Default media has no immutable delivered-object descriptor', { reason: 'INVALID_MEDIA_DESCRIPTOR' })
+      const cacheRevision = descriptor?.sha256
+      const cacheKey = buildRevisionedCacheKey(mediaId, cacheRevision)
+      const cacheUrl = media.media_url
+      if (descriptor && /^[a-f0-9-]{36}$/i.test(mediaId)) {
+        const hash = descriptor.sha256
+        const owner = { publishId: `${hash.slice(0, 8)}-${hash.slice(8, 12)}-4${hash.slice(13, 16)}-8${hash.slice(17, 20)}-${hash.slice(20, 32)}`, scheduleItemId: mediaId }
+        if (this.defaultPin && (this.defaultPin.publishId !== owner.publishId || this.defaultPin.scheduleItemId !== owner.scheduleItemId)) this.releaseDefaultPin()
+        this.defaultPin = owner
+        pinOwner = owner
+        await cacheManager.pinPublishedOccurrence(owner, [{ cacheKey, ...descriptor }], { retainMissing: true, protectKeys: [cacheKey] })
+      }
+
+      try {
+        if (cacheUrl) {
+          await cacheManager.add(cacheKey, cacheUrl, descriptor?.sha256 ?? media.fallback_media_sha256, {
+            expectedSize: descriptor?.size,
+            contentType: media.content_type,
+            source: 'DEFAULT_MEDIA',
+            defaultMediaVersion: media.fallback_media_revision || media.id,
+            playbackMode: 'default',
+          })
+        }
+      } catch (error) {
+        if (error instanceof CacheError && error.details?.['reason'] === 'URL_EXPIRED') throw error
+        logger.warn({ error, mediaId }, 'Failed to cache resolved default media')
+      }
+
+      const verified = descriptor ? await cacheManager.getVerified(cacheKey, descriptor.sha256, descriptor.size, media.content_type) : undefined
+      const cached = descriptor ? verified && { cacheKey, localPath: verified } : await cacheManager.resolveRevisioned(mediaId, cacheRevision, media.content_type)
+      if (!cached) {
+        if (this.strictMedia || descriptor) throw new CacheError('Default immutable media is not verified locally', { reason: 'MEDIA_NOT_VERIFIED' })
+        return payload
+      }
+
+      if (pinOwner) {
+        const assertCurrent = (): void => {
+          // A guard read can synchronously fence this preparation. Check its
+          // generation/owner only after that read, including after pin I/O.
+          const allowed = !this.strictMedia || !getSecurePlaybackGuard().isPlaybackLocked()
+          if (!allowed || invalidated || generation !== this.refreshGeneration || this.defaultPin !== pinOwner ||
+            (this.strictMedia && (!this.selectedDefault || this.selectedDefault.media_id !== mediaId || this.selectedDefault.version !== payload.version))) {
+            throw new CacheError('Obsolete default media preparation cancelled', { reason: 'MEDIA_PREPARATION_CANCELLED' })
+          }
+        }
+        assertCurrent()
+        // A missing-key lookup during the download can prune its preparation
+        // pin. Claim it again only against the delivered, freshly verified file.
+        const readiness = await cacheManager.pinPublishedOccurrence(pinOwner, [{ cacheKey, ...descriptor! }], { protectKeys: [cacheKey] })
+        assertCurrent()
+        if (!readiness.ready || !cacheManager.isPublishedOccurrenceReady(pinOwner)) {
+          throw new CacheError('Default immutable media protection is not ready', { reason: 'MEDIA_NOT_VERIFIED' })
+        }
+      }
+
+      return {
+        ...payload,
+        media: {
+          ...media,
+          local_path: cached.localPath,
+          local_url: `${pathToFileURL(cached.localPath).toString()}${
+            media.fallback_media_revision
+              ? `?revision=${encodeURIComponent(media.fallback_media_revision)}`
+              : ''
+          }`,
+        },
       }
     } catch (error) {
-      if (error instanceof CacheError && error.details?.['reason'] === 'URL_EXPIRED') throw error
-      logger.warn({ error, mediaId }, 'Failed to cache resolved default media')
-    }
-
-    const verified = descriptor ? await cacheManager.getVerified(cacheKey, descriptor.sha256, descriptor.size, media.content_type) : undefined
-    const cached = descriptor ? verified && { cacheKey, localPath: verified } : await cacheManager.resolveRevisioned(mediaId, cacheRevision, media.content_type)
-    if (!cached) {
-      if (this.strictMedia || descriptor) throw new CacheError('Default immutable media is not verified locally', { reason: 'MEDIA_NOT_VERIFIED' })
-      return payload
-    }
-
-    return {
-      ...payload,
-      media: {
-        ...media,
-        local_path: cached.localPath,
-        local_url: `${pathToFileURL(cached.localPath).toString()}${
-          media.fallback_media_revision
-            ? `?revision=${encodeURIComponent(media.fallback_media_revision)}`
-            : ''
-        }`,
-      },
+      // A late old preparation must never release a newer same-owner claim.
+      if (pinOwner && this.defaultPin === pinOwner) this.releaseDefaultPin()
+      throw error
+    } finally {
+      unsubscribe()
     }
   }
 

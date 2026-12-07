@@ -611,9 +611,10 @@ export class PlayerFlow extends EventEmitter {
       // not revisit that unchanged version until the next safety poll.
       const selection = getSnapshotManager().getPlaybackControl()?.selection
       const defaults = getDefaultMediaService()
-      const currentDefault = defaults.getCurrent()
-      if (selection?.kind === 'default' && !securePlaybackGuard.isPlaybackLocked() &&
-        (currentDefault.media_id !== selection.media_id || currentDefault.version !== selection.version || !currentDefault.media)) {
+      if (selection?.kind === 'default' && !securePlaybackGuard.isPlaybackLocked()) {
+        // Cached metadata is not the current authenticated object descriptor.
+        // Resolve it again so verified warm bytes acquire the existing default
+        // pin without another media download and survive normal shutdown.
         // DefaultMediaService rechecks the signed selection, generation and
         // security fence around hydration; a superseding owner cannot install
         // this request's obsolete bytes.

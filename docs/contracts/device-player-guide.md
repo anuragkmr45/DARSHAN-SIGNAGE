@@ -77,6 +77,8 @@ Never send media bytes, screenshots, logs, full snapshots, or proof-of-play batc
 
 - Reboot is not reinstall. The player reloads local state and revalidates identity.
 - If backend validates the same identity, playback/heartbeat/realtime/default-media/snapshot flows start.
+- A freshly authorized default selection resolves current media metadata during bootstrap even when its ID and version match the disk cache. Matching immutable bytes are verified and reused without another media download, and the current default pin preserves them through normal shutdown. A cold download re-establishes that pin against its verified delivered bytes; a purge or superseding selection cannot reclaim the old preparation's pin. Cached metadata and retained bytes do not grant playback authority; released defaults, retired unprotected Live cache entries, and explicit cache purges retain their normal cleanup behavior.
+- Once current playback authority is required, saved pairing-validation timestamps cannot supply or renew its lease. Startup stays locked until fresh authority arrives and does not itself purge warm files. Genuine authenticated lease expiry, suspend invalidation, and revocation retain their existing lock and purge behavior.
 - If backend is temporarily unavailable after recent validation, offline grace may allow cached playback.
 - Secure offline policy can stop visible playback after a shorter backend-validation lease when configured.
 - If identity is revoked, orphaned, missing, or environment-mismatched, the player enters recovery/OTP behavior.

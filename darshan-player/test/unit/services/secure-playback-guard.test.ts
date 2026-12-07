@@ -25,6 +25,69 @@ describe('secure playback guard', () => {
     }
   })
 
+  for (const ageMs of [1000, 240000]) it(`keeps required-fresh startup locked without purging from a ${ageMs}ms-old pairing seed`, () => {
+    clock = sinon.useFakeTimers({ now: Date.parse('2026-12-07T19:00:00Z') })
+    const { SecurePlaybackGuard } = require('../../../src/main/services/secure-playback-guard')
+    const guard = new SecurePlaybackGuard({ configProvider: () => makeConfig({ offlinePlaybackPolicy: 'standard', playbackLeaseMs: 120000 }) })
+    const purge = sinon.spy(); guard.on('purge-requested', purge)
+    try {
+      guard.requireFreshPlaybackAuthority('persisted-authority-restart')
+      guard.seedBackendSuccess(Date.now() - ageMs)
+      const status = guard.getStatus()
+      expect(status.locked).to.equal(true)
+      expect(status.purgeDue).to.equal(false)
+      expect(status.lastBackendSuccessAt).to.equal(undefined)
+      expect(purge.called).to.equal(false)
+    } finally { guard.reset() }
+  })
+
+  it('does not let a pairing seed extend a finite authenticated backend deadline under accepted authority', () => {
+    clock = sinon.useFakeTimers({ now: Date.parse('2026-12-07T19:00:00Z') })
+    const { SecurePlaybackGuard } = require('../../../src/main/services/secure-playback-guard')
+    const guard = new SecurePlaybackGuard({ configProvider: () => makeConfig({ offlinePlaybackPolicy: 'standard', playbackLeaseMs: 1000 }) })
+    const purge = sinon.spy(); guard.on('purge-requested', purge)
+    try {
+      guard.markBackendSuccess('authenticated-bootstrap')
+      guard.markPlaybackAuthoritySuccess('accepted-current-control', 5000)
+      clock.tick(500)
+      guard.seedBackendSuccess(Date.now())
+      clock.tick(501)
+      expect(guard.getStatus().locked).to.equal(true)
+      expect(guard.getStatus().purgeDue).to.equal(true)
+      expect(purge.calledOnce).to.equal(true)
+      guard.seedBackendSuccess(Date.now())
+      expect(guard.getStatus().locked).to.equal(true)
+      expect(purge.calledOnce).to.equal(true)
+    } finally { guard.reset() }
+  })
+
+  for (const ageMs of [100, 2000]) it(`preserves legacy secure pairing-seed behavior at age ${ageMs}ms`, () => {
+    clock = sinon.useFakeTimers({ now: Date.parse('2026-12-07T19:00:00Z') })
+    const { SecurePlaybackGuard } = require('../../../src/main/services/secure-playback-guard')
+    const guard = new SecurePlaybackGuard({ configProvider: () => makeConfig({ offlinePlaybackPolicy: 'secure', playbackLeaseMs: 1000 }) })
+    try {
+      guard.seedBackendSuccess(Date.now() - ageMs)
+      expect(guard.getStatus().locked).to.equal(ageMs > 1000)
+      expect(guard.getStatus().purgeDue).to.equal(ageMs > 1000)
+    } finally { guard.reset() }
+  })
+
+  it('retains immediate purge for genuine suspended authority and refuses a pairing seed recovery', () => {
+    clock = sinon.useFakeTimers({ now: Date.parse('2026-12-07T19:00:00Z') })
+    const { SecurePlaybackGuard } = require('../../../src/main/services/secure-playback-guard')
+    const guard = new SecurePlaybackGuard({ configProvider: () => makeConfig({ offlinePlaybackPolicy: 'standard', playbackLeaseMs: 120000 }) })
+    const purge = sinon.spy(); guard.on('purge-requested', purge)
+    try {
+      guard.markBackendSuccess('authenticated-bootstrap')
+      guard.markPlaybackAuthoritySuccess('accepted-current-control', 120000)
+      guard.invalidatePlaybackAuthority('suspend')
+      guard.seedBackendSuccess(Date.now())
+      expect(guard.getStatus().locked).to.equal(true)
+      expect(guard.getStatus().purgeDue).to.equal(true)
+      expect(purge.calledOnce).to.equal(true)
+    } finally { guard.reset() }
+  })
+
   it('TD-24 accepted authority deadline cannot be renewed by bare connectivity or wall-clock rollback', () => {
     clock = sinon.useFakeTimers({ now: Date.parse('2026-11-28T10:00:00Z'), shouldAdvanceTime: false })
     const { SecurePlaybackGuard } = require('../../../src/main/services/secure-playback-guard')

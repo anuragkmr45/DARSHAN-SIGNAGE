@@ -37,6 +37,9 @@ export class SecurePlaybackGuard extends EventEmitter {
   }
 
   seedBackendSuccess(timestampMs?: number | null): void {
+    // Persisted pairing validation can seed legacy grace, never the backend
+    // anchor of a protocol-required playback authority lease.
+    if (this.authorityDeadline !== undefined) return
     const now = this.now()
     if (!Number.isFinite(timestampMs) || Number(timestampMs) <= 0 || Number(timestampMs) > now) {
       return
