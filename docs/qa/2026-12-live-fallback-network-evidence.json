@@ -109,5 +109,134 @@
       "sha256": "8100fc9bf4b0a9c67f18fe1a26f441a450dfbc64a7a787f4e069500adef66e0f",
       "bytes": 275055
     }
-  ]
+  ],
+  "controlled_wifi_trial": {
+    "schema_version": 1,
+    "recorded_utc": "2026-12-08T08:15:46.633575+00:00",
+    "product_source_revision": "590922b5c4db6b6f87b25e88deade1a025a30ec8",
+    "branch": "release-01",
+    "player_asar_sha256": "454db9d0e0bc9df8e5bf328d2d30c8d6345bc5278470ce81ee431946ccaaa1d8",
+    "decision": "CANDIDATE ONLY",
+    "software_fix_claimed": false,
+    "permanent_network_fix_claimed": false,
+    "checks": [
+      {
+        "check": "Runtime-only power-save OFF trial applied and original ON/default restored",
+        "status": "PASS"
+      },
+      {
+        "check": "Same actual Windows receiver moving Live for 732.132 seconds",
+        "status": "PASS"
+      },
+      {
+        "check": "Generated canvas source selection",
+        "status": "SIMULATED"
+      },
+      {
+        "check": "Exact CMS Take Down, publisher denial, thirteen cleanup checks and zero participants/capacity",
+        "status": "PASS"
+      },
+      {
+        "check": "Receiver continuity from last observed Live to exact Take Down",
+        "status": "BLOCKED"
+      },
+      {
+        "check": "Current receiver Take Down denial with valid active identity",
+        "status": "NOT RUN"
+      },
+      {
+        "check": "Windows default restoration, recorder removal, exact QA restoration and host-cohort restoration",
+        "status": "BLOCKED"
+      },
+      {
+        "check": "Physical network cause, permanent remediation and post-remediation acceptance",
+        "status": "BLOCKED"
+      }
+    ],
+    "trial": {
+      "runtime_power_save_off_at_utc": "2026-12-08T07:48:01.608894Z",
+      "original_runtime_restored_at_utc": "2026-12-08T08:13:43.976297Z",
+      "persistent_policy": "default unchanged",
+      "first_matching_live_utc": "2026-12-08T07:57:38.100Z",
+      "last_matching_live_utc": "2026-12-08T08:09:50.232Z",
+      "duration_seconds": 732.132,
+      "healthy_samples": 1463,
+      "admission_id": "86efa754-e869-4ddf-bc4f-9dc101fe0b45",
+      "decoded_frames_start": 4,
+      "decoded_frames_end": 7022,
+      "distinct_pixel_hashes": 1463,
+      "first_observer_failure_utc": "2026-12-08T08:09:52.632Z",
+      "last_receiver_authorization_utc": "2026-12-08T08:09:49.917Z",
+      "CMS_take_down_commit_utc": "2026-12-08T08:10:52.853Z",
+      "teardown_confirmed_utc": "2026-12-08T08:10:53.668Z",
+      "publisher_successful_renewals": 265,
+      "receiver_take_down_causality_proven": false,
+      "SSH_master_disappearance_cause": "not established"
+    },
+    "limits": [
+      "Single ON failure and bounded OFF success do not establish a physical cause or permanent fix.",
+      "Generated source selection; actual Windows decoding/application pixels, not physical-panel or normal chooser qualification.",
+      "Late approved-window start; no scheduled-window beginning coverage.",
+      "Same R2 10/10/3-second fallback; original 30/30/30-second draft remains unrun.",
+      "No final Windows probe collection or protected restore proof after access loss.",
+      "Guarded temporary host cohort retained pending Windows QA restoration; no production deployment or push."
+    ],
+    "references": [
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-wifi-trial-20261208/windows-native-live-samples-2026-12-08T07-57-32-449Z.json",
+        "sha256": "98a198b3f39788c1a1c8e5acb997f25929d97c204b2ccd921749dad33e8e7e37",
+        "bytes": 2744649
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-wifi-trial-20261208/native-end-vs-takedown-qualification-r1.json",
+        "sha256": "ca6b4ad9d69abb48678f9349ff04806ebfda40506673b648daf25752aa8a79e7",
+        "bytes": 5183
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-wifi-trial-20261208/wifi-power-off-main-r1.json",
+        "sha256": "9ef62ace8fbc389c1c640eee28d0d2cf20d94ca842b3f17cc1b99ff834989142",
+        "bytes": 327738
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-wifi-trial-20261208/linux-network-boundary-2026-12-08T07-52-00-344Z-summary.json",
+        "sha256": "6425ddc57a1d9dec472bd40a12ede77bbca1a64a6f7cd17335dbcab259284626",
+        "bytes": 1026
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-wifi-trial-20261208/terminal-capacity-summary-wifi-power-off-r1.json",
+        "sha256": "79913d8618e0a451cb193d266bc1c50e8b8c4a30ae733f16e0088203388afae0",
+        "bytes": 3339
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-wifi-trial-20261208/exact-live-cleanup-post-cms-takedown-wifi-power-off-r1.json",
+        "sha256": "03849efb4976c0981fe9713cf7b20c7acf8e347178b96d997e6a5a478fd3a0f1",
+        "bytes": 9945
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-wifi-trial-20261208/wifi-runtime-before-r1.json",
+        "sha256": "88469b38a6c0a6a78e78329f4b0c730097d752c6b3531c5f847ff446a9762cd9",
+        "bytes": 479
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-wifi-trial-20261208/wifi-runtime-off-r1.json",
+        "sha256": "64d2bb9294da44d952140c533d68a237a5decce8000dd5537fc577d45f00f68b",
+        "bytes": 329
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-wifi-trial-20261208/wifi-runtime-restore-r1.json",
+        "sha256": "a9a73282d420c156f6e0554d2ff4734373031caa6d3ad6220c89c9c6855d115e",
+        "bytes": 237
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-wifi-trial-20261208/cms-exact-take-down-b748-r1.png",
+        "sha256": "7b7add64d9bd46c49c3452672b7cf48847222bcc319c280928989d2a9256b320",
+        "bytes": 84335
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-user-20261208/publisher-post-takedown-denial-r3-2026-12-08T08-12-06-417Z.json",
+        "sha256": "554b37048dab3bfe8b494927f3d2992329a7a9b09b858082c7ec653a32eedc44",
+        "bytes": 3647
+      }
+    ]
+  }
 }
