@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "recorded_utc": "2026-12-08T07:27:47.660000+00:00",
+  "product_source_revision": "590922b5c4db6b6f87b25e88deade1a025a30ec8",
+  "branch": "release-01",
+  "player_asar_sha256": "454db9d0e0bc9df8e5bf328d2d30c8d6345bc5278470ce81ee431946ccaaa1d8",
+  "software_fix_claimed": false,
+  "decision": "CANDIDATE ONLY",
+  "checks": [
+    {
+      "check": "R1 bounded actual Windows moving playback",
+      "status": "PASS"
+    },
+    {
+      "check": "Source selection via generated canvas",
+      "status": "SIMULATED"
+    },
+    {
+      "check": "R1 exact CMS Take Down, visible default, teardown and valid old-admission denial",
+      "status": "PASS"
+    },
+    {
+      "check": "R2 Live continuity",
+      "status": "FAIL"
+    },
+    {
+      "check": "R2 scheduler retries, task ownership and main-loop measurements",
+      "status": "PASS"
+    },
+    {
+      "check": "R2 exact CMS Take Down, sampled visible default and thirteen cleanup checks",
+      "status": "PASS"
+    },
+    {
+      "check": "R2 final-receiver post-TakeDown authenticated denial",
+      "status": "NOT RUN"
+    },
+    {
+      "check": "Permanent failing-hop remediation and post-remediation acceptance",
+      "status": "BLOCKED"
+    },
+    {
+      "check": "Complete target deployment, fleet, capacity, soak and recovery qualification",
+      "status": "NOT RUN"
+    }
+  ],
+  "cause_boundary": "Four unchanged 1500ms renewal request deadlines elapsed during a Windows host/network response interruption; scheduler continued, then the existing lease expired. Specific failing adapter/AP/hop is not established.",
+  "original_failure_equivalence": "Matching missing-renewal/observation-gap pattern; identical underlying physical cause is not proven. Fallback bytes/layout match but tested slot durations differ.",
+  "evidence_report_workspace_path": "outputs/cms-issues-20261205-r2/DARSHAN-FIX-EVIDENCE.html",
+  "evidence_storage_note": "Selected measurements remain in the preserved local workspace; this compact ledger commits their hashes, not private raw logs.",
+  "references": [
+    {
+      "path": "outputs/cms-issues-20261205-r2/live-fallback-fix-20261208/investigation-summary-r1.json",
+      "sha256": "95e97257152f7745ce1f4a849c83dbf6f36a2353ef26fcd95c0e8900d55d9d3e",
+      "bytes": 21042
+    },
+    {
+      "path": "outputs/cms-issues-20261205-r2/live-fallback-fix-20261208/flight-recorder-r2-lease-expiry-correlation.json",
+      "sha256": "027967aaa67f3107be6920cb0079a9c1fd1704989a98312645604388e19968d4",
+      "bytes": 8441
+    },
+    {
+      "path": "outputs/cms-issues-20261205-r2/live-fallback-fix-20261208/r2-backend-request-correlation-070145-070211-once.json",
+      "sha256": "361fb41796d63c6d6dd24c253e8d288625c04144af8e83f3a3aaa5527944b0b4",
+      "bytes": 44367
+    },
+    {
+      "path": "outputs/cms-issues-20261205-r2/live-fallback-fix-20261208/r2-server-fast-vs-renew-gap-summary.json",
+      "sha256": "997d5f827ac704b532e944f3671ee6f40e01f2f5e6b4eecbdbc914fa1368e1ee",
+      "bytes": 7220
+    },
+    {
+      "path": "outputs/cms-issues-20261205-r2/live-fallback-fix-20261208/windows-r3-health-r3-receiver-rotation-correlation.json",
+      "sha256": "62197aba4e038bd9dff620b0e5186dc7d3b153bcfe4f29e74f9bede18418f27c",
+      "bytes": 25464
+    },
+    {
+      "path": "outputs/cms-issues-20261205-r2/live-fallback-fix-20261208/windows-r3-health-transport-r3-summary.json",
+      "sha256": "05543065972f8c053cf22afb34347adb7514bf4c661ae628b0983396dd211d01",
+      "bytes": 3368
+    },
+    {
+      "path": "outputs/cms-issues-20261205-r2/live-fallback-fix-20261208/terminal-capacity-summary-trace-r1.json",
+      "sha256": "6ce27dd006f9f9b6923112ace4e57e782f5a0e644b7fed5c6a856dcb5bdbf465",
+      "bytes": 3364
+    },
+    {
+      "path": "outputs/cms-issues-20261205-r2/live-fallback-fix-20261208/terminal-capacity-summary-original-observer-r2.json",
+      "sha256": "a23c8440cb10f552350874babe3f9b4a86aba1d36c00e939d3e4004595bfc88c",
+      "bytes": 2676
+    },
+    {
+      "path": "outputs/cms-issues-20261205-r2/live-fallback-fix-20261208/linux-network-boundary-r1-qualification.json",
+      "sha256": "4ed6046979cde447d1fe0a047a00c6c4d5856f243561163a902b799ccdcb929b",
+      "bytes": 2009
+    },
+    {
+      "path": "outputs/cms-issues-20261205-r2/live-fallback-fix-20261208/flight-recorder-restore-r1.json",
+      "sha256": "5e51f848bd990ab68e3c6c16bc1ceb3412ee7e78d28bac3dcbbf29a07f8bc675",
+      "bytes": 1308958
+    },
+    {
+      "path": "outputs/cms-issues-20261205-r2/live-fallback-fix-20261208/fallback-descriptor-parity-one-read.json",
+      "sha256": "ccc1be44ee062a6ddea5b972e99991b91d5a58eb0a394d3b2bd9bd4377f0a2de",
+      "bytes": 7902
+    },
+    {
+      "path": "outputs/cms-issues-20261205-r2/live-fallback-fix-20261208/windows-live-moving-app-frame-r1.png",
+      "sha256": "8100fc9bf4b0a9c67f18fe1a26f441a450dfbc64a7a787f4e069500adef66e0f",
+      "bytes": 275055
+    }
+  ]
+}

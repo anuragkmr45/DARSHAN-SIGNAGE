@@ -1,0 +1,48 @@
+# Windows Live fallback investigation — 8 December 2026
+
+Live continuity **failed** in the captured R2 Windows run. The Player made four renewal attempts which each reached the unchanged 1,500 ms request deadline. Its scheduler kept retrying, but no renewal succeeded before the existing lease expired. The Player then entered fallback and obtained a new admission when connectivity recovered.
+
+No software fix is claimed. Source and Player ASAR remained unchanged throughout this investigation. Do not increase the lease or request deadlines, suppress fallback, or remove teardown/identity checks to mask this failure.
+
+## Tested software and environment
+
+- Branch: `release-01`; product source revision: `590922b5c4db6b6f87b25e88deade1a025a30ec8`.
+- Windows: ANURAGKMR45, `192.168.1.7`, existing paired R3 Player profile.
+- Player ASAR SHA-256: `454db9d0e0bc9df8e5bf328d2d30c8d6345bc5278470ce81ee431946ccaaa1d8`.
+- Existing isolated QA Backend, fresh guarded Media instance and HTTPS gateway on Ubuntu `192.168.1.9`; this was not a complete target-package deployment qualification.
+- Source selection: **SIMULATED** generated moving canvas. Windows decoding, renderer pixels, authenticated API, WebRTC transport and CMS Take Down were actual. Normal desktop capture, microphone and audible playback were not tested.
+
+## Captured failure
+
+Times below are UTC. Native Windows monotonic timings were correlated with its own recorded UTC; the observer did not derive elapsed deadlines from cross-machine wall clocks.
+
+| Time | Verified event |
+| --- | --- |
+| 07:01:51.325–51.608 | Last successful old-receiver renewal, 283 ms in the client trace. |
+| 07:01:54.230 onward | Four renewal attempts timed out after approximately 1,500 ms each; caller cancellation was false. |
+| 07:01:54.513–07:02:00.546 | Both independent Windows public-health paths had three consecutive 2-second response timeouts. |
+| 07:02:01.370 | Player invalidated the admission with `LIVE_LEASE_EXPIRED`; the fifth request was canceled by this invalidation. |
+| 07:02:01.964 / 02.377 | First completed direct-LAN / SSH-loopback health responses after the interruption. |
+| 07:02:07.055 | Native Windows observation showed decoded Live playback with a replacement admission. |
+| 07:04:20.349 | CMS Take Down of the exact R2 publication, before its 07:12 window end. This was separate from the earlier lease expiry. |
+| 07:04:21.007 | R2 run/admissions had confirmed teardown; all 13 cleanup checks and global capacity checks passed. |
+| 07:04:44.221 | Actual Windows app capture verified visible default media, no receiver, online and unlocked. This is a sampled time, not a measured first-restoration deadline. |
+
+The timer/task recorder showed normal retries and cleared task ownership. During the failure the main event-loop histogram stayed healthy; maximum delay over the complete second CPU trace was 88.34 ms. An inspector response took 6,021 ms while native JavaScript continued processing request deadlines and renderer pulses. Therefore that remote observation delay was not a six-second main-process suspension.
+
+Backend logs showed fast local publisher renewals (108–125 ms) and internal authority requests (23–31 ms) during the interruption. No later old-receiver renewal reached the observed request middleware. All 95 requests recorded in that bounded server window completed; this does not mean every attempted Windows request arrived.
+
+The existing SSH TCP connection also showed stalled byte flow and retransmission-timeout inflation to 10,826 ms. Since direct-LAN health failed as well, an SSH-only forwarding defect is not established. The evidence localizes the problem beyond Player scheduling to the shared host/network response path; the exact failing adapter, access point, policy or hop remains unresolved.
+
+## Qualification and preserved evidence
+
+- **PASS:** R1 bounded moving Windows Live observation, exact CMS Take Down, visible default restoration, all 13 cleanup checks, zero participants/capacity, and valid old publisher/receiver denial with positive authentication controls.
+- **FAIL:** R2 Live continuity; the original receiver expired and was replaced before CMS Take Down.
+- **PASS:** R2 exact CMS Take Down, sampled visible default restoration, and confirmed participant/capacity teardown.
+- **NOT RUN:** Take Down denial using R2's final receiver. Its earlier receiver baseline expired before Take Down and must not be used to fabricate that causal proof. The unchanged R1 denial evidence remains separately scoped.
+- **NOT RUN:** Additional draft using the original 30/30/30-second fallback. It was saved without submission after the transport failure was captured. R1/R2 had identical media bytes and layout to the original case, but 10/10/3-second slot durations.
+- **BLOCKED:** Permanent network remediation and post-remediation Live continuity qualification.
+
+The same HTML evidence report remains at `outputs/cms-issues-20261205-r2/DARSHAN-FIX-EVIDENCE.html`. New sanitized measurements are under `outputs/cms-issues-20261205-r2/live-fallback-fix-20261208/`; old reports, signed packages and original measurements are preserved. The companion JSON records selected evidence hashes. Private profiles, signing material and raw credential-bearing logs are excluded from this commit.
+
+Decision: **CANDIDATE ONLY**. Fix and qualify the failing network path, then repeat one actual Windows moving-Live and exact CMS Take Down sequence. No production deployment, final ZIP, or push is authorized by this result. Existing unrun fleet, capacity, soak, recovery and complete-deployment qualifications remain unrun.
