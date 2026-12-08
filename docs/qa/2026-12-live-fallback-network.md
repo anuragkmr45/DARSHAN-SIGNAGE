@@ -1,3 +1,21 @@
+# Current checkpoint — 9 December2026 IST (8 DecemberUTC)
+
+The latest controlled LAN case passed **1261.028seconds of actual Windows moving Live** on one receiver/run/target:2486 healthy samples, no read failures or unhealthy/nonadvancing-frame rows, maximum sample gap554ms. Exact normal CMS Take Down committed at21:02:04.588UTC; all13 strict teardown checks passed, including confirmed admission revocation, zero SFU participants, leases and global/unconfirmed DB capacity. Generated source selection remains **SIMULATED**; actual Windows decoding and app pixels were measured separately.
+
+The preceding15-minute Stop was a **QA fixture defect**: the page retained a900000ms disposal timer although the outer runner allowed1800000ms. The finite QA timer was corrected in a new versioned fixture;10 local boundary checks, independent source/served-byte review and strict browser TLS passed. Production presenter/Player inputs and all authority/lease/TLS/teardown guards stayed unchanged. Media now emits bounded, sanitized host-readiness failure reasons after starting enforcement;36 focused tests and the required check/full suite passed (132pass,10existing opt-in skips,0fail). This diagnostic change is not a claimed network remedy.
+
+**BLOCKED:** the authenticated Windows hold exited255 at21:03:19.652UTC, before its intended six-hour limit; cause is UNKNOWN. Native default/no receiver was observed at21:02:06.728, but the strong READY/frame capture, old receiver renew/ticket denial, final Windows journal collection and exact QA restoration await a visible local password prompt. Neither receiver negative request was sent. The active guarded QA host cohort remains retained pending restoration. Do not infer a bad default state from unavailable CDP access, and do not claim restoration complete.
+
+**FAIL retained:** the publisher runner's integrated post-withdraw probe hit its unchanged1500ms deadline and returned a synthetic408. The matching server request selected410 after1753ms; delivery and the underlying server delay remain unresolved. A separate same-owner authenticated probe of the exact old presenter admission passed both renew and ticket denial410before natural expiry. Expected post-commit phase changes do not count as pre-commit continuity loss; the original failed receipt is preserved.
+
+Earlier network failures remain unresolved. Recovered OFF-trial journals show that direct-LAN responses were interrupted with power saving OFF too; first invalidation was `LIVE_MEDIA_UNAVAILABLE` with about3010ms lease remaining. The earlier lease-expiry interpretation is superseded by a separately saved corrected receipt. The previous recorder, Windows QA state and host cohort were restored before this fresh LAN case. Old cache absence cause remains UNKNOWN. Current Wi-Fi power saving is the original ON/default, with no permanent remediation claim.
+
+Current sanitized results: `outputs/cms-issues-20261205-r2/live-lan-qa-20261209/LAN-LIVE-QUALIFICATION-r1.json`; same HTML report: `outputs/cms-issues-20261205-r2/DARSHAN-FIX-EVIDENCE.html`. The companion committed ledger pins selected actual receipts. Current Media diagnostic image is `sha256:5b51b94926d294c81c07fb52d61b470ef89a61db5a6a8ba7a965179d73343fc4`; unchanged R3 ASAR is `454db9d0e0bc9df8e5bf328d2d30c8d6345bc5278470ce81ee431946ccaaa1d8`.
+
+Decision: **CANDIDATE ONLY**, with current authentication/restoration blockers. No production deployment, final ZIP or push. Full target/fleet/capacity/soak/recovery, physical desktop and audio qualification remain **NOT RUN**. Earlier records below are retained checkpoints; their old pending states are superseded only where the current evidence explicitly says so.
+
+---
+
 # Windows Live fallback investigation — 8 December 2026
 
 Live continuity **failed** in the captured R2 Windows run. The Player made four renewal attempts which each reached the unchanged 1,500 ms request deadline. Its scheduler kept retrying, but no renewal succeeded before the existing lease expired. The Player then entered fallback and obtained a new admission when connectivity recovered.

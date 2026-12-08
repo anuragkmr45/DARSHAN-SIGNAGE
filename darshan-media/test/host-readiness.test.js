@@ -10,10 +10,10 @@ const pulse = sequence => ({ version: 1, node_instance_id: node, managed_instanc
 const mount = '20 1 0:4 / / rw - overlay overlay rw\n21 20 0:5 / /run ro - tmpfs tmpfs rw\n22 21 0:5 / /run/host\\040lease ro - tmpfs tmpfs rw';
 function fixture() {
   let now = 0, value = pulse(1), failure;
-  const invalid = [];
+  const invalid = [], diagnostics = [];
   const gate = createHostReadiness({ file: '/run/host lease/lease.json', nodeInstanceId: node, managedInstanceId: managed, now: () => now,
-    readLease: () => { if (failure) throw new Error('Fixture unavailable'); return value; }, onInvalid: reason => invalid.push(reason) });
-  return { gate, invalid, set: changed => { value = changed; }, advance: amount => { now += amount; }, unreadable: () => { failure = true; },
+    readLease: () => { if (failure) throw new Error('Fixture unavailable'); return value; }, onInvalid: (reason, diagnostic) => { invalid.push(reason); diagnostics.push(diagnostic); } });
+  return { gate, invalid, diagnostics, set: changed => { value = changed; }, advance: amount => { now += amount; }, unreadable: () => { failure = true; },
     arm: () => { assert.equal(gate.check(), false); now += 100; value = pulse(2); assert.equal(gate.check(), true); } };
 }
 test('read-only tmpfs proof uses the deepest component mount and decodes kernel octal path escapes', () => {
@@ -66,8 +66,48 @@ for (const failure of ['stale', 'read', 'regression', 'wrong boot', 'wrong manag
     if (failure === 'clock gap') { f.advance(1001); f.set(pulse(3)); }
     if (failure === 'clock backwards') f.advance(-1);
     assert.equal(f.gate.check(), false); f.set(pulse(100)); assert.equal(f.gate.check(), false); assert.deepEqual(f.invalid, ['HOST_READINESS_LOST']);
+    const causes = { stale: 'LEASE_PROGRESS_STALE', read: 'LEASE_READ_FAILED', regression: 'LEASE_SEQUENCE_REGRESSION', 'wrong boot': 'LEASE_BINDING_INVALID', 'wrong managed': 'LEASE_BINDING_INVALID', 'clock gap': 'LOCAL_CHECK_GAP', 'clock backwards': 'LOCAL_CLOCK_BACKWARDS' };
+    assert.equal(f.diagnostics.length, 1); assert.equal(f.diagnostics[0].cause, causes[failure]);
   });
 }
+test('diagnostics preserve the exact1000ms boundary and cannot re-arm a1001ms failure', () => {
+  const f = fixture(); f.arm(); f.advance(1000); f.set(pulse(3)); assert.equal(f.gate.check(), true);
+  f.advance(1001); f.set(pulse(4)); assert.equal(f.gate.check(), false);
+  assert.equal(f.diagnostics[0].cause, 'LOCAL_CHECK_GAP'); assert.equal(f.diagnostics[0].check_gap_ms, 1001);
+  f.advance(1); f.set(pulse(5)); assert.equal(f.gate.check(), false); assert.equal(f.invalid.length, 1);
+});
+test('read errors retain only fixed stage and allowlisted errno without changing the public error', () => {
+  const f = fileFixture(); f.io.openSync = () => { throw Object.assign(new Error('/private/secret contents'), { code: 'EACCES' }); };
+  assert.throws(() => readHostLeaseFile('/run/host lease/lease.json', f.io), error => {
+    assert.equal(error.code, 'HOST_LEASE_UNAVAILABLE'); assert.equal(error.hostLeaseStage, 'OPEN'); assert.equal(error.hostLeaseErrno, 'EACCES');
+    assert.equal(JSON.stringify(error).includes('/private/secret'), false); return true;
+  });
+});
+test('armed read failure forwards its safe stage and errno exactly once', () => {
+  const file = fileFixture(); let now = 0; const invalid = [];
+  const gate = createHostReadiness({ file: '/run/host lease/lease.json', nodeInstanceId: node, managedInstanceId: managed, now: () => now,
+    readLease: () => readHostLeaseFile('/run/host lease/lease.json', file.io), onInvalid: (reason, diagnostic) => invalid.push({ reason, diagnostic }) });
+  gate.check(); now = 100; file.data(pulse(2)); assert.equal(gate.check(), true);
+  file.io.openSync = () => { throw Object.assign(new Error('secret path'), { code: 'EACCES' }); };
+  now = 101; assert.equal(gate.check(), false); assert.equal(gate.check(), false); assert.equal(invalid.length, 1);
+  assert.equal(invalid[0].reason, 'HOST_READINESS_LOST'); assert.equal(invalid[0].diagnostic.cause, 'LEASE_READ_FAILED');
+  assert.equal(invalid[0].diagnostic.read_stage, 'OPEN'); assert.equal(invalid[0].diagnostic.errno, 'EACCES');
+  assert.equal(JSON.stringify(invalid).includes('secret'), false);
+});
+test('an invalid local clock still permanently fails with a bounded diagnostic', () => {
+  const f = fixture(); f.arm(); f.advance(Infinity); assert.equal(f.gate.check(), false);
+  assert.equal(f.diagnostics[0].cause, 'LOCAL_CLOCK_INVALID'); assert.equal(f.diagnostics[0].local_clock_ms, null);
+  assert.equal(f.gate.check(), false); assert.equal(f.invalid.length, 1);
+});
+test('a failed diagnostic property cannot suppress one-shot invalidation', () => {
+  let now = 0, value = pulse(1), broken = false; const invalid = [];
+  const gate = createHostReadiness({ file: '/run/host/lease.json', nodeInstanceId: node, managedInstanceId: managed, now: () => now,
+    readLease: () => { if (broken) throw Object.defineProperty(new Error(), 'hostLeaseStage', { get() { throw Error('diagnostic failed'); } }); return value; },
+    onInvalid: reason => invalid.push(reason) });
+  gate.check(); now = 100; value = pulse(2); assert.equal(gate.check(), true);
+  broken = true; now = 101; assert.equal(gate.check(), false); assert.deepEqual(invalid, ['HOST_READINESS_LOST']);
+  broken = false; now = 102; value = pulse(3); assert.equal(gate.check(), false); assert.equal(invalid.length, 1);
+});
 test('backend grants fail closed without a gate, while explicit injected-strict protocol tests remain ungated', async () => {
   const options = { adapter: {}, isolate: async () => {}, signalUrl: 'wss://test.invalid', strictAuthority: { mode: 'backend', nodeInstanceId: node, authorityEpoch: randomUUID(), verifyAuthority: async () => { throw new Error('Must not call'); } } };
   const controller = new AdmissionController(options); assert.equal(controller.health().status, 'starting'); assert.equal(controller.health().accepting_new_runs, false);

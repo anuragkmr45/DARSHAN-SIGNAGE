@@ -15,6 +15,7 @@ const required = (name) => {
 };
 export async function start() {
   let controller;
+  let hostReadinessFailure;
   const runtime = loadMediaRuntimeConfig(process.env, { supervised: Boolean(process.send),
     onAuthorityInvalid: () => { void controller?.isolateNode('AUTHORITY_CONFIGURATION_CHANGED'); } });
   const { upstreamUrl } = runtime;
@@ -29,7 +30,7 @@ export async function start() {
       };
       const timer = setTimeout(() => { process.off('message', onMessage); reject(new Error('ISOLATION_ACK_TIMEOUT')); }, 3000);
       process.on('message', onMessage);
-      process.send({ type: 'isolate', reason }, (error) => {
+      process.send({ type: 'isolate', reason, ...(reason === 'HOST_READINESS_LOST' && hostReadinessFailure ? { host_readiness: hostReadinessFailure } : {}) }, (error) => {
         if (error) { clearTimeout(timer); process.off('message', onMessage); reject(new Error('SUPERVISOR_UNAVAILABLE')); }
       });
     });
@@ -53,7 +54,7 @@ export async function start() {
   });
   const hostReadiness = runtime.backendAuthority ? createHostReadiness({ file: runtime.hostLeaseFile,
     nodeInstanceId: runtime.nodeInstanceId, managedInstanceId: runtime.managedInstanceId,
-    onInvalid: () => { void controller?.isolateNode('HOST_READINESS_LOST'); } }) : undefined;
+    onInvalid: (_reason, diagnostic) => { hostReadinessFailure = diagnostic; void controller?.isolateNode('HOST_READINESS_LOST'); } }) : undefined;
   controller = new AdmissionController({
     adapter,
     signalUrl: runtime.signalUrl, isolate, ready: false, managedInstanceId: runtime.managedInstanceId, hostReadiness,

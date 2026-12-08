@@ -2,11 +2,31 @@ import { spawn, fork } from 'node:child_process';
 import net from 'node:net';
 import { performance } from 'node:perf_hooks';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { readFileSync, lstatSync, statfsSync, openSync, writeFileSync, closeSync, renameSync, unlinkSync, constants } from 'node:fs';
+import { readFileSync, lstatSync, statfsSync, openSync, writeFileSync, closeSync, renameSync, unlinkSync, constants, write as writeAsync } from 'node:fs';
 import path from 'node:path';
 import { ownsSfuListener, readSfuProcessStartTicks } from './sfu-listener-ownership.js';
 import { randomUUID } from 'node:crypto';
-import { createHostReadiness } from './host-readiness.js';
+import { createHostReadiness, safeHostReadinessDiagnostic } from './host-readiness.js';
+
+/** Initialized before clock anchoring. At most two one-shot, async writes; never flush/join/retry. */
+export function createHostReadinessDiagnosticWriter({ fd = 2, write = writeAsync } = {}) {
+  const roles = new Set();
+  let inFlight = 0, dropped = 0;
+  return Object.freeze({
+    submit(role, value) {
+      let safe;
+      try { safe = safeHostReadinessDiagnostic(value); } catch { dropped++; return false; }
+      if (!['supervisor', 'controller'].includes(role) || !safe || roles.has(role) || inFlight >= 2) { dropped++; return false; }
+      roles.add(role);
+      const bytes = Buffer.from(JSON.stringify({ event: 'media_host_readiness_failed', role, ...safe, dropped_events_total: dropped }) + '\n');
+      inFlight++;
+      try { write(fd, bytes, (error, count) => { inFlight--; if (error || count !== bytes.length) dropped++; }); }
+      catch { inFlight--; dropped++; return false; }
+      return true;
+    },
+    stats: () => ({ accepted_events_total: roles.size, in_flight: inFlight, dropped_events_total: dropped }),
+  });
+}
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const safeGatewayDiagnostics = new Set([
@@ -98,7 +118,7 @@ export async function supervise({
   gatewayEntry = fileURLToPath(new URL('./index.js', import.meta.url)),
   // Reserve 200 ms for watchdog polling and process shutdown inside the 2 s external bound.
   env = process.env, startupMs = 10_000, heartbeatMs = 1800, checkMs = 100,
-  onStop = () => {}, signal, timeWaitOptions,
+  onStop = () => {}, signal, timeWaitOptions, diagnosticWriter = createHostReadinessDiagnosticWriter(),
 } = {}) {
   if (process.platform !== 'linux') throw Object.assign(new Error('SFU_LISTENER_OWNERSHIP_UNAVAILABLE'), { code: 'SFU_LISTENER_OWNERSHIP_UNAVAILABLE' });
   const upstream = new URL(env.DARSHAN_MEDIA_SFU_URL ?? 'http://127.0.0.1:18781');
@@ -123,14 +143,16 @@ export async function supervise({
   let fault;
   let phase = 'STARTING';
   let hostHeartbeatTimer;
-  const stop = (reason) => {
-    if (stopPromise) return stopPromise;
+  const emitDiagnostic = (role, diagnostic) => { try { diagnosticWriter.submit(role, diagnostic); } catch { /* Diagnostics never gate enforcement. */ } };
+  const stop = (reason, diagnostic, role = 'supervisor') => {
+    if (stopPromise) { if (diagnostic) emitDiagnostic(role, diagnostic); return stopPromise; }
     stopped = true;
     clearInterval(timer);
     clearInterval(hostHeartbeatTimer);
     try { heartbeat?.write('STOPPING'); } catch { /* Shutdown must still kill the SFU. */ }
     // LiveKit SIGTERM drains existing rooms. Enforcement needs SIGKILL to end media now.
     sfu.kill('SIGKILL');
+    if (diagnostic) emitDiagnostic(role, diagnostic); // The existing stop and SFU kill request always come first.
     stopPromise = (async () => {
       await waitExit(sfu, 500);
       const confirmedDead = sfu.exitCode !== null || sfu.signalCode !== null;
@@ -146,7 +168,7 @@ export async function supervise({
     return stopPromise;
   };
   const hostReadiness = backend ? createHostReadiness({ file: env.DARSHAN_MEDIA_HOST_LEASE_FILE, nodeInstanceId: authorityNodeInstanceId,
-    managedInstanceId: env.DARSHAN_MEDIA_NODE_INSTANCE_ID, onInvalid: () => { void stop('HOST_READINESS_LOST'); } }) : undefined;
+    managedInstanceId: env.DARSHAN_MEDIA_NODE_INSTANCE_ID, onInvalid: (_reason, diagnostic) => { void stop('HOST_READINESS_LOST', diagnostic); } }) : undefined;
   sfu.once('error', () => { fault = 'SFU_START_FAILED'; void stop(fault); });
   sfu.once('exit', () => { if (!stopped) { fault = 'SFU_EXIT'; void stop(fault); } });
   if (heartbeat) hostHeartbeatTimer = setInterval(() => {
@@ -182,8 +204,8 @@ export async function supervise({
     } else if (message?.type === 'diagnostic' && safeGatewayDiagnostics.has(message.code)) {
       process.stderr.write(`DARSHAN media gateway diagnostic: ${message.code}\n`);
     } else if (message?.type === 'isolate') {
+      void stop('ENFORCEMENT_ISOLATION', message.reason === 'HOST_READINESS_LOST' ? message.host_readiness : undefined, 'controller');
       process.stderr.write(`DARSHAN media isolation trigger: ${safeIsolationReasons.has(message.reason) ? message.reason : 'UNRECOGNIZED'}\n`);
-      void stop('ENFORCEMENT_ISOLATION');
     }
   });
   gateway.once('error', () => { void stop('CONTROLLER_START_FAILED'); });

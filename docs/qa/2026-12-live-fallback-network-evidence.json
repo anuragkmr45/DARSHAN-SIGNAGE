@@ -238,5 +238,247 @@
         "bytes": 3647
       }
     ]
+  },
+  "lan_resume_20261209": {
+    "schema_version": 1,
+    "recorded_utc": "2026-12-08T21:10:07.094803+00:00",
+    "decision": "CANDIDATE ONLY",
+    "scope": "Controlled local LAN QA; not production or complete single-VM release qualification",
+    "branch": "release-01",
+    "product_base_revision": "590922b5c4db6b6f87b25e88deade1a025a30ec8",
+    "parent_revision": "0cf1ffd",
+    "player_asar_sha256": "454db9d0e0bc9df8e5bf328d2d30c8d6345bc5278470ce81ee431946ccaaa1d8",
+    "media_diagnostic_image": "sha256:5b51b94926d294c81c07fb52d61b470ef89a61db5a6a8ba7a965179d73343fc4",
+    "media_source_and_test_map_sha256": "9aa7b751ba1c70650b281a37cc093e6ba2542d5682c783457638c8207229d0d5",
+    "qa_fixture_bundle_sha256": "409438bb9569b13b3de0e0db205d76f1754b200e920dfeead7c1071284f9be12",
+    "player_rebuilt": false,
+    "signed_packages_modified": false,
+    "pushed": false,
+    "production_deployed": false,
+    "checks": [
+      {
+        "check": "QA publisher 15-minute Stop cause identified",
+        "status": "PASS",
+        "details": "Inner generated-source timer called dispose and normal Presenter Stop while 299 renewals succeeded. It is separate from earlier network failures."
+      },
+      {
+        "check": "Corrected finite QA publisher timer",
+        "status": "PASS",
+        "details": "Only QA timer 900000\u21921800000ms; 10 local boundary checks, independent review, actual strict browser TLS and served-byte validation passed. Production presenter inputs are unchanged."
+      },
+      {
+        "check": "Generated source selection",
+        "status": "SIMULATED",
+        "details": "Generated moving canvas; actual Windows decoding/API/WebRTC/SFU transport. Normal chooser, general desktop capture and audio are not qualified."
+      },
+      {
+        "check": "R2 actual Windows moving Live continuity",
+        "status": "PASS",
+        "details": "2486 healthy rows on one receiver/run/target over 1261.028s; zero unhealthy/read-failure/nonadvancing-frame rows; maximum sample gap554ms. Application capture was separately verified."
+      },
+      {
+        "check": "R2 exact normal CMS Take Down",
+        "status": "PASS",
+        "details": "6748f00c-eed9-44b9-9ac9-37c8c5534424 withdrawn at21:02:04.588Z, before21:15 expiry and the QA timer cap. No Live Stop substitution."
+      },
+      {
+        "check": "R2 revocation, participant teardown and capacity release",
+        "status": "PASS",
+        "details": "All13 strict checks passed; run and admissions teardown21:02:05.811Z, exact SFU0, leases0 and global/unconfirmed DB capacity0."
+      },
+      {
+        "check": "R2 reported default-mode transition",
+        "status": "PASS",
+        "details": "Native local journal showed fallback21:02:05.216Z then default/no receiver21:02:06.728Z. Cross-host latency is not independently qualified."
+      },
+      {
+        "check": "R2 post-TakeDown visible default READY/application frame",
+        "status": "BLOCKED",
+        "details": "Authenticated transport ended. The strong capture could not access the app; no measured bad-default state or current screenshot is claimed."
+      },
+      {
+        "check": "Old presenter renewal and signaling-ticket denial",
+        "status": "PASS",
+        "details": "Separate same-owner normal cookie/CSRF positive reads passed; exact previously authorized admission renew and ticket both410 LIVE_REVOKED before natural expiry."
+      },
+      {
+        "check": "Original publisher integrated post-withdraw probe",
+        "status": "FAIL",
+        "details": "Original receipt retained: client1500ms deadline became synthetic408; server selected410 after1753ms. Delivery and the underlying server delay remain unresolved. Post-commit phase change also falls before response-observer parsing; it is not pre-commit continuity loss."
+      },
+      {
+        "check": "Old receiver renewal denial",
+        "status": "NOT RUN",
+        "details": "Fresh valid ACTIVE baseline captured before withdrawal, but no negative POST was sent before SSH authentication was lost."
+      },
+      {
+        "check": "Old receiver signaling-ticket reacquisition denial",
+        "status": "NOT RUN",
+        "details": "Reviewed bounded helper prepared only; not staged or executed. No actual reconnect or resume is claimed."
+      },
+      {
+        "check": "R2 final Windows journals, diagnostic completion and QA restoration",
+        "status": "BLOCKED",
+        "details": "Local files retained on Windows; final collection, exact5CBB/task998/A57 restoration and preservation checks await local reauthentication."
+      },
+      {
+        "check": "Host temporary-cohort final restoration",
+        "status": "BLOCKED",
+        "details": "Prepared normal stop/witness/rollback guards remain intact. Current healthy guarded QA cohort is retained pending Windows restoration; no force stop or witness fabrication."
+      },
+      {
+        "check": "Earlier physical network failure permanently remedied",
+        "status": "BLOCKED",
+        "details": "ON and OFF interruptions remain recorded failures. Current direct-LAN test is bounded success, not a proven permanent Wi-Fi/adapter/AP fix. Later SSH exit255 cause is unknown."
+      },
+      {
+        "check": "CMS prepared PDF/video browser previews",
+        "status": "FAIL",
+        "details": "Image preview worked; prepared PDF/video previews were unavailable in this temporary HTTP CMS/LAN-presign context. Not silently relabeled by player results."
+      },
+      {
+        "check": "Media safe diagnostic checks and required tests",
+        "status": "PASS",
+        "details": "36 focused tests passed; full suite132 passed/10 existing opt-in skips/0failed; npm check passed. Frozen code matches the built diagnostic image. No deadlines, authority, identity, TLS or teardown guards changed."
+      },
+      {
+        "check": "Full target/fleet/capacity/soak/recovery/physical desktop/audio qualification",
+        "status": "NOT RUN",
+        "details": "Temporary local QA cohort and one actual Windows receiver; no complete target-package or fleet qualification."
+      }
+    ],
+    "access": {
+      "status": "BLOCKED",
+      "observed_ssh_exit_utc": "2026-12-08T21:03:19.652Z",
+      "exit": 255,
+      "six_hour_hold_completed": false,
+      "cause": "UNKNOWN",
+      "password_saved": false,
+      "visible_local_terminal": "DARSHAN R3 finish - Windows local password"
+    },
+    "prior_evidence_corrections": [
+      "Recovered OFF-trial local journals completed; direct-LAN interruption also occurred with power saving OFF. First invalidation was LIVE_MEDIA_UNAVAILABLE while about3010ms lease remained, not lease expiry. Original derived r1 retained and corrected r2 linked.",
+      "Prior recorder descriptors and exact Windows QA state were restored at19:20/19:25Z; old dead Media7364 was not restarted and original host cohort restoration passed19:30Z. Fresh27b7/66988/1304 LAN cohort was then explicitly activated.",
+      "Old cache28ed6 was already absent before API restoration; absence cause UNKNOWN. Newly acquired C6 cache1a3ff was retained across the subsequent QA/production launch. No old-cache expiry/purge cause is asserted."
+    ],
+    "resume_order": [
+      "Authenticate through the visible local terminal; verify existing approved host/machine/ASAR and current main/profile without restart.",
+      "Collect retained R2 journal footers/health/ping, verify actual default READY/app surface and protected inputs.",
+      "The original window ends21:15Z. If already expired, do not qualify a later410 as withdrawal causality. Keep receiver negatives NOT RUN and plan only the affected replacement test.",
+      "Run reviewed exact QA restoration, preserve identities/certificates/profile/cache; verify config5CBB/task998/A57 and original protected files.",
+      "Use normal unchanged final-stop guard with strict13, fresh globalDB/SFU0 and durable death-witness ACK; then exact Backend rollback8a\u2192original116 strict readiness and gateway last. Never restart an old dead Media node."
+    ],
+    "references": [
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/publisher-timer-stop-attribution-r1.json",
+        "sha256": "1ba17b41cbf426a2456c19d8e59af436956c28a8d83df4ef1f4f119573887a77",
+        "bytes": 2324
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/publisher-r2-independent-review.json",
+        "sha256": "06480657df81ca462dbc4269a69d2b35f5a7dd4941bdb87361b95efedd366cf2",
+        "bytes": 482
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/generated-publisher-30min-r2-timer-boundary.json",
+        "sha256": "61a7f0ea9be3e268f3741b72782a469b724ccfd58358ee47336b3cb0a99e931d",
+        "bytes": 1245
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/media-host-readiness-diagnostics-validation-r1.json",
+        "sha256": "59d1f41a00e284a69f34287a52d8ee2cbc86329851e732e0b2b5ddbec790ba47",
+        "bytes": 2812
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/media-diagnostic-image-provenance-r1.json",
+        "sha256": "f3c080a5d3ad7e7aedce085109fc20e32724d643d6c8e6d1448437675d99a937",
+        "bytes": 2222
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/media-activation.json",
+        "sha256": "1c825bbedd1621c49328794668136c6fc143a05dcf84dcbfaeb67efd1059d7ee",
+        "bytes": 1646
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/backend-lan-cohort-activation-r2.json",
+        "sha256": "84159072f367e7a7751c1d1a21f7bd7072fef0c5d2a93bcf4c0573726ef310d4",
+        "bytes": 1608
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/windows-native-r2-twenty-minute-proof-r1.json",
+        "sha256": "6418f3e4c463251ddb890708d0baf3156a7855d85fefb585a65e13e618e12cc8",
+        "bytes": 623
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/windows-native-r2-live-app-frame-r1.json",
+        "sha256": "73eb355353a89d91463b2ae1f0caaf2104088731c80b93dc8957518de62c890c",
+        "bytes": 1022
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/windows-native-r2-live-app-frame-r1.png",
+        "sha256": "3748048968156ba2501105d885c9ab2b8e72d166cd899d595ba1c96fcdf98d59",
+        "bytes": 263166
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/receiver-active-baseline-360badc0-0f46-4dbe-ab14-29093a78ca65.json",
+        "sha256": "d1ce1be28c31299d1ba582c6ffd126d36043779d6f5262e94cd0305046d433cf",
+        "bytes": 1074
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/exact-live-cleanup-post-cms-takedown-lan-r2.json",
+        "sha256": "a3cfaa0921d8f8aec0ba93680bb14115259964eff10ccd4a9370621e5c80f3fa",
+        "bytes": 9790
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/historical-lan-r1-noncausal-scope.json",
+        "sha256": "8b56b6309f89cf24057b186e054b768bc183f424d05b78bf54e7dc8bdc24cd5a",
+        "bytes": 786
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/publisher-postwithdraw-408-attribution-r2.json",
+        "sha256": "e07420463e65022551be15a1e04c6398e1e0cef5ae48e397acf9f1f7296e6f4c",
+        "bytes": 1824
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/windows-lan-r2-pending-auth-cleanup-scoped-proof-r1.json",
+        "sha256": "e4529d7d90d69cab0098d6eb1c425a52da9b316c5f00ad06252bd6c2893d1d1a",
+        "bytes": 4065
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/linux-network-boundary-2026-12-08T20-33-02-695Z-summary.json",
+        "sha256": "5e0b720511f9be540ea25c9e69141cbf994f071cad0c9982729161bd229e716b",
+        "bytes": 1319
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/linux-header-capture-summary-r2.json",
+        "sha256": "5ba1ab498e392997bec3b719fcb99e87e9ab833d691cf90d4b2bab03a2cf2968",
+        "bytes": 908
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/cms-live-lan-taken-down-r2.png",
+        "sha256": "fa97ef9dc5bd379fe45d4659f245493760bd4a3eb79f8ccabb593873ce0d1a49",
+        "bytes": 83683
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-user-20261208/generated-publisher-lan-30min-20261209-r2-2026-12-08T20-34-02-663Z.json",
+        "sha256": "a573720450160cc15c0236159868d8f208834447823c6a287a9c58b1d697d52f",
+        "bytes": 1998928
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-user-20261208/publisher-post-takedown-denial-r3-2026-12-08T21-03-09-185Z.json",
+        "sha256": "1565db9fda3da19cd29613b9229f9bee97dc8e58a8a8b12e7d07e077c59704a9",
+        "bytes": 3661
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-wifi-trial-20261208/retained-recorder-wifi-off-media-loss-resume-20261209-r2.json",
+        "sha256": "ac0d35d4033ba863757e588eff5f94185c9930f138d87b85cb5da9a3f92386d2",
+        "bytes": 10922
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-wifi-trial-20261208/already-dead-host-restoration-20261209-r1.json",
+        "sha256": "055c2448e916c0944b489d4991edd4915814174813e335fe473d62cd3390b4eb",
+        "bytes": 3719
+      }
+    ]
   }
 }
