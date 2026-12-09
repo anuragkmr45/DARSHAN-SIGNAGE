@@ -1224,7 +1224,7 @@
       }
     ]
   },
-  "latest_recorded_utc": "2026-12-09T12:54:28.512458+00:00",
+  "latest_recorded_utc": "2026-12-09T13:35:33.281687+00:00",
   "live_active_trace_20261209": {
     "qualification_path": "outputs/cms-issues-20261205-r2/live-active-trace-20261209-r1/LIVE-ACTIVE-TRACE-QUALIFICATION-r1.json",
     "qualification_sha256": "d1168df5e36af5c27644bc50337276010ca21c5ed2d725c4f89f74c8da4096c9",
@@ -1636,7 +1636,7 @@
     ],
     "report_pin_is_pre_public_append_snapshot": true
   },
-  "latest_checkpoint": "public_delivery_control_20261209_r1",
+  "latest_checkpoint": "public_delivery_location_retest_20261209_r2",
   "public_delivery_control_20261209_r1": {
     "status": "FAIL",
     "decision": "NO-GO",
@@ -1781,5 +1781,137 @@
     },
     "updated_report_sha256": "8807931494fe04f658462073c9183a67acdb9609765fcfe0e168fe8f48a19cc0",
     "updated_documentation_sha256": "24ae1d7c178496fed667b0fb4ec617b9ab677bf8279749a861c2c086bd911ca0"
+  },
+  "public_delivery_location_retest_20261209_r2": {
+    "status": "FAIL",
+    "decision": "NO-GO",
+    "decision_scope": "renewal acceptance unchanged; bounded public location retest failed",
+    "recorded_utc": "2026-12-09T13:35:33.281687+00:00",
+    "source_commit": "479246a",
+    "product_or_adapter_settings_changed": false,
+    "operator_change": "Ubuntu physically repositioned closer to AP",
+    "source_helpers_unchanged": "Native R2 / Host R4; no new Live",
+    "checks": [
+      {
+        "check": "Latest actual Live renewal acceptance",
+        "status": "FAIL"
+      },
+      {
+        "check": "Finite Native and Host location-retest collection",
+        "status": "PASS"
+      },
+      {
+        "check": "Public delivery within two seconds after reposition",
+        "status": "FAIL"
+      },
+      {
+        "check": "Four timed-out client UUIDs joined to fast server completions",
+        "status": "PASS"
+      },
+      {
+        "check": "Three fresh-connection timeout arrival/physical attribution",
+        "status": "BLOCKED"
+      },
+      {
+        "check": "Post-retest original QA default READY and preservation",
+        "status": "PASS"
+      },
+      {
+        "check": "Original Backend strict readiness and gateway stopped last",
+        "status": "PASS"
+      },
+      {
+        "check": "Later short ICMP collection and zero observed loss",
+        "status": "PASS"
+      },
+      {
+        "check": "Specific physical hop/driver/power-policy cause",
+        "status": "BLOCKED"
+      },
+      {
+        "check": "New Live/full target/fleet/physical-output qualification or permanent remedy",
+        "status": "NOT RUN"
+      }
+    ],
+    "native_results": 1178,
+    "results_per_path": 589,
+    "timeouts": {
+      "LAN": 3,
+      "SSH": 4,
+      "total": 7
+    },
+    "elapsed_over1500ms": {
+      "LAN": 4,
+      "SSH": 6,
+      "total": 10
+    },
+    "exact_UUID_Pino_arrivals_and_completed200": 1175,
+    "timed_out_with_fast_server_completion": 4,
+    "fresh_socket_timeout_no_exact_Pino_in_bounded_window": 3,
+    "recorded_wall_common_overlap_seconds": 571.162217,
+    "clocks_independently_synchronized": false,
+    "statistical_worse_claim": false,
+    "physical_root_cause": "UNRESOLVED",
+    "ICMP_after_TLS_window": {
+      "Ubuntu_to_gateway": {
+        "start_utc": "2026-12-09T13:31:50.045955+00:00",
+        "end_utc": "2026-12-09T13:33:50.215127+00:00",
+        "sent": 121,
+        "received": 121,
+        "loss_percent": 0,
+        "payload_bytes": 1200,
+        "min_ms": 2.213,
+        "avg_ms": 25.809,
+        "max_ms": 821.1
+      },
+      "Windows_to_gateway": {
+        "start_utc": "2026-12-09T13:31:50.046725+00:00",
+        "end_utc": "2026-12-09T13:33:51.110874+00:00",
+        "sent": 121,
+        "received": 121,
+        "loss_percent": 0,
+        "payload_bytes": 1200,
+        "min_ms": 1,
+        "avg_ms": 9,
+        "max_ms": 94
+      },
+      "Windows_to_Ubuntu": {
+        "start_utc": "2026-12-09T13:31:50.047223+00:00",
+        "end_utc": "2026-12-09T13:33:51.111462+00:00",
+        "sent": 121,
+        "received": 121,
+        "loss_percent": 0,
+        "payload_bytes": 1200,
+        "min_ms": 3,
+        "avg_ms": 32,
+        "max_ms": 463
+      }
+    },
+    "ICMP_qualifies_TLS_or_Live": false,
+    "gateway_stopped_last_utc": "2026-12-09T13:31:57.655523+00:00",
+    "prior_snapshots": {
+      "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/before-location-retest-r2.html": "8807931494fe04f658462073c9183a67acdb9609765fcfe0e168fe8f48a19cc0",
+      "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/before-location-retest-r2.md": "24ae1d7c178496fed667b0fb4ec617b9ab677bf8279749a861c2c086bd911ca0",
+      "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/before-location-retest-r2.json": "9c7b52183f3099c11c5771fe3b889a16727c9e4208fde07bd17c1185f524f0cf"
+    },
+    "references": {
+      "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/wifi-reposition-delivery-comparison-r2.json": "e073fa71a566fe8837e098678b431671d84f246f708e4ce83a4b9585534a64ef",
+      "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/Native-public-UUID-Pino-join-wifi-r2.json": "024a011d2dd1ba967ac31e7bb4183560211c70481ff29b43a7d9cce1ed51ff22",
+      "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/host-tcp-wifi-r2-collection-r1.json": "3585fbb24a9d09e552cfde34a91a66dbe63ddd35a2891f4c76a44b5c8e0babed",
+      "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/native-wifi-move-r2-closed-summary.json": "b5aabdf771b507268696983c7e89b9c82d3956eb5df1e3971634eb289d0c7cb2",
+      "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/windows-public-delivery-wifi-move-r2-final-scoped-proof.json": "a69db6dc5b83ff5c8c40d8e66a974c601129afabe8c63fad8768e02f26ffe565",
+      "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/native-delivery-29234509-7ad6-430e-85a6-6e0d5d8b6bd5-run.jsonl": "dce7fdf471fee2c2b01137cab27d7bc7e16cf620e91ab833b5ce21fce70de67d",
+      "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/host-tcp-29234509-7ad6-430e-85a6-6e0d5d8b6bd5.jsonl": "d969b91db3d3c5218f55485b0b1cefb9b5507edce73f8ccd6a732ca541c521c2",
+      "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/player-r3-live-native-final-after-wifi-move-r2.json": "1b46400dddf3f4a23777a7decb94b3a65121b8a018e1e3812dbff877fa9ad629",
+      "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/player-r3-live-native-final-after-wifi-move-r2.png": "261ce9c1491ccc8e404e6bf337a4f066d7999d67f8bf2dbf6f17f4710dc43bd4",
+      "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/final-qa-metadata-wifi-move-r2.json": "b5a30f484bd110ff80986b04eab0fc692461547dce7ca239b30a59a924788b8d",
+      "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/wifi-followup-readonly-r1.json": "13dcf5ad1fb69f11b802995139d0a75706690dd182ba48ca4275fcafacec6667",
+      "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/Ubuntu_to_gateway-icmp-location-r2.json": "a4fa7267c80d9ac8c2bc0339a28d9302fced0c373d572b359bc50e817134b9e9",
+      "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/Windows_to_gateway-icmp-location-r2.json": "069bca259670fa03b3eb6fc642f762b07372e93c482fbadcdc9e91cc87f84aa8",
+      "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/Windows_to_Ubuntu-icmp-location-r2.json": "99b47d11a86ccaeca268dbe3600b078a79b4172e4277ca299b94d56a37b2eaf1",
+      "outputs/cms-issues-20261205-r2/live-renew-cause-20261209-r6/gateway-live-stopped-last-wifi-r2.json": "5c39e97a73bd960296f1815d64b436a2c6d1fe9f52540b6643d92cee4d2e0729"
+    },
+    "updated_report_sha256": "1f4eee0b7b91ae71fe38f5b512ddf453e634a08b4163df0666cc7f73a00f25b0",
+    "updated_documentation_sha256": "385eb081c1f3bbe518b1cfcc02a535de04cfa7026472110dfac638fa1dd5595d"
   }
 }

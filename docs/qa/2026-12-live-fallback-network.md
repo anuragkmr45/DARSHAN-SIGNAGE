@@ -1,3 +1,19 @@
+# Closer-to-AP retest — delivery still FAIL
+
+**The latest actual Live result remains FAIL; permanent remediation is UNRESOLVED.** After the operator physically moved Ubuntu closer to the access point, the unchanged 600-second public delivery control failed again. This is one bounded retest: moving the host did not eliminate the observed failure. Seven timeouts versus two previously is not a controlled statistical comparison and does not prove that moving the host worsened the network. Product source remains commit `479246a`; no adapter/driver setting, TLS policy, request deadline or retry behavior was changed.
+
+The Native collection completed in 600.008 seconds with 1,178 results, 589 per path: three LAN and four SSH-reference 2-second timeouts; ten results exceeded 1,500 ms (LAN four, SSH six), including those timeouts. Previously there were 1,186 results, two timeouts and five results over 1,500 ms. The Host collector completed in 600.261 seconds with 1,355 samples and two bursts. Their recorded common overlap was approximately 571.162 seconds, not a full 600 seconds and not independently clock-synchronized. Both collectors completed successfully; delivery remains **FAIL**.
+
+An exact UUID join found 1,175 Pino arrivals and HTTP 200 completions. Four client-timed-out requests had server processing of 0.861–1.005 ms; three fresh-connection timeouts had no matching Pino event in the one bounded log window. Missing logged arrival does not identify the failing layer or physical hop. On a joined LAN flow, after a server completion the Host recorded 1,108 queued bytes, no observed ACK progress for about 1,503 ms and a new retransmission; the shared SSH reference also stalled. Flow counters do not identify an individual HTTP packet. As before, raw no-header `authorized=false` is the helper's initializer, not certificate-rejection evidence. Signal strength and unchanged cumulative TX counters do not establish a radio, driver or power-policy cause. No exact join is inferred for the earlier Live request 113.
+
+The later, separate 120-second ICMP check sent 121 probes with 1,200-byte payloads on each path. All 121 replies arrived on every path, with RTT min/average/max: Ubuntu→gateway **2.213/25.809/821.100 ms**, Windows→gateway **1/9/94 ms**, Windows→Ubuntu **3/32/463 ms**. These probes ran after the TLS failure window. ICMP handling and priority differ from TCP/TLS; the zero-loss sample and latency ranges neither qualify Live nor establish a specific failing hop. No further probe or remedy is inferred from them.
+
+Actual original QA PID 4840 was default **READY** with no receiver at 13:31:06 UTC. Metadata at 13:31:10 retained config `5CBB`, task `998`, registry `A57`, ASAR `454`, the six protected files, the 46-file profile comparison and all current C6 `2d5b7` stamps. Earlier whole-test cache FileID failures remain unchanged. Original Backend 116 remained strict-ready; the exact temporary gateway stopped last again at **13:31:57.655523 UTC**, with the existing witness/global-zero guards and stopped temporary Media/Backend preserved.
+
+The public-control result does not requalify Live, identify a permanent physical cause or change the prior source-gate evidence. Normal chooser, physical output, audio, full deployment, fleet/capacity, soak, recovery and further remediation remain **NOT RUN**. No production deployment, final ZIP or push. All prior reports, raw results and hashes are preserved in the new `public_delivery_location_retest_20261209_r2` ledger entry and its byte-exact pre-append snapshots.
+
+---
+
 # Public delivery control completed — Live remains FAIL
 
 **NO-GO for renewal acceptance remains.** The separate public-health control completed, but public HTTPS delivery **FAILS** on both paths. It does not requalify the failed Live test or establish a permanent fix. No new Live, product rebuild, authority change, network setting change or retry/deadline change was made for this control.
