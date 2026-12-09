@@ -2267,5 +2267,18 @@
         "bytes": 693945
       }
     ]
+  },
+  "current_wifi_qos_actual_windows_20261210_r35": {
+    "classification": "PASS",
+    "scope": "Bounded renewal/motion/Take Down trial only; permanent fix BLOCKED",
+    "decision": "NO-GO",
+    "qualification_path": "qa-artifacts/evidence/live-renewal-qos-20261210-r35/QUALIFICATION.json",
+    "qualification_sha256": "dcca677169d2708b7733be86777f3f3a28b23c968e3cd65ca9ac859a739b0e22",
+    "local_evidence_path": "/home/hexmon/Desktop/DARSHAN-SIGNAGE/outputs/cms-issues-20261205-r2/live-renew-qualification-20261210-r35",
+    "initial_connection": "FAIL",
+    "whole_test_autostart_preservation": "FAIL",
+    "final_restoration": "PASS",
+    "source_unchanged": true,
+    "persistent_network_change": false
   }
 }

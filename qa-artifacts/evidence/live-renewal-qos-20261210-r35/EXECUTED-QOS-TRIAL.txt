@@ -1,0 +1,10 @@
+QA trial only, applied 2026-12-09T19:35:59.843165Z; removed 19:55:10.947179Z.
+No permanent/network-wide/production change. Current tested source unchanged.
+Owned table: inet darshan_qa_control_ef_r35
+Owned chain: postrouting, priority mangle (-150), policy accept.
+Rule: oifname "wlp1s0" ip saddr 192.168.1.9 ip daddr 192.168.1.7 tcp sport 5186 ip dscp set ef counter
+Final matched packets: 3049; bytes: 3014697.
+Rollback executed only after exact owned-table model comparison: nft delete table inet darshan_qa_control_ef_r35
+TLS, ECN, other firewall chains, authority expiry, identities and watchdog deadlines unchanged.
+Do not copy this network-specific rule into a release or call it a permanent root-cause fix.
+The helper/evidence refuse overwrites; requalification requires a fresh owned trial and live managed instance.

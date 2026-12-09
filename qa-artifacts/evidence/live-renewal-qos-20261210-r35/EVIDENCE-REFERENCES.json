@@ -1,0 +1,31 @@
+{
+  "scope": "Hashes of retained local evidence. Private .local files and raw ETL/CAB are not published.",
+  "sha256": {
+    "outputs/cms-issues-20261205-r2/live-renew-qualification-20261210-r35/QUALIFICATION-r35.json": "dcca677169d2708b7733be86777f3f3a28b23c968e3cd65ca9ac859a739b0e22",
+    "outputs/cms-issues-20261205-r2/live-renew-qualification-20261210-r35/cohort-prepared.json": "277ddd5700cb0527abd15253be053c3734c88a31da85fb6f2e9767763cdf92aa",
+    "outputs/cms-issues-20261205-r2/live-renew-qualification-20261210-r35/backend-live-activation-r1.json": "3a4990ac1036b249c2165ac6aeea9cce7ae7d27b8361fc8712bfad310eb5ad7c",
+    "outputs/cms-issues-20261205-r2/live-renew-qualification-20261210-r35/media-activation.json": "7ef7e38f0eee6dd96eab95dccabc3fe07a8aa53cc1ef5d23c23e0caa23a3655c",
+    "outputs/cms-issues-20261205-r2/live-renew-qualification-20261210-r35/flight-final-restored-r35.json": "995cdcde6cd968854402a99f5f938008ee620af10a4f32f995d932e8a71d402e",
+    "outputs/cms-issues-20261205-r2/live-renew-qualification-20261210-r35/transport-final-restored-r35.json": "fc802cafc70ce5b5cfdb1f368809cf8818c5519319340be61961009642fa2b80",
+    "outputs/cms-issues-20261205-r2/live-renew-qualification-20261210-r35/windows-native-live-final.json": "16640a0e89699644080e59f483b5d3c3b52ba15ae627ebc0b5f1a1288dd28a2a",
+    "outputs/cms-issues-20261205-r2/live-renew-qualification-20261210-r35/windows-native-collection.json": "8d839e372629d414f705210a7f07a369b6e4022048257461532322e954212e52",
+    "outputs/cms-issues-20261205-r2/live-renew-qualification-20261210-r35/normal-api-withdraw-postfix-r5.json": "a1a63446233364ea34953b8f71358e89be6358a88aa3f8b65d03ca601f52ef86",
+    "outputs/cms-issues-20261205-r2/live-renew-qualification-20261210-r35/windows-receiver-negative-renew-lan-r1.cjs.result.json": "bb11184467da50a0e8701d60ff1bfdeb292d3b7c59e5d17a90d035680551b02d",
+    "outputs/cms-issues-20261205-r2/live-renew-qualification-20261210-r35/windows-receiver-negative-ticket-lan-r2.cjs.result.json": "3ac478b020cec76540435c2a870dadf0467615483bff2a29955140a20d06ddb5",
+    "outputs/cms-issues-20261205-r2/live-renew-qualification-20261210-r35/media-final-shutdown-r1.json": "d1e3ebf596630a02c49370bbe278f54dcc32bf7282cf2c339eff548c5636fcbf",
+    "outputs/cms-issues-20261205-r2/live-renew-qualification-20261210-r35/media-final-shutdown-r2.json": "57cda30aaa1a3068a918e25ce9de0320d1a90f9494e2ba87ee22ddd11b7c6367",
+    "outputs/cms-issues-20261205-r2/live-renew-qualification-20261210-r35/autostart-exact-restoration.json": "f666f6179c8bd745f22a9f030712714e29506195c73a65169c336685bbd5162f",
+    "outputs/cms-issues-20261205-r2/live-renew-qualification-20261210-r35/windows-final-preservation-r3.json": "aaedc360b81d738618bfa5f5b0d5ab8b1334c2cc65c19d4531066d534fb1d0a0",
+    "outputs/cms-issues-20261205-r2/live-renew-qualification-20261210-r35/final-cohort-restoration.json": "8e7f399329b5530106cb510b7850a9bf67321c601c34715b8eac8c3cfc8e2e82",
+    "outputs/cms-issues-20261205-r2/live-renew-qualification-20261210-r35/final-cohort-restoration-reference-correction.json": "845043d18e9c15da790c112cbacf5b80085daab54dabab9c199c69d2d8ef0510",
+    "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/qa-control-ef-r35-apply.json": "870bf9624676cd5e0108f39de360aa5807b1265ef3c8e78c7c429dcbdfcc9dbd",
+    "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/qa-control-ef-r35-inspect.json": "e78c1ddaac95c6ab451aa48536565fcbf887ffe9026a161fa1a286203a1fbc6c",
+    "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/qa-control-ef-r35-remove.json": "0325f5d96c2d276ed0caecbcf295a6c9d6078e15555739c027fc4333b906fa4d",
+    "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/wifi-twin-window-r16-analysis.json": "fe23da44232d28cda49087a02bfa267751150b329eda68c21d80da0168889c8b",
+    "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/scan-correlation-r22.json": "5bb494aad4d8689645ee50009f626ee032dc6ca4a7a9315e765394f208b066f5",
+    "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/passive-own-link-monitor-r34.json": "4db00fb48d9bf541ebd744d86fdedc88e123edf55dd040b98985026595879d66",
+    "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/twin-udp-r31-native.json": "b842bad17cb880f9c4ad4f09d5b031a1843b1d5d25f5d1a86e4407e1f96d42b0",
+    "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/twin-udp-r33-native.json": "ae1956fd505af1a83ddd5e53b5bfa115b1d85a021eae80e9e3bdec98875d0a28",
+    ".local/live-user-20261207/root-tasks/50-qa-control-ef-20261210-r35.sh": "696fd790084c2b1b973f825c7a8a2067c851ba087b873c0a18240d11dd94a87c"
+  }
+}

@@ -1,0 +1,274 @@
+{
+  "schema_version": 1,
+  "recorded_utc": "2026-12-09T19:56:37.247534+00:00",
+  "branch": "release-01",
+  "source_head_at_test": "6e458a7f1ddebef65da26f698ab38f1caa12046e",
+  "product_source_revision": "479246aed8a7c7080d96233094777ee923b834ef",
+  "product_source_changed_this_trial": false,
+  "tested_backend_image_sha256": "9efd138db3beff09e316a34ad1154acae4411fc05d174e4ba2791f5595e7545f",
+  "compiled_backend_manifest_sha256": "81f9b362f452383baebe1f02cef86e60ef29de70b67ce9d62dd15641a96ad197",
+  "player_asar_sha256": "d5ff72b571dc40d888ad091c6f3905c322463901dfadfca24cdd665322a2dd9d",
+  "player_exe_sha256": "dc2cbadc0fc3b1ee14a8096e57f7c3f981702a58f49f300675ea770d3a337245",
+  "scope": "Isolated QA on Ubuntu192.168.1.9 and actual Windows192.168.1.7, current Wi-Fi only; generated source selection, real WebRTC receiver; no complete six-role target deployment",
+  "decision": "NO-GO",
+  "software_fix_claimed": false,
+  "permanent_network_remedy_claimed": false,
+  "cause_boundary": "Loss reproduced after Linux driver-reported Wi-Fi ACK and before Windows NDIS delivery. Marking affects delivery. AP forwarding vs Windows pre-NDIS receive component remains unresolved; driver ACK is not independent over-the-air proof.",
+  "trial_mitigation": "Volatile nft rule marked only IPv4 TCP replies192.168.1.9:5186\u2192192.168.1.7 as EF; no drop/accept exceptions, TLS/deadline/authority changes. Removed after QA restoration. No persistent network configuration installed.",
+  "checks": {
+    "matched_EF_UDP_comparison": {
+      "status": "PASS",
+      "default_received": 791,
+      "EF_received": 800,
+      "sent_per_flow": 800
+    },
+    "L2_priority_alone": {
+      "status": "FAIL",
+      "UP6_received": 791,
+      "UP6_sent": 801,
+      "UP7_received": 790,
+      "UP7_sent": 799
+    },
+    "actual_receiver_renewals": {
+      "status": "PASS",
+      "scope": "Bounded pre-Take Down segment only",
+      "successful": 70,
+      "failed": 0,
+      "max_ms": 1012.3851000000141,
+      "start_utc": "2026-12-09T19:44:04.075Z",
+      "take_down_commit_utc": "2026-12-09T19:47:16.259Z"
+    },
+    "initial_connection": {
+      "status": "FAIL",
+      "observations": [
+        {
+          "sequence": 329,
+          "utc": "2026-12-09T19:44:14.921Z",
+          "monotonic_ms": 150692.809,
+          "event": "INVALIDATE_BEGIN",
+          "call": 141,
+          "object_id": 1,
+          "authority_object_id": 2,
+          "task_id": null,
+          "timer_id": 107,
+          "epoch": 15,
+          "phase": "CONNECTING",
+          "allowed": true,
+          "disposed": false,
+          "lease_remaining_ms": 8229.33110000001,
+          "boundary_remaining_ms": 1065781.177,
+          "renderer_pulse_age_ms": 0.08249999998952262,
+          "media_healthy_age_ms": null,
+          "fallback_ready_field": true,
+          "reason": "LIVE_DISCONNECTED"
+        }
+      ],
+      "scope": "One LIVE_DISCONNECTED invalidation while CONNECTING; not a renewal error. Not fixed or requalified."
+    },
+    "actual_Windows_motion": {
+      "status": "PASS",
+      "summary": {
+        "matching_live_samples": 261,
+        "first_live_utc": "2026-12-09T19:45:04.684Z",
+        "last_live_utc": "2026-12-09T19:47:16.585Z",
+        "receiver_progress": [
+          {
+            "target_id": "71FF85570270F0846E8B942491D99D20",
+            "samples": 261,
+            "first_frames": 426,
+            "last_frames": 1645,
+            "decoded_frames_advanced": true,
+            "distinct_pixel_hashes": 261,
+            "healthy_samples": 261
+          }
+        ],
+        "moving_decoded_receiver_pixels_observed": true,
+        "first_default_after_live_utc": "2026-12-09T19:47:17.082Z",
+        "CMS_take_down_causality": "Root must correlate exact normal CMS commit; sampler makes no mutations."
+      },
+      "native_errors": [],
+      "scope": "Actual visible receiver renderer/decoded pixels; unobstructed physical desktop and audio not qualified"
+    },
+    "source_selection": {
+      "status": "SIMULATED",
+      "normal_picker_tested": false
+    },
+    "exact_Take_Down_endpoint": {
+      "status": "PASS",
+      "publication_id": "44f9f084-d220-4d51-8175-3ef2eeafe052",
+      "commit_utc": "2026-12-09T19:47:16.259Z",
+      "before_window_end": "2026-12-09T20:02:01.141Z",
+      "scope": "Normal authenticated CMS backend endpoint; CMS UI click NOT RUN; no Live Stop/expiry substitution"
+    },
+    "default_restoration": {
+      "status": "PASS",
+      "first_observed_utc": "2026-12-09T19:47:17.082Z"
+    },
+    "raw_publisher_harness": {
+      "status": "FAIL",
+      "raw_result": "FAIL_PUBLISHER_TRANSPORT",
+      "reason": "Continuity cutoff was terminal410, including post-commit RECONNECTING at19:47:17.824; raw result retained",
+      "pre_take_down_samples": 191,
+      "pre_take_down_all_publishing": true,
+      "positive_renewals": 64,
+      "old_admission_denied": {
+        "denied": true,
+        "status": 410,
+        "code": "LIVE_REVOKED"
+      }
+    },
+    "signed_old_receiver_renewal_and_ticket": {
+      "status": "PASS",
+      "positive_auth_HTTP": 200,
+      "negative_HTTP": 410,
+      "negative_code": "LIVE_REVOKED",
+      "grant_returned": false,
+      "private_key_exported": false
+    },
+    "teardown_and_capacity": {
+      "status": "PASS",
+      "checks_passed": 13,
+      "global_unconfirmed_runs": 0,
+      "global_unconfirmed_admissions": 0,
+      "SFU_participants": 0,
+      "normal_witness_ack": true
+    },
+    "remote_Linux_observer": {
+      "status": "BLOCKED",
+      "reason": "CDP read deadline before Live. Separate native Windows observer completed; original failed observation retained."
+    },
+    "whole_test_autostart_preservation": {
+      "status": "FAIL",
+      "reason": "Production-path QA startup with AUTOSTART_ENABLED=false removed the existing com.darshan.player Run value. Exact hash-verified original restored; unrelated values unchanged. Future QA production-mode launcher must avoid this side effect."
+    },
+    "final_preservation": {
+      "status": "PASS",
+      "config_task_registry_restored": true,
+      "protected_files": 6,
+      "personal_profile_files": 46,
+      "cache_bytes_FileID_and_stamps_unchanged": true,
+      "execution_policy_unchanged": true
+    },
+    "permanent_drop_component_and_remedy": {
+      "status": "BLOCKED",
+      "requires": "Approved AP/router administration/diagnostic access or receiver-side vendor evidence to distinguish the remaining pre-NDIS segment; do not repeat ruled-out trials."
+    },
+    "native_picker_CMS_UI_audio_target_fleet_soak_recovery": {
+      "status": "NOT RUN"
+    }
+  },
+  "network_comparisons": [
+    {
+      "trial": 24,
+      "events": {
+        "A": {
+          "SEND": 801,
+          "RECV": 788,
+          "TIMEOUT": 13
+        },
+        "B": {
+          "SEND": 801,
+          "RECV": 801
+        }
+      },
+      "native_sha256": "10580c16b5e24bf193de7f914951f369e2db5e59e46f04a3b77b97ced89e45b2",
+      "confound": "Only A requested driver ACK status in r24/r25; corrected by matching both sockets in r28 onward"
+    },
+    {
+      "trial": 25,
+      "events": {
+        "A": {
+          "SEND": 802,
+          "RECV": 784,
+          "TIMEOUT": 18,
+          "LATE_RECV": 11
+        },
+        "B": {
+          "SEND": 802,
+          "RECV": 791,
+          "TIMEOUT": 11,
+          "LATE_RECV": 10
+        }
+      },
+      "native_sha256": "d83ad2647e940a027e3b75ccc089a2016a92445b5e9c33d18062b98b3a007a15",
+      "confound": "Only A requested driver ACK status in r24/r25; corrected by matching both sockets in r28 onward"
+    },
+    {
+      "trial": 28,
+      "events": {
+        "A": {
+          "SEND": 801,
+          "RECV": 794,
+          "TIMEOUT": 7
+        },
+        "B": {
+          "SEND": 801,
+          "RECV": 791,
+          "TIMEOUT": 10
+        }
+      },
+      "native_sha256": "3a0372e163cc7ae284af7ca6c319bfc02d313fcd327225d5e448fe7d68e848ef",
+      "confound": null
+    },
+    {
+      "trial": 29,
+      "events": {
+        "A": {
+          "SEND": 799,
+          "RECV": 793,
+          "TIMEOUT": 6
+        },
+        "B": {
+          "SEND": 799,
+          "RECV": 790,
+          "TIMEOUT": 9
+        }
+      },
+      "native_sha256": "1dfd63f48350fe7829cf08592453e20c3d7f986dc6271f1fad736d71bf76b078",
+      "confound": null
+    },
+    {
+      "trial": 31,
+      "events": {
+        "A": {
+          "SEND": 801,
+          "RECV": 801
+        },
+        "B": {
+          "SEND": 801,
+          "RECV": 792,
+          "TIMEOUT": 9
+        }
+      },
+      "native_sha256": "b842bad17cb880f9c4ad4f09d5b031a1843b1d5d25f5d1a86e4407e1f96d42b0",
+      "confound": null
+    },
+    {
+      "trial": 33,
+      "events": {
+        "A": {
+          "SEND": 800,
+          "RECV": 791,
+          "TIMEOUT": 9
+        },
+        "B": {
+          "SEND": 800,
+          "RECV": 800
+        }
+      },
+      "native_sha256": "ae1956fd505af1a83ddd5e53b5bfa115b1d85a021eae80e9e3bdec98875d0a28",
+      "confound": null
+    }
+  ],
+  "restored_state": {
+    "baseline_backend": "116eba0698544b8419c03265fcc5acad3b129dfa8c400c0c6ab667956b2925d3",
+    "Windows_original_R3_main_PID": 10072,
+    "temporary_backend_stopped": true,
+    "fresh_Media_stopped_with_witness": true,
+    "temporary_gateway_stopped_last": true,
+    "temporary_EF_rule_removed": true
+  },
+  "evidence_directory": "/home/hexmon/Desktop/DARSHAN-SIGNAGE/outputs/cms-issues-20261205-r2/live-renew-qualification-20261210-r35",
+  "no_push": true,
+  "no_production_or_final_ZIP": true
+}
