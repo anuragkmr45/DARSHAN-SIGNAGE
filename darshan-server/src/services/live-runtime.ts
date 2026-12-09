@@ -818,6 +818,23 @@ export async function dispatchOneLiveMediaOperation(media: LiveMediaTransport = 
   return true;
 }
 
+type LiveReconciliationDecision = { kind: 'NONE' } | { kind: 'CONFIRM_DEATH'; run: Run } | { kind: 'STOP'; run: Run; reason: string };
+async function readLiveReconciliationDecision(context: Locked, runId: string, health?: LiveMediaHealth): Promise<LiveReconciliationDecision> {
+  if (!context.run || context.run.id !== runId || context.run.teardown_confirmed_at) return { kind: 'NONE' };
+  const run = context.run;
+  const [node] = await context.tx.select().from(schema.liveMediaNodes).where(eq(schema.liveMediaNodes.id, run.node_instance_id));
+  if (node?.observed_dead_at) return { kind: 'CONFIRM_DEATH', run };
+  let reason: string | null = null;
+  try { await assertPublished(context); assertRun(context); }
+  catch (error) { reason = error && typeof error === 'object' && 'code' in error ? String(error.code) : 'LIVE_AUTHORITY_UNAVAILABLE'; }
+  const [presenter] = await context.tx.select().from(schema.liveAdmissions).where(and(eq(schema.liveAdmissions.run_id, run.id), eq(schema.liveAdmissions.role, 'presenter')));
+  if (!presenter || presenter.teardown_confirmed_at || ['REVOKING', 'REVOKED'].includes(presenter.state) ||
+      Date.now() - (presenter.last_authorized_at ?? run.authority_age_anchor_at).getTime() >= 10_000) reason ??= 'PRESENTER_AUTHORITY_EXPIRED';
+  if (health && (health.node_instance_id !== run.node_instance_id || health.authority_epoch !== run.authority_epoch)) reason ??= 'LIVE_MEDIA_NODE_REPLACED';
+  // STOPPING retains its capacity and durable retry until matching observed
+  // teardown or a separately authenticated host death witness arrives.
+  return reason && run.state !== 'STOPPING' ? { kind: 'STOP', run, reason } : { kind: 'NONE' };
+}
 export async function reconcileLiveRuntime(media: LiveMediaTransport = liveMediaClient) {
   requireLiveAuthorityEpoch();
   let health: LiveMediaHealth | undefined;
@@ -827,22 +844,19 @@ export async function reconcileLiveRuntime(media: LiveMediaTransport = liveMedia
   } catch { health = undefined; /* Unreachability or invalid boot metadata is never proof of old-node death. */ }
   const rows = await getDatabase().select({ id: schema.liveRuns.id, occurrence_id: schema.liveRuns.occurrence_id }).from(schema.liveRuns)
     .where(isNull(schema.liveRuns.teardown_confirmed_at)).orderBy(asc(schema.liveRuns.created_at));
-  for (const row of rows) await withLiveOccurrence({ occurrenceId: row.occurrence_id }, undefined, true, async context => {
-    if (!context.run || context.run.id !== row.id || context.run.teardown_confirmed_at) return;
-    const run = context.run;
-    const [node] = await context.tx.select().from(schema.liveMediaNodes).where(eq(schema.liveMediaNodes.id, run.node_instance_id));
-    if (node?.observed_dead_at) { await confirmRunTeardown(context, run); return; }
-    let reason: string | null = null;
-    try { await assertPublished(context); assertRun(context); }
-    catch (error) { reason = error && typeof error === 'object' && 'code' in error ? String(error.code) : 'LIVE_AUTHORITY_UNAVAILABLE'; }
-    const [presenter] = await context.tx.select().from(schema.liveAdmissions).where(and(eq(schema.liveAdmissions.run_id, run.id), eq(schema.liveAdmissions.role, 'presenter')));
-    if (!presenter || presenter.teardown_confirmed_at || ['REVOKING', 'REVOKED'].includes(presenter.state) ||
-        Date.now() - (presenter.last_authorized_at ?? run.authority_age_anchor_at).getTime() >= 10_000) reason ??= 'PRESENTER_AUTHORITY_EXPIRED';
-    if (health && (health.node_instance_id !== run.node_instance_id || health.authority_epoch !== run.authority_epoch)) reason ??= 'LIVE_MEDIA_NODE_REPLACED';
-    if (reason && run.state !== 'STOPPING') await stopRun(context, reason, run.presenter_user_id);
-    // STOPPING retains its capacity and durable retry until matching observed
-    // teardown or a separately authenticated host death witness arrives.
-  });
+  for (const row of rows) {
+    const needsMutation = await withLiveOccurrence({ occurrenceId: row.occurrence_id }, undefined, false,
+      async context => (await readLiveReconciliationDecision(context, row.id, health)).kind !== 'NONE');
+    if (!needsMutation) continue;
+    // Healthy checks share the renewal lock. A stop/death hint must release
+    // that transaction before taking the exclusive lock and rechecking current
+    // authority; never upgrade a shared lock or mutate using the earlier read.
+    await withLiveOccurrence({ occurrenceId: row.occurrence_id }, undefined, true, async context => {
+      const decision = await readLiveReconciliationDecision(context, row.id, health);
+      if (decision.kind === 'CONFIRM_DEATH') await confirmRunTeardown(context, decision.run);
+      else if (decision.kind === 'STOP') await stopRun(context, decision.reason, decision.run.presenter_user_id);
+    });
+  }
   return { inspected: rows.length };
 }
 export const liveDeathWitnessSchema = z.object({ witness_id: z.string().uuid().transform(v => v.toLowerCase()),

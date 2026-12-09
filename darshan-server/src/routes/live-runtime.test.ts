@@ -113,6 +113,48 @@ describe('durable live runtime with actual PostgreSQL and Fastify authorization'
   const canonicalView = (fence:LiveMediaFence,entry?:{lease:number;window:number;state:string}):LiveMediaView=>({protocol_version:1,node_instance_id:node,authority_epoch:epoch,
     run_id:fence.run_id,generation:fence.generation,...(fence.id?{admission_id:fence.id}:{}),state:entry?.state ?? 'REVOKED',teardown_confirmed:entry?false:teardown,
     lease_ms:entry?Math.max(0,entry.lease-Date.now()):0,window_remaining_ms:entry?Math.max(0,entry.window-Date.now()):0});
+  async function bounded<T>(pending:Promise<T>,milliseconds=2000,label='Owned reconciliation barrier deadline'):Promise<T>{
+    let timer:ReturnType<typeof setTimeout>;
+    try{return await Promise.race([pending,new Promise<never>((_resolve,reject)=>{timer=setTimeout(()=>reject(Error(label)),milliseconds);})]);}
+    finally{clearTimeout(timer!);}
+  }
+  async function reconciliationBarrier(point:'node-read'|'read-commit'){
+    const original=fixture.db,url=new URL(config.DATABASE_URL);url.pathname=`/${database}`;
+    const observed=new Pool({connectionString:url.toString(),max:4,application_name:namespace+'_reconcile_barrier',
+      options:`-c search_path=${namespace} -c timezone=UTC -c statement_timeout=7000 -c lock_timeout=5000`});
+    let arrived!:()=>void,release!:()=>void,held=false;
+    const entered=new Promise<void>(resolve=>{arrived=resolve;}),released=new Promise<void>(resolve=>{release=resolve;});
+    observed.on('connect',client=>{
+      const query=client.query;let readNode=false;
+      // The real PostgreSQL result is obtained first. Only its delivery to this
+      // owned transaction is held; no SQL result or authority decision is faked.
+      (client as any).query=function(...args:any[]){
+        const text=typeof args[0]==='string'?args[0]:args[0]?.text;
+        const nodeRead=typeof text==='string'&&/^select .* from "live_media_nodes" where "live_media_nodes"\."id" = \$1$/.test(text);
+        if(nodeRead)readNode=true;
+        const selected=!held&&(point==='node-read'?nodeRead:readNode&&text==='commit');
+        if(selected)held=true;
+        const result=Reflect.apply(query,this,args);
+        if(!selected)return result;
+        return result.then(async(value:any)=>{arrived();await released;return value;});
+      };
+    });
+    fixture.db=drizzle(observed,{schema:tables});
+    return{entered,release,close:async()=>{release();fixture.db=original;await observed.end();}};
+  }
+  async function reconciliationRace(change:(data:Data,live:Awaited<ReturnType<typeof start>>)=>Promise<void>,
+    verify:(data:Data,live:Awaited<ReturnType<typeof start>>)=>Promise<void>){
+    const data=await seed(),live=await start(data);await pump();
+    await pool.query(`UPDATE live_admissions SET last_authorized_at=(now() AT TIME ZONE 'UTC')-interval '11 seconds' WHERE run_id=$1`,[live.result.run.id]);
+    const barrier=await reconciliationBarrier('read-commit');let pending:Promise<unknown>|undefined;
+    try{
+      pending=reconcileLiveRuntime();await bounded(barrier.entered);
+      // The first transaction has committed and released all its locks, but
+      // its possible stop reason has not yet been acted on.
+      expect(await scalar('SELECT state FROM live_runs WHERE id=$1',[live.result.run.id])).toEqual({state:'RUNNING'});
+      await change(data,live);barrier.release();await pending;await verify(data,live);
+    }finally{barrier.release();await pending;await barrier.close();}
+  }
   beforeAll(async()=>{
     fixture.directory=await mkdtemp(path.join(tmpdir(),'darshan-owned-live-runtime-'));
     await writeFile(path.join(fixture.directory,'authority.json'),JSON.stringify({version:1,epoch_id:epoch,authority_secret:authoritySecret}),{mode:0o600});
@@ -296,6 +338,99 @@ describe('durable live runtime with actual PostgreSQL and Fastify authorization'
       expect((await scalar('SELECT state,stop_reason FROM live_runs WHERE id=$1',[live.result.run.id])))
         .toEqual({state:'STOPPING',stop_reason:'PRESENTER_AUTHORITY_EXPIRED'});
     }finally{fixture.db=original;await zonePool.end();}
+  });
+  it('keeps a healthy reconciliation read compatible with a complete authorized renewal',async()=>{
+    const d=await seed(),live=await start(d),admission=await presenterAdmission(d,live);
+    const runtime=randomUUID(),fallback={preparation_id:d.preparation,source_fingerprint:'b'.repeat(64),
+      asset_set_sha256:hashLiveFallbackAssetSet(d.manifest.assets),ready:true};
+    const joined=await deviceInvoke(d,'POST',`/api/v1/device/${d.screen}/live-admissions`,{request_id:randomUUID(),runtime_session_id:runtime,
+      publish_id:d.publish,schedule_item_id:d.item,run_id:live.result.run.id,generation:1,fallback});
+    expect(joined.statusCode,joined.body).toBe(202);await pump();
+    const barrier=await reconciliationBarrier('node-read');let reconciliation:Promise<unknown>|undefined,renewal:Promise<any>|undefined;
+    try{
+      reconciliation=reconcileLiveRuntime();await bounded(barrier.entered,2000,'Owned node-read barrier was not reached');
+      renewal=deviceInvoke(d,'POST',`/api/v1/device/${d.screen}/live-admissions/${joined.json().admission_id}/renew`,{
+        request_id:randomUUID(),runtime_session_id:runtime,run_id:live.result.run.id,generation:1,fallback});
+      const response=await bounded(renewal,1000,'Authorized renewal blocked while healthy reconciliation holds its transaction');
+      expect(response.statusCode,response.body).toBe(200);expect(response.json()).toMatchObject({status:'AUTHORIZED',role:'receiver'});
+      const presenterRenewal=await bounded(invoke(presenter,'POST',`/api/v1/live-admissions/${admission.admission_id}/renew`,{
+        request_id:randomUUID(),runtime_session_id:live.body.runtime_session_id,run_id:live.result.run.id,generation:1}));
+      expect(presenterRenewal.statusCode,presenterRenewal.body).toBe(200);
+      // Reconciliation still owns its shared occurrence transaction here.
+      expect(await scalar('SELECT state FROM live_runs WHERE id=$1',[live.result.run.id])).toEqual({state:'RUNNING'});
+      barrier.release();await reconciliation;
+      expect(await scalar("SELECT count(*)::int n FROM live_media_operations WHERE kind='REVOKE_RUN'")).toEqual({n:0});
+    }finally{barrier.release();await Promise.allSettled([reconciliation,renewal]);await barrier.close();}
+  });
+  it('drops a reconciliation expiry hint when fresh authorization wins between its transactions',async()=>{
+    await reconciliationRace(async(_d,live)=>{
+      const admission=await scalar("SELECT id FROM live_admissions WHERE run_id=$1 AND role='presenter'",[live.result.run.id]);
+      const renewed=await invoke(presenter,'POST',`/api/v1/live-admissions/${admission.id}/renew`,{
+        request_id:randomUUID(),runtime_session_id:live.body.runtime_session_id,run_id:live.result.run.id,generation:1});
+      expect(renewed.statusCode,renewed.body).toBe(200);
+    },async(_d,live)=>{
+      expect(await scalar('SELECT state,stop_reason FROM live_runs WHERE id=$1',[live.result.run.id])).toEqual({state:'RUNNING',stop_reason:null});
+      expect(await scalar("SELECT count(*)::int n FROM live_media_operations WHERE kind='REVOKE_RUN'")).toEqual({n:0});
+    });
+  });
+  it('rechecks committed publication withdrawal before applying a reconciliation hint',async()=>{
+    await reconciliationRace(async d=>{
+      await pool.query("UPDATE publishes SET status='TAKEN_DOWN',taken_down_at=(now() AT TIME ZONE 'UTC') WHERE id=$1",[d.publish]);
+    },async(_d,live)=>{
+      expect(await scalar('SELECT state,stop_reason,teardown_confirmed_at FROM live_runs WHERE id=$1',[live.result.run.id]))
+        .toEqual({state:'STOPPING',stop_reason:'LIVE_REVOKED',teardown_confirmed_at:null});
+    });
+  });
+  it('rechecks session expiry before applying a reconciliation hint',async()=>{
+    await reconciliationRace(async()=>{
+      await pool.query(`UPDATE sessions SET expires_at=(now() AT TIME ZONE 'UTC')-interval '1 second' WHERE access_jti=$1`,[presenter.token]);
+    },async(_d,live)=>{
+      expect(await scalar('SELECT state,stop_reason FROM live_runs WHERE id=$1',[live.result.run.id]))
+        .toEqual({state:'STOPPING',stop_reason:'LIVE_PRESENTER_UNAVAILABLE'});
+    });
+  });
+  it('rechecks presenter permission before applying a reconciliation hint',async()=>{
+    await reconciliationRace(async()=>{
+      await pool.query('UPDATE roles SET permissions=$2 WHERE id=$1',[presenter.roleId,{grants:[]}]);
+    },async(_d,live)=>{
+      expect(await scalar('SELECT state,stop_reason FROM live_runs WHERE id=$1',[live.result.run.id]))
+        .toEqual({state:'STOPPING',stop_reason:'LIVE_PRESENTER_UNAVAILABLE'});
+    });
+  });
+  it('rechecks the current window before applying a reconciliation hint',async()=>{
+    let clock:ReturnType<typeof vi.spyOn>|undefined;
+    try{await reconciliationRace(async d=>{
+      clock=vi.spyOn(Date,'now').mockReturnValue(Date.parse(d.policy.end_at)+1);
+    },async(_d,live)=>{
+      expect(await scalar('SELECT state,stop_reason FROM live_runs WHERE id=$1',[live.result.run.id]))
+        .toEqual({state:'STOPPING',stop_reason:'LIVE_ENDED'});
+    });}finally{clock?.mockRestore();}
+  });
+  it('rechecks a matching durable node death before applying a reconciliation hint',async()=>{
+    await reconciliationRace(async()=>{
+      const witness=randomUUID();
+      await pool.query(`INSERT INTO live_media_death_witnesses(id,node_instance_id,authority_epoch,managed_instance_id,process_start_ticks,body_sha256)
+        VALUES($1,$2,$3,$4,'1234',$5)`,[witness,node,epoch,managed,'a'.repeat(64)]);
+      await pool.query(`UPDATE live_media_nodes SET observed_dead_at=(now() AT TIME ZONE 'UTC'),death_witness_id=$2,accepting_new_runs=false WHERE id=$1`,[node,witness]);
+    },async(_d,live)=>{
+      expect(await scalar('SELECT state,teardown_confirmed_at IS NOT NULL confirmed FROM live_runs WHERE id=$1',[live.result.run.id]))
+        .toEqual({state:'STOPPED',confirmed:true});
+      expect(await scalar("SELECT count(*)::int n FROM live_media_operations WHERE kind='REVOKE_RUN'")).toEqual({n:0});
+    });
+  });
+  it('does not apply an old reconciliation hint to a newly started run',async()=>{
+    let replacement:string;
+    await reconciliationRace(async(d,live)=>{
+      const stopped=await invoke(presenter,'POST',occurrencePath(d,'/stop'),{request_id:randomUUID(),expected_control_revision:2,
+        mode:'PRESENTER',reason:'Owned replacement race',run_id:live.result.run.id,generation:1,runtime_session_id:live.body.runtime_session_id});
+      expect(stopped.statusCode,stopped.body).toBe(202);await pump();
+      const current=(await invoke(presenter,'GET',occurrencePath(d))).json();
+      const next=await start(d,{...startBody(),expected_control_revision:current.control_revision});await pump();replacement=next.result.run.id;
+    },async(_d,live)=>{
+      expect(replacement).not.toBe(live.result.run.id);
+      expect(await scalar('SELECT state,stop_reason FROM live_runs WHERE id=$1',[replacement])).toEqual({state:'RUNNING',stop_reason:null});
+      expect(await scalar("SELECT count(*)::int n FROM live_media_operations WHERE run_id=$1 AND kind='REVOKE_RUN'",[replacement])).toEqual({n:0});
+    });
   });
   it('uses actual source ownership and assigned permission without granting library read; commits intents and versions atomically',async()=>{
     const d=await seed();expect((await invoke(presenter,'GET',occurrencePath(d))).statusCode).toBe(200);expect((await invoke(foreign,'POST',occurrencePath(d,'/start'),startBody())).statusCode).toBe(403);
