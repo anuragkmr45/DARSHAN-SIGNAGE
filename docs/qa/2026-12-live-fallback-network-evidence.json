@@ -5,7 +5,7 @@
   "branch": "release-01",
   "player_asar_sha256": "454db9d0e0bc9df8e5bf328d2d30c8d6345bc5278470ce81ee431946ccaaa1d8",
   "software_fix_claimed": false,
-  "decision": "CANDIDATE ONLY",
+  "decision": "NO-GO",
   "checks": [
     {
       "check": "R1 bounded actual Windows moving playback",
@@ -1223,5 +1223,92 @@
         "bytes": 693945
       }
     ]
+  },
+  "latest_recorded_utc": "2026-12-09T07:16:55.456614+00:00",
+  "live_active_trace_20261209": {
+    "qualification_path": "outputs/cms-issues-20261205-r2/live-active-trace-20261209-r1/LIVE-ACTIVE-TRACE-QUALIFICATION-r1.json",
+    "qualification_sha256": "d1168df5e36af5c27644bc50337276010ca21c5ed2d725c4f89f74c8da4096c9",
+    "decision": "NO-GO",
+    "product_fix_claimed": false,
+    "checks": [
+      {
+        "check": "Generated source selection",
+        "status": "SIMULATED"
+      },
+      {
+        "check": "Actual Windows sampled moving Live with the same admission",
+        "status": "PASS"
+      },
+      {
+        "check": "Original early-fallback failure-time capture",
+        "status": "NOT RUN"
+      },
+      {
+        "check": "Original failing-hop root cause and permanent product fix",
+        "status": "BLOCKED"
+      },
+      {
+        "check": "Windows isolated authority timeout requests",
+        "status": "FAIL"
+      },
+      {
+        "check": "CMS Take Down of exact active publication before natural expiry",
+        "status": "PASS"
+      },
+      {
+        "check": "Observed default restoration and no receiver after Take Down",
+        "status": "PASS"
+      },
+      {
+        "check": "Publisher old admission renew denial 410 LIVE_REVOKED before expiry",
+        "status": "PASS"
+      },
+      {
+        "check": "Explicit valid old receiver renew and ticket negatives before expiry",
+        "status": "NOT RUN"
+      },
+      {
+        "check": "Exact thirteen teardown/capacity/SFU participant checks",
+        "status": "PASS"
+      },
+      {
+        "check": "Normal Media stop, matching witness and all assigned/global authority zero",
+        "status": "PASS"
+      },
+      {
+        "check": "Media thirty-minute kernel metadata capture",
+        "status": "PASS"
+      },
+      {
+        "check": "Backend full failure-window phase capture",
+        "status": "FAIL"
+      },
+      {
+        "check": "Actual Node HTTP Media response body completion timing",
+        "status": "NOT RUN"
+      },
+      {
+        "check": "Original Windows configuration, six protected files, forty-six profile files, autostart, cache identity",
+        "status": "PASS"
+      },
+      {
+        "check": "Original Backend readiness and gateway-last restoration",
+        "status": "PASS"
+      },
+      {
+        "check": "Final browser Take Down screenshot after local browser disabled",
+        "status": "BLOCKED"
+      },
+      {
+        "check": "Complete target deployment, fleet/capacity/soak, recovery, physical unobstructed desktop and audio qualification",
+        "status": "NOT RUN"
+      },
+      {
+        "check": "Final independent review after collection",
+        "status": "NOT RUN"
+      }
+    ],
+    "summary": "Bounded actual moving Windows Live and exact CMS Take Down passed; isolated request timeouts and original failing-hop cause remain unresolved; later detail trace capped; original QA restored.",
+    "manifest_path": "outputs/cms-issues-20261205-r2/live-active-trace-20261209-r1/LIVE-ACTIVE-TRACE-SHA256SUMS-r1.txt"
   }
 }
