@@ -934,5 +934,294 @@
     "production_deployed": false,
     "pushed": false,
     "new_runtime_calls_or_tests_by_curator": false
+  },
+  "media_heartbeat_idle_20261209": {
+    "schema_version": 1,
+    "recorded_utc": "2026-12-09T05:17:27.174512+00:00",
+    "decision": "NO-GO",
+    "decision_scope": "production",
+    "decision_reason": "Original Media availability failure and bounded watchdog termination failure remain unresolved",
+    "phase_scope": "Fresh zero-authority guarded idle instance; offline analysis only after completed observation",
+    "checks": [
+      {
+        "check": "Bounded idle metadata capture",
+        "status": "PASS",
+        "details": "600 BPF ticks over 604.000 s, positive E/S syscall control, X0, observer children exited and no reported loss/warnings. This is an idle diagnostic result, not Live or release qualification."
+      },
+      {
+        "check": "Observed heartbeat progress in this idle window",
+        "status": "PASS",
+        "details": "6,025 successful rename proxy events; maximum adjacent gap 106.724 ms. Main read/write/open/rename operations stayed short; the slowest completed syscall was epoll_pwait 101.095 ms."
+      },
+      {
+        "check": "Passive companion coverage",
+        "status": "PASS",
+        "details": "599 rows over 599.410 s of actual BPF overlap; one dropped sampling tick and a 2.410 s observer gap. Recorded 24 renames and advancing heartbeat through that gap; no blanket 600 s passive continuity claim."
+      },
+      {
+        "check": "Observation gaps and clock interpretation",
+        "status": "PASS",
+        "details": "BPF tick gaps of 3 s / 2 s / 2 s contained 29 / 19 / 20 recorded renames. Raw nsecs is BOOTTIME; the original misnamed monotonic field is preserved and corrected only in derived analysis. UTC conversions remain approximate."
+      },
+      {
+        "check": "Exact cgroup resource observations",
+        "status": "PASS",
+        "details": "No new cgroup CPU throttle/OOM counter increments or cgroup memory PSI; memory.events low increased 4. Main cumulative runqueue wait increased 0.381 s; maximum known runnable wait was 4.346 ms. Six zero-valued pairs are unknown, not proof of zero wait. Host pressure is recorded without assigning the old failure to it."
+      },
+      {
+        "check": "Stderr backpressure exercised",
+        "status": "NOT RUN",
+        "details": "No fd 2 writes were recorded. The idle experiment does not test stderr backpressure. Kernel probe overhead remains unmeasured."
+      },
+      {
+        "check": "Original 27b7 failure cause identified",
+        "status": "BLOCKED",
+        "details": "Fresh idle capture did not reproduce the original failure. No permanent software, Wi-Fi or resource mitigation is established; original cause remains UNRESOLVED."
+      },
+      {
+        "check": "Original 27b7 bounded watchdog termination confirmation",
+        "status": "FAIL",
+        "details": "Original invocation e59 / PID 1218328 reported stale heartbeat and unconfirmed enforcement, then the unit failed. Later ad1 / PID 2193170 target-not-running was a restarted invocation. Current or later exit0 cannot qualify the original enforcement deadline."
+      },
+      {
+        "check": "Original 27b7 eventual durable death witness",
+        "status": "PASS",
+        "details": "Normal 3168 witness remains valid eventual-death evidence. It is separate from failed bounded termination confirmation and does not identify the sole killer."
+      },
+      {
+        "check": "Historical host aggregates establish1.5s cause",
+        "status": "BLOCKED",
+        "details": "Saved sysstat samples cover roughly 10-minute intervals. They cannot attribute the original per-process 1.5 s stall, and a later memory warning is not assigned as its cause."
+      },
+      {
+        "check": "Fresh idle normal controlled shutdown",
+        "status": "PASS",
+        "details": "Actual normal Docker stop completed 05:06:47 UTC with held-pidfd exit and normal b69139ca witness ACK; never-assigned runs/admissions, global capacity and authenticated SFU participants were 0. No fabricated fresh RPC on a dead namespace."
+      },
+      {
+        "check": "Original 116 and gateway restoration",
+        "status": "PASS",
+        "details": "Strict original116 readiness returned 05:06:59 UTC; exact gateway stopped last 05:10:24 UTC. No old Media node restart, guard/authority bypass or source change."
+      },
+      {
+        "check": "Post-idle Windows original QA default",
+        "status": "PASS",
+        "details": "Actual 05:11:00.629 UTC showed paired online default READY, QA/Livefalse, strict original loopback HTTPS/WSS, expected display and no receiver. App capture only; no new physical desktop or byte-integrity qualification."
+      },
+      {
+        "check": "Restored normal CMS PDF preview",
+        "status": "PASS",
+        "details": "Actual original116 HTTP CMS rendered PDF page1 after ordinary login with existing credentials. No reset, manual refresh or TLS warning bypass."
+      },
+      {
+        "check": "Prior Live/R2/R3/raw-failure evidence",
+        "status": "PASS",
+        "details": "Published LAN r2 summary, manifest and complete prior HTML remain byte-preserved. Prior scoped Live results are not rerun or expanded by this idle experiment; missed R2 negatives and raw FAIL receipts retain their statuses."
+      },
+      {
+        "check": "Full production/fleet/soak/recovery/Live qualification by this phase",
+        "status": "NOT RUN",
+        "details": "One bounded idle instance cannot establish full release qualification, active Live behavior, fleet recovery or the original failure fix."
+      }
+    ],
+    "measurement_summary": {
+      "BPF_ticks": 600,
+      "BPF_actual_seconds": 604.00000993,
+      "BPF_target_exit_events": 0,
+      "positive_syscall_control": "PASS",
+      "max_rename_proxy_gap_ms": 106.723787,
+      "rename_proxy_source_scope": "supervisor.js has one renameSync operation in heartbeat.write; filenames were not traced, attribution uses unchanged source.",
+      "max_known_runnable_ns": 4346495,
+      "zero_runnable_unknown_pairs": 6,
+      "passive_rows": 599,
+      "passive_actual_overlap_seconds": 599.410387418,
+      "passive_gaps": [
+        {
+          "start_boottime_ns": 160857126445592,
+          "end_boottime_ns": 160859536715889,
+          "start_approximate_utc": "2026-12-09T04:59:20.707117+00:00",
+          "end_approximate_utc": "2026-12-09T04:59:23.117387+00:00",
+          "span_ms": 2410.270297,
+          "recorded_successful_renames_inside": 24,
+          "max_adjacent_successful_rename_gap_covering_interval_ms": 101.669463,
+          "previous_sample": 208,
+          "next_sample": 209,
+          "heartbeat_sequence_delta": 24,
+          "ending_heartbeat_age_ms": 36
+        }
+      ],
+      "raw_clock_correction": {
+        "raw_nsecs_clock": "CLOCK_BOOTTIME",
+        "evidence": "Pinned installed bpftrace v0.25 embedded stdlib states nsecs defaults boot; saved passive BOOTTIME agrees numerically.",
+        "original_mislabeled_field_preserved": "observation_ready_monotonic_ns actually stores BOOTTIME; original receipt not edited",
+        "ready_raw_ns": 160649028570861,
+        "nearest_saved_passive_clock": {
+          "utc": "2026-12-09T04:55:52.707+00:00",
+          "monotonic_ns": 146580780673845,
+          "boottime_ns": 160649126328553
+        },
+        "ready_minus_nearest_passive_boottime_ns": -97757692,
+        "ready_minus_nearest_passive_monotonic_ns": 14068247897016,
+        "passive_boottime_minus_monotonic_ns": {
+          "first": 14068345654708,
+          "last": 14068345655109,
+          "min": 14068345654468,
+          "max": 14068345664236
+        },
+        "UTC_conversion": "Approximate only: saved first passive UTC + rawBOOTTIME delta; no independent wall-clock latency qualification; tick gaps are not suspend proof."
+      },
+      "kernel_probe_overhead": "UNMEASURED",
+      "stderr_backpressure": "NOT RUN"
+    },
+    "restoration_checkpoint": {
+      "gateway_last_utc": "2026-12-09T05:10:24.687410+00:00",
+      "normal_witness": "b69139ca-21ac-445b-aee3-245d157082f4",
+      "post_idle_native_utc": "2026-12-09T05:11:00.629Z",
+      "scope": "Retained actual checkpoints, not a fresh runtime query by curator"
+    },
+    "history": {
+      "previous_report_backup": "outputs/cms-issues-20261205-r2/DARSHAN-FIX-EVIDENCE.before-heartbeat-idle-20261209.html",
+      "previous_report_sha256": "b6364993357b7e77dcd009629d0217b9405b80df3abb89c81b1594fc84b0370d",
+      "old_r2_summary_and_manifest_preserved": true,
+      "historical_manifest_scope": "The old r2 manifest HTML entry matches the complete preserved backup; checking its old shared HTML path against the newly updated report is not current validation"
+    },
+    "product_source_patch": false,
+    "Player_rebuild": false,
+    "new_tests_by_curator": false,
+    "production_deployed": false,
+    "signed_packages_changed": false,
+    "pushed": false,
+    "references": [
+      {
+        "path": "outputs/cms-issues-20261205-r2/media-heartbeat-idle-20261209-r1/root-trace-capability-readonly-r1.json",
+        "sha256": "f6831aac9d5d183bd8545c8959d3d3b95d5eb996fea29f6de355bf342e2c17bb",
+        "bytes": 7622
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/media-heartbeat-idle-20261209-r1/bpf-owned-canary-r3.json",
+        "sha256": "8a2fb97fb8fc1065bdd6d90ecdc1cc7f7ad44da997dfcef02df46d9a77c0d698",
+        "bytes": 2248
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/media-heartbeat-idle-20261209-r1/backend-reuse-preflight.json",
+        "sha256": "a30644b2f3015c4a48a682f4c4705cf62b8be2d91b40a5d148cc5267c07c4fae",
+        "bytes": 1395
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/media-heartbeat-idle-20261209-r1/gateway-reuse-activation.json",
+        "sha256": "a7535cab19d0e43fad72771a72c65b50812dcac8c75502f50f80c5689023bf75",
+        "bytes": 603
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/media-heartbeat-idle-20261209-r1/backend-idle-activation-r2.json",
+        "sha256": "4a44dda05e56dbd7f58a80d6c707da43c6d047d23ffbc8d92dfc4a6d89928ef5",
+        "bytes": 799
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/media-heartbeat-idle-20261209-r1/media-activation.json",
+        "sha256": "76dd8e9190cdd94b6124b0ce985587c84bd1034b4512f4ca053c4d7937faee7d",
+        "bytes": 2267
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/media-heartbeat-idle-20261209-r1/idle-media-registered-zero-r2.json",
+        "sha256": "f04a17b0707d774a895c11ede4a05c372f525ef1b19e8760a8cdc2925cab67ad",
+        "bytes": 846
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/media-heartbeat-idle-20261209-r1/media-metadata-observer-collection-r1.json",
+        "sha256": "5e963fa0b69983acd0f738936454bd88cbc5529c99f4f29b50dfc5581e897fa9",
+        "bytes": 8085
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/media-heartbeat-idle-20261209-r1/media-heartbeat-idle-offline-analysis-r1.json",
+        "sha256": "2cabc334dd7f1eb090fbb193792411578062711019dd3d2cedbc6470c5183eef",
+        "bytes": 23419
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/media-heartbeat-idle-20261209-r1/media-heartbeat-idle-offline-interpretation-r1.txt",
+        "sha256": "042524ba8199d35382fe667b85b97713f889adc73e84e813e94b06b79bc8d619",
+        "bytes": 751
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/media-heartbeat-idle-20261209-r1/media-final-shutdown.json",
+        "sha256": "4cfd4d31a2a329b76a6f459877b487878d62290ba6b408418b93294b2a57e2a8",
+        "bytes": 5621
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/media-heartbeat-idle-20261209-r1/backend-idle-rollback-r5.json",
+        "sha256": "25a6ccd2e46eb1b188c697847703b327f2970442ecf19c0cfc0f95c2ac7d3772",
+        "bytes": 1057
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/media-heartbeat-idle-20261209-r1/gateway-idle-stopped-last-r3.json",
+        "sha256": "ad5c254054bcd344a12333f20bdb271807227783ca9768a8f11078ba99926889",
+        "bytes": 669
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/media-heartbeat-idle-20261209-r1/cms-post-idle-preview-r1.json",
+        "sha256": "71cb985f5476eddb6b5702df801a187cfdc5857b5a82214195ae06a682956201",
+        "bytes": 1033
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/media-heartbeat-idle-20261209-r1/cms-post-idle-original116-pdf-r1.png",
+        "sha256": "49521a56b58f8b9f9a53f3cf1cc416c5a9b431e77fbcfbc7e20e9fd4fd8ab38d",
+        "bytes": 56532
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/media-heartbeat-idle-20261209-r1/historical-sysstat-media27b7-window-r1.json",
+        "sha256": "4407a490aa85e27672d31f052e59cb6eee1b4f97e51682021abb6ee144b0e64a",
+        "bytes": 10377
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/media-heartbeat-idle-20261209-r1/metadata-observer-r1/terminal.json",
+        "sha256": "8534033a8c8638b66865dbe6062748aaa9be37a0caa14cd6239d4b32032a250c",
+        "bytes": 3173
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/media-heartbeat-idle-20261209-r1/metadata-observer-r1/passive-r1-terminal.json",
+        "sha256": "3cb2f0297a20800a3ce673fe2ff71fa421527a9cfe1f293be47d2f9de95bcdc3",
+        "bytes": 1872
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/media-heartbeat-idle-20261209-r1/metadata-observer-r1/passive-r1.jsonl",
+        "sha256": "f244422214eb3d0a3f83c2a1cfab10d1693364a7bad1b2b352709186d0693fa8",
+        "bytes": 1961006
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/media-heartbeat-idle-20261209-r1/metadata-observer-r1/bpf-numeric.csv",
+        "sha256": "47b5dac34d3cf2eecc01c132ceca39fc81b9037c39b30aeac43e3975fe09af31",
+        "bytes": 13231760
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/media-heartbeat-idle-20261209-r1/metadata-observer-r1/media.bt",
+        "sha256": "be65a93fe2839f96b661e4b9f77b17e2c601a2db357cdc4fdf63392301e6a74c",
+        "bytes": 3000
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/LAN-LIVE-QUALIFICATION-r2.json",
+        "sha256": "8b3fd685aee271c863b6e20f47715bd3e225e4242ecd502b7b02dd97d0542f22",
+        "bytes": 22607
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/LAN-LIVE-SHA256SUMS-r2.txt",
+        "sha256": "b9c08a5b2a8edf634b5733c932fd71ec8c5dd8e5887b0ab69485b82955077cd9",
+        "bytes": 9908
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/media27b7-guard-invocation-chain-20261209T0350Z-r1.json",
+        "sha256": "6cd58e3d6525472297c91d0a1a49a0342c0c502bf426662c91b045685daa3c57",
+        "bytes": 5305
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/player-r3-live-native-post-heartbeat-idle-restoration-20261209-r1.json",
+        "sha256": "8e8eb92579a7c0ea6af49035e7ce5bbc574a37f7aa17f01ccaec5952afd95f7e",
+        "bytes": 2322
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/player-r3-live-native-post-heartbeat-idle-restoration-20261209-r1.png",
+        "sha256": "261ce9c1491ccc8e404e6bf337a4f066d7999d67f8bf2dbf6f17f4710dc43bd4",
+        "bytes": 693945
+      }
+    ]
   }
 }
