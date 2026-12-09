@@ -1224,7 +1224,7 @@
       }
     ]
   },
-  "latest_recorded_utc": "2026-12-09T16:13:34.776059+00:00",
+  "latest_recorded_utc": "2026-12-09T16:42:18.544128+00:00",
   "live_active_trace_20261209": {
     "qualification_path": "outputs/cms-issues-20261205-r2/live-active-trace-20261209-r1/LIVE-ACTIVE-TRACE-QUALIFICATION-r1.json",
     "qualification_sha256": "d1168df5e36af5c27644bc50337276010ca21c5ed2d725c4f89f74c8da4096c9",
@@ -2048,5 +2048,224 @@
       }
     },
     "limitations": "Manual closure does not qualify the original timeout supervisor, establish a physical failing hop, or prove uninterrupted Live."
+  },
+  "post_reboot_radio_comparison_20261209_r8": {
+    "schema_version": 1,
+    "recorded_utc": "2026-12-09T16:42:18.544128+00:00",
+    "status": "BLOCKED",
+    "decision": "NO-GO",
+    "source_branch": "release-01",
+    "product_source_commit": "479246aed8a7c7080d96233094777ee923b834ef",
+    "new_product_source_changes": false,
+    "scope": "Post-reboot synthetic return-path localization; no new Live qualification",
+    "checks": {
+      "original_QA_dependencies_restored_after_host_reboot": "PASS",
+      "actual_Windows_original_R3_default_READY": "PASS",
+      "owned_diagnostic_cleanup_and_radio_restoration": "PASS",
+      "synthetic_return_delivery_on_and_off": "FAIL",
+      "per_packet_Windows_ETL_localization": "BLOCKED",
+      "permanent_Live_renewal_remedy": "BLOCKED",
+      "new_latest_R5_actual_Live_acceptance": "NOT RUN",
+      "new_scheduling_TakeDown_emergency_restart_tests": "NOT RUN"
+    },
+    "trials": [
+      {
+        "phase": "r5",
+        "runtime_power_save": "on",
+        "collection": "PASS",
+        "synthetic_udp_reply_delivery": "FAIL",
+        "udp_sent": 806,
+        "udp_received_by_linux": 806,
+        "udp_not_observed_by_linux": [],
+        "missing_despite_linux_echo": [
+          265,
+          418,
+          724
+        ],
+        "udp_missing_at_client_deadline": 3,
+        "missing_sequences": [
+          265,
+          418,
+          724
+        ],
+        "host_echo_call_max_ms": 0.5376450000085242,
+        "public_https_status": "PASS",
+        "https_requests": 80,
+        "https_max_ms": 229.48769999999786,
+        "https_authorized_field_scope": "r5/r6 read res.socket at end, which may already be null; false is not a measured TLS rejection. Exact CA/rejectUnauthorized remained configured. r7 captures authorization at response arrival.",
+        "artifacts": [
+          {
+            "path": "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/dual-protocol-r5-native.json",
+            "sha256": "13db5080d56f2492d5b782b18780a0da7835ca3c0b5beffbfe59970a554cccfc",
+            "bytes": 124802
+          },
+          {
+            "path": "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/dual-protocol-r5-host-final.json",
+            "sha256": "1defca7936050b319f7fba8bbfbd13d68243848fdba7f3feda7f6c8570d93089",
+            "bytes": 101318
+          }
+        ]
+      },
+      {
+        "phase": "r6",
+        "runtime_power_save": "on",
+        "collection": "PASS",
+        "synthetic_udp_reply_delivery": "FAIL",
+        "udp_sent": 806,
+        "udp_received_by_linux": 806,
+        "udp_not_observed_by_linux": [],
+        "missing_despite_linux_echo": [
+          134,
+          220,
+          519,
+          528,
+          546,
+          547,
+          702
+        ],
+        "udp_missing_at_client_deadline": 7,
+        "missing_sequences": [
+          134,
+          220,
+          519,
+          528,
+          546,
+          547,
+          702
+        ],
+        "host_echo_call_max_ms": 0.2097290000619978,
+        "public_https_status": "PASS",
+        "https_requests": 80,
+        "https_max_ms": 493.0619000000006,
+        "https_authorized_field_scope": "r5/r6 read res.socket at end, which may already be null; false is not a measured TLS rejection. Exact CA/rejectUnauthorized remained configured. r7 captures authorization at response arrival.",
+        "artifacts": [
+          {
+            "path": "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/dual-protocol-r6-native.json",
+            "sha256": "30fcf5807823fc402b740d1531cdeb7544d6c2b3ad1d9c4cb888229f24a7bc07",
+            "bytes": 164353
+          },
+          {
+            "path": "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/dual-protocol-r6-host-final.json",
+            "sha256": "0c8cd4cab95d9766ff47c66f5e3debc985dbd0a872983030f37cf33b2725b4d0",
+            "bytes": 101304
+          }
+        ]
+      },
+      {
+        "phase": "r7",
+        "runtime_power_save": "off",
+        "collection": "PASS",
+        "synthetic_udp_reply_delivery": "FAIL",
+        "udp_sent": 802,
+        "udp_received_by_linux": 801,
+        "udp_not_observed_by_linux": [
+          249
+        ],
+        "missing_despite_linux_echo": [
+          544
+        ],
+        "udp_missing_at_client_deadline": 2,
+        "missing_sequences": [
+          249,
+          544
+        ],
+        "host_echo_call_max_ms": 0.3876880000461824,
+        "public_https_status": "PASS",
+        "https_requests": 80,
+        "https_max_ms": 170.9931999999999,
+        "https_authorized_field_scope": "r5/r6 read res.socket at end, which may already be null; false is not a measured TLS rejection. Exact CA/rejectUnauthorized remained configured. r7 captures authorization at response arrival.",
+        "artifacts": [
+          {
+            "path": "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/dual-protocol-r7-native.json",
+            "sha256": "45b812654c6a03661969b7749246256c66bf5cadffff979480d58cd3f8ff994a",
+            "bytes": 163452
+          },
+          {
+            "path": "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/dual-protocol-r7-host-final.json",
+            "sha256": "98be27c7e9e9b20753fc1e6670c91f40659dc70b9545dd6556d0d7d5ca18dd1c",
+            "bytes": 100670
+          }
+        ]
+      }
+    ],
+    "Windows_NIC_counter_observations": {
+      "r6": {
+        "tx": 806,
+        "rx": 799,
+        "client_udp_success": 799,
+        "source": "native PktMon counters command output retained in chat tool record; aggregate only, not per-packet sequence proof"
+      },
+      "r7": {
+        "tx": 802,
+        "rx": 800,
+        "client_udp_success": 800,
+        "artifact": {
+          "path": "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/udp-r7-final-counters.txt",
+          "sha256": "f54b9cfd2e6213d7a030681bf9a1016ded7175a39e52f3cce70a67291562b8e2",
+          "bytes": 1926
+        }
+      }
+    },
+    "local_traffic_controls": {
+      "tc_qdisc": "noqueue; zero drops; no ingress/egress tc filters reported",
+      "policy_routes": "local/main/default only",
+      "nft_output": "accept; Docker LOCAL NAT jump only; no numgen rules",
+      "iptables_output": "ACCEPT; no statistic/queue fault patterns found",
+      "artifact": {
+        "path": "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/host-egress-controls-r8.json",
+        "sha256": "864038f67fedc0f6911fd64363ec5c4956160763465d391ea31521b8974a65da",
+        "bytes": 1856
+      }
+    },
+    "boundaries": [
+      "ON trials: Ubuntu accepted all 806 requests each. OFF trial: Linux recorded 801 of 802; failed sequence 249 was absent at Linux, while 544 was echoed but not received by Windows. Echo send return is not a hardware-transmission acknowledgment.",
+      "Aggregate adapter counts match application successes, but no per-packet NIC timestamps were obtained; no exact failing physical component is established.",
+      "Power-saving OFF reduced the count in this short window but did not eliminate missing replies; not a permanent fix or statistically controlled improvement claim.",
+      "The new 240 successful public HTTPS responses do not erase prior deadline failures or qualify Live.",
+      "No new latest-R5 Live was launched: original R3 QA runtime remains restored, Live disabled in that original QA configuration.",
+      "Windows .ps1 diagnostic invocation was blocked by existing script policy; policy was left unchanged. Subsequent permitted native PktMon CLI commands collected counters, then stopped and removed their owned filters.",
+      "Raw capture in r6 was limited to the unique synthetic UDP port, never DARSHAN application traffic; its ETL still contained header events only.",
+      "Early diagnostic launch/path/hostname-case failures were retained locally; only completed r5/r6/r7 observations above are used.",
+      "An older observer used obsolete display key 1559373306 and failed its fence; the saved current observer bound to 4028753237 passed. No Player guard was changed."
+    ],
+    "next_required_input": "Approved alternate local network path or network-owner/router access method; no further speculative application patch or driver/policy reset.",
+    "preservation": "No source rebuild, production deployment, ZIP, trust/identity/profile/cache reset, deadline increase, or guard change. Previous source-test PASS evidence remains separately scoped.",
+    "selected_artifacts": [
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/radio-restored-after-r7.json",
+        "sha256": "a3b0ca853f06537c1941f391897eaf7e4c77b03fd7f87b685eb2a9204d03d48a",
+        "bytes": 439
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/native-pktmon-udp-r6-terminal.json",
+        "sha256": "a8376dce0d939700c7957641b3d30360c363bd419d9946d5893f64c4c0dab47e",
+        "bytes": 4871
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/native-pktmon-udp-r7-terminal.json",
+        "sha256": "b653ad3903c860f05c1bd2cf53918b4ad1f5b0219b32e94e63aae7b88b279992",
+        "bytes": 4871
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/post-radio-pktmon-idle-r8.json",
+        "sha256": "01ce4f3f3df5c5c8071c3b3313e97a738f7c1580271472899b5795061b12376c",
+        "bytes": 124
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/post-radio-comparison-qa-cleanup-r8.json",
+        "sha256": "630305d00c5d1d06d99cc711840fbcc0d874c4c985ad5f14dadcf297e374211f",
+        "bytes": 402
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/player-r3-live-native-final-radio-comparison-r8.json",
+        "sha256": "864cc51c47507a8c01ab732bd6a3b371d1bfe54daa3bb386931371c5ba958c02",
+        "bytes": 2315
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/player-r3-live-native-final-radio-comparison-r8.png",
+        "sha256": "261ce9c1491ccc8e404e6bf337a4f066d7999d67f8bf2dbf6f17f4710dc43bd4",
+        "bytes": 693945
+      }
+    ]
   }
 }

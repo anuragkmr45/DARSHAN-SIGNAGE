@@ -213,3 +213,22 @@ The same HTML report has a new leading section. Final qualification: `outputs/cm
 ## Endpoint collector operator cleanup
 
 **PASS:** after the operator reported stopping the collector from the system console, PID 2899481 was absent and tcpdump statistics had flushed: 2,583 captured, 2,583 received by filter, zero kernel drops. The closed header/statistics files were hashed in `operator-collector-cleanup-r3.json`. The original bounded-supervisor execution remains **FAIL** because AppArmor denied its cleanup signals; manual closure does not change that result. No policy was weakened. Actual Live renewal acceptance remains **FAIL**, permanent remedy **BLOCKED**, decision **NO-GO**. The later successful public-health window is not Live qualification.
+
+
+## Post-reboot reply-delivery comparison (9 December)
+
+**PASS:** saved QA storage/Backend restored after the laptop reboot; only Docker's empty/null DNS serialization differed from the saved models. Original Windows R3 QA player remained PID 4840. Restored approved SSH forwards; verified actual app pixels show default media, ONLINE, unlocked, recovery READY, strict TLS, and no receiver. No Player restart or manual refresh was used. This is original-R3 default playback, not latest-R5 Live acceptance.
+
+| Synthetic trial | Ubuntu runtime power saving | Requests received/echoed by Linux | Failed UDP round trips within 2 s | Public strict-HTTPS results |
+|---|---|---:|---:|---|
+| r5 | ON | 806/806 | 3 | 80/80 HTTP 200, max 229.49 ms |
+| r6 | ON | 806/806 | 7 | 80/80 HTTP 200, max 493.06 ms |
+| r7 | OFF, reversible trial | 802 sent / 801 received and echoed | 2 | 80/80 HTTP 200, max 170.99 ms |
+
+**FAIL:** missing synthetic replies persisted with power saving OFF. All recorded Linux echo calls returned in under 0.54 ms. OFF sequence 249 was not observed by Linux; OFF sequence 544 was echoed but not received by Windows. Thus the OFF result includes one missing request and one missing return, not two proven return-path losses. That proves neither hardware transmission nor a sole radio/driver/AP cause. PktMon aggregate NIC counters were 806 TX/799 RX for r6 and 802 TX/800 RX for r7, matching application successes; aggregate agreement is not per-packet loss localization. PktMon ETL still supplied only three header events, so individual Windows packet timing remains **BLOCKED**. r5/r6's post-response `authorized=false` field came from a potentially null socket at response end; it is not a measured TLS rejection. r7 sampled the socket at response arrival and all 80 authorization values were true.
+
+**PASS:** checked for leftover local traffic shaping: Wi-Fi `noqueue`, no tc ingress/egress filters reported, normal routing policy; host output chains ACCEPT, only Docker LOCAL NAT dispatch, no nft numgen or iptables statistic/queue fault rules found. No firewall or security policy was changed. Windows blocked a diagnostic `.ps1` under its existing policy; it remained unchanged. Normal permitted native PktMon CLI commands collected the scoped synthetic-UDP counters and cleaned up their own session/filter. No DARSHAN application payload was captured.
+
+**PASS:** runtime power saving restored ON; persistent NetworkManager policy unchanged; no adapter reset. Both PktMon sessions stopped, filters empty, UDP listeners closed, global unconfirmed Live runs/admissions zero. The exact temporary gateway stopped last; original Backend/storage and Windows default READY remain available. Evidence preserves the initial helper launch failures and the obsolete-display-key observer failure separately; the current saved observer passed.
+
+**BLOCKED:** a permanent remedy for the remaining Live renewal failure. An approved alternative network path or network-owner access is needed for the next measured correction; there is no newly justified application patch. **NOT RUN:** new latest-R5 Live, scheduling, CMS Take Down, emergency or restart qualification in this session. Prior source fixes/test PASS evidence and earlier actual-Live FAIL remain separately scoped. **NO-GO** for Live acceptance. No push, production deployment or final ZIP. Summary and hashes: `outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/RADIO-DELIVERY-COMPARISON-r8.json`.
