@@ -480,5 +480,459 @@
         "bytes": 3719
       }
     ]
+  },
+  "lan_final_restoration_20261209": {
+    "schema_version": 2,
+    "recorded_utc": "2026-12-09T04:20:19.482332+00:00",
+    "decision": "NO-GO",
+    "decision_scope": "production",
+    "decision_reason": "Unexpected current Media availability fault remains unexplained despite completed safe restoration",
+    "scope": "Controlled local QA; R3 scoped results and restoration checkpoints are separate from full release qualification",
+    "branch": "release-01",
+    "media_source_revision": "bd34b6e8fde448dbdcf9cb0e3fa6d8606a7184d7",
+    "player_asar_sha256": "454db9d0e0bc9df8e5bf328d2d30c8d6345bc5278470ce81ee431946ccaaa1d8",
+    "media_diagnostic_image": "sha256:5b51b94926d294c81c07fb52d61b470ef89a61db5a6a8ba7a965179d73343fc4",
+    "media_source_and_test_map_sha256": "9aa7b751ba1c70650b281a37cc093e6ba2542d5682c783457638c8207229d0d5",
+    "checks": [
+      {
+        "check": "R2 twenty-minute actual moving Live and exact Take Down",
+        "status": "PASS",
+        "details": "Prior scoped1261.028s/2486healthy rows and all13 teardown checks remain valid; published r1 preserved."
+      },
+      {
+        "check": "R2 old receiver renew/ticket negatives and1800s natural completion",
+        "status": "NOT RUN",
+        "details": "Negatives were not sent before original expiry. Recovered sampler wasOBSERVING/interrupted, naturalcompletionfalse; Windows reboot21:02:47.864Z. Retained files are identity-verified, not an1800s completionPASS. R3 does not retroactively qualify R2."
+      },
+      {
+        "check": "R3 generated source selection",
+        "status": "SIMULATED",
+        "details": "Generated moving canvas with actual API/WebRTC/SFU and Windows decoding; normal chooser/desktop/audio not qualified."
+      },
+      {
+        "check": "R3 bounded precommit publisher continuity",
+        "status": "PASS",
+        "details": "Derived315 samples allPUBLISHING before exact03:46:11.707Z commit;105 same-admission renew200. RawFAIL receipt remains unchanged."
+      },
+      {
+        "check": "R3 complete bounded native moving Live and terminal transition",
+        "status": "PASS",
+        "details": "340 healthy rows on one target over 171.922s, frames1369\u21923014/pixels340. Of these339 precedeCMScommit; one lasts~348msaftercommit. Complete300s sampler footer retained; cross-host latency not qualified. This short case is separate from R2 twenty-minute proof."
+      },
+      {
+        "check": "R3 exact CMS Take Down and teardown",
+        "status": "PASS",
+        "details": "Publicationa563a1aa withdrawn03:46:11.707Z before03:50 expiry; all13 checks true, participants/leases/capacity released."
+      },
+      {
+        "check": "R3 visible default restoration",
+        "status": "PASS",
+        "details": "Actual default/no receiver03:46:13.064Z; later application READY/frame collected. Cross-host latency is not independently qualified."
+      },
+      {
+        "check": "R3 old-valid receiver renewal and ticket reacquisition denial",
+        "status": "PASS",
+        "details": "Same genuine prior admission/runtime/in-place key, signed positiveGET200, then renew410 and ticket410LIVE_REVOKED/noGrant before expiry; protected inputs unchanged. No actual reconnect/RESUME attempt."
+      },
+      {
+        "check": "R3 original publisher integrated classifier",
+        "status": "FAIL",
+        "details": "RawFAIL_PUBLISHER_TRANSPORT remains published. Its two non-PUBLISHING samples occur after actual CMS commit;315 precommit samples are separately derived, not a rewritten rawPASS."
+      },
+      {
+        "check": "R2 original publisher post-withdraw timeout",
+        "status": "FAIL",
+        "details": "Preserved synthetic408 at1500ms; matching server chose410 after1753ms. Delay/delivery cause remains unresolved."
+      },
+      {
+        "check": "Unexpected Media27b7 availability loss",
+        "status": "FAIL",
+        "details": "Media exited03:52:19.807Z/137/OOMfalse/restart0 before planned stop. WatchdogSUPERVISOR_HEARTBEAT_STALE firstage1560/read0/gap0; last heartbeat RUNNING. Underlying producer delay/write/failure cause UNRESOLVED; no host-readiness diagnostic. No after-death memory-warning attribution."
+      },
+      {
+        "check": "Bounded watchdog enforcement confirmation",
+        "status": "FAIL",
+        "details": "Actual watchdog_enforcement_unconfirmed occurred atboottime156835392,1000ms afterstale snapshotrecheck156834392; target_not_running was later156836930. No confirmedpidfd kill/finite-boundPASS. Normal guardEXIT0 does not qualify enforcement deadline."
+      },
+      {
+        "check": "Eventual durable death witness and global zero",
+        "status": "PASS",
+        "details": "Actual process exit was later witnessed: normal3168/startticks12781920, natural guardEXIT0 and fresh DBglobal0 retained. This does not establish within-budget enforcement or sole-killer attribution. Failed c01 attempted stop remainsBLOCKED/no mutations; no fabricated fresh SFU RPC on dead namespace."
+      },
+      {
+        "check": "Windows exact original QA restoration",
+        "status": "PASS",
+        "details": "49df binds13 checks: config5CBB/task998/ACL/A57, six protected files,46profile entries,ASAR454,QA/Livefalse and cache1a3ff/C6 retained. Production startup Run-row change was reconciled toA57; no uninterrupted invariance claim."
+      },
+      {
+        "check": "Original116 host and gateway restoration",
+        "status": "PASS",
+        "details": "ddf9 normal rollback669\u21928a\u2192116 strictready, monitors stopped only after durableACK; b37b stopped exactHTTPSgateway last. No dead Media restart or manual witness fabrication."
+      },
+      {
+        "check": "Post116 native default READY/frame",
+        "status": "PASS",
+        "details": "5e34 actual04:11:45.412Z: originalQA/defaultREADY/online, strict loopback HTTPS/WSS, no receiver. Exact app capture only."
+      },
+      {
+        "check": "Original116 CMS PDF/video browser previews",
+        "status": "PASS",
+        "details": "Actual normal UI rendered the Reports PDF; video readyState4/errornull320x180 played0.069s to ended3s. Receipt0cfb and both screenshots bind original116 only, without manual refresh/TLS bypass. Historical temporary prepared-preview failures remain."
+      },
+      {
+        "check": "Earlier network failures/permanent Wi-Fi remedy",
+        "status": "BLOCKED",
+        "details": "ON andOFF interruptions remain unresolved. Current Wi-Fi remains originalON/default; no permanent network or driver fix claimed."
+      },
+      {
+        "check": "Media reason-only diagnostic validation",
+        "status": "PASS",
+        "details": "Reused frozen36focused/check/full132PASS10existingopt-inSKIP0FAIL. No guard/deadline/authority/TLS weakening or duplicate test run."
+      },
+      {
+        "check": "Full target/fleet/soak/recovery/OS reboot/physical desktop/audio",
+        "status": "NOT RUN",
+        "details": "Local scoped cases cannot establish full release qualification or a permanent availability remedy."
+      }
+    ],
+    "R3_derived_precommit": {
+      "status": "PASS",
+      "cutoff_source": "Pinned actual R3 cleanup publication.taken_down_at in schema UTC convention",
+      "CMS_take_down_commit_utc": "2026-12-09T03:46:11.707Z",
+      "publish_id": "a563a1aa-7e91-4512-aa95-452f542bd41a",
+      "run_id": "7d0978e4-9ce9-48c3-80a6-3210a75c5cb0",
+      "publisher": {
+        "precommit_samples": 315,
+        "all_precommit_PUBLISHING": true,
+        "first_publishing_utc": "2026-12-09T03:40:54.715Z",
+        "last_precommit_sample_utc": "2026-12-09T03:46:11.692Z",
+        "same_admission_renew200": 105,
+        "postcommit_samples": [
+          {
+            "at_utc": "2026-12-09T03:46:12.725Z",
+            "phase": "RECONNECTING"
+          },
+          {
+            "at_utc": "2026-12-09T03:46:13.743Z",
+            "phase": "ERROR"
+          }
+        ],
+        "raw_status_preserved": "FAIL_PUBLISHER_TRANSPORT",
+        "scope": "Precommit sample continuity only; postcommit phase changes do not rewrite the raw classifier FAIL"
+      },
+      "native": {
+        "complete_healthy_LIVE_rows": 340,
+        "precommit_rows": 339,
+        "complete_sampler_300s_footer": "2026-12-09T03:48:20.078Z",
+        "first_default_utc": "2026-12-09T03:46:13.064Z",
+        "scope": "340completehealthyLIVErows include one afterCMScommit; cross-host transition latency not independently qualified",
+        "first_utc": "2026-12-09T03:43:20.133Z",
+        "last_utc": "2026-12-09T03:46:12.055Z",
+        "span_seconds": 171.922,
+        "first_decoded_frames": 1369,
+        "last_decoded_frames": 3014,
+        "distinct_pixel_hashes": 340,
+        "one_receiver_target": true
+      },
+      "restoration_checkpoint_utc": "2026-12-09T04:12:10.027443+00:00"
+    },
+    "restoration": {
+      "Windows_QA": "PASS bound49df",
+      "post116_native": "PASS bound5e34",
+      "original116": "PASS boundddf9",
+      "gateway_last": "PASS boundb37b",
+      "Media_cause": "UNRESOLVED",
+      "checkpoint_scope": "Retained actual receipts; no fresh runtime query by curator"
+    },
+    "historical_preservation": {
+      "previous_complete_report_sha256": "ab0b938074ffc6d0738296063459e63cfaf564f36cf8261c1995641ea5148585",
+      "previous_complete_report_backup": "outputs/cms-issues-20261205-r2/DARSHAN-FIX-EVIDENCE.before-lan-final-20261209.html",
+      "published_r1_summary_and_manifest_unchanged": true,
+      "old_raw_FAILURES_unchanged": true,
+      "R2_receiver_negatives_remain": "NOT RUN",
+      "historical_r1_manifest_report_pin_matches_preserved_backup": true,
+      "historical_r1_manifest_validation_scope": "OldHTMLentrynowapplies to preserved byte-exact backup only; sha256sum-c oldmanifest against updatedsharedHTML is not current validation"
+    },
+    "references": [
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/LAN-LIVE-QUALIFICATION-r1.json",
+        "sha256": "1aeb064da044bf857001add78d650316ea244c32aba42b3d233944b2d5ed373c",
+        "bytes": 12953
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/LAN-LIVE-SHA256SUMS-r1.txt",
+        "sha256": "572e54a6cc65158e707b42cc7f480902b2831ac5f9aa8ed894b954d771c680d6",
+        "bytes": 3913
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/backend-lan-cohort-activation-r2.json",
+        "sha256": "84159072f367e7a7751c1d1a21f7bd7072fef0c5d2a93bcf4c0573726ef310d4",
+        "bytes": 1608
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/cms-live-lan-taken-down-r2.png",
+        "sha256": "fa97ef9dc5bd379fe45d4659f245493760bd4a3eb79f8ccabb593873ce0d1a49",
+        "bytes": 83683
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/cms-live-lan-taken-down-r3.png",
+        "sha256": "5f0fa0a557267a809058bafb382d16ca39c21fd7dcbbddf2e004805d3aedf9db",
+        "bytes": 68600
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/cms-original116-pdf-preview-restored-r1.png",
+        "sha256": "e060d41d34a185953c51238a7f1efdf83c88d7620ec72ca664396023f899a13b",
+        "bytes": 56643
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/cms-original116-preview-restoration-r1.json",
+        "sha256": "0cfbcfb554000d52c7d8cc41b144f6362c62eccfa9bcad8e1ceb88f7fe0af89f",
+        "bytes": 1357
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/cms-original116-video-preview-restored-r1.png",
+        "sha256": "1afba62db7a2f52587497c89aa794f56e379f907eb2427bd161b7e0c30d1784d",
+        "bytes": 71583
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/exact-live-cleanup-post-cms-takedown-lan-r2.json",
+        "sha256": "a3cfaa0921d8f8aec0ba93680bb14115259964eff10ccd4a9370621e5c80f3fa",
+        "bytes": 9790
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/exact-live-cleanup-post-cms-takedown-lan-r3.json",
+        "sha256": "e4889b37c633a4318fddaa532ce68e214ed76d47913a142daa86650dc123a568",
+        "bytes": 9789
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/gateway-last-after-already-dead-lan-r2.json",
+        "sha256": "b37bcf265fa40bc1a7791cb34a83e8620e5d702128e7d0ce95f20ba95ea780d9",
+        "bytes": 3246
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/generated-publisher-30min-r2-timer-boundary.json",
+        "sha256": "61a7f0ea9be3e268f3741b72782a469b724ccfd58358ee47336b3cb0a99e931d",
+        "bytes": 1245
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/historical-lan-r1-noncausal-scope.json",
+        "sha256": "8b56b6309f89cf24057b186e054b768bc183f424d05b78bf54e7dc8bdc24cd5a",
+        "bytes": 786
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/linux-header-capture-summary-r2.json",
+        "sha256": "5ba1ab498e392997bec3b719fcb99e87e9ab833d691cf90d4b2bab03a2cf2968",
+        "bytes": 908
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/linux-network-boundary-2026-12-08T20-33-02-695Z-summary.json",
+        "sha256": "5e0b720511f9be540ea25c9e69141cbf994f071cad0c9982729161bd229e716b",
+        "bytes": 1319
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/media-activation.json",
+        "sha256": "1c825bbedd1621c49328794668136c6fc143a05dcf84dcbfaeb67efd1059d7ee",
+        "bytes": 1646
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/media-diagnostic-image-provenance-r1.json",
+        "sha256": "f3c080a5d3ad7e7aedce085109fc20e32724d643d6c8e6d1448437675d99a937",
+        "bytes": 2222
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/media-final-shutdown.json",
+        "sha256": "df6390f08e25d8f399a0dec9a28f7e5044457acb3e8616fd9a23d1b72bfa29d0",
+        "bytes": 1009
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/media-host-readiness-diagnostics-validation-r1.json",
+        "sha256": "59d1f41a00e284a69f34287a52d8ee2cbc86329851e732e0b2b5ddbec790ba47",
+        "bytes": 2812
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/media27b7-death-journal-20261209T0352Z-r1.json",
+        "sha256": "a4c61deba8aebc4fb7da81cf1bea86ad72ac419a66f8d1730f799e228a6fc108",
+        "bytes": 1947
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/media27b7-durable-death-global-zero-20261209T0358Z-r1.json",
+        "sha256": "d98a9c82e0f06e411b0c494191a62ac537d10e26f46083094523a90da510bfc4",
+        "bytes": 700
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/original116-restoration-after-already-dead-lan-r2.json",
+        "sha256": "ddf9616b0811e78e549879fec89feaeaabf717a73ab8dc1e8d2a578491393ba5",
+        "bytes": 6525
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/player-r3-live-native-final-original-qa-restored-20261209-r1.json",
+        "sha256": "000e42b45f79e22f705d78f7d711c0186e8b549168d361575bf81c05e0467e60",
+        "bytes": 5021
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/player-r3-live-native-final-original-qa-restored-20261209-r1.png",
+        "sha256": "261ce9c1491ccc8e404e6bf337a4f066d7999d67f8bf2dbf6f17f4710dc43bd4",
+        "bytes": 693945
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/player-r3-live-native-post-original116-restoration-20261209-r1.json",
+        "sha256": "5e3462c1d852426966f8630726c8497d1d9e7d9317e57280a1f47170d1174746",
+        "bytes": 2319
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/player-r3-live-native-post-original116-restoration-20261209-r1.png",
+        "sha256": "261ce9c1491ccc8e404e6bf337a4f066d7999d67f8bf2dbf6f17f4710dc43bd4",
+        "bytes": 693945
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/player-r3-live-native-short-r3-after-cms-default-20261209-r1.json",
+        "sha256": "9d503c4fa9956c5c5a0df204ce4b792dca14b35dbbfdd4c9a650719509d4973b",
+        "bytes": 2327
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/player-r3-live-native-short-r3-after-cms-default-20261209-r1.png",
+        "sha256": "2a5be05664f61045e9b8b27f2cf0835879cb75b9ca4746ebf12b0395cceea222",
+        "bytes": 685194
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/publisher-postwithdraw-408-attribution-r2.json",
+        "sha256": "e07420463e65022551be15a1e04c6398e1e0cef5ae48e397acf9f1f7296e6f4c",
+        "bytes": 1824
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/publisher-r2-independent-review.json",
+        "sha256": "06480657df81ca462dbc4269a69d2b35f5a7dd4941bdb87361b95efedd366cf2",
+        "bytes": 482
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/publisher-timer-stop-attribution-r1.json",
+        "sha256": "1ba17b41cbf426a2456c19d8e59af436956c28a8d83df4ef1f4f119573887a77",
+        "bytes": 2324
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/receiver-active-baseline-360badc0-0f46-4dbe-ab14-29093a78ca65.json",
+        "sha256": "d1ce1be28c31299d1ba582c6ffd126d36043779d6f5262e94cd0305046d433cf",
+        "bytes": 1074
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/windows-collected-short-r3-native.json",
+        "sha256": "371525b1cf624949867bb83a07b2c9367d67804ec16b0889cb91460019f1c333",
+        "bytes": 849610
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/windows-final-original-qa-metadata-20261209-r1.json",
+        "sha256": "9d1efd8be5f843384de92af46fdf6fd99d00a965ea746c9e07c41233a4658526",
+        "bytes": 1796
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/windows-lan-final-original-qa-restoration-scoped-proof-20261209-r1.json",
+        "sha256": "49df5fcebc837eeba58450dc457776710ffa3ad454eb8254db933a35a47775ae",
+        "bytes": 4718
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/windows-lan-r2-pending-auth-cleanup-scoped-proof-r1.json",
+        "sha256": "e4529d7d90d69cab0098d6eb1c425a52da9b316c5f00ad06252bd6c2893d1d1a",
+        "bytes": 4065
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/windows-native-r2-live-app-frame-r1.json",
+        "sha256": "73eb355353a89d91463b2ae1f0caaf2104088731c80b93dc8957518de62c890c",
+        "bytes": 1022
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/windows-native-r2-live-app-frame-r1.png",
+        "sha256": "3748048968156ba2501105d885c9ab2b8e72d166cd899d595ba1c96fcdf98d59",
+        "bytes": 263166
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/windows-native-r2-twenty-minute-proof-r1.json",
+        "sha256": "6418f3e4c463251ddb890708d0baf3156a7855d85fefb585a65e13e618e12cc8",
+        "bytes": 623
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/windows-original-qa-pre-restore-stopped-cache-r1.json",
+        "sha256": "703a034d1668e909db24d50f2d1bbe79e6039bfdfe30086b2a4a755728148fb9",
+        "bytes": 431
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/windows-original-qa-restore-started-20261209-r1.json",
+        "sha256": "05157d0e672bb598b5e0b234a05f4556c72d74ba081127a225c25a36688aef43",
+        "bytes": 567
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/windows-receiver-negative-renew-actual-r3.json",
+        "sha256": "99e19747e1da42ae93f79ef95cd294ca3b7bff4a35fa006ea14f517d56c97315",
+        "bytes": 1411
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/windows-receiver-negative-ticket-actual-r3.json",
+        "sha256": "f3614dbe7dca2a91525a4cb2244ec6f59a13e10a80db0c677983e90c4c5f9457",
+        "bytes": 1447
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/windows-short-r3-native-terminal-transition-r1.json",
+        "sha256": "b8712f7bfbde9eb92938113977737e880d8948732c5f9761b92cd67b7851adc5",
+        "bytes": 1247
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/windows-short-r3-prewithdraw-native-r1.json",
+        "sha256": "1e409c8ad0b2e1fba5435ec41e0f0ac867481a599996666f036403087436db40",
+        "bytes": 2117
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-user-20261208/generated-publisher-lan-30min-20261209-r2-2026-12-08T20-34-02-663Z.json",
+        "sha256": "a573720450160cc15c0236159868d8f208834447823c6a287a9c58b1d697d52f",
+        "bytes": 1998928
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-user-20261208/generated-publisher-lan-30min-20261209-r2-2026-12-09T03-40-51-126Z.json",
+        "sha256": "46f2aaa891aa4e28bc5e5fbadfd665ff65bd57f85e29eac06ae24bcbbc0b080e",
+        "bytes": 400411
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-user-20261208/publisher-post-takedown-denial-r3-2026-12-08T21-03-09-185Z.json",
+        "sha256": "1565db9fda3da19cd29613b9229f9bee97dc8e58a8a8b12e7d07e077c59704a9",
+        "bytes": 3661
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-wifi-trial-20261208/already-dead-host-restoration-20261209-r1.json",
+        "sha256": "055c2448e916c0944b489d4991edd4915814174813e335fe473d62cd3390b4eb",
+        "bytes": 3719
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-wifi-trial-20261208/retained-recorder-wifi-off-media-loss-resume-20261209-r2.json",
+        "sha256": "ac0d35d4033ba863757e588eff5f94185c9930f138d87b85cb5da9a3f92386d2",
+        "bytes": 10922
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/windows-r2-retained-data-recovery-manifest-20261209-r1.json",
+        "sha256": "ea46f3b993651198a0399f7902a6bcc75eb9dbd49dffeef17b5795e64c406676",
+        "bytes": 1355
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/media27b7-heartbeat-temp-forensics-20261209T0352Z-r1.json",
+        "sha256": "1ce0120b7a3667623a0ca65c9b12ac41886e2d179fc84cbf632db07492a1dca9",
+        "bytes": 1327
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/media27b7-matching-kernel-resource-20261209T0352Z-r1.json",
+        "sha256": "9fe5d215d6e0f64097a6c5a8c3471e158aa8a792b4f66de9c35acbabc986b0d3",
+        "bytes": 553
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/media27b7-kernel-system-correlation-20261209T0352Z-r1.json",
+        "sha256": "03560239a762031768039f78e3bcf9d2d8666c89503e0246eeb4562c1987bb9c",
+        "bytes": 2846
+      },
+      {
+        "path": "outputs/cms-issues-20261205-r2/live-lan-qa-20261209/media27b7-Docker-resource-correlation-20261209T0352Z-r1.json",
+        "sha256": "4c9d989318c677aa380f2912403e1cea5672f614e634dae6a24f7185ebe3b319",
+        "bytes": 4313
+      }
+    ],
+    "signed_packages_modified": false,
+    "production_deployed": false,
+    "pushed": false,
+    "new_runtime_calls_or_tests_by_curator": false
   }
 }
