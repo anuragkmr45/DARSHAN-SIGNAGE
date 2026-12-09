@@ -958,15 +958,15 @@ function setupIPCHandlers(): void {
  */
 async function cleanup(): Promise<void> {
   logger.info('Cleaning up...')
-  getPlayerFlow().interruptLive('APPLICATION_QUIT')
 
   try {
-    const { getPlayerFlow } = await import('./services/player-flow.js')
+    getPlayerFlow().interruptLive('APPLICATION_QUIT')
+    const { getPlayerFlow: resolvePlayerFlow } = await import('./services/player-flow.js')
     const { getProofOfPlayService } = await import('./services/pop-service.js')
     const { getCacheManager } = await import('./services/cache/cache-manager.js')
     const { getPowerManager } = await import('./services/power-manager.js')
 
-    const playerFlow = getPlayerFlow()
+    const playerFlow = resolvePlayerFlow()
     await playerFlow.stop()
 
     const popService = getProofOfPlayService()
@@ -985,6 +985,9 @@ async function cleanup(): Promise<void> {
     logger.info('Cleanup completed')
   } catch (error) {
     logger.error({ error }, 'Error during cleanup')
+  } finally {
+    const { disposeHttpClient } = await import('./services/network/http-client.js')
+    disposeHttpClient()
   }
 }
 

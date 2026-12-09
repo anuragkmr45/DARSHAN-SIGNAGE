@@ -7,10 +7,26 @@ const { createTempDir, cleanupTempDir } = require('../../helpers/test-utils.ts')
 
 describe('HTTP Client', () => {
   let tempDir: string
+  let savedEnvironment
+  const playerEnvironment = key => /^(DARSHAN|HEXMON|SIGNHEX|SIGNAGE)_/i.test(key) || ['API_BASE_URL', 'WS_URL'].includes(key)
+  const clearModules = () => {
+    Object.keys(require.cache).forEach((key) => {
+      if (normalizeModulePath(key).includes('src/main/services') || normalizeModulePath(key).includes('src/common')) delete require.cache[key]
+    })
+  }
 
   beforeEach(() => {
     tempDir = createTempDir('http-client-test-')
-
+    savedEnvironment = Object.fromEntries(Object.entries(process.env).filter(([key]) => playerEnvironment(key)))
+    for (const key of Object.keys(savedEnvironment)) delete process.env[key]
+    process.env.DARSHAN_RUNTIME_ROOT = tempDir
+    process.env.DARSHAN_CONFIG_PATH = path.join(tempDir, 'config.json')
+    process.env.DARSHAN_CACHE_PATH = path.join(tempDir, 'cache')
+    process.env.DARSHAN_MTLS_CERT_DIR = tempDir
+    process.env.DARSHAN_MTLS_CERT_PATH = path.join(tempDir, 'client.crt')
+    process.env.DARSHAN_MTLS_KEY_PATH = path.join(tempDir, 'client.key')
+    process.env.DARSHAN_MTLS_CA_PATH = path.join(tempDir, 'ca.crt')
+    clearModules()
     process.env.HEXMON_CONFIG_PATH = path.join(tempDir, 'config.json')
     fs.writeFileSync(
       process.env.HEXMON_CONFIG_PATH,
@@ -45,13 +61,11 @@ describe('HTTP Client', () => {
   })
 
   afterEach(() => {
+    require.cache[require.resolve('../../../src/main/services/network/http-client')]?.exports.disposeHttpClient?.()
     cleanupTempDir(tempDir)
-    delete process.env.HEXMON_CONFIG_PATH
-    Object.keys(require.cache).forEach((key) => {
-      if (normalizeModulePath(key).includes('src/main/services') || normalizeModulePath(key).includes('src/common')) {
-        delete require.cache[key]
-      }
-    })
+    clearModules()
+    for (const key of Object.keys(process.env)) if (playerEnvironment(key)) delete process.env[key]
+    Object.assign(process.env, savedEnvironment)
   })
 
   it('replaces configured transport CA and restores system trust when runtime config changes', () => {

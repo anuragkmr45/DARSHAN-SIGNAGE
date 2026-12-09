@@ -1,6 +1,7 @@
 import axios, { AxiosHeaders, AxiosInstance, AxiosRequestConfig, AxiosResponse } from 'axios'
 import type { AxiosError } from 'axios'
 import * as https from 'https'
+import { createHash } from 'crypto'
 import { getLogger } from '../../../common/logger'
 import { getConfigManager } from '../../../common/config'
 import { redactUrlForDiagnostics, redactUrlOrPathForDiagnostics } from '../../../common/redaction'
@@ -33,6 +34,16 @@ const DEFAULT_RETRY_POLICY: RetryPolicy = {
   maxDelayMs: 30000,
 }
 
+interface TransportAgentBinding {
+  agent: https.Agent
+  origin: string
+  generation: number
+  credentials: string
+  pooled: boolean
+  kind: 'mtls' | 'strict'
+  trustEpoch: number
+}
+
 export class HttpClient {
   private client: AxiosInstance
   private mtlsEnabled: boolean
@@ -40,6 +51,16 @@ export class HttpClient {
   private transportGeneration = 0
   private transportUnavailable = false
   private transportConfigKey: string
+  private disposed = false
+  private mtlsLoadOrdinal = 0
+  private mtlsCredentialDecision?: { ordinal: number; generation: number; credentials?: string }
+  private mtlsAgent?: TransportAgentBinding
+  private strictAgent?: TransportAgentBinding
+  private strictCredentialDecision?: { generation: number; credentials: string }
+  private strictBindings = new WeakMap<https.Agent, TransportAgentBinding>()
+  private privateTrustObserved = false
+  private privateTrustKey?: string
+  private privateTrustEpoch = 0
 
   constructor() {
     const config = getConfigManager().getConfig()
@@ -72,9 +93,15 @@ export class HttpClient {
         if (this.transportUnavailable || generation !== this.transportGeneration) throw this.configurationError()
         config.darshanTransportGeneration = generation
         const shouldUseMtls = this.mtlsEnabled && config.mtls !== false && this.isHttpsRequest(config)
+        let preparedMTLS: TransportAgentBinding | undefined
         if (shouldUseMtls) {
-          try { config.httpsAgent = await this.createMTLSAgent() }
+          try {
+            preparedMTLS = await this.createMTLSAgent(config, generation)
+            config.httpsAgent = preparedMTLS.agent
+          }
           catch (error) { if (this.transportUnavailable || generation !== this.transportGeneration) throw this.configurationError(); throw error }
+        } else if (config.httpsAgent && typeof config.httpsAgent === 'object') {
+          preparedMTLS = this.strictBindings.get(config.httpsAgent)
         }
 
         if (this.isDeviceEndpoint(config.url || '')) {
@@ -117,6 +144,10 @@ export class HttpClient {
         }
 
         if (this.transportUnavailable || generation !== this.transportGeneration) throw this.configurationError()
+        if (preparedMTLS) {
+          try { this.assertAgentBinding(preparedMTLS, config) }
+          catch (error) { if (!preparedMTLS.pooled) preparedMTLS.agent.destroy(); throw error }
+        }
         return config
       },
       (error) => Promise.reject(error)
@@ -246,31 +277,126 @@ export class HttpClient {
   }
 
   enableMTLS(): void {
+    if (this.disposed) throw this.configurationError()
+    if (!this.mtlsEnabled) this.invalidateMTLSAgent()
     this.mtlsEnabled = true
   }
 
   disableMTLS(): void {
+    if (this.mtlsEnabled) this.invalidateMTLSAgent()
     this.mtlsEnabled = false
   }
 
   setBaseURL(baseURL: string): void {
+    if (this.disposed) throw this.configurationError()
+    if (baseURL !== this.client.defaults.baseURL) this.invalidateMTLSAgent()
     this.client.defaults.baseURL = baseURL
   }
 
+  getStrictTransportHttpsAgent(): https.Agent | undefined {
+    if (this.transportUnavailable || this.disposed) throw this.configurationError()
+    try {
+      // This selector is explicit: generic caller-supplied agents and legacy
+      // trust defaults retain their previous behavior. Live always forces TLS
+      // certificate validation and re-reads the current private CA each call.
+      const ca = this.readCurrentTransportCA()
+      if (!ca) {
+        this.strictCredentialDecision = undefined
+        this.destroyStrictAgent()
+        return undefined
+      }
+      const generation = this.transportGeneration
+      const credentials = createHash('sha256').update(ca).digest('hex')
+      const origin = new URL(this.client.defaults.baseURL || '').origin
+      this.strictCredentialDecision = { generation, credentials }
+      if (this.strictAgent?.generation === generation && this.strictAgent.credentials === credentials && this.strictAgent.origin === origin) return this.strictAgent.agent
+      this.destroyStrictAgent()
+      const agent = new https.Agent({ ca, rejectUnauthorized: true, minVersion: 'TLSv1.2', keepAlive: true, maxFreeSockets: 1 })
+      const binding = this.bindAgent(agent, origin, generation, credentials, true, 'strict')
+      this.strictAgent = binding
+      this.strictBindings.set(agent, binding)
+      return agent
+    } catch (error) {
+      this.strictCredentialDecision = undefined
+      this.destroyStrictAgent()
+      throw error
+    }
+  }
+
+  private readCurrentTransportCA(): Buffer | undefined {
+    let ca: Buffer | undefined
+    try { ca = loadTransportCertificateAuthority(this.transportTls) }
+    catch (error) {
+      this.retirePrivateTrust(undefined)
+      throw error
+    }
+    const key = ca ? createHash('sha256').update(ca).digest('hex') : 'SYSTEM_DEFAULT'
+    if (this.privateTrustObserved && this.privateTrustKey !== key) this.retirePrivateTrust(key)
+    else {
+      this.privateTrustObserved = true
+      this.privateTrustKey = key
+    }
+    return ca
+  }
+
+  private retirePrivateTrust(key: string | undefined): void {
+    // Both owned pools depend on this configured CA. A failure or rotation in
+    // either selector must also fence work awaiting signatures in the other.
+    this.privateTrustObserved = true
+    this.privateTrustKey = key
+    this.privateTrustEpoch += 1
+    this.mtlsCredentialDecision = { ordinal: this.mtlsLoadOrdinal, generation: this.transportGeneration }
+    this.strictCredentialDecision = undefined
+    this.destroyMTLSAgent()
+    this.destroyStrictAgent()
+  }
+
+  private destroyStrictAgent(): void {
+    const previous = this.strictAgent
+    this.strictAgent = undefined
+    previous?.agent.destroy()
+  }
+
+  private destroyMTLSAgent(): void {
+    const previous = this.mtlsAgent
+    this.mtlsAgent = undefined
+    previous?.agent.destroy()
+  }
+
+  private invalidateMTLSAgent(): void {
+    this.transportGeneration += 1
+    this.privateTrustObserved = false
+    this.privateTrustKey = undefined
+    this.mtlsCredentialDecision = undefined
+    this.strictCredentialDecision = undefined
+    this.destroyMTLSAgent()
+    this.destroyStrictAgent()
+  }
+
+  dispose(): void {
+    if (this.disposed) return
+    this.disposed = true
+    this.transportUnavailable = true
+    this.invalidateMTLSAgent()
+    this.client.defaults.httpsAgent?.destroy()
+    this.client.defaults.httpsAgent = undefined
+  }
+
   applyConfig(config: AppConfig): void {
+    if (this.disposed) throw this.configurationError()
     let agent: https.Agent | undefined
     try { agent = createTransportHttpsAgent(config.transportTls) }
     catch {
       this.transportUnavailable = true
-      this.transportGeneration += 1
+      this.invalidateMTLSAgent()
       throw this.configurationError()
     }
     const key = this.configurationKey(config, agent)
-    if (this.transportUnavailable || key !== this.transportConfigKey) this.transportGeneration += 1
+    if (this.transportUnavailable || key !== this.transportConfigKey || config.apiBase !== this.client.defaults.baseURL) this.invalidateMTLSAgent()
     this.mtlsEnabled = config.mtls.enabled
     this.transportTls = config.transportTls
     this.client.defaults.httpsAgent = agent
-    this.setBaseURL(config.apiBase)
+    this.client.defaults.baseURL = config.apiBase
     this.transportConfigKey = key
     this.transportUnavailable = false
   }
@@ -363,19 +489,83 @@ export class HttpClient {
     return false
   }
 
-  private async createMTLSAgent(): Promise<https.Agent> {
+  private assertAgentBinding(binding: TransportAgentBinding, config?: AxiosRequestConfig): void {
+    const decision = binding.kind === 'mtls' ? this.mtlsCredentialDecision : this.strictCredentialDecision
+    const pool = binding.kind === 'mtls' ? this.mtlsAgent : this.strictAgent
+    if (this.transportUnavailable || binding.generation !== this.transportGeneration || binding.trustEpoch !== this.privateTrustEpoch ||
+      decision?.generation !== binding.generation || decision.credentials !== binding.credentials ||
+      (binding.pooled && pool !== binding) ||
+      (config && (config.httpsAgent !== binding.agent ||
+        new URL(config.url || '', config.baseURL || this.client.defaults.baseURL).origin !== binding.origin))) {
+      throw this.configurationError()
+    }
+  }
+
+  private bindAgent(agent: https.Agent, origin: string, generation: number, credentials: string, pooled: boolean, kind: 'mtls' | 'strict'): TransportAgentBinding {
+    const binding: TransportAgentBinding = Object.freeze({ agent, origin, generation, credentials, pooled, kind, trustEpoch: this.privateTrustEpoch })
+    // Axios can yield again after its final request interceptor. Agent.destroy
+    // alone does not forbid a later addRequest on that same retired object.
+    const addRequest = Reflect.get(agent, 'addRequest')
+    if (typeof addRequest !== 'function') throw this.configurationError()
+    Object.defineProperty(agent, 'addRequest', {
+      configurable: true, writable: true,
+      value: (...args: unknown[]) => {
+        this.assertAgentBinding(binding)
+        return Reflect.apply(addRequest, agent, args)
+      },
+    })
+    return binding
+  }
+
+  private async createMTLSAgent(config: AxiosRequestConfig, generation: number): Promise<TransportAgentBinding> {
+    const loadOrdinal = ++this.mtlsLoadOrdinal
+    const trustEpoch = this.privateTrustEpoch
     try {
       const certManager = getCertificateManager()
       const certs = await certManager.loadCertificates()
+      // Re-read current credential/trust bytes on every request. A pooled socket
+      // must never keep a removed or rotated on-disk identity usable.
+      if (this.transportUnavailable || generation !== this.transportGeneration || trustEpoch !== this.privateTrustEpoch) throw this.configurationError()
+      const ca = this.readCurrentTransportCA() ?? certs.ca
+      const hash = createHash('sha256')
+      for (const bytes of [certs.cert, certs.key, ca]) hash.update(`${bytes.length}:`).update(bytes)
+      const credentials = hash.digest('hex')
+      const origin = new URL(config.url || '', config.baseURL || this.client.defaults.baseURL).origin
+      const apiOrigin = new URL(this.client.defaults.baseURL || '').origin
+      const decision = this.mtlsCredentialDecision
+      if (decision?.generation === generation && decision.ordinal > loadOrdinal) {
+        // A newer successful read (including a cache hit) or failed read wins.
+        // Failed reads leave a tombstone even after the old pool is destroyed.
+        if (decision.credentials !== credentials) throw this.configurationError()
+      } else {
+        this.mtlsCredentialDecision = { ordinal: loadOrdinal, generation, credentials }
+      }
+      if (this.mtlsAgent && (this.mtlsAgent.generation !== generation || this.mtlsAgent.credentials !== credentials)) {
+        this.destroyMTLSAgent()
+      }
+      if (this.mtlsAgent?.origin === origin && this.mtlsAgent.generation === generation) return this.mtlsAgent
 
-      return new https.Agent({
+      // Requests initially addressed to the configured API origin opt into
+      // reuse; redirects retain the caller's existing policy. Explicit other
+      // HTTPS origins retain fresh agents and cannot replace the API pool.
+      const reusable = origin === apiOrigin
+      const agent = new https.Agent({
         cert: certs.cert,
         key: certs.key,
-        ca: loadTransportCertificateAuthority(this.transportTls) ?? certs.ca,
+        ca,
         rejectUnauthorized: true,
         minVersion: 'TLSv1.2',
+        ...(reusable ? { keepAlive: true, maxFreeSockets: 1 } : {}),
       })
+      const binding = this.bindAgent(agent, origin, generation, credentials, reusable, 'mtls')
+      if (reusable) this.mtlsAgent = binding
+      return binding
     } catch (error) {
+      // An obsolete credential load must not destroy a newer generation's pool.
+      if (generation === this.transportGeneration && (!this.mtlsCredentialDecision || this.mtlsCredentialDecision.ordinal <= loadOrdinal)) {
+        this.mtlsCredentialDecision = { ordinal: loadOrdinal, generation }
+        this.destroyMTLSAgent()
+      }
       logger.error({ error }, 'Failed to create mTLS agent')
       throw new NetworkError('Failed to load mTLS certificates', { error: String(error) })
     }
@@ -442,4 +632,8 @@ export function getHttpClient(): HttpClient {
     httpClient = new HttpClient()
   }
   return httpClient
+}
+
+export function disposeHttpClient(): void {
+  httpClient?.dispose()
 }

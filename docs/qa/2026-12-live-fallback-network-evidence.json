@@ -1224,7 +1224,7 @@
       }
     ]
   },
-  "latest_recorded_utc": "2026-12-09T09:10:18.603624+00:00",
+  "latest_recorded_utc": "2026-12-09T12:54:28.512458+00:00",
   "live_active_trace_20261209": {
     "qualification_path": "outputs/cms-issues-20261205-r2/live-active-trace-20261209-r1/LIVE-ACTIVE-TRACE-QUALIFICATION-r1.json",
     "qualification_sha256": "d1168df5e36af5c27644bc50337276010ca21c5ed2d725c4f89f74c8da4096c9",
@@ -1406,5 +1406,380 @@
       "path": "outputs/cms-issues-20261205-r2/live-renew-cause-20261209-r3/renew-postfix-callback-association-correction-r4.json",
       "sha256": "0f90424c5f87670d7a7a842bf43d6424519ca649b01cc470c9b004b147bab34b"
     }
+  },
+  "strict_transport_retest_20261209_r5": {
+    "status": "FAIL",
+    "decision": "NO-GO",
+    "decision_scope": "isolated renewal acceptance; production NO-GO retained",
+    "recorded_utc": "2026-12-09T12:34:12.893411+00:00",
+    "permanent_fix_confirmed": false,
+    "source_optimizations_locally_validated": true,
+    "checks": [
+      {
+        "check": "Backend shared capture fence and affected regressions",
+        "status": "PASS"
+      },
+      {
+        "check": "Player strict-TLS reuse, rotation/failure fences and canonical gates",
+        "status": "PASS"
+      },
+      {
+        "check": "Actual strict-TLS socket reuse",
+        "status": "PASS"
+      },
+      {
+        "check": "Actual Windows renewal and uninterrupted Live",
+        "status": "FAIL"
+      },
+      {
+        "check": "Generated moving source selection",
+        "status": "SIMULATED"
+      },
+      {
+        "check": "Scoped decoded moving-frame PNG pair",
+        "status": "PASS"
+      },
+      {
+        "check": "Exact normal API Take Down and thirteen teardown checks",
+        "status": "PASS"
+      },
+      {
+        "check": "Scoped default READY/no receiver after withdrawal",
+        "status": "PASS"
+      },
+      {
+        "check": "Normal Media stop/witness and original Backend 116 readiness",
+        "status": "PASS"
+      },
+      {
+        "check": "Original Windows QA configuration/task/identity/profile restoration",
+        "status": "PASS"
+      },
+      {
+        "check": "R5 Stage to stopped to QA-reopen cache FileID/stamps",
+        "status": "PASS"
+      },
+      {
+        "check": "Historical whole-test cache FileID preservation",
+        "status": "FAIL"
+      },
+      {
+        "check": "Exact first client request to server completion join and permanent cause",
+        "status": "BLOCKED"
+      },
+      {
+        "check": "Public delivery 600-second control outcome",
+        "status": "FAIL"
+      },
+      {
+        "check": "Gateway stopped last after public control",
+        "status": "PASS"
+      },
+      {
+        "check": "Valid old receiver renew/ticket negatives in this renewal-only case",
+        "status": "NOT RUN"
+      },
+      {
+        "check": "Normal desktop chooser, physical output, audio and full target/fleet/soak/recovery qualification",
+        "status": "NOT RUN"
+      }
+    ],
+    "source_gates": {
+      "live_runtime_path": "darshan-server/src/services/live-runtime.ts",
+      "live_runtime_sha256": "2ba351b5ffde7aee9a5598d2d7c3f1d92e5075d0eb8ff04e8f6384f5007ac3bf",
+      "capture_path": "darshan-server/src/services/playback-control.ts",
+      "capture_sha256": "6cc6dafe82519191bac641499e549719b7df9a0227111488eff7eb9c123082b0",
+      "full60_test_sha256": "0c44d2541a840ec67a560a08682128c3c6daf58f9e74a827f2ae8c2ba434b39d",
+      "final_two_strengthened_cases_test_sha256": "c751c06b74893943c75a768418ced34e93f063df846099e197fefc4d42b4315d",
+      "final_test_full60_run": false,
+      "Backend_authority_tests": 8,
+      "screens_dry_run_steps": 12,
+      "Player_frozen_manifest_sha256": "9f9ca7e119b0ffd9cf8ee6aecd5d0f355b956db831954c20bddf4fa42652f6be",
+      "Player_unit": 807,
+      "Player_integration": 79,
+      "Player_fault": 62,
+      "Player_focused_TLS": 43,
+      "actual_QA_ASAR": "d5ff72b571dc40d888ad091c6f3905c322463901dfadfca24cdd665322a2dd9d"
+    },
+    "native_renew_timeouts": [
+      {
+        "sequence": 2005,
+        "utc": "2026-12-09T11:45:10.398Z",
+        "monotonic_ms": 518796.7955,
+        "event": "REQUEST_SETTLED",
+        "call": 780,
+        "ok": false,
+        "elapsed_ms": 1517.998499999987,
+        "action": "RENEW",
+        "caller_aborted": false,
+        "error": "LIVE_AUTHORITY_TIMEOUT",
+        "http_status": null
+      },
+      {
+        "sequence": 2015,
+        "utc": "2026-12-09T11:45:12.179Z",
+        "monotonic_ms": 520577.928,
+        "event": "REQUEST_SETTLED",
+        "call": 783,
+        "ok": false,
+        "elapsed_ms": 1502.3371000000043,
+        "action": "RENEW",
+        "caller_aborted": false,
+        "error": "LIVE_AUTHORITY_TIMEOUT",
+        "http_status": null
+      },
+      {
+        "sequence": 2024,
+        "utc": "2026-12-09T11:45:13.803Z",
+        "monotonic_ms": 522201.8831,
+        "event": "REQUEST_SETTLED",
+        "call": 787,
+        "ok": false,
+        "elapsed_ms": 1515.1979999999749,
+        "action": "RENEW",
+        "caller_aborted": false,
+        "error": "LIVE_AUTHORITY_TIMEOUT",
+        "http_status": null
+      },
+      {
+        "sequence": 2032,
+        "utc": "2026-12-09T11:45:15.412Z",
+        "monotonic_ms": 523811.0143,
+        "event": "REQUEST_SETTLED",
+        "call": 790,
+        "ok": false,
+        "elapsed_ms": 1501.5654000000213,
+        "action": "RENEW",
+        "caller_aborted": false,
+        "error": "LIVE_AUTHORITY_TIMEOUT",
+        "http_status": null
+      },
+      {
+        "sequence": 3083,
+        "utc": "2026-12-09T11:48:37.906Z",
+        "monotonic_ms": 726295.6422,
+        "event": "REQUEST_SETTLED",
+        "call": 1188,
+        "ok": false,
+        "elapsed_ms": 1501.620799999917,
+        "action": "RENEW",
+        "caller_aborted": false,
+        "error": "LIVE_AUTHORITY_TIMEOUT",
+        "http_status": null
+      }
+    ],
+    "same_run_recovery_does_not_qualify_continuity": true,
+    "exact_API_withdrawal_utc": "2026-12-09T11:52:55.438Z",
+    "CMS_UI_tested": false,
+    "causal_boundary": "Same-admission 198.114ms Backend candidate is not an exact native113 request join; Pino completion is not client receipt. No physical cause or deadline-sized PG/Media hold established.",
+    "public_delivery_control": {
+      "status": "FAIL",
+      "collection_status": "PASS",
+      "result_entry": "public_delivery_control_20261209_r1",
+      "automatic_Live_reclassification": false,
+      "append_slot_HTML_id": "strict-renewal-public-delivery-slot"
+    },
+    "final_gateway_stop": {
+      "status": "PASS",
+      "receipt": "outputs/cms-issues-20261205-r2/live-renew-cause-20261209-r6/gateway-live-stopped-last-r1.json",
+      "sha256": "e541c26a86498f705f919e3c3d56d0aa99f4a80ccaceb4b3f29aa6d3b5ca7e9e",
+      "utc": "2026-12-09T12:52:17.089698+00:00"
+    },
+    "historical_report": {
+      "backup_path": "outputs/cms-issues-20261205-r2/live-renew-cause-20261209-r5/DARSHAN-FIX-EVIDENCE.before-strict-renewal-r5-20261209-r1.html",
+      "sha256": "cb39e698836b16bd726d77c9a7f57e96857c15658e8e7928acb1477cef48bf4b",
+      "byte_exact": true,
+      "old_manifest_shared_HTML_pin_applies_to_backup": true
+    },
+    "references": {
+      "outputs/cms-issues-20261205-r2/live-renew-cause-20261209-r4/capture-shared-fence-red-r2.json": "221bc39faffa19561eec4fd49a6dd01b5f55aa5da9518bbd643c361f5b31a0a5",
+      "outputs/cms-issues-20261205-r2/live-renew-cause-20261209-r4/capture-shared-fence-green-r1.json": "1167f0e908e1df6031a544fea073358a374dc67b08fcd0343abd77551c1913a4",
+      "outputs/cms-issues-20261205-r2/live-renew-cause-20261209-r4/capture-shared-fence-live-suite-r2.json": "df05685f1fdf532b768d85a3a8122afd85b4e063f61881d2c841ff59e463a01f",
+      "outputs/cms-issues-20261205-r2/live-renew-cause-20261209-r4/capture-shared-fence-lock-modes-r1.json": "bd97e0f372ee898be44dfe0d3a606c9fb18d6132494f8b76235bbbc8f004093f",
+      "outputs/cms-issues-20261205-r2/live-renew-cause-20261209-r4/capture-shared-fence-authority-r6.json": "b964270de2eb021ce7ef56bb045eeabac00af378a1cc34dba253d4020e37ab4d",
+      "outputs/cms-issues-20261205-r2/live-renew-cause-20261209-r4/capture-shared-fence-screens-dry-run-r6.json": "e1e80432ae7225cbfd5e07dce16ca7749b3f397505864b78a7fc056c0b614bd9",
+      "outputs/cms-issues-20261205-r2/live-renew-cause-20261209-r4/backend-required-build-r1.json": "ae9da29a13d8def314f33e7c71885be5e01982cc0c35eb61ec2293a1c59b9314",
+      "outputs/cms-issues-20261205-r2/live-renew-cause-20261209-r4/backend-compiled-capture-shared-candidate-r1.json": "a0bc9f1d89883fc581a06b8ac5abafd1230ea2de655cc4269edf64d70c417765",
+      "outputs/cms-issues-20261205-r2/live-renew-cause-20261209-r5/player-strict-transport-canonical-validation-node20-r2.json": "a30039ed1d4c563af6283fa3b779f8c374744ac36fa063e4f7a723413e63f771",
+      "outputs/cms-issues-20261205-r2/live-renew-cause-20261209-r5/player-strict-shared-trust-red-green-r2.json": "a57c6c153c16bca2d8f4619042ee6fe361885a306a6745cb2d4c68d32b76a3bc",
+      "outputs/cms-issues-20261205-r2/live-renew-cause-20261209-r5/player-strict-r5-windows-artifact-provenance.json": "738d75f5850e1ee0513437c0e106ddd5d2b93f776bf2b39f7b8a7a742dbe7a33",
+      "outputs/cms-issues-20261205-r2/live-renew-cause-20261209-r5/windows-strict-renew-r5-final-scoped-proof.json": "841bc25972053c585f60194ba4136f983fc7d4167b3b7a55a362be5d6bc39d3d",
+      "outputs/cms-issues-20261205-r2/live-renew-cause-20261209-r5/normal-api-withdraw-postfix-r5.json": "f6c581764f50539e2fba139e872b3847b7e6fd767e56ab85bb64c8fa7981a9f6",
+      "outputs/cms-issues-20261205-r2/live-renew-cause-20261209-r5/scoped-player-app-actual-strict-r5-live-pair-r1.json": "8e08b94b459563a5e87cd8e048126b84a3eb6affebcaad3a6e38ec7456639ee0",
+      "outputs/cms-issues-20261205-r2/live-renew-cause-20261209-r5/scoped-player-app-actual-strict-r5-live-pair-r1-moving-0.png": "96dcc9b185f283f1cc267d5160ba4cf5758732a572eaf03c419536e2eb3197a9",
+      "outputs/cms-issues-20261205-r2/live-renew-cause-20261209-r5/scoped-player-app-actual-strict-r5-live-pair-r1-moving-1.png": "105e3d31ed846913e7269333183efa8f7de4d07b1f8ee121ea89dd1406e2116d",
+      "outputs/cms-issues-20261205-r2/live-renew-cause-20261209-r5/scoped-player-app-actual-strict-r5-post-withdraw-default-r1.json": "2cbf101d85d3fd08101b80a02f9c6cf9742ad41687084bd728e96b9e931787f4",
+      "outputs/cms-issues-20261205-r2/live-renew-cause-20261209-r5/scoped-player-app-actual-strict-r5-post-withdraw-default-r1-default.png": "2a5be05664f61045e9b8b27f2cf0835879cb75b9ca4746ebf12b0395cceea222",
+      "outputs/cms-issues-20261205-r2/live-renew-cause-20261209-r5/linux-renderer-observer-r1/linux-controlled-windows-live-samples-2026-12-09T11-39-44-881Z.json": "95cac50c871d32292fe6da17f24046850a58836ebd75f36b75a5e371e5e9b05e",
+      "outputs/cms-issues-20261205-r2/live-renew-cause-20261209-r5/final-recorder-evidence-r1/outer-final-extract-r1.json": "a26d18c035f372c91f8e76f0133586551d6a48b1a1c7114d9e8fde0a8bc32b73",
+      "outputs/cms-issues-20261205-r2/live-renew-cause-20261209-r5/final-recorder-evidence-r1/transport-final-extract-r1.json": "38140a36a716252a5709a469c6c4db2e341403430028fef6654a50ea49800bab",
+      "outputs/cms-issues-20261205-r2/live-renew-cause-20261209-r5/final-recorder-evidence-r1/outer-final-restore-ack-r1.json": "dfca331c76396365390fc9ab5c6ae99ff05da3f58a5e9810398cb18f5b819241",
+      "outputs/cms-issues-20261205-r2/live-renew-cause-20261209-r5/final-recorder-evidence-r1/transport-final-restore-ack-r1.json": "8c377b50b0ebdb8ba1ba2f5e366d30f452fc39ecbadc6d069a983fe63a7dd102",
+      "outputs/cms-issues-20261205-r2/live-renew-cause-20261209-r5/native-health-final-scoped-summary-r1.json": "85a045274e3b412376ef49ae1e0e8d756ea2c116771e1510b0eb2aec3077c285",
+      "outputs/cms-issues-20261205-r2/live-renew-cause-20261209-r5/windows-wlan-system-events-first-renew-timeout-r2.json": "e13dbacea438ef3e45a859d28c41b1f2a72e3a43b6b404ce07b0424324d19d8e",
+      "outputs/cms-issues-20261205-r2/live-renew-cause-20261209-r5/windows-original-qa-final-baseline-r1.json": "d32a8f5c9de4c17cf507d0c0ca9b626e1dfaae72d4c9d4ac02474585b011714d",
+      "outputs/cms-issues-20261205-r2/live-renew-cause-20261209-r5/player-r3-live-native-final-original-qa-r5-r1.json": "bd62c23a444c36518539ccca8d50aaae5a7e60fee4ee25a71e18e02c7e575ee7",
+      "outputs/cms-issues-20261205-r2/live-renew-cause-20261209-r5/windows-r5-stopped-cache-logs-r1.json": "3af4aab5a8410ab849383c1190548505e1e0fe97e0ab5c931bd1deff0f3e7f00",
+      "outputs/cms-issues-20261205-r2/live-renew-cause-20261209-r6/renew-timeout-boundary-correlation-r6-r1.json": "379ffbb0912152eaf91f2194ab63e6789148e8e156fcf8e1f26076b7899c301d",
+      "outputs/cms-issues-20261205-r2/live-renew-cause-20261209-r6/linux-normal-finish-and-capture-pins-r1.json": "92aadd6b3790759eb4e9ed3e03b76d52b87ca2d2dc04739cf972da5ab7d25488",
+      "outputs/cms-issues-20261205-r2/live-renew-cause-20261209-r6/exact-live-cleanup-post-cms-takedown-r6.json": "141ce75a76701dc55f0a4775810b82bf9eedbeb9e06f44f0194c1445411145c2",
+      "outputs/cms-issues-20261205-r2/live-renew-cause-20261209-r6/media-final-shutdown-r1.json": "ba5fca832408564406643dd9eeb2dfaaabcc299d53b08a98f40e0d987acc95fb",
+      "outputs/cms-issues-20261205-r2/live-renew-cause-20261209-r6/backend-live-rollback-r1.json": "276285093129d160cf0411b3408953fa0d117a021c3360b547aafc6468bf91f4"
+    },
+    "updated_report_sha256": "2eced3e55d7852e8575256eac2c5f03294435690f5b199db832e142e72295770",
+    "documentation_sha256": "1fc1d4a5a26901f1329e3a86f0b66f580e76fabc8574bd821d6702a8e2deb014",
+    "limits": [
+      "SIMULATED source selection; actual transport/Windows decoder/app pixels",
+      "no physical desktop/audio/chooser/full-deployment/fleet/soak/recovery qualification",
+      "old cache FileID failures and all raw FAIL/setup receipts preserved",
+      "no production deployment, installer/signing qualification, final ZIP or push"
+    ],
+    "report_pin_is_pre_public_append_snapshot": true
+  },
+  "latest_checkpoint": "public_delivery_control_20261209_r1",
+  "public_delivery_control_20261209_r1": {
+    "status": "FAIL",
+    "decision": "NO-GO",
+    "decision_scope": "renewal acceptance remains failed; public control does not requalify Live",
+    "recorded_utc": "2026-12-09T12:54:28.512458+00:00",
+    "collection": {
+      "Native": "PASS",
+      "Host": "PASS",
+      "Native_seconds": 600.0151215,
+      "Host_seconds": 600.0657066720014,
+      "Native_results": 1186,
+      "per_path": 593,
+      "Native_errors": 2,
+      "Native_over1500ms": 5,
+      "Host_samples": 1353,
+      "Host_bursts": 2,
+      "Host_missed_ticks": 26
+    },
+    "checks": [
+      {
+        "check": "Latest actual Windows Live renewal acceptance",
+        "status": "FAIL"
+      },
+      {
+        "check": "Native finite public-control collection",
+        "status": "PASS"
+      },
+      {
+        "check": "Linux finite TCP-metadata collection",
+        "status": "PASS"
+      },
+      {
+        "check": "Public HTTPS delivery on LAN and SSH paths",
+        "status": "FAIL"
+      },
+      {
+        "check": "Exact public UUID to Backend Pino correlation",
+        "status": "PASS"
+      },
+      {
+        "check": "Original Windows QA/default READY and metadata",
+        "status": "PASS"
+      },
+      {
+        "check": "Original Backend 116 readiness and gateway stopped last",
+        "status": "PASS"
+      },
+      {
+        "check": "Exact earlier Live native113 end-to-end request join",
+        "status": "BLOCKED"
+      },
+      {
+        "check": "Specific physical hop/adapter/driver root cause",
+        "status": "BLOCKED"
+      },
+      {
+        "check": "Permanent remedy or new Live/fleet/physical-output qualification",
+        "status": "NOT RUN"
+      }
+    ],
+    "exact_UUID_Pino_join_count": 1186,
+    "recorded_common_wall_overlap_seconds": 559.918806,
+    "independently_synchronized_clocks": false,
+    "primary_public_timeouts": [
+      {
+        "request_id": "0be136b9-958f-4645-81d0-d8d5f0e8aa09",
+        "target": "LAN_PUBLIC",
+        "elapsed_ms": 2003.9983000000066,
+        "reused_socket": true,
+        "local_port": 50816,
+        "remote_port": 5186,
+        "Pino_events": [
+          {
+            "time_unix_ms": 1796819951221,
+            "event": "REQUEST_INCOMING",
+            "route": "/api/v1/health/live",
+            "utc": "2026-12-09T12:39:11.221000+00:00"
+          },
+          {
+            "time_unix_ms": 1796819951222,
+            "event": "REQUEST_COMPLETED",
+            "status_code": 200,
+            "response_time_ms": 0.9021480083465576,
+            "utc": "2026-12-09T12:39:11.222000+00:00"
+          }
+        ]
+      },
+      {
+        "request_id": "2b17f759-263e-41b7-8022-1257dace1a86",
+        "target": "SSH_REFERENCE",
+        "elapsed_ms": 2004.5397999999986,
+        "reused_socket": true,
+        "local_port": 50817,
+        "remote_port": 15443,
+        "Pino_events": [
+          {
+            "time_unix_ms": 1796819951214,
+            "event": "REQUEST_INCOMING",
+            "route": "/api/v1/health/live",
+            "utc": "2026-12-09T12:39:11.214000+00:00"
+          },
+          {
+            "time_unix_ms": 1796819951216,
+            "event": "REQUEST_COMPLETED",
+            "status_code": 200,
+            "response_time_ms": 1.0375050008296967,
+            "utc": "2026-12-09T12:39:11.216000+00:00"
+          }
+        ]
+      }
+    ],
+    "authorized_false_timeout_interpretation": "response initializer with no headers; not TLS rejection evidence",
+    "physical_cause": "UNRESOLVED",
+    "old_Live_native113_exact_join": "BLOCKED",
+    "QA_default_READY_utc": "2026-12-09T12:49:43.170Z",
+    "personal46_scope": "Earlier genuine d32a receipt; not newly rehashed during public capture",
+    "gateway_stopped_last_utc": "2026-12-09T12:52:17.089698+00:00",
+    "permanent_fix_confirmed": false,
+    "prior_snapshots": {
+      "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/before-public-delivery-closeout-r1.html": "2eced3e55d7852e8575256eac2c5f03294435690f5b199db832e142e72295770",
+      "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/before-public-delivery-closeout-r1.md": "1fc1d4a5a26901f1329e3a86f0b66f580e76fabc8574bd821d6702a8e2deb014",
+      "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/before-public-delivery-closeout-r1.json": "6de3d64d1ffc1ae2cd40eda45a60fdf8983e9a74ceb85ba5061fe1596c818a1c"
+    },
+    "references": {
+      "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/Native-public-UUID-Pino-join-r1.json": "56bc85dbdaac973b6079cee9697a5e20878499e7042589803bee5aa02dc32c54",
+      "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/public-timeout-boundary-r1.json": "27fa0f40471c7b6d445947e625affab67c6a12ddcfe55cf2b560b3780b58b135",
+      "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/windows-public-delivery-final-scoped-proof-r1.json": "6e24604a215a21ab70dca2aa9551d79f01f073872ad88ab667ca5a4c7a74e0f8",
+      "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/windows-final-qa-and-adapter-events-r1.json": "ceb176fc0ee9771776d5778fb09bd01f6d75e69c0fe62551353ddaca8d44cad3",
+      "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/player-r3-live-native-final-after-public-delivery-r1.json": "d9180a9cf07b3d71156388d3034ea70f2e0b03ed27a36cdb0f0a5dac7eec758d",
+      "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/final-runtime-restoration-r1.json": "3d9403d37ebdf1a08b8b9f77dac276dab86ccee2c271ecf2e48bc43c8718dfc6",
+      "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/host-tcp-collection-r1.json": "cb306db70230311790da8666313511ffba0b60c32ab40a8699ce4b17e8e25ebd",
+      "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/native-delivery-5025cce0-6055-4cd7-a9bf-a0644cd4b510-run.jsonl": "bcb76f99e19c8d206cfd1c781272984366d52566cb3a1e7b7bec5a9b072fe058",
+      "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/host-tcp-5025cce0-6055-4cd7-a9bf-a0644cd4b510.jsonl": "3936dd3da311445c74a1ae28f671cd6f9355ffdc683a5337c287d6fff55e8eab",
+      "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/ubuntu-public-positive-control-r1.json": "a7ffb3700c3425e071ef31d4bf0fbac3f4af6f17c3b642d673628572dac0e2b8",
+      "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/ubuntu-public-positive-control-r2.json": "0c8da1eb511258a3348ea848719bed2cee6dbc1e96394b4599125a27a8fdea27",
+      "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/Native-control-exact-Pino-join-r1.json": "10172a5f388226de28fa222dbd7163c5ff9841ad2f46a102b686ba114b2ac38f",
+      "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/host-observer-start-blocked-r1.json": "29abcf34b55c2a5536aeca2180412d715341137e865cc29897b7fd193b4afc8c",
+      "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/host-proof-private-copy-rebind-r6.json": "1fe015bcb017b38b5318d6934eaf45faebf07fc7d2fcc86fd08fe0bbd2f55df7",
+      "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/ubuntu-wlan-journal-public-timeout-window-r1.json": "56173704d3e86a711e795bf4a161220deb9aa29b1796aab5b3fd0c04f35b2b9e",
+      "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/player-r3-live-native-final-after-public-delivery-r1.png": "261ce9c1491ccc8e404e6bf337a4f066d7999d67f8bf2dbf6f17f4710dc43bd4",
+      "outputs/cms-issues-20261205-r2/live-renew-cause-20261209-r6/gateway-live-stopped-last-r1.json": "e541c26a86498f705f919e3c3d56d0aa99f4a80ccaceb4b3f29aa6d3b5ca7e9e"
+    },
+    "updated_report_sha256": "8807931494fe04f658462073c9183a67acdb9609765fcfe0e168fe8f48a19cc0",
+    "updated_documentation_sha256": "24ae1d7c178496fed667b0fb4ec617b9ab677bf8279749a861c2c086bd911ca0"
   }
 }

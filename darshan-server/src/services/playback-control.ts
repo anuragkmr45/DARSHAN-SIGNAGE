@@ -6,7 +6,6 @@ import { extractDefaultMediaTargets, isReadyMedia, selectDefaultMediaTargetAssig
 import { resolveAspectRatio } from '@/utils/aspect-ratio';
 import { getActiveEmergencyForScreen, getGroupIdsForScreen, getLatestPublishForScreen, filterItemsForScreen } from '@/screens/playback';
 import { createScheduleReservationRepository } from '@/db/repositories/schedule-reservation';
-import { lockScreenTargetReferences } from './screen-deletion-guard';
 import { ordinaryAuthorityEnabled, assertOrdinaryAuthorityReady } from './ordinary-authority-epoch';
 import { signPlaybackControl } from './playback-control-receipts';
 
@@ -110,7 +109,9 @@ export async function capturePlaybackControl(deviceId: string, reported?: Report
 /** Worker callers must commit boundary selection and durable wake together. */
 export async function capturePlaybackControlInTransaction(tx: DbExecutor, deviceId: string, reported?: ReportedPublication) {
     if (!ordinaryAuthorityEnabled()) return null;
-    await lockScreenTargetReferences(tx);
+    // Fence selection references against mutations without excluding LIVE
+    // readers. The per-screen authority row below serializes revision writes.
+    await tx.execute(sql`SELECT pg_advisory_xact_lock_shared(hashtext('darshan_screen_target_references_v1'))`);
     const witness = await assertOrdinaryAuthorityReady(tx);
     const [screen] = await tx.select().from(schema.screens).where(eq(schema.screens.id, deviceId));
     if (!screen) throw AppError.notFound('Device not registered');

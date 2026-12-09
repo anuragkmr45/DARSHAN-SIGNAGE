@@ -14,6 +14,7 @@ import { liveRuntimeRoutes } from './live-runtime';
 import { toAppError } from '@/utils/errors';
 import { formatErrorResponse } from '@/utils/app-error';
 import { liveError } from '@/services/live-authority-epoch';
+import { capturePlaybackControl } from '@/services/playback-control';
 import { dispatchOneLiveMediaOperation, reconcileLiveRuntime, reconcileLiveWindowBoundaries } from '@/services/live-runtime';
 import { hashLiveFallbackAssetSet, liveAuthorityCheckSchema } from '@/schemas/live-runtime';
 import { buildDeviceRequestSignaturePayload, resolveDeviceAuthMode } from '@/utils/device-request-auth';
@@ -21,7 +22,7 @@ import { authenticateDeviceOrThrow } from '@/middleware/device-auth';
 import * as deviceAuthMetrics from '@/observability/metrics';
 import type { LiveMediaFence, LiveMediaView } from '@/services/live-media-client';
 
-const fixture = vi.hoisted(() => ({ db: undefined as Database | undefined, directory: '', enabled: true,
+const fixture = vi.hoisted(() => ({ db: undefined as Database | undefined, directory: '', enabled: true, ordinary: false,
   media: undefined as any, tokens: new Map<string, any>(), sign: vi.fn() }));
 vi.mock('@/db', async () => ({ schema: await vi.importActual('@/db/schema'), getDatabase: () => fixture.db }));
 vi.mock('@/config', async () => { const actual = await vi.importActual<typeof import('@/config')>('@/config');
@@ -36,6 +37,9 @@ vi.mock('@/auth/jwt', () => ({ extractTokenFromHeader: (header?: string) => head
 vi.mock('@/services/live-media-client', async () => { const actual = await vi.importActual<typeof import('@/services/live-media-client')>('@/services/live-media-client');
   return { ...actual, get liveMediaClient() { return fixture.media; }, liveMediaEndpointFingerprint: () => 'd'.repeat(64) }; });
 vi.mock('@/s3', () => ({ getPresignedUrl: (...args: unknown[]) => fixture.sign(...args) }));
+vi.mock('@/services/ordinary-authority-epoch', () => ({ ordinaryAuthorityEnabled: () => fixture.ordinary,
+  assertOrdinaryAuthorityReady: async () => ({ deployment_id: 'capture-lock-fixture', generation: '1',
+    epoch: '11111111-1111-4111-8111-111111111168' }) }));
 
 describe('durable live runtime with actual PostgreSQL and Fastify authorization', () => {
   const suffix = randomUUID().replace(/-/g, ''), database = `darshan_live_runtime_${suffix}_test`, namespace = `live_runtime_${suffix}_test`;
@@ -155,6 +159,51 @@ describe('durable live runtime with actual PostgreSQL and Fastify authorization'
       await change(data,live);barrier.release();await pending;await verify(data,live);
     }finally{barrier.release();await pending;await barrier.close();}
   }
+  async function ordinaryCaptureBarrier(screenId:string){
+    const original=fixture.db,url=new URL(config.DATABASE_URL);url.pathname=`/${database}`;
+    const observed=new Pool({connectionString:url.toString(),max:4,application_name:namespace+'_capture_barrier',
+      options:`-c search_path=${namespace} -c timezone=UTC -c statement_timeout=7000 -c lock_timeout=5000`});
+    let arrived!:()=>void,release!:()=>void,held=false,holderPid=0;
+    const entered=new Promise<void>(resolve=>{arrived=resolve;}),released=new Promise<void>(resolve=>{release=resolve;});
+    observed.on('connect',client=>{
+      const query=client.query;
+      (client as any).query=function(...args:any[]){
+        const text=typeof args[0]==='string'?args[0]:args[0]?.text;
+        const selected=!held&&typeof text==='string'&&text.includes('from "playback_authority"')&&text.endsWith('for update')&&args[1]?.[0]===screenId;
+        if(selected){held=true;holderPid=Number(this.processID);}
+        const result=Reflect.apply(query,this,args);
+        if(!selected)return result;
+        // Hold delivery only after PostgreSQL really acquired the authority
+        // row lock. The capture retains its transaction and reference fence.
+        return result.then(async(value:any)=>{arrived();await released;return value;});
+      };
+    });
+    fixture.db=drizzle(observed,{schema:tables});
+    return{entered,release,pid:()=>holderPid,close:async()=>{release();fixture.db=original;await observed.end();}};
+  }
+  async function waitsForOwnedPid(holderPid:number){
+    const until=Date.now()+2000;
+    while(Date.now()<until){
+        const blocked=await scalar(`SELECT count(*)::int n,min(pid)::int pid FROM pg_stat_activity
+          WHERE datname=current_database() AND application_name LIKE $2 AND $1::int=ANY(pg_blocking_pids(pid))`,[holderPid,namespace+'%']);
+        if(blocked.n>0)return Number(blocked.pid);
+        await new Promise(resolve=>setTimeout(resolve,10));
+    }
+    throw Error('Expected PostgreSQL blocking edge was not observed');
+  }
+  async function targetReferenceLocks(pid:number){
+    return(await pool.query(`SELECT mode,granted FROM pg_locks WHERE pid=$1 AND locktype='advisory'
+      AND database=(SELECT oid FROM pg_database WHERE datname=current_database()) AND objsubid=1
+      AND classid::bigint=((hashtext('darshan_screen_target_references_v1')::bigint >> 32) & 4294967295)
+      AND objid::bigint=(hashtext('darshan_screen_target_references_v1')::bigint & 4294967295) ORDER BY mode`,[pid])).rows;
+  }
+  async function readyOrdinaryDefault(){
+    const id=randomUUID();
+    await pool.query("INSERT INTO media(id,name,type,status,created_by) VALUES($1,'Owned ordinary default','IMAGE','READY',$2)",[id,manager.id]);
+    return id;
+  }
+  const setOrdinaryDefault=(id:string,client:Pick<Pool,'query'>=pool)=>client.query(`INSERT INTO settings(key,value) VALUES('default_media_id',$1::jsonb)
+    ON CONFLICT(key) DO UPDATE SET value=excluded.value`,[JSON.stringify(id)]);
   beforeAll(async()=>{
     fixture.directory=await mkdtemp(path.join(tmpdir(),'darshan-owned-live-runtime-'));
     await writeFile(path.join(fixture.directory,'authority.json'),JSON.stringify({version:1,epoch_id:epoch,authority_secret:authoritySecret}),{mode:0o600});
@@ -170,16 +219,16 @@ describe('durable live runtime with actual PostgreSQL and Fastify authorization'
     await pool.query(`CREATE SCHEMA ${quote(namespace)}`);expect((await pool.query('SHOW search_path')).rows[0].search_path).toBe(namespace);
     const enums=await source.query(`SELECT t.typname,array_agg(e.enumlabel::text ORDER BY e.enumsortorder) labels FROM pg_type t JOIN pg_namespace n ON n.oid=t.typnamespace JOIN pg_enum e ON e.enumtypid=t.oid WHERE n.nspname='public' GROUP BY t.typname`);
     for(const row of enums.rows)await pool.query(`CREATE TYPE ${quote(row.typname)} AS ENUM (${row.labels.map((v:string)=>`'${v.replace(/'/g,"''")}'`).join(',')})`);
-    for(const table of ['roles','departments','users','sessions','user_additional_departments','storage_objects','media','presentations','presentation_items','presentation_slot_items','layouts','schedules','schedule_items','schedule_reservations','schedule_snapshots','publishes','screens','screen_groups','screen_group_members','device_certificates','device_auth_rollout_observations','device_commands','device_command_status_history','device_desired_state','device_desired_state_history','command_outbox','emergencies','audit_logs']){
+    for(const table of ['roles','departments','users','sessions','user_additional_departments','storage_objects','media','presentations','presentation_items','presentation_slot_items','layouts','schedules','schedule_items','schedule_reservations','schedule_snapshots','publishes','publish_targets','screens','screen_groups','screen_group_members','device_certificates','device_auth_rollout_observations','device_commands','device_command_status_history','device_desired_state','device_desired_state_history','command_outbox','emergencies','audit_logs','settings','playback_authority']){
       const columns=await source.query(`SELECT a.attname,format_type(a.atttypid,a.atttypmod) type,a.attnotnull,pg_get_expr(d.adbin,d.adrelid) default_sql FROM pg_attribute a JOIN pg_class c ON c.oid=a.attrelid JOIN pg_namespace n ON n.oid=c.relnamespace LEFT JOIN pg_attrdef d ON d.adrelid=a.attrelid AND d.adnum=a.attnum WHERE n.nspname='public' AND c.relname=$1 AND a.attnum>0 AND NOT a.attisdropped ORDER BY a.attnum`,[table]);
-      expect(columns.rows.length).toBeGreaterThan(0);const excluded=table==='schedule_items'?new Set(['source_kind','live_session_id']):table.startsWith('device_desired_state')?new Set(['live_version']):new Set<string>();
+      expect(columns.rows.length).toBeGreaterThan(0);const excluded=table==='schedule_items'?new Set(['source_kind','live_session_id']):table.startsWith('device_desired_state')?new Set(['live_version']):table==='playback_authority'?new Set(['selection_fingerprint','next_check_at','last_notified_revision','reconciliation_lease_until']):new Set<string>();
       const definitions=columns.rows.filter(r=>!excluded.has(r.attname)).map(r=>{if(/\bnextval\s*\(/i.test(r.default_sql??''))throw Error('External sequence refused');return`${quote(r.attname)} ${localize(r.type)}${r.attnotnull?' NOT NULL':''}${r.default_sql?` DEFAULT ${localize(r.default_sql)}`:''}`;});
       const checks=await source.query(`SELECT con.conname,pg_get_constraintdef(con.oid) definition FROM pg_constraint con JOIN pg_class c ON c.oid=con.conrelid JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relname=$1 AND con.contype IN ('p','u','c')`,[table]);
       for(const r of checks.rows)if(![...excluded].some(c=>new RegExp(`\\b${c}\\b`).test(r.definition)))definitions.push(`CONSTRAINT ${quote(r.conname)} ${localize(r.definition)}`);
       await pool.query(`CREATE TABLE ${quote(table)} (${definitions.join(',')})`);
     }
     await pool.query(`CREATE EXTENSION btree_gist WITH SCHEMA ${quote(namespace)}`);
-    for(const migration of ['0057_live_broadcast_sessions.sql','0058_live_scheduling.sql','0059_device_desired_live_version.sql','0060_live_runtime_authority.sql','0064_live_runtime_utc_defaults.sql','0065_live_immediate_operation_recovery.sql']){
+    for(const migration of ['0057_live_broadcast_sessions.sql','0058_live_scheduling.sql','0059_device_desired_live_version.sql','0060_live_runtime_authority.sql','0064_live_runtime_utc_defaults.sql','0065_live_immediate_operation_recovery.sql','0048_screen_target_delete_serialization.sql','0068_ordinary_authority_control.sql']){
       const client=await pool.connect();try{await client.query('BEGIN');await client.query(await readFile(new URL(`../../drizzle/migrations/${migration}`,import.meta.url),'utf8'));await client.query('COMMIT');}catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}
     }
     await pool.query('CREATE UNIQUE INDEX runtime_command_idempotency ON device_commands(screen_id,idempotency_key) WHERE idempotency_key IS NOT NULL');
@@ -211,7 +260,7 @@ describe('durable live runtime with actual PostgreSQL and Fastify authorization'
       const identity=await authenticateDeviceOrThrow(request,request.params.deviceId,{allowUserToken:true,requireSignature:true});return{type:identity.type,auth_method:request.device?.authMethod};});
     await server.register(liveRuntimeRoutes);await server.ready();
   },30000);
-  beforeEach(async()=>{fixture.enabled=true;entries.clear();creates=0;tickets=0;teardown=true;loseCreate=false;node=randomUUID();managed=randomUUID();fixture.sign.mockReset();fixture.sign.mockResolvedValue('https://synthetic-artifact.example.test/exact');
+  beforeEach(async()=>{fixture.enabled=true;fixture.ordinary=false;entries.clear();creates=0;tickets=0;teardown=true;loseCreate=false;node=randomUUID();managed=randomUUID();fixture.sign.mockReset();fixture.sign.mockResolvedValue('https://synthetic-artifact.example.test/exact');
     await pool.query('TRUNCATE live_schedule_occurrences CASCADE');await pool.query('UPDATE roles SET permissions=$2 WHERE id=$1',[presenter.roleId,{grants:presenterGrants}]);
     await pool.query('UPDATE users SET is_active=true,deleted_at=NULL,department_id=$2 WHERE id=$1',[presenter.id,departmentA]);
     await pool.query(`INSERT INTO sessions(user_id,access_jti,expires_at) SELECT $1::uuid,$2::varchar(255),(now() AT TIME ZONE 'UTC')+interval '1 hour'
@@ -338,6 +387,69 @@ describe('durable live runtime with actual PostgreSQL and Fastify authorization'
       expect((await scalar('SELECT state,stop_reason FROM live_runs WHERE id=$1',[live.result.run.id])))
         .toEqual({state:'STOPPING',stop_reason:'PRESENTER_AUTHORITY_EXPIRED'});
     }finally{fixture.db=original;await zonePool.end();}
+  });
+  it('keeps an ordinary capture compatible with a complete signed receiver renewal',async()=>{
+    const d=await seed(),live=await start(d);await presenterAdmission(d,live);
+    const runtime=randomUUID(),fallback={preparation_id:d.preparation,source_fingerprint:'b'.repeat(64),
+      asset_set_sha256:hashLiveFallbackAssetSet(d.manifest.assets),ready:true};
+    const joined=await deviceInvoke(d,'POST',`/api/v1/device/${d.screen}/live-admissions`,{request_id:randomUUID(),runtime_session_id:runtime,
+      publish_id:d.publish,schedule_item_id:d.item,run_id:live.result.run.id,generation:1,fallback});
+    expect(joined.statusCode,joined.body).toBe(202);await pump();
+    const other=randomUUID();await pool.query("INSERT INTO screens(id,name) VALUES($1,'Unrelated ordinary reader')",[other]);
+    fixture.ordinary=true;const barrier=await ordinaryCaptureBarrier(d.screen);
+    let capture:ReturnType<typeof capturePlaybackControl>|undefined,renewal:Promise<any>|undefined,unrelated:ReturnType<typeof capturePlaybackControl>|undefined;
+    try{
+      capture=capturePlaybackControl(d.screen);await bounded(barrier.entered,2000,'Owned ordinary authority-row barrier was not reached');
+      renewal=deviceInvoke(d,'POST',`/api/v1/device/${d.screen}/live-admissions/${joined.json().admission_id}/renew`,{
+        request_id:randomUUID(),runtime_session_id:runtime,run_id:live.result.run.id,generation:1,fallback});
+      const response=await bounded(renewal,1000,'Signed receiver renewal blocked by an ordinary capture transaction');
+      expect(response.statusCode,response.body).toBe(200);expect(response.json()).toMatchObject({status:'AUTHORIZED',role:'receiver'});
+      unrelated=capturePlaybackControl(other);
+      expect((await bounded(unrelated,1000,'Unrelated screen capture blocked by an ordinary capture transaction'))?.control.device_id).toBe(other);
+      expect(await scalar('SELECT state FROM live_runs WHERE id=$1',[live.result.run.id])).toEqual({state:'RUNNING'});
+    }finally{barrier.release();await Promise.allSettled([capture,renewal,unrelated].filter(Boolean) as Promise<unknown>[]);await barrier.close();}
+  });
+  it('holds a shared selection fence until an ordinary capture commits before a target mutation',async()=>{
+    const screen=randomUUID();await pool.query("INSERT INTO screens(id,name) VALUES($1,'Capture-first target fence')",[screen]);
+    const before=await readyOrdinaryDefault(),after=await readyOrdinaryDefault();await setOrdinaryDefault(before);fixture.ordinary=true;
+    const barrier=await ordinaryCaptureBarrier(screen);let capture:ReturnType<typeof capturePlaybackControl>|undefined,mutation:Promise<unknown>|undefined;
+    try{
+      capture=capturePlaybackControl(screen);await bounded(barrier.entered,2000,'Owned ordinary authority-row barrier was not reached');
+      // The real settings statement trigger takes the exclusive reference lock.
+      mutation=setOrdinaryDefault(after);const waiter=await waitsForOwnedPid(barrier.pid());
+      expect({holder:await targetReferenceLocks(barrier.pid()),waiter:await targetReferenceLocks(waiter)})
+        .toEqual({holder:[{mode:'ShareLock',granted:true}],waiter:[{mode:'ExclusiveLock',granted:false}]});
+      expect((await scalar("SELECT value FROM settings WHERE key='default_media_id'")).value).toBe(before);
+      barrier.release();expect((await capture)?.control.selection).toEqual({kind:'default',media_id:before,version:expect.stringMatching(/^[a-f0-9]{64}$/)});await mutation;
+      const fresh=await capturePlaybackControl(screen);expect(fresh?.control.selection).toEqual({kind:'default',media_id:after,version:expect.stringMatching(/^[a-f0-9]{64}$/)});
+    }finally{barrier.release();await Promise.allSettled([capture,mutation].filter(Boolean) as Promise<unknown>[]);await barrier.close();}
+  });
+  it('waits for an exclusive target mutation before capturing its committed selection',async()=>{
+    const screen=randomUUID();await pool.query("INSERT INTO screens(id,name) VALUES($1,'Mutation-first target fence')",[screen]);
+    const before=await readyOrdinaryDefault(),after=await readyOrdinaryDefault();await setOrdinaryDefault(before);fixture.ordinary=true;
+    const writer=await pool.connect();let capture:ReturnType<typeof capturePlaybackControl>|undefined;
+    try{
+      await writer.query('BEGIN');await setOrdinaryDefault(after,writer);
+      capture=capturePlaybackControl(screen);const waiter=await waitsForOwnedPid(Number(writer.processID));
+      expect({holder:await targetReferenceLocks(Number(writer.processID)),waiter:await targetReferenceLocks(waiter)})
+        .toEqual({holder:[{mode:'ExclusiveLock',granted:true}],waiter:[{mode:'ShareLock',granted:false}]});
+      await writer.query('COMMIT');expect((await capture)?.control.selection).toEqual({kind:'default',media_id:after,version:expect.stringMatching(/^[a-f0-9]{64}$/)});
+    }finally{await writer.query('ROLLBACK');writer.release();await capture;}
+  });
+  it.each([false,true])('serializes same-screen fingerprint revisions with missing authority row=%s',async missing=>{
+    const screen=randomUUID();await pool.query("INSERT INTO screens(id,name) VALUES($1,'Same-screen revision fence')",[screen]);
+    const before=await readyOrdinaryDefault(),after=await readyOrdinaryDefault();await setOrdinaryDefault(before);fixture.ordinary=true;
+    const baseline=await capturePlaybackControl(screen);await setOrdinaryDefault(after);
+    if(missing)await pool.query('DELETE FROM playback_authority WHERE screen_id=$1',[screen]);
+    const barrier=await ordinaryCaptureBarrier(screen);let first:ReturnType<typeof capturePlaybackControl>|undefined,second:ReturnType<typeof capturePlaybackControl>|undefined;
+    try{
+      first=capturePlaybackControl(screen);await bounded(barrier.entered,2000,'Owned ordinary authority-row barrier was not reached');
+      second=capturePlaybackControl(screen);await waitsForOwnedPid(barrier.pid());barrier.release();
+      const [one,two]=await Promise.all([first,second]);expect(one?.control.selection).toEqual({kind:'default',media_id:after,version:expect.stringMatching(/^[a-f0-9]{64}$/)});
+      expect(two?.control.selection).toEqual(one?.control.selection);expect(two?.control.revision).toBe(one?.control.revision);
+      if(!missing)expect(BigInt(one!.control.revision)).toBeGreaterThan(BigInt(baseline!.control.revision));
+      expect((await scalar('SELECT revision::text revision FROM playback_authority WHERE screen_id=$1',[screen])).revision).toBe(one?.control.revision);
+    }finally{barrier.release();await Promise.allSettled([first,second].filter(Boolean) as Promise<unknown>[]);await barrier.close();}
   });
   it('keeps a healthy reconciliation read compatible with a complete authorized renewal',async()=>{
     const d=await seed(),live=await start(d),admission=await presenterAdmission(d,live);

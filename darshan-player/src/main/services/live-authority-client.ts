@@ -5,7 +5,6 @@ import { DeviceApiError } from '../../common/types'
 import { getConfigManager } from '../../common/config'
 import { getHttpClient } from './network/http-client'
 import type { LiveFallbackReadinessProof } from './live-fallback-cache'
-import { createTransportHttpsAgent } from './network/transport-tls'
 
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i
 function invalid(): never { throw new LiveAuthorityError('INVALID_LIVE_AUTHORITY') }
@@ -32,9 +31,8 @@ export type LiveDiscovery = { server_now: string; authority_epoch: string; live_
   current: LiveDiscoveredOccurrence | null; next: LiveDiscoveredOccurrence | null; blockedWindows: LiveOccurrence[] }
 const defaultRequest: LiveAuthorityRequest = async (method, pathname, body, signal) => {
   const client = getHttpClient()
-  const trust = getConfigManager().getConfig().transportTls
   const options = { retry: false, timeout: 1500, signal, maxRedirects: 0,
-    httpsAgent: createTransportHttpsAgent({ ...trust, strictCertificateValidation: true }) }
+    httpsAgent: client.getStrictTransportHttpsAgent() }
   return method === 'GET' ? await client.get(pathname, options) : await client.post(pathname, body, options)
 }
 function validateBase(base: string, development: boolean): void {
