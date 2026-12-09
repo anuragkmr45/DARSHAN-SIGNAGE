@@ -1224,7 +1224,7 @@
       }
     ]
   },
-  "latest_recorded_utc": "2026-12-09T13:35:33.281687+00:00",
+  "latest_recorded_utc": "2026-12-09T14:58:52.032451+00:00",
   "live_active_trace_20261209": {
     "qualification_path": "outputs/cms-issues-20261205-r2/live-active-trace-20261209-r1/LIVE-ACTIVE-TRACE-QUALIFICATION-r1.json",
     "qualification_sha256": "d1168df5e36af5c27644bc50337276010ca21c5ed2d725c4f89f74c8da4096c9",
@@ -1636,7 +1636,7 @@
     ],
     "report_pin_is_pre_public_append_snapshot": true
   },
-  "latest_checkpoint": "public_delivery_location_retest_20261209_r2",
+  "latest_checkpoint": "public_delivery_endpoint_trace_20261209_r3",
   "public_delivery_control_20261209_r1": {
     "status": "FAIL",
     "decision": "NO-GO",
@@ -1913,5 +1913,111 @@
     },
     "updated_report_sha256": "1f4eee0b7b91ae71fe38f5b512ddf453e634a08b4163df0666cc7f73a00f25b0",
     "updated_documentation_sha256": "385eb081c1f3bbe518b1cfcc02a535de04cfa7026472110dfac638fa1dd5595d"
+  },
+  "public_delivery_endpoint_trace_20261209_r3": {
+    "status": "BLOCKED",
+    "decision": "NO-GO",
+    "decision_scope": "Earlier Live FAIL remains; endpoint diagnosis and Linux collector cleanup incomplete",
+    "recorded_utc": "2026-12-09T14:58:52.032451+00:00",
+    "source_commit": "479246a",
+    "new_Live_or_source_change": false,
+    "Native_results": 1190,
+    "Native_results_per_path": 595,
+    "Native_errors": 0,
+    "Native_over1500ms": 0,
+    "Native_public_delivery_this_window": "PASS",
+    "checks": [
+      {
+        "check": "Earlier actual Windows Live renewal acceptance",
+        "status": "FAIL"
+      },
+      {
+        "check": "Finite Native public collection and delivery in this window",
+        "status": "PASS"
+      },
+      {
+        "check": "Exact 1190 public UUID to Backend Pino correlation",
+        "status": "PASS"
+      },
+      {
+        "check": "Windows PktMon counter collection and owned cleanup",
+        "status": "PASS"
+      },
+      {
+        "check": "Windows packet/NBL/NIC-stack per-packet timing",
+        "status": "NOT RUN"
+      },
+      {
+        "check": "Linux fixed-prefix positive header presence",
+        "status": "PASS"
+      },
+      {
+        "check": "Linux automatic collector stop",
+        "status": "FAIL"
+      },
+      {
+        "check": "Linux complete-duration/drop-statistics qualification",
+        "status": "BLOCKED"
+      },
+      {
+        "check": "Linux diagnostic process cleanup pending operator confirmation",
+        "status": "BLOCKED"
+      },
+      {
+        "check": "Original application resources and Windows QA restoration",
+        "status": "PASS"
+      },
+      {
+        "check": "Specific physical cause or permanent remedy",
+        "status": "BLOCKED"
+      },
+      {
+        "check": "New Live/full deployment/fleet/physical-output qualification",
+        "status": "NOT RUN"
+      }
+    ],
+    "PktMon_ETL_packet_events": 0,
+    "PktMon_ETL_header_extension_events": 3,
+    "PktMon_counter_samples": 600,
+    "PktMon_aggregate_drop_increment_slow_window": 4,
+    "PktMon_last_drop_reason_not_per_drop_identity": true,
+    "Linux_positive_prefix_bytes": 315392,
+    "Linux_positive_prefix_sha256": "a55590e4c1ccd6532d11dbf730e4f0788a511ba4574ca204bb9e52a33ddcd6a9",
+    "Linux_whole_capture_closed_or_pinned": false,
+    "Linux_observed_first_transmission_to_covering_ACK_ms": 1029.823065,
+    "Linux_earlier_ACK_absence_qualified": false,
+    "Linux_capture_stop": "FAIL",
+    "Linux_capture_duration_and_drop_statistics": "BLOCKED",
+    "Linux_collector_cleanup": {
+      "status": "BLOCKED",
+      "last_verified_pid": 2899481,
+      "operator_closure_confirmed": false,
+      "policy_bypass": false
+    },
+    "application_resource_restoration": "PASS",
+    "gateway_last_utc": "2026-12-09T14:55:06.021191+00:00",
+    "physical_cause": "UNRESOLVED",
+    "prior_snapshots": {
+      "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/before-endpoint-checkpoint-r3.html": "1f4eee0b7b91ae71fe38f5b512ddf453e634a08b4163df0666cc7f73a00f25b0",
+      "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/before-endpoint-checkpoint-r3.md": "385eb081c1f3bbe518b1cfcc02a535de04cfa7026472110dfac638fa1dd5595d",
+      "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/before-endpoint-checkpoint-r3.json": "093829c6bcfae33fceb72560aa6eec13cf0ff3c9e60872ab0273c532870c1c51"
+    },
+    "references": {
+      "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/windows-endpoint-pktmon-r3-scoped-proof.json": "6c3cfcf44ffebd99bcdcb7b07ccb460a073c6342b6775359059987df3ab20d17",
+      "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/Native-public-UUID-Pino-join-endpoint-r3.json": "09e508b788e03af3ee777d8412f530bc0f1484952f6f0a56e9d9e26629a735fa",
+      "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/endpoint-slow-LAN-positive-header-presence-r3.json": "6a0473a464d5909f203615ce11899e1ee98d24f3f5c4b28fce966af4b68a05c3",
+      "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/endpoint-application-restoration-collector-blocked-r3.json": "de4088f482751a18c7d08f8250b06ff764fff895d5b6383d2b39328326c239c2",
+      "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/native-endpoint-r3-closed-summary.json": "160389fda94340d4ee97a9a4427ae6eaa52c9e670ff804b9ad25e389ff0ad9b8",
+      "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/native-delivery-8d3a7b51-6c9b-441a-91b0-d265f827c47e-run.jsonl": "f70a48f44afe62d97d0f61149fe6e43f78e259bc9d5617fab1dd0f4210704369",
+      "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/linux-fixed-header-start-r3.json": "dff3b937e254f8ebcbf0b6ea8015aaa03cd232341986214827a2afca4e47a29f",
+      "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/linux-capture-signal-denial-r3.json": "5c7d68ecaaf7a4acf1049f3f4730528179be60a38a1c2990cc478041187f5050",
+      "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/player-r3-live-native-final-after-endpoint-r3.json": "96d975941ca49cca7785c6edc71eccc905b50c10262ebca961493e405d9fd3e7",
+      "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/player-r3-live-native-final-after-endpoint-r3.png": "261ce9c1491ccc8e404e6bf337a4f066d7999d67f8bf2dbf6f17f4710dc43bd4",
+      "outputs/cms-issues-20261205-r2/live-delivery-trace-20261209-r1/final-qa-metadata-endpoint-r3.json": "2b51216a05f87058508e7a69cf274b61113c30ada9acaf13cc13ca950cf53a52",
+      "outputs/cms-issues-20261205-r2/live-renew-cause-20261209-r6/gateway-live-stopped-last-endpoint-r3.json": "633e05d48d4b7f3d03a4bbf7d22bd6fd62212a4741ac57a8ccb4a6b6053dc957"
+    },
+    "updated_report_sha256": "24c6071e97444b260fd3f54f9305a5dd89b176c93ca03254e7e8612481dcc8a4",
+    "updated_documentation_sha256": "708380c348396668bbf9c2a4bce01676aac50aefa32016ac57cf59ae7d72cc81",
+    "full_600s_paired_endpoint_coverage": false
   }
 }
