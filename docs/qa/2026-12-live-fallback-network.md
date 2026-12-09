@@ -208,3 +208,8 @@ The presenter stopped at 08:45:28.116UTC before normal API withdrawal at 08:46:4
 Pairing/certificates/six protected files / 46 profile files/ASAR preservation passed. Cached C6 bytes/SHA stayed unchanged, but its FileID changed from 1a3ff to 2d553 **before** Restore: whole-test FileID preservation **FAIL**, cause unresolved. The stopped 2d553 file through QA reopen was preserved exactly; no old bytes were restored.
 
 The same HTML report has a new leading section. Final qualification: `outputs/cms-issues-20261205-r2/live-renew-cause-20261209-r3/LIVE-RENEWAL-RECHECK-QUALIFICATION-r4.json`; failure analysis: `renew-postfix-result-r3.json` in that directory. The local reconciliation correction is validated; permanent renewal remediation is not. **NO-GO** for renewal acceptance. Other features, full target deployment, fleet/capacity, soak and recovery were **NOT RUN**. No production deployment, final ZIP or push.
+
+
+## Endpoint collector operator cleanup
+
+**PASS:** after the operator reported stopping the collector from the system console, PID 2899481 was absent and tcpdump statistics had flushed: 2,583 captured, 2,583 received by filter, zero kernel drops. The closed header/statistics files were hashed in `operator-collector-cleanup-r3.json`. The original bounded-supervisor execution remains **FAIL** because AppArmor denied its cleanup signals; manual closure does not change that result. No policy was weakened. Actual Live renewal acceptance remains **FAIL**, permanent remedy **BLOCKED**, decision **NO-GO**. The later successful public-health window is not Live qualification.

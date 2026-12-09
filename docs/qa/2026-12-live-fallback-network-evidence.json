@@ -1224,7 +1224,7 @@
       }
     ]
   },
-  "latest_recorded_utc": "2026-12-09T14:58:52.032451+00:00",
+  "latest_recorded_utc": "2026-12-09T16:13:34.776059+00:00",
   "live_active_trace_20261209": {
     "qualification_path": "outputs/cms-issues-20261205-r2/live-active-trace-20261209-r1/LIVE-ACTIVE-TRACE-QUALIFICATION-r1.json",
     "qualification_sha256": "d1168df5e36af5c27644bc50337276010ca21c5ed2d725c4f89f74c8da4096c9",
@@ -2019,5 +2019,34 @@
     "updated_report_sha256": "24c6071e97444b260fd3f54f9305a5dd89b176c93ca03254e7e8612481dcc8a4",
     "updated_documentation_sha256": "708380c348396668bbf9c2a4bce01676aac50aefa32016ac57cf59ae7d72cc81",
     "full_600s_paired_endpoint_coverage": false
+  },
+  "endpoint_operator_cleanup_20261209_r3": {
+    "recorded_utc": "2026-12-09T16:13:34.776059+00:00",
+    "status": "PASS",
+    "scope": "Operator cleanup only: PID 2899481 absent; statistics flushed",
+    "operator_report": "Stopped",
+    "pid_absent": true,
+    "packets_captured": 2583,
+    "packets_received_by_filter": 2583,
+    "packets_dropped_by_kernel": 0,
+    "original_bounded_capture_execution": "FAIL",
+    "live_renewal_acceptance": "FAIL",
+    "permanent_cause_and_remedy": "BLOCKED",
+    "decision": "NO-GO",
+    "files": {
+      "headers.txt": {
+        "bytes": 316816,
+        "sha256": "9735e6645ba4110595f9178b692458f55a8cebf2709d6c17b02af643489663f7"
+      },
+      "statistics.txt": {
+        "bytes": 262,
+        "sha256": "91e06ed4ad586b3fb54d79f6b64d68bcf7cffbf53280cec46050c26da3220c18"
+      },
+      "exact-arguments.json": {
+        "bytes": 353,
+        "sha256": "f99d04c651c64eb2469b141a751a0e729d65dbe0264e7584d98dfc25be0e24c6"
+      }
+    },
+    "limitations": "Manual closure does not qualify the original timeout supervisor, establish a physical failing hop, or prove uninterrupted Live."
   }
 }
