@@ -29,7 +29,7 @@ import { currentScheduleAvailability, scheduleAvailabilityKey } from "@/lib/sche
 
 import { StepLayoutSelect } from "@/components/schedule-creator/StepLayoutSelect";
 import { StepMediaAssign } from "@/components/schedule-creator/StepMediaAssign";
-import { StepScreenSelect } from "@/components/schedule-creator/StepScreenSelect";
+import { StepScreenSelect, type TargetSelectionValidation } from "@/components/schedule-creator/StepScreenSelect";
 import { StepScheduleDetails } from "@/components/schedule-creator/StepScheduleDetails";
 import { StepReview, LayoutPreview } from "@/components/schedule-creator/StepReview";
 
@@ -148,6 +148,8 @@ export default function ScheduleCreator() {
   const [wizardState, setWizardState] = useState<ScheduleWizardState>(initialState);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [hasRestored, setHasRestored] = useState(false);
+  const [targetValidation, setTargetValidation] = useState<TargetSelectionValidation | null>(null);
+  const [appliedQuickPreset, setAppliedQuickPreset] = useState<{ id: ScheduleQuickPresetId; startAt: string; endAt: string } | null>(null);
   const currentUserId = useAppSelector(state => state.auth.user?.id);
   const sessionGeneration = apiClient.getSessionGeneration();
   const routeOwner = useRef({ active: true, key: location.key });
@@ -157,6 +159,7 @@ export default function ScheduleCreator() {
   currentIntent.current = JSON.stringify({ step: currentStep, route: location.key, user: currentUserId,
     layout: wizardState.selectedLayout?.id, media: wizardState.slotMedia,
     screens: wizardState.selectedScreenIds, groups: wizardState.selectedGroupIds,
+    targetValidation: currentStep === 3 ? targetValidation : null,
     name: wizardState.scheduleName, description: wizardState.scheduleDescription,
     timezone: wizardState.timezone, start: wizardState.startAt, end: wizardState.endAt,
     priority: wizardState.priority, notes: wizardState.approvalNotes });
@@ -339,6 +342,7 @@ export default function ScheduleCreator() {
       scheduleItemSyncKey: null,
       scheduleItemSyncScheduleId: null,
     });
+    setAppliedQuickPreset({ id: preset, ...resolved });
   };
 
   const refreshSavedDraft = async (domain: "presentation" | "schedule") => {
@@ -447,7 +451,9 @@ export default function ScheduleCreator() {
           return Number.isSafeInteger(page) && page > 0 && (item.pageCount == null || page <= item.pageCount);
         });
       case 3:
-        return wizardState.selectedScreenIds.length > 0 || wizardState.selectedGroupIds.length > 0;
+        return (wizardState.selectedScreenIds.length > 0 || wizardState.selectedGroupIds.length > 0) &&
+          Boolean(targetValidation?.valid && targetValidation.screenIds === wizardState.selectedScreenIds &&
+            targetValidation.groupIds === wizardState.selectedGroupIds && targetValidation.sessionGeneration === sessionGeneration);
       case 4:
         return (
           wizardState.scheduleName.trim() !== "" &&
@@ -506,6 +512,7 @@ export default function ScheduleCreator() {
     }
 
     if (currentStep === 2 || currentStep === 3) {
+      if (currentStep === 3 && !canProceed()) return;
       if (!wizardState.selectedLayout) return;
       let presentationId = wizardState.presentationId;
       if (!presentationId || wizardState.presentationLayoutId !== wizardState.selectedLayout.id) {
@@ -846,6 +853,7 @@ export default function ScheduleCreator() {
           <StepScreenSelect
             selectedScreenIds={wizardState.selectedScreenIds}
             selectedGroupIds={wizardState.selectedGroupIds}
+            onValidationChange={setTargetValidation}
             onUpdateSelection={(screenIds, groupIds) =>
               updateState({
                 selectedScreenIds: screenIds,
@@ -875,6 +883,7 @@ export default function ScheduleCreator() {
             isCheckingAvailability={scheduleTimingValidation.isChecking}
             hasSelectedTargets={wizardState.selectedScreenIds.length > 0 || wizardState.selectedGroupIds.length > 0}
             onApplyQuickPreset={applyQuickPreset}
+            activeQuickPreset={appliedQuickPreset?.startAt === wizardState.startAt && appliedQuickPreset.endAt === wizardState.endAt ? appliedQuickPreset.id : undefined}
             onUpdate={(details) =>
               updateState({
                 ...details,

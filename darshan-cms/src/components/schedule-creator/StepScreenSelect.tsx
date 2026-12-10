@@ -31,7 +31,15 @@ interface StepScreenSelectProps {
   selectedScreenIds: string[];
   selectedGroupIds: string[];
   onUpdateSelection: (screenIds: string[], groupIds: string[]) => void;
+  onValidationChange?: (validation: TargetSelectionValidation) => void;
 }
+
+export type TargetSelectionValidation = {
+  screenIds: string[];
+  groupIds: string[];
+  sessionGeneration: number;
+  valid: boolean;
+};
 
 type TimelineState = {
   entityId: string | null;
@@ -151,6 +159,7 @@ export function StepScreenSelect({
   selectedScreenIds,
   selectedGroupIds,
   onUpdateSelection,
+  onValidationChange,
 }: StepScreenSelectProps) {
   const { toast } = useToast();
   const authorization = useAuthorization();
@@ -200,6 +209,17 @@ export function StepScreenSelect({
   const screens = useMemo(() => !canReadScreens || screensQuery.isError ? [] : screensQuery.data ?? [], [canReadScreens, screensQuery.data, screensQuery.isError]);
   const screenGroups = useMemo(() => !canReadGroups || groupsQuery.isError ? [] : groupsQuery.data ?? [], [canReadGroups, groupsQuery.data, groupsQuery.isError]);
   const screensById = useMemo(() => new Map(screens.map((screen) => [screen.id, screen])), [screens]);
+  const groupsById = useMemo(() => new Map(screenGroups.map((group) => [group.id, group])), [screenGroups]);
+  const screenReadComplete = !canReadScreens || (screensQuery.isSuccess && !screensQuery.isFetching);
+  const groupReadComplete = !canReadGroups || (groupsQuery.isSuccess && !groupsQuery.isFetching);
+  const unavailableScreens = screenReadComplete ? selectedScreenIds.filter(id => !screensById.has(id)) : [];
+  const unavailableGroups = groupReadComplete ? selectedGroupIds.filter(id => !groupsById.has(id)) : [];
+  const selectedTargetsVerified =
+    (selectedScreenIds.length === 0 || (screenReadComplete && unavailableScreens.length === 0)) &&
+    (selectedGroupIds.length === 0 || (groupReadComplete && unavailableGroups.length === 0));
+  useEffect(() => {
+    onValidationChange?.({ screenIds: selectedScreenIds, groupIds: selectedGroupIds, sessionGeneration, valid: selectedTargetsVerified });
+  }, [onValidationChange, selectedScreenIds, selectedGroupIds, sessionGeneration, selectedTargetsVerified]);
 
   const filteredScreens = useMemo(() => {
     if (!searchQuery) return screens;
@@ -403,6 +423,19 @@ export function StepScreenSelect({
           </Badge>
         )}
       </div>
+
+      {(unavailableScreens.length > 0 || unavailableGroups.length > 0) && (
+        <div role="alert" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100">
+          <p>Some previously selected targets are no longer available or you no longer have access: {unavailableScreens.length} screen(s), {unavailableGroups.length} group(s). Remove them, then choose from the current targets below. Your other draft details will be kept.</p>
+          <Button type="button" variant="outline" size="sm" className="mt-2" onClick={() => onUpdateSelection(
+            selectedScreenIds.filter(id => !unavailableScreens.includes(id)),
+            selectedGroupIds.filter(id => !unavailableGroups.includes(id)),
+          )}>Remove unavailable targets</Button>
+        </div>
+      )}
+      {!selectedTargetsVerified && unavailableScreens.length === 0 && unavailableGroups.length === 0 && (
+        <p role="status" className="text-sm text-muted-foreground">Checking your selected targets against the current accessible lists. Continue will be available when verification completes.</p>
+      )}
 
       {/* Search */}
       <SearchBar

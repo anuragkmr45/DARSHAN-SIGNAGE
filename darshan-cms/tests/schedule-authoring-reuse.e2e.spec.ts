@@ -17,14 +17,16 @@ const presentation = { id: id(30), name: "Current presentation", layout_id: layo
 const screen = { id: id(40), name: "Current target", status: "ACTIVE", location: "Controlled fixture" };
 const sourceRequest = { id: id(50), status: "TAKEN_DOWN", notes: "Old approval is not reusable", schedule: { id: id(51), name: "Original source", description: "Preserve editable description", timezone: "UTC", start_at: "2026-03-18T10:00:00Z", end_at: "2026-03-18T10:30:00Z" }, schedule_items: [{ id: id(52), schedule_id: id(51), presentation_id: presentation.id, source_kind: "PRESENTATION", start_at: "2026-03-18T10:00:00Z", end_at: "2026-03-18T10:30:00Z", priority: 0, screen_ids: [screen.id], screen_group_ids: [] }], screens: [screen], media: [{ ...image, name: "Expired cached name", media_url: "/expired-should-not-load.png" }] };
 
-type FixtureOptions = { sourceFails?: boolean; restoreStep4?: boolean; previewFails?: boolean; holdFirstPreview?: boolean; tickingClock?: boolean };
+type FixtureOptions = { sourceFails?: boolean; restoreStep4?: boolean; previewFails?: boolean; holdFirstPreview?: boolean; tickingClock?: boolean; missingTargets?: boolean; denyScreenRead?: boolean; screenListFails?: boolean; holdPresentation?: boolean };
 async function setup(page: Page, baseURL: string | undefined, options: FixtureOptions = {}) {
   const origin = new URL(baseURL || "http://127.0.0.1:5173").origin;
   if (options.tickingClock) await page.clock.install({ time: new Date(NOW) });
   else await page.clock.setFixedTime(new Date(NOW));
   let sourceFails = Boolean(options.sourceFails), previewFails = Boolean(options.previewFails), busy = false;
+  let screenListFails = Boolean(options.screenListFails);
   let serverNow = NOW, holdNext = Boolean(options.holdFirstPreview), releaseHeld: (() => void) | undefined;
   let holdSource = false, releaseSource: (() => void) | undefined;
+  let releasePresentation: (() => void) | undefined;
   const calls: Array<{ method: string; path: string; include?: string; body?: Record<string, unknown> }> = [], previews: Array<Record<string, unknown>> = [];
   await page.context().addCookies([{ name: "access_token", value: "controlled-authoring-session", url: origin, httpOnly: true, sameSite: "Lax" }, { name: "csrf_token", value: "controlled-authoring-csrf", url: origin, sameSite: "Lax" }]);
   await page.addInitScript(({ actorId, restore, layout, image, screen }) => {
@@ -43,7 +45,7 @@ async function setup(page: Page, baseURL: string | undefined, options: FixtureOp
     const body = method === "GET" ? undefined : route.request().postDataJSON() as Record<string, unknown>;
     calls.push({ path, method, include: url.searchParams.get("include") ?? undefined, body }); const json = (value: unknown, status = 200) => route.fulfill({ status, json: value });
     if (path === "/api/v1/auth/me") return json(actor);
-    if (path === "/api/v1/auth/authorization") return json(testAuthorization(actor, grants));
+    if (path === "/api/v1/auth/authorization") return json(testAuthorization(actor, options.denyScreenRead ? grants.filter(grant => !(grant.subject === "Screen" && grant.action === "read")) : grants));
     if (path === "/api/v1/notifications/unread-count") return json({ unread_total: 0 });
     if (path === "/api/v1/settings/branding") return json({ app_name: "DARSHAN CMS" });
     if (path === "/api/v1/schedule-requests/status-summary") return json({ counts: { pending: 0, approved: 0, rejected: 0, cancelled: 0, published: 0, taken_down: 1, expired: 0 } });
@@ -59,7 +61,7 @@ async function setup(page: Page, baseURL: string | undefined, options: FixtureOp
         id: sourceRequest.id, schedule_id: sourceRequest.schedule.id,
         status: sourceRequest.status, notes: sourceRequest.notes, payload: {},
         ...(include.has("schedule") ? { schedule: sourceRequest.schedule } : {}),
-        ...(include.has("schedule_items") ? { schedule_items: readablePresentationsLoaded ? sourceRequest.schedule_items : [] } : {}),
+        ...(include.has("schedule_items") ? { schedule_items: readablePresentationsLoaded ? sourceRequest.schedule_items.map(item => options.missingTargets ? { ...item, screen_group_ids: [id(41)] } : item) : [] } : {}),
         ...(include.has("presentations") ? { presentations: [presentation] } : {}),
         ...(include.has("screens") ? { screens: sourceRequest.screens } : {}),
         ...(include.has("media") ? { media: sourceRequest.media } : {}),
@@ -71,10 +73,16 @@ async function setup(page: Page, baseURL: string | undefined, options: FixtureOp
     if (path === "/api/v1/layouts") return json({ items: [layout], pagination: { page: 1, limit: 100, total: 1 } });
     if (path === "/api/v1/media") return json({ items: [image], page: 1, limit: 100, total: 1 });
     if (path === "/api/v1/screens/aspect-ratios") return json({ items: [{ id: screen.id, name: screen.name, aspect_ratio: "16:9" }], defaults: [] });
-    if (path === "/api/v1/screens") return json({ items: [screen], pagination: { page: 1, limit: 100, total: 1 } });
+    if (path === "/api/v1/screens") {
+      if (screenListFails) return json({ error: { message: "Target read temporarily unavailable" } }, 503);
+      return json({ items: [options.missingTargets ? { ...screen, id: id(42), name: "Replacement target" } : screen], pagination: { page: 1, limit: 100, total: 1 } });
+    }
     if (path === "/api/v1/screen-groups") return json({ items: [], pagination: { page: 1, limit: 100, total: 0 } });
     if (path.endsWith("/snapshot")) return json({ server_time: new Date(serverNow).toISOString(), snapshot: { schedule: { items: [{ id: id(99), start_at: "2026-12-05T10:30:00Z", end_at: "2026-12-05T11:00:00Z" }] } }, media_urls: {}, media_assets: {} });
-    if (path === "/api/v1/presentations" && method === "POST") return json({ id: id(130), ...body, layout_id: layout.id }, 201);
+    if (path === "/api/v1/presentations" && method === "POST") {
+      if (options.holdPresentation) await new Promise<void>(resolve => { releasePresentation = resolve; });
+      return json({ id: id(130), ...body, layout_id: layout.id }, 201);
+    }
     if (path === `/api/v1/presentations/${id(130)}/slots` && method === "PUT") return json({ items: body?.items ?? [] });
     if (path === "/api/v1/schedules" && method === "POST") return json({ id: id(151), ...body }, 201);
     if (path === `/api/v1/schedules/${id(151)}/items` && method === "POST") return json({ id: id(152), schedule_id: id(151), ...body }, 201);
@@ -88,7 +96,7 @@ async function setup(page: Page, baseURL: string | undefined, options: FixtureOp
     }
     return json({ items: [], pagination: { page: 1, limit: 100, total: 0 } });
   });
-  return { calls, previews, setBusy: (value: boolean) => { busy = value; }, recoverSource: () => { sourceFails = false; }, recoverPreview: () => { previewFails = false; }, advanceServer: (ms: number) => { serverNow += ms; }, releaseHeld: () => releaseHeld?.(), failAndHoldSource: () => { sourceFails = true; holdSource = true; }, releaseSource: () => releaseSource?.() };
+  return { calls, previews, setBusy: (value: boolean) => { busy = value; }, recoverSource: () => { sourceFails = false; }, recoverPreview: () => { previewFails = false; }, recoverTargets: () => { screenListFails = false; }, failTargets: () => { screenListFails = true; }, releasePresentation: () => releasePresentation?.(), advanceServer: (ms: number) => { serverNow += ms; }, releaseHeld: () => releaseHeld?.(), failAndHoldSource: () => { sourceFails = true; holdSource = true; }, releaseSource: () => releaseSource?.() };
 }
 
 const continueButton = (page: Page) => page.getByRole("button", { name: "Continue", exact: true });
@@ -152,6 +160,92 @@ test("Reschedule allows audience and media edits without changing the original p
   expect(slotWrites[1].body?.items).toEqual([expect.objectContaining({ duration_seconds: 45 })]);
   expect(state.calls.filter(call => call.method !== "GET" && call.path.includes(presentation.id))).toHaveLength(0);
   expect(presentation.slots[0].duration_seconds).toBe(30);
+});
+
+test("missing previous screens and groups must be explicitly removed before choosing a current target", async ({ page, baseURL }) => {
+  const state = await setup(page, baseURL, { missingTargets: true });
+  await page.goto(`/schedule/new?from=${sourceRequest.id}&action=reschedule`);
+  await expect(page.getByRole("alert")).toContainText("1 screen(s), 1 group(s)");
+  await expect(continueButton(page)).toBeDisabled();
+  expect(state.calls.filter(call => call.method !== "GET")).toHaveLength(0);
+  await page.getByRole("button", { name: "Remove unavailable targets" }).click();
+  await expect(continueButton(page)).toBeDisabled();
+  await expect.poll(async () => (await savedDraft(page)).state.selectedGroupIds).toEqual([]);
+  await page.getByRole("checkbox", { name: "Select screen Replacement target" }).check();
+  await reuseToTiming(page);
+  await expect(page.locator("#schedule-name")).toHaveValue("Original source");
+  expect((await savedDraft(page)).state.selectedScreenIds).toEqual([id(42)]);
+});
+
+test("revoked screen read permission cannot authorize a copied target", async ({ page, baseURL }) => {
+  const state = await setup(page, baseURL, { denyScreenRead: true });
+  await page.goto(`/schedule/new?from=${sourceRequest.id}&action=reschedule`);
+  await expect(page.getByRole("alert")).toContainText("no longer have access");
+  await expect(continueButton(page)).toBeDisabled();
+  await page.getByRole("button", { name: "Remove unavailable targets" }).click();
+  await expect(continueButton(page)).toBeDisabled();
+  expect(state.calls.filter(call => call.method !== "GET")).toHaveLength(0);
+});
+
+test("failed current target reads preserve selection but block Continue until read-only retry succeeds", async ({ page, baseURL }) => {
+  const state = await setup(page, baseURL, { screenListFails: true });
+  await page.goto(`/schedule/new?from=${sourceRequest.id}&action=reschedule`);
+  await expect(page.getByRole("alert")).toContainText("Selection has been preserved");
+  await expect(continueButton(page)).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Remove unavailable targets" })).toHaveCount(0);
+  expect((await savedDraft(page)).state.selectedScreenIds).toEqual([screen.id]);
+  state.recoverTargets();
+  await page.getByRole("button", { name: "Retry screens" }).click();
+  await reuseToTiming(page);
+});
+
+test("target proof invalidated during presentation creation cannot advance or synchronize slots", async ({ page, baseURL }) => {
+  const state = await setup(page, baseURL, { holdPresentation: true, tickingClock: true });
+  await page.goto(`/schedule/new?from=${sourceRequest.id}&action=reschedule`);
+  await expect(continueButton(page)).toBeEnabled();
+  await continueButton(page).click();
+  await expect.poll(() => state.calls.filter(call => call.method === "POST" && call.path === "/api/v1/presentations").length).toBe(1);
+  try {
+    state.failTargets();
+    await page.context().setOffline(true);
+    await page.evaluate(() => window.dispatchEvent(new Event("offline")));
+    await page.clock.fastForward(61_000);
+    await page.context().setOffline(false);
+    await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    await expect(page.getByRole("alert")).toContainText("Selection has been preserved");
+    state.releasePresentation();
+    await expect(continueButton(page)).toBeDisabled();
+    await expect(page.getByRole("heading", { name: "Select Target Screens", exact: true })).toBeVisible();
+    expect(state.calls.filter(call => call.method === "PUT" && call.path.endsWith("/slots"))).toHaveLength(0);
+  } finally { state.releasePresentation(); }
+});
+
+test("all four preset buttons reflect their current fields and clear selection after manual timing edits", async ({ page, baseURL }) => {
+  await setup(page, baseURL);
+  await page.goto(`/schedule/new?from=${sourceRequest.id}&action=reschedule`);
+  await reuseToTiming(page);
+  for (const [name, start, end] of [
+    ["Today", "2026-12-05T10:18", "2026-12-06T00:00"],
+    ["Tomorrow", "2026-12-06T00:00", "2026-12-07T00:00"],
+    ["Rest of This Week", "2026-12-05T10:18", "2026-12-07T00:00"],
+    ["Rest of This Month", "2026-12-05T10:18", "2027-01-01T00:00"],
+  ]) {
+    const button = page.getByRole("button", { name, exact: true });
+    await expect(button).toBeEnabled();
+    await button.click();
+    await expect(page.locator("#start-at")).toHaveValue(start);
+    await expect(page.locator("#end-at")).toHaveValue(end);
+    await expect(button).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("button", { pressed: true })).toHaveCount(1);
+  }
+  await page.locator("#start-at").fill("2026-12-05T11:10");
+  await expect(page.getByRole("button", { pressed: true })).toHaveCount(0);
+  await page.clock.setFixedTime(new Date(NOW + 120_000));
+  const today = page.getByRole("button", { name: "Today", exact: true });
+  await expect(today).toBeEnabled();
+  await today.click();
+  await expect(page.locator("#start-at")).toHaveValue("2026-12-05T10:20");
+  await expect(today).toHaveAttribute("aria-pressed", "true");
 });
 
 test("cached reuse data cannot seed a returning route before its failed fresh read completes", async ({ page, baseURL }, testInfo) => {

@@ -36,12 +36,15 @@ describe("calendar quick preset controls", () => {
       scheduleName: "QA event", scheduleDescription: "", timezone: "UTC",
       startAt: "", endAt: "", priority: 0, hasSelectedTargets: true,
       onApplyQuickPreset: () => {}, onUpdate: () => {},
+      activeQuickPreset: "tomorrow",
     }));
     expect(markup).toContain("Rest of This Week");
     expect(markup).toContain("Rest of This Month");
     expect(markup).toContain("Tomorrow covers the whole next day");
     expect(markup).toContain("Review conflicts before continuing");
     expect(markup).not.toContain("first free slot");
+    expect(markup).toMatch(/aria-pressed="true"[^>]*>Tomorrow<\/button>/);
+    expect(markup.match(/aria-pressed="true"/g)).toHaveLength(1);
   });
 
   it("uses the same rounded two-minute lead for the start input", () => {

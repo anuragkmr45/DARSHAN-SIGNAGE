@@ -25,6 +25,7 @@ interface StepScheduleDetailsProps {
   isCheckingAvailability?: boolean;
   hasSelectedTargets?: boolean;
   onApplyQuickPreset?: (preset: ScheduleQuickPresetId) => void;
+  activeQuickPreset?: ScheduleQuickPresetId;
   onUpdate: (updates: Partial<{
     scheduleName: string;
     scheduleDescription: string;
@@ -71,6 +72,7 @@ export function StepScheduleDetails({
   isCheckingAvailability,
   hasSelectedTargets,
   onApplyQuickPreset,
+  activeQuickPreset,
   onUpdate,
 }: StepScheduleDetailsProps) {
   const currentTimezone = normalizeScheduleTimeZone(timezone || browserScheduleTimeZone());
@@ -256,9 +258,10 @@ export function StepScheduleDetails({
                 <button
                   key={preset.id}
                   type="button"
+                  aria-pressed={activeQuickPreset === preset.id}
                   onClick={() => onApplyQuickPreset?.(preset.id)}
                   disabled={!hasSelectedTargets || isCheckingAvailability}
-                  className="px-3 py-1 text-sm border rounded-full hover:bg-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  className={`px-3 py-1 text-sm border rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${activeQuickPreset === preset.id ? "bg-primary text-primary-foreground border-primary" : "hover:bg-muted"}`}
                 >
                   {preset.label}
                 </button>
