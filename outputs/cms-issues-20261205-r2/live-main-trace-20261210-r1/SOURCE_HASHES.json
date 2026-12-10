@@ -1,0 +1,13 @@
+{
+  "workspace_commit": "93340581ddc2cb5a0c102c688ef4ea9b8ef9a450",
+  "product_source_changed": false,
+  "files": {
+    "darshan-player/src/main/services/live-playback-coordinator.ts": "ddc4f5d327802b0d14e80ff716cd2c904664c7dcc8955a427f47743b17c6a404",
+    "darshan-player/src/main/services/live-authority-client.ts": "37b6e4285b24e00fc2094940063ecbc7fd607b72cad9334fd33d147f6af3d375",
+    "darshan-player/src/main/services/network/http-client.ts": "a18e7cb4cbfdc3d103dcacedd8837895a0d6cf52186c350d832da96348d6e590",
+    "darshan-player/src/main/services/cert-manager.ts": "f411dfb4f91221f6231726cd850811cd2e92e102aabf07bb1fa3247b39b75893",
+    "darshan-player/src/renderer/live-receiver.ts": "a615a14a123ab73084d6fdf130c7838d258baafd329746209206679b73733d2c",
+    ".local/live-main-trace-20261210-r1/main-renewal-trace-r38.cjs": "5558be6043c71dcf5da47e615de2ff3b2b1a5825bb387eaff0dd6aec627a3da0",
+    "docs/qa/2026-12-10-live-main-process-trace.md": "a22519086daeb9525e608dc2249c750519d1696e0c6e6f207f8fc02a7f330330"
+  }
+}

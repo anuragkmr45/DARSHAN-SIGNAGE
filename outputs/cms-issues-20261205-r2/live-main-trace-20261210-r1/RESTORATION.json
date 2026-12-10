@@ -1,0 +1,13 @@
+{
+  "status": "PASS",
+  "baseline_running": true,
+  "backend_running": false,
+  "gateway_running": false,
+  "utc": "2026-12-10T11:59:10.690055+00:00",
+  "scope": "Original QA Backend/Windows task/profile/cache/registry restored; temporary gateway returned to original stopped state; ended managed Media not restarted",
+  "gateway_original_stopped_state_restored": true,
+  "media_witness_receipt": "media-next/media-safe-terminal-shutdown-r1.json",
+  "windows_preservation_receipt": "windows-original-restored-r38.json",
+  "original_native_read_only_observation": "windows-original-read-only-state.json",
+  "wide_old_observer": "FAIL retained; previous display identity contract stale, current app status/read-only image verified separately"
+}

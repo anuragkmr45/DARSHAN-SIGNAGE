@@ -1,0 +1,159 @@
+{
+  "status": "FAIL",
+  "decision": "NO-GO",
+  "scope": "Focused Live main-process trace follow-up; no product-code fix established",
+  "branch": "release-01",
+  "workspace_commit": "93340581ddc2cb5a0c102c688ef4ea9b8ef9a450",
+  "recorded_utc": "2026-12-10T12:01:56.563823+00:00",
+  "product_source_changed": false,
+  "permanent_cause_established": false,
+  "permanent_fix_verified": false,
+  "source_and_artifacts": {
+    "base_player": "R36c retained ASAR",
+    "base_player_sha256": "397f409125676f9d5dde2d98570c93be40f2fdb36245a1f5f8475516e1b1f25e",
+    "diagnostic_runtime": "runtime-live-main-trace-20261210-r38diag",
+    "diagnostic_asar_sha256": "9aaa9d2b8185a526f93147c6876e7829f0634bd239e0a2c6d3aa987d7abf15eb",
+    "diagnostic_probe_sha256": "5558be6043c71dcf5da47e615de2ff3b2b1a5825bb387eaff0dd6aec627a3da0",
+    "diagnostic_only": true,
+    "build_metadata_clarification": "source_base_commit in diagnostic input identifies workspace HEAD at capture, not a claim that the entire retained R36c ASAR was rebuilt from that commit. Exact original binary identity is the base hash; prior source pins are retained separately.",
+    "backend_compiled_manifest_sha256": "81f9b362f452383baebe1f02cef86e60ef29de70b67ce9d62dd15641a96ad197",
+    "backend_image": "sha256:9efd138db3beff09e316a34ad1154acae4411fc05d174e4ba2791f5595e7545f",
+    "media_image": "sha256:5b51b94926d294c81c07fb52d61b470ef89a61db5a6a8ba7a965179d73343fc4",
+    "cohort_limit": "Historical compiled Backend/Media plus R36c derivative; not a complete current-source target release qualification."
+  },
+  "checks": [
+    {
+      "item": "Main-process trace availability",
+      "status": "PASS",
+      "actual": "9836 allowlisted events; signing, transport, abort, scheduling, parsed grants and event-loop timing captured. Four hooks bound once.",
+      "limit": "Two early circular partial-export binding failures retained; review found no double wrapping.",
+      "evidence": "main-process-flight-final.jsonl"
+    },
+    {
+      "item": "QA observer regression tests",
+      "status": "SIMULATED",
+      "actual": "Eight Node tests passed: exact promise identity, privacy, cancellation/late settlement, exception containment, pooled-response context, numeric grant budgets and BOM-aware JSON.",
+      "limit": "Mock tests do not qualify actual playback.",
+      "evidence": "probe-tests-r38.log"
+    },
+    {
+      "item": "First diagnostic launch",
+      "status": "FAIL",
+      "actual": "R37 preflight failed parsing existing PowerShell-written JSON; Live was held and original task restored.",
+      "limit": "QA helper defect, not evidence of product fallback cause.",
+      "evidence": "HARNESS_FAILURES.json"
+    },
+    {
+      "item": "Corrected native diagnostic launch/provenance",
+      "status": "PASS",
+      "actual": "R38 ASAR 9aaa9d2b8185a526f93147c6876e7829f0634bd239e0a2c6d3aa987d7abf15eb;6192 base members checked, only QA require/bootstrap added. Native guard PASS.",
+      "limit": "A separately named QA derivative of exact retained R36c; not a rebuilt EXE or installer.",
+      "evidence": "native-diagnostic-build-r38.json"
+    },
+    {
+      "item": "Actual Windows moving Live continuity",
+      "status": "PASS",
+      "actual": "1179/1179 healthy samples, one receiver/admission,423\u21926113 decoded frames and1179 distinct pixel hashes from11:42:57.919 to11:52:55.769 UTC.",
+      "limit": "9m57.850s sampled interval; not15\u201320min or long-soak/fleet acceptance.",
+      "evidence": "live-case/native-actual-windows-case-r38.json"
+    },
+    {
+      "item": "Receiver renewal end-to-end correlation",
+      "status": "PASS",
+      "actual": "237 completed renewals/237 parsed grants;0 renewal rejections;all237 Backend completions matched and HTTP200. Client141.5\u2013713.8ms;server123.4\u2013646.6ms;signing1.69\u20137.59ms.",
+      "limit": "No current measured renewal fault to justify a product edit.",
+      "evidence": "BACKEND_CORRELATION.json"
+    },
+    {
+      "item": "Historical intermittent fallback resolution",
+      "status": "FAIL",
+      "actual": "Earlier FAIL remains open. Detail: NOT REPRODUCED in this bounded capture; no permanent cause or product fix established.",
+      "limit": "No claim that this passing interval fixes earlier failures.",
+      "evidence": "CORRELATED_RENEWAL_SUMMARY.json"
+    },
+    {
+      "item": "Generated publisher/source selection",
+      "status": "SIMULATED",
+      "actual": "Generated QA source used production transport/controller;215 successful presenter renewals.",
+      "limit": "Normal desktop/window chooser was not exercised.",
+      "evidence": "live-case/generated-publisher-receipt.json"
+    },
+    {
+      "item": "Exact active normal CMS Take Down/default",
+      "status": "PASS",
+      "actual": "Publication300a62c5-62d1-4910-a616-3d5514bf071d withdrawn11:52:55.786UTC;main removed control with7311.6ms authority left;native default11:52:56.296UTC(510ms).",
+      "limit": "Not Live Stop or natural expiry.",
+      "evidence": "live-case/player-r38diag-native-after-exact-take-down.json"
+    },
+    {
+      "item": "Participant teardown/capacity release",
+      "status": "PASS",
+      "actual": "All13 terminal checks passed: revoked presenter/receiver, confirmed Backend/Media teardown, zero SFU participants and released runtime/schedule reservations.",
+      "limit": "",
+      "evidence": "media-next/exact-live-cleanup-active-r38-post-withdraw.json"
+    },
+    {
+      "item": "Old receiver admission cannot renew/re-enter",
+      "status": "PASS",
+      "actual": "Existing signed identity received200 positive auth control, then410 LIVE_REVOKED/no grant on old renewal and ticket; protected files unchanged.",
+      "limit": "Signing key used only in place.",
+      "evidence": "live-case/receiver-negative-renew-r38.json"
+    },
+    {
+      "item": "Old publisher admission cannot renew/re-enter",
+      "status": "PASS",
+      "actual": "Publisher transport receipt records prior successful renewals and410 LIVE_REVOKED on old renewal/ticket after withdrawal.",
+      "limit": "",
+      "evidence": "live-case/generated-publisher-receipt.json"
+    },
+    {
+      "item": "Temporary traffic-priority state",
+      "status": "PASS",
+      "actual": "Read-only inspection found no owned QA nft tables; earlier r35/r36 EF rules absent. No network configuration changed by this run.",
+      "limit": "Not AP/router or wired qualification.",
+      "evidence": "network-treatment-read-only.json"
+    },
+    {
+      "item": "Normal browser chooser/audio/fleet/wired/long soak",
+      "status": "NOT RUN",
+      "actual": "Not rerun in this focused follow-up.",
+      "limit": "Earlier BLOCKED/NOT RUN qualifications remain; one actual Windows player on Wi-Fi.",
+      "evidence": ""
+    },
+    {
+      "item": "Full native installer/current single-VM artifacts",
+      "status": "NOT RUN",
+      "actual": "No new full installer/FDE candidate produced; older signed packages preserved.",
+      "limit": "R38 diagnostic ASAR cannot qualify the full six-role release.",
+      "evidence": ""
+    },
+    {
+      "item": "Original preservation/restoration",
+      "status": "PASS",
+      "actual": "Normal Media witness/death proof acknowledged; original Backend running, temporary Backend/gateway stopped; original Windows task/config,6 protected files,46 personal files,registry and cache file IDs/timestamps preserved.",
+      "limit": "",
+      "evidence": "RESTORATION.json"
+    },
+    {
+      "item": "Legacy full original-default observer",
+      "status": "FAIL",
+      "actual": "Old observer and current-display variant failed their full fence; only ended local read-only observer processes were stopped.",
+      "limit": "Do not claim a sole cause: the old monitor ID was stale; the display-adjusted variant also failed.",
+      "evidence": "HARNESS_FAILURES.json"
+    },
+    {
+      "item": "Original actual native display/status",
+      "status": "PASS",
+      "actual": "Separate scoped read confirms exact original renderer PAIRED_RUNTIME/default,online,Backend available,unlocked/READY and complete576\u00d71024 image;app screenshot saved.",
+      "limit": "Narrow status/pixels evidence; not a fresh qualification of every legacy observer assertion.",
+      "evidence": "windows-original-read-only-state.json"
+    }
+  ],
+  "next_action": "Capture the next genuine failure with this reviewed passive trace before making a cause-specific product change. Preserve prior FAIL; no guard/deadline changes justified by this run.",
+  "push": "NOT RUN",
+  "production_deployment": "NOT RUN",
+  "final_ZIP": "NOT RUN",
+  "first_exact_cohort_activation_utc": "2026-12-10T11:25:58.962451+00:00",
+  "timing_limit": "Follow-up continuation of saved work, not a restarted two-hour sprint. Native observation and command receipts carry exact timestamps; no preparation start time invented.",
+  "independent_review": "INDEPENDENT_REVIEW.json"
+}

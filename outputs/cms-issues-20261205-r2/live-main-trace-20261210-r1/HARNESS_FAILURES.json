@@ -1,0 +1,35 @@
+{
+  "status": "FAIL",
+  "scope": "Retained QA-only failures, not product-fault proof",
+  "failures": [
+    {
+      "case": "R37 guarded startup",
+      "observed": "JSON parser failed on existing PowerShell-written ownership/config receipt",
+      "correction": "BOM-aware protected JSON reader;8 tests/native guard and R38 trace passed",
+      "product_source_changed": false
+    },
+    {
+      "case": "Two initial native-observer launchers",
+      "observed": "Child exited without observation file when SSH parent did not wait",
+      "correction": "Keep parent waiting with bounded exit handling; completed660second observer receipt retained",
+      "limitation": "Kernel/job-object cause was not independently traced; no product failure inferred"
+    },
+    {
+      "case": "SQL evidence-reader first invocation",
+      "observed": "stdin Node argv[1] was dash, JSON parse failed before SQL",
+      "correction": "Existing -e argument contract reused;read-only exact revoked row returned",
+      "database_writes": false
+    },
+    {
+      "case": "Normal request log filter r1",
+      "observed": "Plural devices route omitted receiver requests;0 correlated receiver rows",
+      "correction": "Actual singular device route;237/237 HTTP200 completions correlated;incomplete file preserved"
+    },
+    {
+      "case": "Original full-default observer and display-updated variant",
+      "observed": "Full contract fence FAIL;old monitor ID stale but not demonstrated sole cause",
+      "correction": "No product edits. Narrow original runtime status and complete image captured;ended local observer processes stopped.",
+      "qualification_limit": "Full observer remains FAIL"
+    }
+  ]
+}

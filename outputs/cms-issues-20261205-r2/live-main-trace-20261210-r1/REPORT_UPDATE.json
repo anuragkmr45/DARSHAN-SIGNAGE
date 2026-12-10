@@ -1,0 +1,8 @@
+{
+  "status": "PASS",
+  "previous_report_sha256": "07b493ca030aa1acc533a79ec1d8cc80b65967802386332ca7420f1d22fdd40a",
+  "previous_report_snapshot": "/home/hexmon/Desktop/DARSHAN-SIGNAGE/outputs/cms-issues-20261205-r2/live-main-trace-20261210-r1/DARSHAN-FIX-EVIDENCE.before-main-trace.html",
+  "updated_report_sha256": "29039cb77b5480f42c7420d6285d2a55721d6531f7eda413006741e2ff017a65",
+  "section": "live-main-trace-20261210-r1",
+  "prior_final_acceptance_seal_untouched": true
+}

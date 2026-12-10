@@ -1,0 +1,13 @@
+{
+  "status": "PASS",
+  "matched_receiver_renewals": 237,
+  "expected_receiver_renewals": 237,
+  "server_response_ms": {
+    "min": 123.42224200069904,
+    "median": 168.24508500099182,
+    "max": 646.5791810005903
+  },
+  "body_or_header_exported": false,
+  "all_status_200": true,
+  "custom_backend_trace_fast_request_retention": "Only slow/failed requests retained by design; normal Pino metadata completes fast requests"
+}
