@@ -1,0 +1,1724 @@
+{
+  "status": "PASS",
+  "scope": "Reproduced native cold-start renderer-lease exhaustion corrected; independent historical long-renewal/reply-drop failure not closed",
+  "product_source_commit": "f4a06118a79f8bf69e88912884b681db344ef746",
+  "original_failure": {
+    "status": "FAIL",
+    "evidence": "native-actual-r38-r2-completed.json / full-startup-failure-observation.json",
+    "actual": "Receiver failed LEASE_DEADLINE_EXPIRED before signaling while main renewals remained successful/authorized. Native PC construction and addTransceiver consumed the issued renderer lease."
+  },
+  "cold_preparation_trial": {
+    "status": "PASS",
+    "artifact": "R41 QA ordering experiment, not substituted for R42 compiled acceptance",
+    "preparation_ms": 9044.041015625,
+    "first_peer_ms": 3024,
+    "SDK_peer_ms": 917.5,
+    "fresh_grant_budget_ms": 9383,
+    "first_frame_after_receiver_start_ms": 10946.22509765625,
+    "main_connecting_deadline_ms": 15000,
+    "deadline_changed": false,
+    "credentials_signaling_media_capture_in_preparation": false
+  },
+  "actual_compiled_R42": {
+    "status": "PASS",
+    "source_sha256": "111095197e11565418e1703b246fb4ebc9d9f3c416c746d36370f97a7333017d",
+    "compiled_product_bundle_sha256": "628ec732a3b255ac3100f1fca21ed155cdf0a358d79803a5a55ce1e2d3224d25",
+    "QA_asar_sha256": "12c7fb46055ee916ea57d2bb2b822aa665d5bb06be9da3c750298feec707fdce",
+    "normal_installer_qualification": "NOT RUN",
+    "test_only_do_not_deploy": true,
+    "native_summary": {
+      "matching_live_samples": 501,
+      "first_live_utc": "2026-12-10T13:42:34.931Z",
+      "last_live_utc": "2026-12-10T13:46:48.501Z",
+      "receiver_progress": [
+        {
+          "target_id": "80029E68CEBC3B0068B194C976EC9B58",
+          "samples": 501,
+          "first_frames": 5,
+          "last_frames": 2395,
+          "valid_frame_samples": 501,
+          "decoded_frames_advanced": true,
+          "distinct_pixel_hashes": 501,
+          "healthy_samples": 501
+        }
+      ],
+      "moving_decoded_receiver_pixels_observed": true,
+      "first_default_after_live_utc": "2026-12-10T13:46:49.506Z",
+      "startup_console_only_samples": 0,
+      "read_failures": 0,
+      "unavailable_receiver_reads": 0,
+      "continuity_limit": "Unavailable samples remain raw evidence; moving pixels alone do not establish uninterrupted playback across gaps.",
+      "CMS_take_down_causality": "Root must correlate exact normal CMS commit; sampler makes no mutations."
+    },
+    "native_lease_expiry_events": 0,
+    "main_loop_max_ms_during_LIVE": 165.806079,
+    "completed_receiver_renewals_before_take_down": 94,
+    "successful_receiver_renewals_before_take_down": 94,
+    "matched_Backend_HTTP200": 94,
+    "renewal_elapsed_ms": {
+      "min": 126.89360000001034,
+      "median": 197.70179999998072,
+      "p95": 334.30749999999534,
+      "max": 437.9814000000042
+    }
+  },
+  "publisher_interpretation": {
+    "raw_status": "FAIL_PUBLISHER_TRANSPORT",
+    "raw_receipt": "product-native-candidate/generated-publisher-long-2026-12-10T13-42-13-574Z.json",
+    "classification": "PASS",
+    "scope": "Publishing interval only, after first publishing and strictly before authoritative CMS Take Down commit",
+    "before_take_down_samples": 254,
+    "all_before_take_down_publishing": true,
+    "post_take_down_nonpublishing_retained": [
+      {
+        "utc": "2026-12-10T13:46:49.314Z",
+        "phase": "RECONNECTING"
+      },
+      {
+        "utc": "2026-12-10T13:46:50.321Z",
+        "phase": "ERROR"
+      }
+    ],
+    "successful_renewals": 85,
+    "terminal_revocation": {
+      "at_utc": "2026-12-10T13:46:49.625Z",
+      "action": "renew",
+      "status": 410,
+      "admission_id": "faa14355-6389-408b-886a-ec0963f8c8d4",
+      "occurrence_id": null,
+      "code": "LIVE_REVOKED",
+      "grant_absent": true
+    },
+    "raw_FAIL_preserved": true,
+    "reason": "Raw all-lifecycle summary includes expected RECONNECTING/ERROR after committed Take Down; those samples are not hidden or relabeled."
+  },
+  "exact_take_down": {
+    "status": "PASS",
+    "publication": "a874e386-b2ed-49bb-87ec-8996002a6ceb",
+    "committed_utc": "2026-12-10T13:46:48.062Z",
+    "default_observed_utc": "2026-12-10T13:46:49.506Z",
+    "default_latency_ms": 1444.000005722046,
+    "terminal_checks": {
+      "exact_run_and_publication": true,
+      "actual_CMS_publication_taken_down": true,
+      "take_down_after_run_start_and_before_window_end": true,
+      "scheduled_live_capacity_released": true,
+      "ordinary_screen_reservations_released": true,
+      "database_run_stopped_and_teardown_confirmed": true,
+      "database_presenter_and_receiver_revoked": true,
+      "exact_media_run_teardown": true,
+      "exact_media_admissions_teardown_and_zero_lease": true,
+      "media_occupied_capacity_zero": true,
+      "assigned_media_ready_for_new_runs": true,
+      "assigned_runtime_slot_released": true,
+      "exact_SFU_room_participants_zero": true
+    }
+  },
+  "renewal_operations": [
+    {
+      "operation_id": "main-34",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:42:35.796Z",
+      "end_utc": "2026-12-10T13:42:35.984Z",
+      "elapsed_ms": 188.37690000000293,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "0410bdb4-1263-4873-a8f8-9949abe40500",
+      "backend_completion": {
+        "request_id": "0410bdb4-1263-4873-a8f8-9949abe40500",
+        "time": 1796910156110,
+        "status": 200,
+        "response_time_ms": 121.50918599963188,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-37",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:42:38.637Z",
+      "end_utc": "2026-12-10T13:42:38.861Z",
+      "elapsed_ms": 224.03099999998813,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "d2363338-5f96-41ec-9ec0-a3538610cf6b",
+      "backend_completion": {
+        "request_id": "d2363338-5f96-41ec-9ec0-a3538610cf6b",
+        "time": 1796910159032,
+        "status": 200,
+        "response_time_ms": 150.50379000604153,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-41",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:42:41.523Z",
+      "end_utc": "2026-12-10T13:42:41.828Z",
+      "elapsed_ms": 304.877999999997,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "ba0100af-d6f1-4081-aa7a-71d4b9b906d6",
+      "backend_completion": {
+        "request_id": "ba0100af-d6f1-4081-aa7a-71d4b9b906d6",
+        "time": 1796910161855,
+        "status": 200,
+        "response_time_ms": 140.0391300022602,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-44",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:42:44.432Z",
+      "end_utc": "2026-12-10T13:42:44.644Z",
+      "elapsed_ms": 211.6866000000009,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "8421b940-911a-4902-99d6-4c5ada0cb0c8",
+      "backend_completion": {
+        "request_id": "8421b940-911a-4902-99d6-4c5ada0cb0c8",
+        "time": 1796910164806,
+        "status": 200,
+        "response_time_ms": 168.87120999395847,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-48",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:42:47.272Z",
+      "end_utc": "2026-12-10T13:42:47.434Z",
+      "elapsed_ms": 162.21800000000803,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "5d248728-5573-4af9-bc7f-b87a97bb44ce",
+      "backend_completion": {
+        "request_id": "5d248728-5573-4af9-bc7f-b87a97bb44ce",
+        "time": 1796910167605,
+        "status": 200,
+        "response_time_ms": 135.6097099930048,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-51",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:42:50.089Z",
+      "end_utc": "2026-12-10T13:42:50.266Z",
+      "elapsed_ms": 176.552199999991,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "3b3e8d1c-0d0d-4095-9eef-b7282ce3ddc4",
+      "backend_completion": {
+        "request_id": "3b3e8d1c-0d0d-4095-9eef-b7282ce3ddc4",
+        "time": 1796910170440,
+        "status": 200,
+        "response_time_ms": 151.22246798872948,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-55",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:42:52.323Z",
+      "end_utc": "2026-12-10T13:42:52.531Z",
+      "elapsed_ms": 207.6805999999924,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "85133dcb-0986-4f06-8e8b-23a882fc15d7",
+      "backend_completion": {
+        "request_id": "85133dcb-0986-4f06-8e8b-23a882fc15d7",
+        "time": 1796910172681,
+        "status": 200,
+        "response_time_ms": 163.281912997365,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-58",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:42:55.177Z",
+      "end_utc": "2026-12-10T13:42:55.388Z",
+      "elapsed_ms": 210.52159999999276,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "e677543d-8b86-44dc-bd8b-c325f338ff80",
+      "backend_completion": {
+        "request_id": "e677543d-8b86-44dc-bd8b-c325f338ff80",
+        "time": 1796910175540,
+        "status": 200,
+        "response_time_ms": 171.15841299295425,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-62",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:42:58.014Z",
+      "end_utc": "2026-12-10T13:42:58.281Z",
+      "elapsed_ms": 266.5599999999977,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "9a7f6a05-f4ab-49fd-bfd1-95abaeb14b7a",
+      "backend_completion": {
+        "request_id": "9a7f6a05-f4ab-49fd-bfd1-95abaeb14b7a",
+        "time": 1796910178455,
+        "status": 200,
+        "response_time_ms": 243.28935299813747,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-65",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:43:00.910Z",
+      "end_utc": "2026-12-10T13:43:01.057Z",
+      "elapsed_ms": 147.60499999999593,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "f9b467ff-dd7f-43cf-8bcd-52a41c5d0578",
+      "backend_completion": {
+        "request_id": "f9b467ff-dd7f-43cf-8bcd-52a41c5d0578",
+        "time": 1796910181224,
+        "status": 200,
+        "response_time_ms": 121.15703499317169,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-69",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:43:03.727Z",
+      "end_utc": "2026-12-10T13:43:03.933Z",
+      "elapsed_ms": 206.49089999998978,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "00045829-6285-49de-903b-46cdf43d4d8c",
+      "backend_completion": {
+        "request_id": "00045829-6285-49de-903b-46cdf43d4d8c",
+        "time": 1796910184109,
+        "status": 200,
+        "response_time_ms": 193.75962099432945,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-73",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:43:06.612Z",
+      "end_utc": "2026-12-10T13:43:06.783Z",
+      "elapsed_ms": 171.44099999999162,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "46bdcdbb-4399-4ac6-8467-fff89ca57a88",
+      "backend_completion": {
+        "request_id": "46bdcdbb-4399-4ac6-8467-fff89ca57a88",
+        "time": 1796910186948,
+        "status": 200,
+        "response_time_ms": 142.65459099411964,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-76",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:43:09.462Z",
+      "end_utc": "2026-12-10T13:43:09.900Z",
+      "elapsed_ms": 437.9814000000042,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "765ee5ab-b9fb-48b5-8c13-e6e84a871771",
+      "backend_completion": {
+        "request_id": "765ee5ab-b9fb-48b5-8c13-e6e84a871771",
+        "time": 1796910190052,
+        "status": 200,
+        "response_time_ms": 393.96564300358295,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-80",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:43:12.208Z",
+      "end_utc": "2026-12-10T13:43:12.412Z",
+      "elapsed_ms": 203.79920000000857,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "b78b92a4-15c3-4c06-8b2e-4dc061ac314f",
+      "backend_completion": {
+        "request_id": "b78b92a4-15c3-4c06-8b2e-4dc061ac314f",
+        "time": 1796910192558,
+        "status": 200,
+        "response_time_ms": 161.0473630130291,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-83",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:43:15.065Z",
+      "end_utc": "2026-12-10T13:43:15.258Z",
+      "elapsed_ms": 192.8688000000111,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "61fb6d99-aa48-4b0e-a828-fabe08f18f58",
+      "backend_completion": {
+        "request_id": "61fb6d99-aa48-4b0e-a828-fabe08f18f58",
+        "time": 1796910195409,
+        "status": 200,
+        "response_time_ms": 152.2682850062847,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-87",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:43:17.909Z",
+      "end_utc": "2026-12-10T13:43:18.117Z",
+      "elapsed_ms": 207.91259999999602,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "33abe2a5-5561-441b-bd04-3861cb78b88c",
+      "backend_completion": {
+        "request_id": "33abe2a5-5561-441b-bd04-3861cb78b88c",
+        "time": 1796910198293,
+        "status": 200,
+        "response_time_ms": 189.81064499914646,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-90",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:43:20.755Z",
+      "end_utc": "2026-12-10T13:43:20.932Z",
+      "elapsed_ms": 176.8136999999988,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "74814e2f-e7c6-4bf1-b2dd-e9de79037490",
+      "backend_completion": {
+        "request_id": "74814e2f-e7c6-4bf1-b2dd-e9de79037490",
+        "time": 1796910201106,
+        "status": 200,
+        "response_time_ms": 155.58797401189804,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-93",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:43:22.146Z",
+      "end_utc": "2026-12-10T13:43:22.424Z",
+      "elapsed_ms": 277.8616000000038,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "115e83c2-ab2f-4f75-8d29-d1562c010816",
+      "backend_completion": {
+        "request_id": "115e83c2-ab2f-4f75-8d29-d1562c010816",
+        "time": 1796910202600,
+        "status": 200,
+        "response_time_ms": 205.84343500435352,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-97",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:43:25.025Z",
+      "end_utc": "2026-12-10T13:43:25.205Z",
+      "elapsed_ms": 180.42990000000282,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "d6601ac2-244d-4e49-9064-6161c995d4c9",
+      "backend_completion": {
+        "request_id": "d6601ac2-244d-4e49-9064-6161c995d4c9",
+        "time": 1796910205379,
+        "status": 200,
+        "response_time_ms": 164.45435200631618,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-100",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:43:27.862Z",
+      "end_utc": "2026-12-10T13:43:28.018Z",
+      "elapsed_ms": 156.38420000000042,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "3049b5ec-e46f-4ce2-a13d-ef43ecd1b329",
+      "backend_completion": {
+        "request_id": "3049b5ec-e46f-4ce2-a13d-ef43ecd1b329",
+        "time": 1796910208191,
+        "status": 200,
+        "response_time_ms": 135.59126299619675,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-104",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:43:30.668Z",
+      "end_utc": "2026-12-10T13:43:30.869Z",
+      "elapsed_ms": 201.02900000000955,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "f68c427c-a883-45c1-81c3-4c6005324010",
+      "backend_completion": {
+        "request_id": "f68c427c-a883-45c1-81c3-4c6005324010",
+        "time": 1796910211009,
+        "status": 200,
+        "response_time_ms": 146.66997699439526,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-107",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:43:33.519Z",
+      "end_utc": "2026-12-10T13:43:33.856Z",
+      "elapsed_ms": 337.69349999999395,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "b3a2b848-0e69-4975-bb4f-5b13a697923b",
+      "backend_completion": {
+        "request_id": "b3a2b848-0e69-4975-bb4f-5b13a697923b",
+        "time": 1796910214031,
+        "status": 200,
+        "response_time_ms": 314.95191100239754,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-111",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:43:36.428Z",
+      "end_utc": "2026-12-10T13:43:36.621Z",
+      "elapsed_ms": 193.38880000001518,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "4666fb83-7f19-445c-a19c-8111039615b4",
+      "backend_completion": {
+        "request_id": "4666fb83-7f19-445c-a19c-8111039615b4",
+        "time": 1796910216798,
+        "status": 200,
+        "response_time_ms": 180.2716759890318,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-114",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:43:39.251Z",
+      "end_utc": "2026-12-10T13:43:39.463Z",
+      "elapsed_ms": 211.87350000001607,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "ff05d76b-9b91-4855-b986-c743dab52f88",
+      "backend_completion": {
+        "request_id": "ff05d76b-9b91-4855-b986-c743dab52f88",
+        "time": 1796910219607,
+        "status": 200,
+        "response_time_ms": 162.81675000488758,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-118",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:43:42.097Z",
+      "end_utc": "2026-12-10T13:43:42.313Z",
+      "elapsed_ms": 216.36000000001513,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "83678720-009e-43dd-858f-435c5a4fb8b4",
+      "backend_completion": {
+        "request_id": "83678720-009e-43dd-858f-435c5a4fb8b4",
+        "time": 1796910222477,
+        "status": 200,
+        "response_time_ms": 182.64108499884605,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-121",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:43:44.943Z",
+      "end_utc": "2026-12-10T13:43:45.178Z",
+      "elapsed_ms": 235.23089999999502,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "a33e0822-c456-4edc-a420-ec5d139179aa",
+      "backend_completion": {
+        "request_id": "a33e0822-c456-4edc-a420-ec5d139179aa",
+        "time": 1796910225323,
+        "status": 200,
+        "response_time_ms": 173.40614500641823,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-125",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:43:47.789Z",
+      "end_utc": "2026-12-10T13:43:48.013Z",
+      "elapsed_ms": 224.07949999999255,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "e930e478-5a0f-4778-bb9d-f4b56c9474a6",
+      "backend_completion": {
+        "request_id": "e930e478-5a0f-4778-bb9d-f4b56c9474a6",
+        "time": 1796910228184,
+        "status": 200,
+        "response_time_ms": 188.95708999037743,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-128",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:43:50.635Z",
+      "end_utc": "2026-12-10T13:43:50.839Z",
+      "elapsed_ms": 203.76350000000093,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "e6db3a71-14dc-4d44-ab9d-29a804330c60",
+      "backend_completion": {
+        "request_id": "e6db3a71-14dc-4d44-ab9d-29a804330c60",
+        "time": 1796910231016,
+        "status": 200,
+        "response_time_ms": 188.06890200078487,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-131",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:43:52.229Z",
+      "end_utc": "2026-12-10T13:43:52.424Z",
+      "elapsed_ms": 194.30859999998938,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "daf89b26-a4df-4bb7-9ef0-55094c30ea50",
+      "backend_completion": {
+        "request_id": "daf89b26-a4df-4bb7-9ef0-55094c30ea50",
+        "time": 1796910232552,
+        "status": 200,
+        "response_time_ms": 132.00113900005817,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-135",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:43:55.081Z",
+      "end_utc": "2026-12-10T13:43:55.446Z",
+      "elapsed_ms": 365.2912999999826,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "ae8cc766-0a7d-412c-8c41-8ce959c7e605",
+      "backend_completion": {
+        "request_id": "ae8cc766-0a7d-412c-8c41-8ce959c7e605",
+        "time": 1796910235622,
+        "status": 200,
+        "response_time_ms": 319.71838100254536,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-138",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:43:58.030Z",
+      "end_utc": "2026-12-10T13:43:58.264Z",
+      "elapsed_ms": 234.28550000002724,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "ee69d378-ce43-45dd-bbd4-2086181cc082",
+      "backend_completion": {
+        "request_id": "ee69d378-ce43-45dd-bbd4-2086181cc082",
+        "time": 1796910238410,
+        "status": 200,
+        "response_time_ms": 184.32610300183296,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-142",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:44:00.876Z",
+      "end_utc": "2026-12-10T13:44:01.054Z",
+      "elapsed_ms": 177.90700000000652,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "c275d644-57eb-4da9-b600-64e49dcf6aef",
+      "backend_completion": {
+        "request_id": "c275d644-57eb-4da9-b600-64e49dcf6aef",
+        "time": 1796910241208,
+        "status": 200,
+        "response_time_ms": 136.95200000703335,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-145",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:44:03.706Z",
+      "end_utc": "2026-12-10T13:44:03.908Z",
+      "elapsed_ms": 202.53310000000056,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "5e1b202c-54aa-4c66-a0db-954daa635ef9",
+      "backend_completion": {
+        "request_id": "5e1b202c-54aa-4c66-a0db-954daa635ef9",
+        "time": 1796910244086,
+        "status": 200,
+        "response_time_ms": 188.8815169930458,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-149",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:44:06.535Z",
+      "end_utc": "2026-12-10T13:44:06.711Z",
+      "elapsed_ms": 176.20709999999963,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "85750267-2477-4ccb-bd48-df2bba16c613",
+      "backend_completion": {
+        "request_id": "85750267-2477-4ccb-bd48-df2bba16c613",
+        "time": 1796910246889,
+        "status": 200,
+        "response_time_ms": 156.6596979945898,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-153",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:44:09.394Z",
+      "end_utc": "2026-12-10T13:44:09.550Z",
+      "elapsed_ms": 155.8527999999933,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "a8ab905c-d69c-40f9-b421-5f233eb1e722",
+      "backend_completion": {
+        "request_id": "a8ab905c-d69c-40f9-b421-5f233eb1e722",
+        "time": 1796910249727,
+        "status": 200,
+        "response_time_ms": 140.29180298745632,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-156",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:44:12.212Z",
+      "end_utc": "2026-12-10T13:44:12.412Z",
+      "elapsed_ms": 200.04469999999856,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "31073cfd-0f69-4270-bc9c-a8eb5ebc80ec",
+      "backend_completion": {
+        "request_id": "31073cfd-0f69-4270-bc9c-a8eb5ebc80ec",
+        "time": 1796910252589,
+        "status": 200,
+        "response_time_ms": 186.59717199206352,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-159",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:44:15.049Z",
+      "end_utc": "2026-12-10T13:44:15.264Z",
+      "elapsed_ms": 214.8748000000196,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "605f7822-072d-4119-b9b7-1d040e26d7fb",
+      "backend_completion": {
+        "request_id": "605f7822-072d-4119-b9b7-1d040e26d7fb",
+        "time": 1796910255435,
+        "status": 200,
+        "response_time_ms": 185.16141799092293,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-163",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:44:17.971Z",
+      "end_utc": "2026-12-10T13:44:18.237Z",
+      "elapsed_ms": 265.4896000000008,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "982ac5df-b049-4656-a668-20e9c5147ee7",
+      "backend_completion": {
+        "request_id": "982ac5df-b049-4656-a668-20e9c5147ee7",
+        "time": 1796910258390,
+        "status": 200,
+        "response_time_ms": 206.63215199112892,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-166",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:44:21.006Z",
+      "end_utc": "2026-12-10T13:44:21.211Z",
+      "elapsed_ms": 205.57149999999092,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "48375f8b-cb34-4dc6-a87c-09683e890ebd",
+      "backend_completion": {
+        "request_id": "48375f8b-cb34-4dc6-a87c-09683e890ebd",
+        "time": 1796910261388,
+        "status": 200,
+        "response_time_ms": 136.3050449937582,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-170",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:44:22.284Z",
+      "end_utc": "2026-12-10T13:44:22.471Z",
+      "elapsed_ms": 186.73629999998957,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "37b7f1fb-69a2-45e8-849d-05f36ac87d0c",
+      "backend_completion": {
+        "request_id": "37b7f1fb-69a2-45e8-849d-05f36ac87d0c",
+        "time": 1796910262648,
+        "status": 200,
+        "response_time_ms": 164.71471300721169,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-173",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:44:25.128Z",
+      "end_utc": "2026-12-10T13:44:25.324Z",
+      "elapsed_ms": 196.22399999998743,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "6e89bab0-9251-48f7-9393-7d2ab790ae2c",
+      "backend_completion": {
+        "request_id": "6e89bab0-9251-48f7-9393-7d2ab790ae2c",
+        "time": 1796910265500,
+        "status": 200,
+        "response_time_ms": 176.3481860011816,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-177",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:44:27.975Z",
+      "end_utc": "2026-12-10T13:44:28.101Z",
+      "elapsed_ms": 126.89360000001034,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "31f05a26-4349-4329-9b38-7c8b33c4be61",
+      "backend_completion": {
+        "request_id": "31f05a26-4349-4329-9b38-7c8b33c4be61",
+        "time": 1796910268278,
+        "status": 200,
+        "response_time_ms": 111.31801201403141,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-180",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:44:30.784Z",
+      "end_utc": "2026-12-10T13:44:31.014Z",
+      "elapsed_ms": 229.24649999997928,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "5d46817b-3111-45c7-b686-605a03451b2e",
+      "backend_completion": {
+        "request_id": "5d46817b-3111-45c7-b686-605a03451b2e",
+        "time": 1796910271190,
+        "status": 200,
+        "response_time_ms": 210.770392999053,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-184",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:44:33.677Z",
+      "end_utc": "2026-12-10T13:44:33.934Z",
+      "elapsed_ms": 257.40869999999995,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "978d4095-583e-491b-9de4-d2dd4c43b5d0",
+      "backend_completion": {
+        "request_id": "978d4095-583e-491b-9de4-d2dd4c43b5d0",
+        "time": 1796910274103,
+        "status": 200,
+        "response_time_ms": 218.04414999485016,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-187",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:44:36.550Z",
+      "end_utc": "2026-12-10T13:44:36.800Z",
+      "elapsed_ms": 249.58319999999367,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "81e2daab-8e79-401a-9db1-471b7eb94542",
+      "backend_completion": {
+        "request_id": "81e2daab-8e79-401a-9db1-471b7eb94542",
+        "time": 1796910276956,
+        "status": 200,
+        "response_time_ms": 204.49314698576927,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-191",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:44:39.441Z",
+      "end_utc": "2026-12-10T13:44:39.610Z",
+      "elapsed_ms": 169.35980000000563,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "98bb3144-af98-425d-91c2-77a56c764b3b",
+      "backend_completion": {
+        "request_id": "98bb3144-af98-425d-91c2-77a56c764b3b",
+        "time": 1796910279787,
+        "status": 200,
+        "response_time_ms": 156.35161501169205,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-194",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:44:42.255Z",
+      "end_utc": "2026-12-10T13:44:42.503Z",
+      "elapsed_ms": 247.15050000001793,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "b75af2dd-ede1-4b35-9da3-8bc07109c8b5",
+      "backend_completion": {
+        "request_id": "b75af2dd-ede1-4b35-9da3-8bc07109c8b5",
+        "time": 1796910282644,
+        "status": 200,
+        "response_time_ms": 192.4970500022173,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-198",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:44:45.129Z",
+      "end_utc": "2026-12-10T13:44:45.408Z",
+      "elapsed_ms": 279.11610000001383,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "3ab88dce-5743-4c70-b2a1-b0e1bbc76941",
+      "backend_completion": {
+        "request_id": "3ab88dce-5743-4c70-b2a1-b0e1bbc76941",
+        "time": 1796910285583,
+        "status": 200,
+        "response_time_ms": 188.68245500326157,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-201",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:44:48.005Z",
+      "end_utc": "2026-12-10T13:44:48.215Z",
+      "elapsed_ms": 210.49660000001313,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "d1220d48-8a8d-48f4-8a62-0514b2a94b97",
+      "backend_completion": {
+        "request_id": "d1220d48-8a8d-48f4-8a62-0514b2a94b97",
+        "time": 1796910288380,
+        "status": 200,
+        "response_time_ms": 179.28136099874973,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-205",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:44:50.846Z",
+      "end_utc": "2026-12-10T13:44:51.222Z",
+      "elapsed_ms": 375.17680000001565,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "bf2daf47-efd5-47f7-b6ee-9b346e8b63c7",
+      "backend_completion": {
+        "request_id": "bf2daf47-efd5-47f7-b6ee-9b346e8b63c7",
+        "time": 1796910291375,
+        "status": 200,
+        "response_time_ms": 301.5634009987116,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-208",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:44:52.311Z",
+      "end_utc": "2026-12-10T13:44:52.510Z",
+      "elapsed_ms": 199.73530000000028,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "953b3f18-9354-434a-b82b-c39c0e784590",
+      "backend_completion": {
+        "request_id": "953b3f18-9354-434a-b82b-c39c0e784590",
+        "time": 1796910292665,
+        "status": 200,
+        "response_time_ms": 163.34607000648975,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-211",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:44:55.159Z",
+      "end_utc": "2026-12-10T13:44:55.378Z",
+      "elapsed_ms": 219.2323000000033,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "37640791-3049-4bd7-b888-fd4fabf7cc2e",
+      "backend_completion": {
+        "request_id": "37640791-3049-4bd7-b888-fd4fabf7cc2e",
+        "time": 1796910295556,
+        "status": 200,
+        "response_time_ms": 196.53380900621414,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-215",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:44:57.999Z",
+      "end_utc": "2026-12-10T13:44:58.333Z",
+      "elapsed_ms": 334.30749999999534,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "7d0a17a1-b9a0-48fb-8125-ab4315a58eab",
+      "backend_completion": {
+        "request_id": "7d0a17a1-b9a0-48fb-8125-ab4315a58eab",
+        "time": 1796910298486,
+        "status": 200,
+        "response_time_ms": 290.81727500259876,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-218",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:45:00.932Z",
+      "end_utc": "2026-12-10T13:45:01.126Z",
+      "elapsed_ms": 193.8568999999843,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "c6f3a6c4-594a-496e-8cee-6941dbca9299",
+      "backend_completion": {
+        "request_id": "c6f3a6c4-594a-496e-8cee-6941dbca9299",
+        "time": 1796910301304,
+        "status": 200,
+        "response_time_ms": 181.2793449908495,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-222",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:45:03.754Z",
+      "end_utc": "2026-12-10T13:45:04.006Z",
+      "elapsed_ms": 252.2050000000163,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "e775f9c4-c1a9-415a-b250-a04bb6fdc25c",
+      "backend_completion": {
+        "request_id": "e775f9c4-c1a9-415a-b250-a04bb6fdc25c",
+        "time": 1796910304166,
+        "status": 200,
+        "response_time_ms": 195.5201109945774,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-226",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:45:06.627Z",
+      "end_utc": "2026-12-10T13:45:06.829Z",
+      "elapsed_ms": 201.3471000000136,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "b5729b9f-5315-49dc-a05a-c5230c2b505d",
+      "backend_completion": {
+        "request_id": "b5729b9f-5315-49dc-a05a-c5230c2b505d",
+        "time": 1796910307006,
+        "status": 200,
+        "response_time_ms": 156.32283499836922,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-229",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:45:09.488Z",
+      "end_utc": "2026-12-10T13:45:09.645Z",
+      "elapsed_ms": 157.05670000001555,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "0381dec3-c7c4-4940-b2bd-98806fb4c3f6",
+      "backend_completion": {
+        "request_id": "0381dec3-c7c4-4940-b2bd-98806fb4c3f6",
+        "time": 1796910309823,
+        "status": 200,
+        "response_time_ms": 140.1046829968691,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-233",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:45:12.346Z",
+      "end_utc": "2026-12-10T13:45:12.513Z",
+      "elapsed_ms": 167.78800000000047,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "e65fdec3-c9e2-4de0-ba90-f443e38cd162",
+      "backend_completion": {
+        "request_id": "e65fdec3-c9e2-4de0-ba90-f443e38cd162",
+        "time": 1796910312690,
+        "status": 200,
+        "response_time_ms": 137.2692819982767,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-236",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:45:15.191Z",
+      "end_utc": "2026-12-10T13:45:15.380Z",
+      "elapsed_ms": 188.6490000000049,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "7f434f95-0557-452b-832b-7b78045e918a",
+      "backend_completion": {
+        "request_id": "7f434f95-0557-452b-832b-7b78045e918a",
+        "time": 1796910315558,
+        "status": 200,
+        "response_time_ms": 168.9789420068264,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-240",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:45:18.018Z",
+      "end_utc": "2026-12-10T13:45:18.208Z",
+      "elapsed_ms": 189.3294000000169,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "56d1030a-0153-4f40-96f5-65d7c72804db",
+      "backend_completion": {
+        "request_id": "56d1030a-0153-4f40-96f5-65d7c72804db",
+        "time": 1796910318374,
+        "status": 200,
+        "response_time_ms": 162.4442579895258,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-243",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:45:20.851Z",
+      "end_utc": "2026-12-10T13:45:21.016Z",
+      "elapsed_ms": 165.26129999998375,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "d710aa64-01dd-45c8-8a09-1787f9b5f87c",
+      "backend_completion": {
+        "request_id": "d710aa64-01dd-45c8-8a09-1787f9b5f87c",
+        "time": 1796910321192,
+        "status": 200,
+        "response_time_ms": 149.01115000247955,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-246",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:45:22.357Z",
+      "end_utc": "2026-12-10T13:45:22.527Z",
+      "elapsed_ms": 170.67370000001392,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "1b31e871-dad9-4f8f-af9d-788a4940fc5f",
+      "backend_completion": {
+        "request_id": "1b31e871-dad9-4f8f-af9d-788a4940fc5f",
+        "time": 1796910322705,
+        "status": 200,
+        "response_time_ms": 157.32304799556732,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-250",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:45:25.175Z",
+      "end_utc": "2026-12-10T13:45:25.354Z",
+      "elapsed_ms": 179.37079999997513,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "4b179cc0-cf6e-48df-873e-1b23bdc10c5a",
+      "backend_completion": {
+        "request_id": "4b179cc0-cf6e-48df-873e-1b23bdc10c5a",
+        "time": 1796910325531,
+        "status": 200,
+        "response_time_ms": 161.70406399667263,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-253",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:45:28.006Z",
+      "end_utc": "2026-12-10T13:45:28.210Z",
+      "elapsed_ms": 204.06039999998757,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "dc60a451-df22-462b-a0be-d1656101c6af",
+      "backend_completion": {
+        "request_id": "dc60a451-df22-462b-a0be-d1656101c6af",
+        "time": 1796910328386,
+        "status": 200,
+        "response_time_ms": 187.11594499647617,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-257",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:45:30.832Z",
+      "end_utc": "2026-12-10T13:45:30.986Z",
+      "elapsed_ms": 154.14029999999912,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "12c82bd4-ee6c-4a57-a73f-8ac2939c2af5",
+      "backend_completion": {
+        "request_id": "12c82bd4-ee6c-4a57-a73f-8ac2939c2af5",
+        "time": 1796910331161,
+        "status": 200,
+        "response_time_ms": 138.42028500139713,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-260",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:45:33.706Z",
+      "end_utc": "2026-12-10T13:45:33.876Z",
+      "elapsed_ms": 170.1080999999831,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "53ec3546-f75e-40b7-b146-8bd1b41592f0",
+      "backend_completion": {
+        "request_id": "53ec3546-f75e-40b7-b146-8bd1b41592f0",
+        "time": 1796910334053,
+        "status": 200,
+        "response_time_ms": 156.39798000454903,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-264",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:45:36.598Z",
+      "end_utc": "2026-12-10T13:45:36.738Z",
+      "elapsed_ms": 140.1768999999913,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "a5ecad17-7665-4fbc-9df0-205037c4f443",
+      "backend_completion": {
+        "request_id": "a5ecad17-7665-4fbc-9df0-205037c4f443",
+        "time": 1796910336912,
+        "status": 200,
+        "response_time_ms": 119.6838199943304,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-267",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:45:39.427Z",
+      "end_utc": "2026-12-10T13:45:39.631Z",
+      "elapsed_ms": 204.1349999999802,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "b79b12b4-c93c-403b-9c08-e0c680a58bea",
+      "backend_completion": {
+        "request_id": "b79b12b4-c93c-403b-9c08-e0c680a58bea",
+        "time": 1796910339767,
+        "status": 200,
+        "response_time_ms": 138.681077003479,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-271",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:45:42.284Z",
+      "end_utc": "2026-12-10T13:45:42.482Z",
+      "elapsed_ms": 197.76289999997243,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "a16b8845-ae42-4cc3-a89b-60807d91acb0",
+      "backend_completion": {
+        "request_id": "a16b8845-ae42-4cc3-a89b-60807d91acb0",
+        "time": 1796910342624,
+        "status": 200,
+        "response_time_ms": 146.16994899511337,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-274",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:45:45.113Z",
+      "end_utc": "2026-12-10T13:45:45.324Z",
+      "elapsed_ms": 211.05889999994542,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "c6800426-b4ae-4ba2-bbbf-d700b9d84f14",
+      "backend_completion": {
+        "request_id": "c6800426-b4ae-4ba2-bbbf-d700b9d84f14",
+        "time": 1796910345502,
+        "status": 200,
+        "response_time_ms": 191.01658099889755,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-278",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:45:47.973Z",
+      "end_utc": "2026-12-10T13:45:48.130Z",
+      "elapsed_ms": 157.335699999996,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "f554f270-75d2-4e40-98c1-a59aff4bb4fa",
+      "backend_completion": {
+        "request_id": "f554f270-75d2-4e40-98c1-a59aff4bb4fa",
+        "time": 1796910348307,
+        "status": 200,
+        "response_time_ms": 140.10279101133347,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-281",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:45:50.800Z",
+      "end_utc": "2026-12-10T13:45:50.954Z",
+      "elapsed_ms": 154.02330000000075,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "0adaa9d8-b37c-4d09-af3f-e6fe3fe47f41",
+      "backend_completion": {
+        "request_id": "0adaa9d8-b37c-4d09-af3f-e6fe3fe47f41",
+        "time": 1796910351131,
+        "status": 200,
+        "response_time_ms": 134.92563800513744,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-284",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:45:52.244Z",
+      "end_utc": "2026-12-10T13:45:52.377Z",
+      "elapsed_ms": 132.88880000001518,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "018b52af-2145-4989-ad7b-07cf805f5335",
+      "backend_completion": {
+        "request_id": "018b52af-2145-4989-ad7b-07cf805f5335",
+        "time": 1796910352552,
+        "status": 200,
+        "response_time_ms": 105.6124889999628,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-288",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:45:55.084Z",
+      "end_utc": "2026-12-10T13:45:55.257Z",
+      "elapsed_ms": 172.9029000000446,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "12f4dcdb-c063-4451-a36b-d358702c48e5",
+      "backend_completion": {
+        "request_id": "12f4dcdb-c063-4451-a36b-d358702c48e5",
+        "time": 1796910355434,
+        "status": 200,
+        "response_time_ms": 155.9187169969082,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-291",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:45:57.915Z",
+      "end_utc": "2026-12-10T13:45:58.073Z",
+      "elapsed_ms": 157.92299999995157,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "b552be0c-fe87-45ba-8dba-82d2ecb3a5f7",
+      "backend_completion": {
+        "request_id": "b552be0c-fe87-45ba-8dba-82d2ecb3a5f7",
+        "time": 1796910358250,
+        "status": 200,
+        "response_time_ms": 141.92428500950336,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-295",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:46:00.746Z",
+      "end_utc": "2026-12-10T13:46:00.927Z",
+      "elapsed_ms": 180.20840000000317,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "df7ab134-c2ab-4ab2-8d40-6300cd2d0535",
+      "backend_completion": {
+        "request_id": "df7ab134-c2ab-4ab2-8d40-6300cd2d0535",
+        "time": 1796910361066,
+        "status": 200,
+        "response_time_ms": 124.99974599480629,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-299",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:46:03.597Z",
+      "end_utc": "2026-12-10T13:46:03.788Z",
+      "elapsed_ms": 190.89509999996517,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "5700cd6c-3990-4c56-8f32-d78e1a3775d6",
+      "backend_completion": {
+        "request_id": "5700cd6c-3990-4c56-8f32-d78e1a3775d6",
+        "time": 1796910363928,
+        "status": 200,
+        "response_time_ms": 127.91427700221539,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-302",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:46:06.463Z",
+      "end_utc": "2026-12-10T13:46:06.621Z",
+      "elapsed_ms": 158.29940000001807,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "3129af2f-6c4c-49e3-986f-dbeb7a7db5f8",
+      "backend_completion": {
+        "request_id": "3129af2f-6c4c-49e3-986f-dbeb7a7db5f8",
+        "time": 1796910366791,
+        "status": 200,
+        "response_time_ms": 137.4716079980135,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-306",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:46:09.269Z",
+      "end_utc": "2026-12-10T13:46:09.448Z",
+      "elapsed_ms": 179.05449999996927,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "8193cf90-a92c-4ea1-a247-81e58c18c3f3",
+      "backend_completion": {
+        "request_id": "8193cf90-a92c-4ea1-a247-81e58c18c3f3",
+        "time": 1796910369625,
+        "status": 200,
+        "response_time_ms": 129.36295199394226,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-309",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:46:12.115Z",
+      "end_utc": "2026-12-10T13:46:12.330Z",
+      "elapsed_ms": 215.27000000001863,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "f0481873-e20f-4a42-a948-eb54ff816219",
+      "backend_completion": {
+        "request_id": "f0481873-e20f-4a42-a948-eb54ff816219",
+        "time": 1796910372508,
+        "status": 200,
+        "response_time_ms": 183.9796539992094,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-313",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:46:14.958Z",
+      "end_utc": "2026-12-10T13:46:15.218Z",
+      "elapsed_ms": 259.9716999999946,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "2a926b8f-4935-4db2-854e-ebee2a47809d",
+      "backend_completion": {
+        "request_id": "2a926b8f-4935-4db2-854e-ebee2a47809d",
+        "time": 1796910375394,
+        "status": 200,
+        "response_time_ms": 204.13490100204945,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-316",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:46:17.834Z",
+      "end_utc": "2026-12-10T13:46:18.037Z",
+      "elapsed_ms": 203.54269999999087,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "7f4de95d-4fe3-4d90-b225-7f3e7c5825c3",
+      "backend_completion": {
+        "request_id": "7f4de95d-4fe3-4d90-b225-7f3e7c5825c3",
+        "time": 1796910378213,
+        "status": 200,
+        "response_time_ms": 187.79466600716114,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-320",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:46:20.691Z",
+      "end_utc": "2026-12-10T13:46:20.832Z",
+      "elapsed_ms": 141.039700000023,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "bdb58ab6-e146-4f64-82e7-2ed8e2791b8f",
+      "backend_completion": {
+        "request_id": "bdb58ab6-e146-4f64-82e7-2ed8e2791b8f",
+        "time": 1796910381011,
+        "status": 200,
+        "response_time_ms": 119.73088800907135,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-323",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:46:22.321Z",
+      "end_utc": "2026-12-10T13:46:22.535Z",
+      "elapsed_ms": 214.49209999997402,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "e0f63a07-90cf-49f5-af6c-a55970137f39",
+      "backend_completion": {
+        "request_id": "e0f63a07-90cf-49f5-af6c-a55970137f39",
+        "time": 1796910382712,
+        "status": 200,
+        "response_time_ms": 189.39413000643253,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-326",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:46:22.780Z",
+      "end_utc": "2026-12-10T13:46:22.961Z",
+      "elapsed_ms": 181.2949999999837,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "19916460-f497-4bdd-8ab3-fb5a1bc9747d",
+      "backend_completion": {
+        "request_id": "19916460-f497-4bdd-8ab3-fb5a1bc9747d",
+        "time": 1796910383118,
+        "status": 200,
+        "response_time_ms": 145.2230160087347,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-329",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:46:23.195Z",
+      "end_utc": "2026-12-10T13:46:23.377Z",
+      "elapsed_ms": 181.92379999998957,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "64cd82e6-1d7d-40fd-9120-638b05a6fcb0",
+      "backend_completion": {
+        "request_id": "64cd82e6-1d7d-40fd-9120-638b05a6fcb0",
+        "time": 1796910383531,
+        "status": 200,
+        "response_time_ms": 136.91090901196003,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-333",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:46:26.040Z",
+      "end_utc": "2026-12-10T13:46:26.225Z",
+      "elapsed_ms": 184.43290000001434,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "0fde05d1-5e11-461f-b985-dd42673a6553",
+      "backend_completion": {
+        "request_id": "0fde05d1-5e11-461f-b985-dd42673a6553",
+        "time": 1796910386379,
+        "status": 200,
+        "response_time_ms": 147.23113000392914,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-336",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:46:28.852Z",
+      "end_utc": "2026-12-10T13:46:29.050Z",
+      "elapsed_ms": 197.640699999989,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "8e04d255-23d5-4b79-af42-7be0a53e372c",
+      "backend_completion": {
+        "request_id": "8e04d255-23d5-4b79-af42-7be0a53e372c",
+        "time": 1796910389173,
+        "status": 200,
+        "response_time_ms": 128.22926400601864,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-340",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:46:31.723Z",
+      "end_utc": "2026-12-10T13:46:31.968Z",
+      "elapsed_ms": 244.3908999999985,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "0a891a93-cfc9-453f-88f6-e748bc3cba1b",
+      "backend_completion": {
+        "request_id": "0a891a93-cfc9-453f-88f6-e748bc3cba1b",
+        "time": 1796910392121,
+        "status": 200,
+        "response_time_ms": 187.4980410039425,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-343",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:46:34.598Z",
+      "end_utc": "2026-12-10T13:46:34.737Z",
+      "elapsed_ms": 139.3930999999866,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "c08655ee-9b52-4a24-a308-962af214f89d",
+      "backend_completion": {
+        "request_id": "c08655ee-9b52-4a24-a308-962af214f89d",
+        "time": 1796910394915,
+        "status": 200,
+        "response_time_ms": 124.56301599740982,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-347",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:46:37.410Z",
+      "end_utc": "2026-12-10T13:46:37.608Z",
+      "elapsed_ms": 198.53729999996722,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "f6f7b176-4945-4bd2-b658-88516b4068f9",
+      "backend_completion": {
+        "request_id": "f6f7b176-4945-4bd2-b658-88516b4068f9",
+        "time": 1796910397770,
+        "status": 200,
+        "response_time_ms": 159.6745650023222,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-350",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:46:40.272Z",
+      "end_utc": "2026-12-10T13:46:40.437Z",
+      "elapsed_ms": 165.40579999994952,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "c2712ec0-c67d-4292-ba3b-221cb3f95a99",
+      "backend_completion": {
+        "request_id": "c2712ec0-c67d-4292-ba3b-221cb3f95a99",
+        "time": 1796910400615,
+        "status": 200,
+        "response_time_ms": 144.5090830028057,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-353",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:46:43.099Z",
+      "end_utc": "2026-12-10T13:46:43.269Z",
+      "elapsed_ms": 170.62320000003092,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "81dac5bd-977e-401b-b259-67fd2ca768ff",
+      "backend_completion": {
+        "request_id": "81dac5bd-977e-401b-b259-67fd2ca768ff",
+        "time": 1796910403425,
+        "status": 200,
+        "response_time_ms": 121.83768700063229,
+        "message": "request completed"
+      }
+    },
+    {
+      "operation_id": "main-357",
+      "admission_id": "6ddc8f31-558a-40f2-9eea-9670f8199da3",
+      "start_utc": "2026-12-10T13:46:45.925Z",
+      "end_utc": "2026-12-10T13:46:46.119Z",
+      "elapsed_ms": 194.28960000001825,
+      "outcome": "resolved",
+      "http_status": 200,
+      "server_request_id": "dba039e2-2d64-40d1-a140-b8170f301a59",
+      "backend_completion": {
+        "request_id": "dba039e2-2d64-40d1-a140-b8170f301a59",
+        "time": 1796910406301,
+        "status": 200,
+        "response_time_ms": 180.9697110056877,
+        "message": "request completed"
+      }
+    }
+  ],
+  "limits": [
+    "One actual Windows player; generated source selection SIMULATED, not the normal chooser/audio journey",
+    "Not a fleet, wired, soak, emergency-during-slow-preparation or full installer qualification",
+    "Custom Backend deep trace ended12:51UTC; later correlation uses exact normal request IDs/completions, not query-level/pool timing",
+    "Caller-aborted initial discover/epoch requests are not counted as completed Live renewal timeouts",
+    "Historical isolated long-renewal/reply-drop failure remains open"
+  ]
+}

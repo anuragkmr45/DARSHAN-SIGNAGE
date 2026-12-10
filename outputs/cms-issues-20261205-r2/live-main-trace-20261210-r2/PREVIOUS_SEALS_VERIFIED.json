@@ -1,0 +1,19 @@
+{
+  "status": "PASS",
+  "checked_utc": "2026-12-10T14:01:57.778770+00:00",
+  "check": "sha256sum --check --quiet",
+  "seals": [
+    {
+      "folder": "final-acceptance-20261210",
+      "files": 99,
+      "manifest_sha256": "0bb8744e717b6d83ca7f8a99da1fe46a1f52fdc09ac9ace775effdc578c2c79c"
+    },
+    {
+      "folder": "live-main-trace-20261210-r1",
+      "files": 55,
+      "manifest_sha256": "af5239a87f195cf72b843af3b99e088550b4bfeb016228192c076baf8cdc6b1d"
+    }
+  ],
+  "prior_signatures_reverified_this_loop": "NOT RUN",
+  "prior_files_unchanged": true
+}

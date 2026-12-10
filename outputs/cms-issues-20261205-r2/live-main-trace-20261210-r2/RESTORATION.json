@@ -1,0 +1,29 @@
+{
+  "status": "PASS",
+  "utc": "2026-12-10T13:55:15.404138+00:00",
+  "scope": "Original QA cohort/tasks/profile/files restored; no production deployment",
+  "containers": {
+    "baseline": {
+      "id": "116eba0698544b8419c03265fcc5acad3b129dfa8c400c0c6ab667956b2925d3",
+      "running": true
+    },
+    "backend": {
+      "id": "1d366404d03f010eed500c4012c2d714623f8b55ac6dc6a02fbc497d3d497d93",
+      "running": false
+    },
+    "gateway": {
+      "id": "0f7953f4dd6e356cb385e2b10e590e6c8f6916eb9b3728e1c8c9764c94d0808a",
+      "running": false
+    },
+    "media": {
+      "id": "32c8056bcd5eed29c81e4257126978826e5635bab7070603f08937b8273286f4",
+      "running": false
+    }
+  },
+  "normal_media_witness_acknowledged": true,
+  "original_gateway_restored_to_stopped": true,
+  "original_Windows_preservation_receipt": "windows-r42-original-restored.json",
+  "native_original_default": "windows-original-read-only-state-r2.json",
+  "temporary_managed_media_not_restarted": true,
+  "raw_harness_limit": "Media shutdown top-level authority_epoch is null; exact nested process fence and persisted witnessed-death row match actual epoch. Legacy broad original-runtime observer FAIL retained; narrow original default/status separately PASS."
+}

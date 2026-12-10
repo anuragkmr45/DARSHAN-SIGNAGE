@@ -1,0 +1,7 @@
+{
+  "status": "PASS",
+  "scope": "Bounded credential-pattern check; not a universal secret detector",
+  "text_files_scanned": 124,
+  "findings": [],
+  "raw_matched_values_exported": false
+}

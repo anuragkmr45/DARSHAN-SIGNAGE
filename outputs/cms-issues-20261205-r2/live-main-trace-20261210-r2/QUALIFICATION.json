@@ -1,0 +1,189 @@
+{
+  "status": "CANDIDATE ONLY",
+  "decision": "CANDIDATE ONLY",
+  "production_activation": "NO-GO",
+  "source_commit": "f4a06118a79f8bf69e88912884b681db344ef746",
+  "branch": "release-01",
+  "source_base_before_fix": "ca3758feb25f4193244bec0f826885a406f5f884",
+  "pushed": false,
+  "tested_windows": "anura_5ead20p@192.168.1.7 / ANURAGKMR45 Session1",
+  "actual_runtime_artifact": {
+    "status": "PASS",
+    "utc": "2026-12-10T13:39:29.753Z",
+    "scope": "Actual compiled product receiver plus bounded QA timing; not full installer qualification",
+    "workspace_commit": "ca3758feb25f4193244bec0f826885a406f5f884",
+    "base_sha256": "397f409125676f9d5dde2d98570c93be40f2fdb36245a1f5f8475516e1b1f25e",
+    "asar_sha256": "12c7fb46055ee916ea57d2bb2b822aa665d5bb06be9da3c750298feec707fdce",
+    "base_members_checked": 6192,
+    "only_changes": [
+      "dist/main/main/qa-live-main-trace.cjs",
+      "dist/main/main/index.js",
+      "dist/renderer/live-receiver.bundle.js",
+      "dist/main/main/live-receiver-preload.js"
+    ],
+    "member_hashes": {
+      "dist/main/main/qa-live-main-trace.cjs": "e581cc26ae0a88e16bd8cc34e8d0c9b6331d1e04411437245987989daa21407d",
+      "dist/main/main/index.js": "0dd48ec8b80e4d5044aa210e87c428f83aa0d9942080067e503d6ed5ebe9314b",
+      "dist/renderer/live-receiver.bundle.js": "dfcfd999d61c9feef178ce9e0f27df09f932ad5acc0abfbeacfc646a98fe0874",
+      "dist/main/main/live-receiver-preload.js": "8a0cbd1748861f20b61765939e357c5c0195f4fc27a00190a5300d4cc5ce3989"
+    },
+    "original_member_hashes": {
+      "dist/main/main/index.js": "1b3b391bddfd348c7c883604944b0171d8b0993313a963fcdd8a0371a5970a4d",
+      "dist/main/main/live-receiver-preload.js": "9f0f2c9d53d7b90e484323daaf4008a76747790c971ee93fd194f44d1d885251",
+      "dist/renderer/live-receiver.bundle.js": "3f3600d51a906546d8db108eca9f510da74efc4460bfb33c447cf43cd27b4a50"
+    },
+    "preload_original_invoke_sites": 2,
+    "receiver_bundle_strict_preserved": true,
+    "original_bundle_single_targeted_product_insertion": true,
+    "compiled_product_bundle_sha256": "628ec732a3b255ac3100f1fca21ed155cdf0a358d79803a5a55ce1e2d3224d25",
+    "product_source_sha256": "111095197e11565418e1703b246fb4ebc9d9f3c416c746d36370f97a7333017d",
+    "constructor_wrappers_call_original": true,
+    "no_exe_changed": true,
+    "no_guard_deadline_changed": true,
+    "preparation_before_fresh_renderer_grant": true,
+    "startup_order_changed": true,
+    "no_downloads": true,
+    "output": "C:\\Users\\anura_5ead20p\\AppData\\Local\\DARSHAN-QA-R2-20261205\\normal-player-offline-20261210-r36\\evidence\\live-main-trace-20261210-r2\\build-r42diag\\player-r42diag.asar"
+  },
+  "test_runtime_not_distribution_package": true,
+  "tested_cohort": {
+    "Backend_image": "sha256:9efd138db3beff09e316a34ad1154acae4411fc05d174e4ba2791f5595e7545f",
+    "Media_image": "sha256:5b51b94926d294c81c07fb52d61b470ef89a61db5a6a8ba7a965179d73343fc4",
+    "scope": "Retained frozen QA cohort; not complete deployment of current release source"
+  },
+  "checks": [
+    {
+      "item": "Reproduced pre-fix cold-start failure",
+      "status": "FAIL",
+      "result": "Issued renderer lease expired during synchronous native WebRTC setup; original failure evidence retained.",
+      "limit": ""
+    },
+    {
+      "item": "Measured cause and corrected ordering",
+      "status": "PASS",
+      "result": "9044.041ms native work completed before fresh9383ms grant; original15s main deadline and lease guards unchanged.",
+      "limit": "Native driver internals were not repaired or claimed repaired."
+    },
+    {
+      "item": "Product build and focused regression commands",
+      "status": "PASS",
+      "result": "npm run build;21 receiver/lease unit tests;3 integration/fault tests.",
+      "limit": ""
+    },
+    {
+      "item": "Controlled unit boundary behavior",
+      "status": "SIMULATED",
+      "result": "Slow6s preparation/fresh4s lease, native failure/finally close, unload/no grant and missing authority fail closed.",
+      "limit": "Mock boundaries do not replace actual Windows evidence."
+    },
+    {
+      "item": "Actual compiled Windows Live",
+      "status": "PASS",
+      "result": "501 healthy moving samples;2395 decoded frames at last sample;94 successful receiver renewals, 94 matched normal Backend HTTP200 completions.",
+      "limit": "4m13.570s sampled interval; R42 has QA timing instrumentation; not a full installer."
+    },
+    {
+      "item": "Native cold restart with proposed ordering",
+      "status": "PASS",
+      "result": "R41 cold restart absorbed9.044s before grant; subsequent actual SDK peer917.5ms and decoded Live under unchanged main deadline.",
+      "limit": "R41 diagnostic experiment separately identified; R42 compiled code tested independently."
+    },
+    {
+      "item": "Exact active CMS Take Down/default/teardown",
+      "status": "PASS",
+      "result": "Committed2026-12-10 13:46:48.062UTC;default2026-12-10T13:46:49.506Z;all13 terminal checks PASS.",
+      "limit": "No Live Stop or natural expiry substitution."
+    },
+    {
+      "item": "Raw publisher summary",
+      "status": "FAIL",
+      "result": "FAIL_PUBLISHER_TRANSPORT preserved.",
+      "limit": "Derived pre-TakeDown interval PASS; only post-commit RECONNECTING/ERROR caused all-lifecycle summary failure."
+    },
+    {
+      "item": "Original QA restoration and preservation",
+      "status": "PASS",
+      "result": "All7 runs/15 admissions terminal/global0; normal physical death witness; original Backend/Windows task/profile/cache/registry restored; gateway returned to original stopped state.",
+      "limit": ""
+    },
+    {
+      "item": "Failed diagnostic launch case",
+      "status": "FAIL",
+      "result": "R40 QA runtime-path mismatch refused startup; original restored. Publisher-only run cleaned with exact reviewed safety proof.",
+      "limit": "No receiver qualification is claimed for case4; original audience check remains false."
+    },
+    {
+      "item": "Legacy broad original-runtime observer",
+      "status": "FAIL",
+      "result": "Stale full contract assertion retained; exact local observer stopped.",
+      "limit": "Separate narrow actual original default/status PASS; files/task preservation independently PASS."
+    },
+    {
+      "item": "Historical long renewal/reply-drop failure",
+      "status": "FAIL",
+      "result": "No permanent fix established for the separate historical isolated renewal timeout.",
+      "limit": "Current bounded R42 receiver renewal interval had no failure; do not promote that to permanent Wi-Fi repair."
+    },
+    {
+      "item": "10\u201315 actual players/capacity",
+      "status": "NOT RUN",
+      "result": "Not qualified by this focused startup correction.",
+      "limit": "Prior evidence retains its own original source/cohort scope."
+    },
+    {
+      "item": "Wired production-equivalent sustained playback",
+      "status": "NOT RUN",
+      "result": "Not qualified by this focused startup correction.",
+      "limit": "Prior evidence retains its own original source/cohort scope."
+    },
+    {
+      "item": "Long soak and complete target six-role deployment/restart",
+      "status": "NOT RUN",
+      "result": "Not qualified by this focused startup correction.",
+      "limit": "Prior evidence retains its own original source/cohort scope."
+    },
+    {
+      "item": "Audio and immediate silence qualification",
+      "status": "NOT RUN",
+      "result": "Not qualified by this focused startup correction.",
+      "limit": "Prior evidence retains its own original source/cohort scope."
+    },
+    {
+      "item": "Full Windows installer/offline package and clean target deployment",
+      "status": "NOT RUN",
+      "result": "Not qualified by this focused startup correction.",
+      "limit": "Prior evidence retains its own original source/cohort scope."
+    },
+    {
+      "item": "Actual emergency during slow preparation and broader affected fault journeys",
+      "status": "NOT RUN",
+      "result": "Not qualified by this focused startup correction.",
+      "limit": "Prior evidence retains its own original source/cohort scope."
+    },
+    {
+      "item": "Fresh R42 signed old receiver ticket/re-entry negative requests",
+      "status": "NOT RUN",
+      "result": "Not qualified by this focused startup correction.",
+      "limit": "Prior evidence retains its own original source/cohort scope."
+    },
+    {
+      "item": "Production backup/restore/rollback, monitoring and CA recovery",
+      "status": "NOT RUN",
+      "result": "Not qualified by this focused startup correction.",
+      "limit": "Prior evidence retains its own original source/cohort scope."
+    },
+    {
+      "item": "Normal CMS screen/window chooser journey",
+      "status": "BLOCKED",
+      "result": "Normal trusted controllable browser/share selection unavailable in this session.",
+      "limit": "Generated QA content only; no private desktop captured."
+    }
+  ],
+  "evidence": "CAUSE_AND_ACCEPTANCE.json",
+  "restoration": "RESTORATION.json",
+  "source_files": {
+    "darshan-player/src/renderer/live-receiver.ts": "111095197e11565418e1703b246fb4ebc9d9f3c416c746d36370f97a7333017d",
+    "darshan-player/test/unit/renderer/live-receiver-health-reporting.test.ts": "7dc364d2603fa8fb0ff9507900b3c7e5c0b43a3a86710f39186d0be70ad1200a",
+    "darshan-player/AGENTS.md": "1f49d932ff0efaa6de79c615a22275bdda064a5cbd5c6e0f277fbfb0c8aa38d0"
+  }
+}

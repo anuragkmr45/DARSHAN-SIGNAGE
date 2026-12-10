@@ -1,0 +1,9 @@
+{
+  "status": "PASS",
+  "previous_report_sha256": "29039cb77b5480f42c7420d6285d2a55721d6531f7eda413006741e2ff017a65",
+  "updated_report_sha256": "0f8c7505d30ebd53b756b1a9d1b60b6478edb1b3bbdbb50f2ac0d9df7f312bfa",
+  "previous_snapshot": "DARSHAN-FIX-EVIDENCE.before-r2.html",
+  "section": "live-main-trace-20261210-r2",
+  "source_commit": "f4a06118a79f8bf69e88912884b681db344ef746",
+  "prior_seals_untouched": true
+}
