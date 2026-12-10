@@ -63,6 +63,19 @@ window.liveReceiver.onActivate(() => {
 })
 async function start(): Promise<void> {
   stage('RECEIVER_START')
+  // Windows can block synchronously while first creating a native peer and
+  // its codecs. Prepare without credentials, signaling or media capture before
+  // requesting authority; that work must not consume an issued renderer lease.
+  // The main process still enforces its original connecting deadline.
+  let preparationPeer: RTCPeerConnection | undefined
+  try {
+    preparationPeer = new RTCPeerConnection({ iceServers: [] })
+    preparationPeer.addTransceiver('audio', { direction: 'recvonly' })
+    preparationPeer.addTransceiver('video', { direction: 'recvonly' })
+  } finally {
+    preparationPeer?.close()
+  }
+  if (disposed) return
   const started = performance.now()
   grant = await window.liveReceiver.grant()
   if (!grant || disposed) { if (!disposed) stage('GRANT_UNAVAILABLE'); cleanup(); return }

@@ -33,23 +33,40 @@ class BrowserEvents {
     }
   }
 }
-function renderer(grant, authorized, observe, remaining) {
+function renderer(grant, authorized, observe, remaining, options = {}) {
   const video = Object.assign(new BrowserEvents(), { readyState: 2, videoWidth: 1920, videoHeight: 1080,
     paused: false, ended: false, error: null, style: {}, srcObject: null,
     play: async () => undefined, pause() { this.paused = true }, requestVideoFrameCallback() { return 1 } })
   const window = Object.assign(new BrowserEvents(), { liveReceiver: undefined })
-  const observations = [], rooms = [], stages = []
+  const observations = [], rooms = [], stages = [], boundaryEvents = [], preparationPeers = []
   let subscribedTrack
   let activate
   window.liveReceiver = {
-    grant: async () => ({ ...grant, view_epoch: 'view', lease_remaining_ms: remaining() }),
+    grant: async () => {
+      boundaryEvents.push({ kind: 'grant', at: performance.now() })
+      return Object.prototype.hasOwnProperty.call(options, 'grantResult') ? options.grantResult :
+        { ...grant, view_epoch: 'view', lease_remaining_ms: remaining() }
+    },
     lease: async () => authorized() ? { view_epoch: 'view', lease_ms: remaining() } : null,
     onActivate: fn => { activate = fn; return () => { activate = undefined } },
     report: value => { observations.push({ at: performance.now(), kind: value.kind }); observe(value) },
   }
+  class NativePreparationPeer {
+    constructor(configuration) {
+      this.configuration = configuration; preparationPeers.push(this)
+      boundaryEvents.push({ kind: 'native-create', at: performance.now(), configuration })
+      options.onNativeConstructor?.(this, window)
+    }
+    addTransceiver(kind, configuration) {
+      boundaryEvents.push({ kind: 'native-add', at: performance.now(), media: kind, configuration })
+      options.onNativeTransceiver?.(kind, this, window)
+      return {}
+    }
+    close() { boundaryEvents.push({ kind: 'native-close', at: performance.now() }); this.closed = true }
+  }
   class Room extends EventEmitter {
     remoteParticipants = new Map()
-    constructor() { super(); rooms.push(this) }
+    constructor() { super(); rooms.push(this); boundaryEvents.push({ kind: 'room-create', at: performance.now() }) }
     async connect() {}
     async disconnect() {
       if (subscribedTrack) this.emit('TrackUnsubscribed', subscribedTrack)
@@ -64,7 +81,7 @@ function renderer(grant, authorized, observe, remaining) {
   vm.runInNewContext(receiverCode, { exports: {}, require: name => {
     if (!modules[name]) throw Error('Unexpected receiver dependency: ' + name)
     return modules[name]
-  }, window, document: { getElementById: id => id === 'live-video' ? video : { style: {} },
+  }, RTCPeerConnection: NativePreparationPeer, window, document: { getElementById: id => id === 'live-video' ? video : { style: {} },
     body: { appendChild() {} } }, HTMLMediaElement: { HAVE_CURRENT_DATA: 2 },
   performance, setTimeout, clearTimeout, setInterval, clearInterval,
   console: { info(value) { stages.push({ at: performance.now(), code: value.replace('DARSHAN_LIVE_RX_STAGE:', '') }) } } })
@@ -76,7 +93,7 @@ function renderer(grant, authorized, observe, remaining) {
     rooms[0].emit('TrackSubscribed', remote, { source: 'screen', setSubscribed() {} }, { identity: grant.presenter_participant_id })
     return native
   }
-  return { video, window, observations, stages, subscribe,
+  return { video, window, observations, stages, boundaryEvents, preparationPeers, rooms, subscribe,
     unsubscribe: () => rooms[0].emit('TrackUnsubscribed', subscribedTrack),
     activate: () => activate?.(), cleanup: () => window.emit('beforeunload') }
 }
@@ -217,5 +234,60 @@ describe('Production LIVE receiver media-health reporting', () => {
     unmute(track)
     expect(runtime.observations.length).to.equal(count)
     expect(coordinator.getStatus().phase).not.to.equal('LIVE')
+  })
+})
+
+
+describe('Production LIVE receiver native preparation before authority delivery', () => {
+  let clock, runtime
+  const grant = { presenter_participant_id: 'presenter-owned', signaling: { url: 'wss://fixture.invalid', ticket: 'fixture-ticket' } }
+  beforeEach(() => { clock = sinon.useFakeTimers({ now: 0, toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'performance'] }) })
+  afterEach(() => { runtime?.cleanup(); runtime = undefined; clock.restore() })
+  it('closes credential-free recvonly preparation before requesting a fresh grant and measuring its lease', async () => {
+    runtime = renderer(grant, () => true, () => {}, () => 4000, {
+      onNativeTransceiver(kind) { if (kind === 'video') clock.tick(6000) },
+    })
+    await clock.tickAsync(0)
+    const events = runtime.boundaryEvents
+    expect(events.map(v => v.kind)).to.deep.equal(['native-create', 'native-add', 'native-add', 'native-close', 'grant', 'room-create'])
+    expect(events[0].configuration).to.deep.equal({ iceServers: [] })
+    expect(events.filter(v => v.kind === 'native-add').map(v => [v.media, v.configuration])).to.deep.equal([
+      ['audio', { direction: 'recvonly' }], ['video', { direction: 'recvonly' }],
+    ])
+    expect(events.find(v => v.kind === 'native-close').at).to.equal(6000)
+    expect(events.find(v => v.kind === 'grant').at).to.equal(6000)
+    expect(runtime.preparationPeers[0].closed).to.equal(true)
+    expect(runtime.rooms).to.have.length(1)
+    expect(runtime.observations.some(v => v.kind === 'failed')).to.equal(false)
+    expect(runtime.stages.map(v => v.code)).not.to.include('LEASE_PULSE_LATE')
+  })
+  it('closes a partially prepared peer after a native error without requesting authority or connecting a room', async () => {
+    runtime = renderer(grant, () => true, () => {}, () => 10000, {
+      onNativeTransceiver() { throw Error('controlled native initialization failure') },
+    })
+    await clock.tickAsync(0)
+    expect(runtime.preparationPeers[0].closed).to.equal(true)
+    expect(runtime.boundaryEvents.map(v => v.kind)).to.deep.equal(['native-create', 'native-add', 'native-close'])
+    expect(runtime.rooms).to.have.length(0)
+    expect(runtime.stages.map(v => v.code)).to.include('CONNECT_FAILED')
+  })
+  it('closes preparation and never requests a grant if the receiver unloads during native work', async () => {
+    runtime = renderer(grant, () => true, () => {}, () => 10000, {
+      onNativeTransceiver(_kind, _peer, window) { window.emit('beforeunload') },
+    })
+    await clock.tickAsync(0)
+    expect(runtime.preparationPeers[0].closed).to.equal(true)
+    expect(runtime.boundaryEvents.some(v => v.kind === 'grant')).to.equal(false)
+    expect(runtime.rooms).to.have.length(0)
+    expect(runtime.stages.map(v => v.code)).to.include('DISPOSE_BEFORE_UNLOAD')
+  })
+  it('fails closed if the current main-process grant is unavailable after preparation', async () => {
+    runtime = renderer(grant, () => false, () => {}, () => 0, { grantResult: null })
+    await clock.tickAsync(0)
+    expect(runtime.preparationPeers[0].closed).to.equal(true)
+    expect(runtime.boundaryEvents.filter(v => v.kind === 'grant')).to.have.length(1)
+    expect(runtime.rooms).to.have.length(0)
+    expect(runtime.stages.map(v => v.code)).to.include('GRANT_UNAVAILABLE')
+    expect(runtime.observations).to.have.length(0)
   })
 })
