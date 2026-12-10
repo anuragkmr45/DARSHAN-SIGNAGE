@@ -1,0 +1,101 @@
+{
+  "status": "PASS",
+  "recorded_utc": "2026-12-10T14:50:08.155671+00:00",
+  "Windows_original": {
+    "status": "PASS_ORIGINAL_TASK_AND_FILES_PRESERVED",
+    "utc": "2026-12-10T14:41:37.5076809Z",
+    "original_config_sha256": "5CBB47DE47EC2A9772C6F4E4109C1EB3A4ED526F68D6AADAD704AF3B5C84F021",
+    "protected_files": 6,
+    "personal_profile_files": 46,
+    "registry_sha256": "A57D54D5AA5F0D71C8C3C5E0CA73EA7B14200C81FB7B81DC917CC9FCDFB9DA4F",
+    "cache_bytes_fileid_timestamps_preserved": true,
+    "original_task_unchanged": true,
+    "candidate_kept": true,
+    "owned_sprint_task_removed": true
+  },
+  "Windows_actual_default": {
+    "status": "PASS",
+    "scope": "Original QA native app surface and status; not unobstructed physical monitor qualification",
+    "receiver_count": 0,
+    "state": {
+      "utc": "2026-12-10T14:42:55.479Z",
+      "state": "PAIRED_RUNTIME",
+      "mode": "default",
+      "device_id": "d353dcc6-e9c5-4260-93e2-7cd384d450cf",
+      "online": true,
+      "backend_available": true,
+      "locked": false,
+      "phase": "READY",
+      "visible": "visible",
+      "visible_images": [
+        {
+          "complete": true,
+          "width": 576,
+          "height": 1024
+        }
+      ]
+    }
+  },
+  "cohort": {
+    "status": "PASS",
+    "utc": "2026-12-10T14:43:53.274531+00:00",
+    "baseline_backend_running": true,
+    "diagnostic_backend_running": false,
+    "gateway_running": false,
+    "original_service_states_restored": true
+  },
+  "Media_normal_pidfd_and_witness": {
+    "status": "PASS",
+    "proof_sha256": "1da66829ba517247e9a109b2fbc7aef316e5c0282db02def2ac4b62b488c72f6",
+    "normal_pidfd_witness_acknowledged": true,
+    "pinned_process_exit_observed": true,
+    "persisted_death_proof": {
+      "status": "OBSERVED",
+      "rows": [
+        {
+          "id": "53aed57b-f522-460e-b9c5-67991188f180",
+          "authority_epoch": "3978b007-5300-4684-8d3a-b31d402524cc",
+          "managed_instance_id": "64755eeb-52f7-43a3-84a0-0c462a7a3886",
+          "accepting_new_runs": false,
+          "observed_dead": true,
+          "death_witness_id": "6d1b41a3-af15-4b49-b355-f3f37d391b55",
+          "process_start_ticks": "7954864",
+          "witness_received_at": "2026-12-10 14:39:09.345541"
+        }
+      ],
+      "transaction_read_only": true
+    }
+  },
+  "header_capture": {
+    "status": "COLLECTED",
+    "utc": "2026-12-10T14:43:52.898104+00:00",
+    "unit": {
+      "Id": "darshan-qa-reply-live-headers-20261210-r3.service",
+      "ActiveState": "failed",
+      "SubState": "failed",
+      "MainPID": "0",
+      "Result": "timeout",
+      "ExecMainStatus": "0"
+    },
+    "rows": 17113,
+    "capture_statistics": {
+      "captured": 17113,
+      "received_by_filter": 17113,
+      "dropped_by_kernel": 0
+    },
+    "capture_statistics_complete": true,
+    "first_packet_epoch_seconds": 1796912133.1741,
+    "last_packet_epoch_seconds": 1796913694.233098,
+    "unrecognized_rows_discarded": 1,
+    "sanitized_sha256": "fbf9e795da0b11d78aadfe8d08fbb47d88b426b4fc45d581825e3d38cc6b6c1d",
+    "derived_output_cap_bytes": 16777216,
+    "derived_cap_hit": false,
+    "payload_retained": false,
+    "raw_private_file_preserved": true,
+    "settings_changed": false,
+    "duration_complete_inference": "Use actual packet timestamps and unit result; timeout/size/earlyexit does not prove whole-window coverage."
+  },
+  "capture_limit": "Kernel capture-drop count is not network packet-loss proof. The capture ended through its original RuntimeMax; ownership guard was not weakened.",
+  "network_or_execution_policy_override_applied": false,
+  "original_services_volumes_certificates_identities_preserved": true
+}

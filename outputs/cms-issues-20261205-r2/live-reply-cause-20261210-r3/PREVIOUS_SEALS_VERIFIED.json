@@ -1,0 +1,23 @@
+{
+  "status": "PASS",
+  "checks": [
+    {
+      "scope": "final-acceptance-20261210",
+      "status": "PASS",
+      "manifest_sha256": "0bb8744e717b6d83ca7f8a99da1fe46a1f52fdc09ac9ace775effdc578c2c79c",
+      "files": 99
+    },
+    {
+      "scope": "live-main-trace-20261210-r1",
+      "status": "PASS",
+      "manifest_sha256": "af5239a87f195cf72b843af3b99e088550b4bfeb016228192c076baf8cdc6b1d",
+      "files": 55
+    },
+    {
+      "scope": "live-main-trace-20261210-r2",
+      "status": "PASS",
+      "manifest_sha256": "0398c4a6ff558dfe84debe52bac54ea987bf3be4e355c0833e1a2f9fe0a460bc",
+      "files": 140
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "status": "PASS",
+  "scope": "Preserved QA failures and corrections; none relabeled product failures or silently removed",
+  "items": [
+    {
+      "status": "FAIL",
+      "case": "V2 observer ignored actual null-prototype Axios options",
+      "correction": "V3 preserves null/ordinary options+header prototypes; independently tested23 assertions; actual coverage start recorded."
+    },
+    {
+      "status": "FAIL",
+      "case": "Progress-display formatter assumed a non-null Live object after normal Take Down",
+      "correction": "Raw progress row persisted before display exception; final native recorder completed normally. No product change."
+    },
+    {
+      "status": "FAIL",
+      "case": "First old-renew launcher returned no stdout to JSON parser",
+      "correction": "Confirmed no remote stdout/stderr or process launch; supported bounded encoded inline commands then returned actual PASS receipts."
+    },
+    {
+      "status": "BLOCKED",
+      "case": "Encoded full restoration exceeded Windows command-line size; PS1 execution was Restricted",
+      "correction": "Used the existing reviewed inline PowerShell command path, no execution-policy override/change; actual restoration receipt and preservation checks passed."
+    },
+    {
+      "status": "BLOCKED",
+      "case": "Old stop-helper checksum bound to R2 manager, not scope-only R3 derivative",
+      "correction": "Independent byte comparison; fresh derivative changes exactly manager checksum and receipt filename. All guards retained; original blocked receipt preserved."
+    },
+    {
+      "status": "BLOCKED",
+      "case": "Active tcpdump ownership guard expected root; actual tcpdump dropped to UID109",
+      "correction": "Did not relax ownership guard or force PID stop. Original30-minute RuntimeMax ended the capture; original terminal collection path then passed."
+    },
+    {
+      "status": "BLOCKED",
+      "case": "Early terminal capture collection attempts while unit still active",
+      "correction": "No mutation or partial collection; waited for configured terminal state. No absence inference."
+    },
+    {
+      "status": "FAIL",
+      "case": "One ad hoc phase-summary parser assumed non-null route",
+      "correction": "Used nullable-safe route predicate; raw phase evidence unchanged."
+    }
+  ]
+}

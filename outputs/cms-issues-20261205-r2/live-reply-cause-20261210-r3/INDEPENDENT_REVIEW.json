@@ -1,0 +1,148 @@
+{
+  "status": "PASS",
+  "scope": "Independent review of QA correlation observer, scope-binding correction and normal restoration wrapper; no claim of permanent historical reply-loss fix",
+  "utc": "2026-12-10T14:47:32.034600+00:00",
+  "reviewer_actions": {
+    "product_source_changed": false,
+    "runtime_or_network_control": false,
+    "tests_rerun_for_this_receipt": false,
+    "only_this_review_file_written": true
+  },
+  "observer": {
+    "file": ".local/live-reply-cause-20261210-r3/candidate/tuple-probe-v3.cjs",
+    "sha256": "ef96cca46a45f0500362976b598d0d1dd5f3c67bca0ddbed4d79ff407d6a18e7",
+    "review": "PASS",
+    "isolated_VM_tests": {
+      "status": "PASS",
+      "assertions": 23,
+      "actually_executed_by_reviewer": true,
+      "scope": [
+        "null-prototype options and headers",
+        "preserved property descriptors",
+        "unchanged original headers",
+        "existing mixed-case UUID retained",
+        "original request return, callback and this identity",
+        "stream failure restores original request and ends writer",
+        "retained stopped probe forwards unchanged options"
+      ],
+      "native_network_test": false
+    },
+    "corrections": "V2 ignored actual null-prototype Axios options. V3 extends only QA observation. Stream-error cleanup restores request wrapper. These are QA fixes, not product fixes.",
+    "evidence_limits": "New correlation header slightly changes request bytes. Passive end listeners do not read/resume body. Earlier unobserved requests remain a trace gap."
+  },
+  "normal_media_stop": {
+    "review": "PASS",
+    "file": ".local/live-reply-cause-20261210-r3/media-next/stop-media-reviewed-binding-r3.py",
+    "sha256": "5e9137acffd6ee22dba53da5ea63a430f93b22b393ab0bed354ec1c11c4b7f3f",
+    "independently_verified_differences": [
+      "Expected manager checksum 22c9aaadcb664c8bb78816d630c92f669b3226567e896dff35afa5255648de78 replaced by actual scope-only R3 manager checksum 1b896dba6004b26cf1bbe7de8e4b4389dfa9fdb9d384f572f1744ebec274b4d9",
+      "New media-safe-terminal-shutdown-reviewed-binding-r3.json receipt filename preserves prior blocked receipt"
+    ],
+    "manager_scope_replacement_byte_equality_verified": true,
+    "all_13_checks_and_physical_guards_unchanged": true,
+    "actual_proof_sha256": "1da66829ba517247e9a109b2fbc7aef316e5c0282db02def2ac4b62b488c72f6",
+    "proof_fields_independently_read": {
+      "status": "PASS_SAFE_TERMINAL_MEDIA_STOPPED_WITH_NORMAL_WITNESS",
+      "media_stopped": true,
+      "normal_pidfd_witness_acknowledged": true,
+      "pinned_process_exit_observed": true
+    }
+  },
+  "backend_restore": {
+    "review": "PASS",
+    "file": ".local/live-reply-cause-20261210-r3/restore-backend-reviewed-proof.py",
+    "sha256": "052a12ee20402abec011af6288fbc753f377275ed716ff7c881916cb442a13bd",
+    "scope": "Pins exact manager and actual shutdown proof; restore-only arguments; replaces exactly one receipt filename and executes otherwise unchanged controller. Reviewed normal Python invocation.",
+    "original_controller_preserved": true
+  },
+  "coordinator_reported_run_pending_final_artifact_review": {
+    "status": "PASS",
+    "actual_Windows_healthy_observations": 1834,
+    "observed_seconds": 929.5,
+    "renew_starts_during_LIVE": 344,
+    "exact_UUID_HTTP200_renewals": 313,
+    "expected_post_take_down_HTTP410": 1,
+    "all_13_terminal_checks": true,
+    "signed_old_receiver_positive_auth_HTTP200_then_renew_and_ticket_HTTP410": true,
+    "original_Windows_and_cohort_restored": true,
+    "review_limit": "Final aggregate facts now independently checked against native/main/tuple/Pino/case/negative/restore artifacts; see final_artifact_review."
+  },
+  "conclusions": {
+    "guard_weakening_found": false,
+    "permanent_historical_reply_loss_reproduced": false,
+    "permanent_historical_reply_loss_fixed": false,
+    "QA_observer_correction_is_product_fix": false,
+    "full_installer_fleet_soak_qualification": "NOT RUN",
+    "production_decision": "NO-GO",
+    "candidate_scope": "Bounded actual Live and diagnostic evidence only; existing startup fix retains separate f4a0611 provenance."
+  },
+  "final_artifact_review": {
+    "status": "PASS",
+    "utc": "2026-12-10T14:52:20.140687+00:00",
+    "material_findings": [],
+    "metadata_clarity_recommendation": "RESOLVED: separate backend_trace_span_ms and backend_Pino_response_time_ms preserve both exact measurements.",
+    "independently_recomputed": {
+      "matching_LIVE_samples": 1834,
+      "healthy_receiver_samples": 1834,
+      "distinct_pixel_hashes": 1834,
+      "stable_receiver_targets": 1,
+      "first_live_utc": "2026-12-10T14:19:08.264Z",
+      "last_live_utc": "2026-12-10T14:34:37.764Z",
+      "interval_seconds": 929.5,
+      "whole_run_renew_starts": 349,
+      "whole_run_renew_resolved": 348,
+      "whole_run_renew_rejected_post_Take_Down": 1,
+      "renew_starts_within_observed_LIVE_interval": 344,
+      "exact_tuple_distinct_request_UUIDs": 314,
+      "exact_HTTP200": 313,
+      "expected_HTTP410": 1,
+      "all_UUID_echo_and_Backend_status_matches": true,
+      "slow_client_ms": [
+        641.9630999999354,
+        517.076999999932
+      ],
+      "slow_Pino_response_ms": [
+        629.5169339925051,
+        504.966010004282
+      ],
+      "slow_Backend_contexts": {
+        "trace_ids": [
+          1206,
+          1903
+        ],
+        "query_ends": 110,
+        "pool_acquisition_ends": 26,
+        "Media_RPC_response_ends": 2,
+        "events_after_client_close": 0
+      },
+      "all_13_terminal_checks": true,
+      "signed_old_receiver_auth_control200_then_renew_and_ticket410": true,
+      "same_report_hash_matches": true,
+      "original_cohort_restore_receipt_matches": true,
+      "original_Windows_preservation_and_native_default_receipts_match": true
+    },
+    "retained_scope_limits": [
+      "V3 correlation starts after initial V2 instrumentation gap",
+      "15 unavailable receiver reads outside matching LIVE interval retained",
+      "Initial ticket diagnostic OTHER preserved; exact server UUID establishes HTTP409 LIVE_PREPARING before automatic LIVE, not a renewal timeout",
+      "Decoded application surface does not prove unobstructed physical monitor",
+      "Old request113 association is not an exact failed-request UUID join",
+      "Successful slower SQL/Media spans are not an exclusive duration partition or lock-wait proof",
+      "Historical intermittent reply-loss cause remains UNCONFIRMED and permanent remedy FAIL",
+      "No new product source fix, installer, fleet, wired, soak, microphone or normal chooser qualification"
+    ],
+    "decision": "CANDIDATE ONLY; no production approval",
+    "metadata_followup_review": {
+      "status": "PASS",
+      "utc": "2026-12-10T14:53:57.803708+00:00",
+      "initial_ticket_server_request_id": "6b2552fd-f832-4ba5-bddb-386fd51a057e",
+      "initial_ticket_HTTP_status": 409,
+      "initial_ticket_code": "LIVE_PREPARING",
+      "initial_ticket_Pino_ms": 68.64843700826168,
+      "scope": "Initial guarded preparation response followed by automatic Live; raw diagnostic OTHER classification retained; no zero-error startup claim.",
+      "same_report_sha256": "8aec80d2533b160bbd2577bd5911cb4dfcec6a2f24a9b8d019f89ad661f17441",
+      "report_update_hash_matches": true,
+      "duration_labels_corrected": true
+    }
+  }
+}

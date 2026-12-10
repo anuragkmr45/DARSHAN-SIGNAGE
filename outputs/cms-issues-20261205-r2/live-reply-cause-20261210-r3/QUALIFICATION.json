@@ -1,0 +1,71 @@
+{
+  "status": "PASS",
+  "decision": "CANDIDATE ONLY",
+  "whole_release_complete": false,
+  "permanent_reply_drop_fix_confirmed": false,
+  "checks": [
+    {
+      "check": "Actual native Windows moving Live, bounded15m29.5s",
+      "status": "PASS",
+      "detail": "1834 healthy observations; no unexpected fallback; one actual Windows player."
+    },
+    {
+      "check": "Exact request/socket/Backend correlation",
+      "status": "PASS",
+      "detail": "313 HTTP200 renewals and1 expected HTTP410 after Take Down; client max641.963ms."
+    },
+    {
+      "check": "Exact CMS Take Down and default restoration",
+      "status": "PASS",
+      "detail": "All13 terminal checks, participant teardown and capacity release; automatic CMS update."
+    },
+    {
+      "check": "Old receiver renew/ticket using valid identity",
+      "status": "PASS",
+      "detail": "Both positive signed controls200; denied LIVE_REVOKED410; no new admission."
+    },
+    {
+      "check": "Normal Media death witness and full QA restoration",
+      "status": "PASS",
+      "detail": "Original tasks/config/cache/profile/registry and baseline service states verified."
+    },
+    {
+      "check": "QA observer normal/null-prototype semantics",
+      "status": "PASS",
+      "detail": "Independent23 isolated VM assertions; V2 failure retained; no product code fix."
+    },
+    {
+      "check": "Generated source selection",
+      "status": "SIMULATED",
+      "detail": "Real transport/native pixels; not normal screen/window chooser."
+    },
+    {
+      "check": "Historical intermittent reply-drop permanent fix",
+      "status": "FAIL",
+      "detail": "Not reproduced in this window; no additional product fix established."
+    },
+    {
+      "check": "Normal chooser, microphone and audible shared audio",
+      "status": "NOT RUN",
+      "detail": "Not performed by this focused renewal loop."
+    },
+    {
+      "check": "Fleet10\u201315, wired and long soak",
+      "status": "NOT RUN",
+      "detail": "One actual player on existing Wi-Fi only."
+    },
+    {
+      "check": "Full normal installer, target and recovery qualification",
+      "status": "NOT RUN",
+      "detail": "R42 QA ASAR reuse is not an installer/release qualification."
+    },
+    {
+      "check": "Production deployment, final ZIP and push",
+      "status": "NOT RUN",
+      "detail": "Outside authorization; none performed."
+    }
+  ],
+  "source_product_changed": false,
+  "new_package_created": false,
+  "test_only_R42": "Do not deploy as normal installer."
+}

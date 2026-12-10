@@ -1,0 +1,202 @@
+{
+  "schema_version": 1,
+  "status": "PASS",
+  "scope": "BOUNDED_WINDOWS_LIVE_RETEST_AND_EXACT_REQUEST_CORRELATION; HISTORICAL_REPLY_DROP_REMEDIATION_REMAINS_FAIL",
+  "started_utc": "2026-12-10T14:08:32Z",
+  "recorded_utc": "2026-12-10T14:50:08.155671+00:00",
+  "source_HEAD": "80007668214b4884352656b9d6c3ada06c5293d7",
+  "product_source_commit": "f4a06118a79f8bf69e88912884b681db344ef746",
+  "player_receiver_source_sha256": "111095197e11565418e1703b246fb4ebc9d9f3c416c746d36370f97a7333017d",
+  "product_code_changed_this_loop": false,
+  "runtime": {
+    "Windows": "ANURAGKMR45 / 192.168.1.7",
+    "test_only_R42_ASAR_sha256": "12c7fb46055ee916ea57d2bb2b822aa665d5bb06be9da3c750298feec707fdce",
+    "original_R36c_base_ASAR_sha256": "397f409125676f9d5dde2d98570c93be40f2fdb36245a1f5f8475516e1b1f25e",
+    "EXE_unchanged_sha256": "dc2cbadc0fc3b1ee14a8096e57f7c3f981702a58f49f300675ea770d3a337245",
+    "Backend_image": "sha256:9efd138db3beff09e316a34ad1154acae4411fc05d174e4ba2791f5595e7545f",
+    "Media_image": "sha256:5b51b94926d294c81c07fb52d61b470ef89a61db5a6a8ba7a965179d73343fc4",
+    "new_installer_built": false,
+    "ASAR_is_not_full_installer_qualification": true
+  },
+  "Windows_Live": {
+    "status": "PASS",
+    "observed_interval_seconds": 929.5,
+    "first_live_utc": "2026-12-10T14:19:08.264Z",
+    "last_live_utc": "2026-12-10T14:34:37.764Z",
+    "healthy_native_samples": 1834,
+    "matching_live_samples": 1834,
+    "stable_receiver_target_count": 1,
+    "all_matching_samples_live": true,
+    "unavailable_reads_within_matching_Live_interval": 0,
+    "unavailable_reads_whole_run": 15,
+    "whole_run_gap_limit": "15 unavailable receiver reads were outside the matching Live interval; raw evidence retained. App-surface evidence does not establish an unobstructed physical monitor.",
+    "frame_progress": [
+      {
+        "target_id": "DF371A83989BAEBF96EB4E0480057D81",
+        "samples": 1834,
+        "first_frames": 3,
+        "last_frames": 7725,
+        "valid_frame_samples": 1834,
+        "decoded_frames_advanced": true,
+        "distinct_pixel_hashes": 1834,
+        "healthy_samples": 1834
+      }
+    ],
+    "unexpected_fallback_observed": false,
+    "main_event_loop_max_ms_in_observed_Live_interval": 171.442175,
+    "renew_starts_within_observed_Live_interval": 344,
+    "whole_run_main_renewals": 349,
+    "whole_run_main_successful_renewals": 348,
+    "whole_run_main_rejected_renewals": [
+      {
+        "code": "LIVE_REVOKED",
+        "count": 1,
+        "interpretation": "Expected after exact CMS Take Down"
+      }
+    ],
+    "main_renewal_timeouts": 0
+  },
+  "exact_correlation": {
+    "status": "PASS",
+    "observer_v3_started_utc": "2026-12-10T14:20:31.122Z",
+    "full_run_coverage": false,
+    "coverage_note": "The initial V2 observer skipped actual null-prototype native options. Main-process trace and native sampling still cover that interval. V3 correlation covers only its actual installation onward.",
+    "request_UUIDs": 314,
+    "HTTP_200_renewals": 313,
+    "expected_terminal_HTTP_410": 1,
+    "all_echo_and_Backend_status_matches": true,
+    "request_errors": 0,
+    "observer_dropped_events": 0,
+    "client_ms": {
+      "median": 208.14170000015292,
+      "max": 641.9630999999354
+    },
+    "Backend_max_ms": 629.5169339925051,
+    "normal_supported_x_request_id_added": true,
+    "instrumentation_limit": "Added correlation header and asynchronous metadata observer affect test request bytes/timing slightly; product ASAR, body/signature, TLS, deadlines and callbacks unchanged."
+  },
+  "measured_successful_slow_requests": [
+    {
+      "request_id": "25847e76-c766-4b43-8469-e93a6f5e3d9b",
+      "trace_id": 1206,
+      "client_ms": 641.9630999999354,
+      "query_count": 55,
+      "observed_query_span_sum_ms": 477.82690099999996,
+      "query_max_ms": 86.680466,
+      "pool_acquisitions": 13,
+      "pool_acquisition_max_ms": 0.14143,
+      "media_rpc_ms": [
+        122.334258
+      ],
+      "queries_after_client_close": 0,
+      "HTTP_status": 200,
+      "interpretation": "Successful request, not the historic timeout. Phase spans are observations, not an exclusive wall-time partition. Fingerprinted SQL timings do not alone distinguish execution from lock wait.",
+      "backend_trace_span_ms": 629.245248,
+      "backend_Pino_response_time_ms": 629.5169339925051
+    },
+    {
+      "request_id": "ff3a504d-3297-4528-890c-6ea5b7bdd5f1",
+      "trace_id": 1903,
+      "client_ms": 517.076999999932,
+      "query_count": 55,
+      "observed_query_span_sum_ms": 136.02653,
+      "query_max_ms": 51.933954,
+      "pool_acquisitions": 13,
+      "pool_acquisition_max_ms": 0.062928,
+      "media_rpc_ms": [
+        344.987936
+      ],
+      "queries_after_client_close": 0,
+      "HTTP_status": 200,
+      "interpretation": "Successful request, not the historic timeout. Phase spans are observations, not an exclusive wall-time partition. Fingerprinted SQL timings do not alone distinguish execution from lock wait.",
+      "backend_trace_span_ms": 504.479349,
+      "backend_Pino_response_time_ms": 504.966010004282
+    }
+  ],
+  "request_cancellation": {
+    "status": "PASS",
+    "scope": "Captured renewal main-process outcomes and retained slow Backend contexts only",
+    "renewal_timeout_or_transport_abort_observed": false,
+    "retained_slow_renewal_query_events_after_client_close": 0,
+    "historical_cancellation_work": "Historical 25 post-close SQL queries remain recorded. No transaction cancellation/retry was introduced; that old case did not establish a deadline-sized database hold.",
+    "fast_Backend_context_limit": "The existing recorder discards fast healthy phase histories by design; Pino exact completions supply their durations/status."
+  },
+  "exact_CMS_Take_Down": {
+    "status": "PASS",
+    "publication": "e556385b-6cc6-414c-8007-0cb75e5e9c84",
+    "commit_UTC_schema_text": "2026-12-10 14:34:37.61",
+    "first_default_observed_utc": "2026-12-10T14:34:38.770Z",
+    "independent_UTC_or_subsecond_latency_qualification": false,
+    "checks": {
+      "exact_run_and_publication": true,
+      "actual_CMS_publication_taken_down": true,
+      "take_down_after_run_start_and_before_window_end": true,
+      "scheduled_live_capacity_released": true,
+      "ordinary_screen_reservations_released": true,
+      "database_run_stopped_and_teardown_confirmed": true,
+      "database_presenter_and_receiver_revoked": true,
+      "exact_media_run_teardown": true,
+      "exact_media_admissions_teardown_and_zero_lease": true,
+      "media_occupied_capacity_zero": true,
+      "assigned_media_ready_for_new_runs": true,
+      "assigned_runtime_slot_released": true,
+      "exact_SFU_room_participants_zero": true
+    },
+    "CMS_automatic_update_without_refresh": true,
+    "publisher_status": "PASS_PUBLISHER_TRANSPORT_ONLY",
+    "publisher_successful_renewals": 313,
+    "publisher_terminal_revocation": {
+      "at_utc": "2026-12-10T14:34:38.170Z",
+      "action": "renew",
+      "status": 410,
+      "admission_id": "13221827-9669-438d-afa0-36ed2f396d92",
+      "occurrence_id": null,
+      "code": "LIVE_REVOKED",
+      "grant_absent": true
+    },
+    "receiver_signed_positive_control_then_old_renew_denial": "PASS",
+    "receiver_signed_positive_control_then_old_ticket_denial": "PASS"
+  },
+  "historical_failure": {
+    "status": "FAIL",
+    "permanent_fix_confirmed": false,
+    "reproduced_this_window": false,
+    "new_product_fix": "None: no failed renewal/reply-drop occurred to support a further product change.",
+    "scope_correction": "Old renew113 was only admission/time associated with a 198ms Backend completion; not an exact UUID join. A separate public-health UUID did show TCP retransmission/delayed covering ACK. Neither establishes this Live failure\u2019s physical loss point.",
+    "remaining_blocker": "No reproduced failure with exact request/socket/endpoints at the failure boundary. Current successful traces cannot establish permanent remediation. Windows NIC/AP packet-stage localization remains unqualified."
+  },
+  "guards": {
+    "status": "PASS",
+    "Live_authority_request_deadline_ms": 1500,
+    "main_connecting_deadline_ms": 15000,
+    "TLS_identity_authority_expiry_watchdog_teardown_guards_changed": false,
+    "network_adapter_router_DSCP_policy_changes": false,
+    "live_stop_or_natural_expiry_substituted_for_take_down": false
+  },
+  "qualifications_not_substituted": [
+    "Generated publisher source selection is SIMULATED; actual Windows transport/pixels are separate PASS evidence",
+    "Normal CMS native chooser and audible microphone/shared-audio output NOT RUN in this loop",
+    "One Windows player only; 10\u201315-player fleet/capacity, wired, long soak, full installer/update, target/recovery/production qualification NOT RUN"
+  ],
+  "startup_limit": {
+    "status": "PASS",
+    "scope": "Guarded preparation wait and automatic recovery, not zero-error HTTP startup",
+    "initial_ticket_rejection_before_observed_Live": {
+      "event": "grant_rejected",
+      "utc": "2026-12-10T14:18:56.556Z",
+      "monotonic_ms": 204551.6613,
+      "grant_id": "grant-38",
+      "action": "ticket",
+      "admission_id": "800a85cf-8611-46f6-811d-7f7242c34c1c",
+      "error_code": "OTHER"
+    },
+    "bounded_Live_interval_status": "PASS",
+    "automatic_recovery_observed": true,
+    "reason_not_yet_established": false,
+    "initial_ticket_HTTP_status": 409,
+    "initial_ticket_Backend_code": "LIVE_PREPARING",
+    "initial_ticket_Backend_Pino_ms": 68.64843700826168,
+    "initial_ticket_exact_server_request_id": "6b2552fd-f832-4ba5-bddb-386fd51a057e",
+    "interpretation": "Exact server correlation identifies normal LIVE_PREPARING while Media became ready; the recorder allowlist rendered that code as OTHER. Live subsequently started automatically. This is not a renewal timeout or evidence that guard weakening is required."
+  }
+}

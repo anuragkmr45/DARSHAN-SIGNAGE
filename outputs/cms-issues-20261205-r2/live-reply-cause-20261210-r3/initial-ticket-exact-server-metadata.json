@@ -1,0 +1,43 @@
+{
+  "status": "PASS",
+  "scope": "Exact recorded initial ticket HTTP409, not renewal timeout",
+  "rows": [
+    {
+      "request_id": "6b2552fd-f832-4ba5-bddb-386fd51a057e",
+      "time_unix_ms": 1796912336665,
+      "message": "incoming request",
+      "response_time_ms": null,
+      "status": null,
+      "codes": {}
+    },
+    {
+      "request_id": "6b2552fd-f832-4ba5-bddb-386fd51a057e",
+      "time_unix_ms": 1796912336731,
+      "message": "Request failed",
+      "response_time_ms": null,
+      "status": null,
+      "codes": {
+        "err.code": "LIVE_PREPARING"
+      }
+    },
+    {
+      "request_id": "6b2552fd-f832-4ba5-bddb-386fd51a057e",
+      "time_unix_ms": 1796912336732,
+      "message": "Database or runtime error code detected",
+      "response_time_ms": null,
+      "status": null,
+      "codes": {
+        "code": "LIVE_PREPARING"
+      }
+    },
+    {
+      "request_id": "6b2552fd-f832-4ba5-bddb-386fd51a057e",
+      "time_unix_ms": 1796912336734,
+      "message": "request completed",
+      "response_time_ms": 68.64843700826168,
+      "status": 409,
+      "codes": {}
+    }
+  ],
+  "raw_logs_saved": false
+}

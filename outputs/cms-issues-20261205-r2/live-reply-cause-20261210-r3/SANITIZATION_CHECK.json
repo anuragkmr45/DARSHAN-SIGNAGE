@@ -1,0 +1,8 @@
+{
+  "status": "PASS",
+  "scope": "Selected secret-key/private-key patterns in text evidence; not a general privacy or screenshot-contents certification",
+  "text_files_scanned": 45,
+  "findings": [],
+  "raw_HTTP_headers_bodies_or_private_keys_exported": false,
+  "recorded_utc": "2026-12-10T14:55:04.060374+00:00"
+}

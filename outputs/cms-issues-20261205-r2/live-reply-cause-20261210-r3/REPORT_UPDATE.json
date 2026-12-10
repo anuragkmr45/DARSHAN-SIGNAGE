@@ -1,0 +1,8 @@
+{
+  "status": "PASS",
+  "same_report": "/home/hexmon/Desktop/DARSHAN-SIGNAGE/outputs/cms-issues-20261205-r2/DARSHAN-FIX-EVIDENCE.html",
+  "previous_sha256": "0f8c7505d30ebd53b756b1a9d1b60b6478edb1b3bbdbb50f2ac0d9df7f312bfa",
+  "updated_sha256": "8aec80d2533b160bbd2577bd5911cb4dfcec6a2f24a9b8d019f89ad661f17441",
+  "new_section": "live-reply-cause-20261210-r3",
+  "source_unchanged": true
+}
