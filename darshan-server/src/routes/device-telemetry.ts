@@ -19,6 +19,7 @@ import { AppError } from '@/utils/app-error';
 import { authenticateDeviceOrThrow } from '@/middleware/device-auth';
 import { serializeMediaRecord } from '@/utils/media';
 import { resolveMediaAccess } from '@/utils/media-access';
+import type { S3UrlAudience } from '@/s3';
 import {
   attachResolvedMediaToScheduleSnapshot,
   buildResolvedMediaAssets,
@@ -531,7 +532,8 @@ export async function deviceTelemetryRoutes(fastify: FastifyInstance) {
           'media' | 'source' | 'aspect_ratio'
         >
       | Awaited<ReturnType<typeof resolveDefaultMediaControl>>,
-    includeUrls: boolean
+    includeUrls: boolean,
+    audience: S3UrlAudience = 'device'
   ) => {
     if (!resolvedDefaultMedia.media) {
       return {
@@ -556,7 +558,7 @@ export async function deviceTelemetryRoutes(fastify: FastifyInstance) {
     if (includeUrls) {
       try {
         mediaAccess = await resolveMediaAccess(resolvedDefaultMedia.media, db, {
-          audience: 'device',
+          audience,
         });
       } catch {
         // URL delivery must retain the captured database authority without
@@ -795,7 +797,8 @@ export async function deviceTelemetryRoutes(fastify: FastifyInstance) {
     async (request: FastifyRequest, reply: FastifyReply) => {
       try {
         const deviceId = (request.params as any).deviceId;
-        await authenticateDeviceOrThrow(request, deviceId, { allowUserToken: true });
+        const identity = await authenticateDeviceOrThrow(request, deviceId, { allowUserToken: true });
+        const audience: S3UrlAudience = identity.type === 'user' ? 'cms' : 'device';
         const query = snapshotQuerySchema.parse(request.query);
         const includeUrls = query.include_urls?.toLowerCase() === 'true';
         const ifNoneMatchHeader = typeof request.headers['if-none-match'] === 'string' ? request.headers['if-none-match'] : '';
@@ -812,10 +815,10 @@ export async function deviceTelemetryRoutes(fastify: FastifyInstance) {
         // The control frame is fixed before URL/media access. Never select again
         // when a captured frame deliberately has no scheduled publication.
         const emergency = frame ? frame.emergencyRow ? await getActiveEmergencyForRuntime(deviceId, {
-          db, includeUrls, audience: 'device', groupIds: frame.groups, activeEmergencies: [frame.emergencyRow],
-        }) : null : await getActiveEmergencyForRuntime(deviceId, { db, includeUrls, audience: 'device' });
+          db, includeUrls, audience, groupIds: frame.groups, activeEmergencies: [frame.emergencyRow],
+        }) : null : await getActiveEmergencyForRuntime(deviceId, { db, includeUrls, audience });
         const resolvedDefaultMedia = frame ? frame.fallback : await resolveDefaultMediaForScreen(screen, db);
-        const defaultMediaPayload = await serializeResolvedDefaultMedia(resolvedDefaultMedia, includeUrls);
+        const defaultMediaPayload = await serializeResolvedDefaultMedia(resolvedDefaultMedia, includeUrls, audience);
 
         const latest = frame ? frame.latest : await getLatestPublishForScreen(deviceId, db);
         const groupIds = (frame ? frame.groups : await getGroupIdsForScreen(deviceId)).sort();
@@ -913,7 +916,7 @@ export async function deviceTelemetryRoutes(fastify: FastifyInstance) {
 
           const ids = Array.from(mediaIds);
           if (ids.length > 0) {
-            const resolvedMediaMap = await buildResolvedMediaMap(ids, db, 'device', {frozenReadyOverrides:collectFrozenReadyOverrides(filteredSnapshot)});
+            const resolvedMediaMap = await buildResolvedMediaMap(ids, db, audience, {frozenReadyOverrides:collectFrozenReadyOverrides(filteredSnapshot)});
             filteredSnapshot = attachResolvedMediaToScheduleSnapshot(filteredSnapshot, resolvedMediaMap);
             mediaAssets = buildResolvedMediaAssets(resolvedMediaMap);
             mediaUrls = {};

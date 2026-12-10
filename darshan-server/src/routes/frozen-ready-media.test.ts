@@ -1,9 +1,12 @@
-import { randomUUID } from 'node:crypto';
+import { createSign, generateKeyPairSync, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { getDatabase, schema } from '@/db';
 import { createTestServer, closeTestServer, generateTestToken, testUser } from '@/test/helpers';
 import * as s3 from '@/s3';
+import { buildDeviceRequestSignaturePayload } from '@/utils/device-request-auth';
+import { generateAccessToken } from '@/auth/jwt';
+import { createSessionRepository } from '@/db/repositories/session';
 
 describe.runIf(process.env.TAKE_DOWN_FROZEN_READY_TEST === '1')(
   'device hydration retains frozen READY object identity',
@@ -102,7 +105,12 @@ describe.runIf(process.env.TAKE_DOWN_FROZEN_READY_TEST === '1')(
       await db.insert(schema.publishTargets).values({ publish_id: publication, screen_id: screen });
       return { db, screen, snapshot, publication, media, old, current, payload };
     }
-    async function get(f: Awaited<ReturnType<typeof fixture>>, inspector = false, missing = false) {
+    async function get(
+      f: Awaited<ReturnType<typeof fixture>>,
+      inspector = false,
+      missing = false,
+      options: { headers?: Record<string, string>; query?: string; audiences?: Array<s3.S3UrlAudience | undefined> } = {}
+    ) {
       const head = vi.spyOn(s3, 'headObject').mockImplementation(async () => {
         if (missing)
           throw Object.assign(new Error('missing'), {
@@ -113,20 +121,82 @@ describe.runIf(process.env.TAKE_DOWN_FROZEN_READY_TEST === '1')(
       });
       const sign = vi
         .spyOn(s3, 'getPresignedUrl')
-        .mockImplementation(async (_bucket, key) => `https://fixture.test/${key}`);
+        .mockImplementation(async (_bucket, key, input) => {
+          options.audiences?.push(typeof input === 'object' ? input.audience : undefined);
+          return `https://fixture.test/${key}`;
+        });
       try {
         return await server.inject({
           method: 'GET',
           url: inspector
             ? `/api/v1/screens/${f.screen}/snapshot?include_urls=true`
-            : `/api/v1/device/${f.screen}/snapshot?include_urls=true`,
-          headers: { authorization: `Bearer ${token}` },
+            : `/api/v1/device/${f.screen}/snapshot?include_urls=true${options.query ?? ''}`,
+          headers: options.headers ?? { authorization: `Bearer ${token}` },
         });
       } finally {
         head.mockRestore();
         sign.mockRestore();
       }
     }
+    it('signs the same immutable published PDF for the authenticated CMS or device audience only', async () => {
+      const f = await fixture();
+      await f.db.update(schema.storageObjects).set({ content_type: 'application/pdf', object_key: `${f.old}.pdf` })
+        .where(eq(schema.storageObjects.id, f.old));
+      await f.db.update(schema.media).set({ type: 'DOCUMENT', source_content_type: 'application/pdf' })
+        .where(eq(schema.media.id, f.media));
+      f.payload.schedule.items[0].presentation.items[0].media.type = 'DOCUMENT';
+      await f.db.update(schema.scheduleSnapshots).set({ payload: f.payload }).where(eq(schema.scheduleSnapshots.id, f.snapshot));
+
+      const cmsAudiences: Array<s3.S3UrlAudience | undefined> = [];
+      const cms = await get(f, false, false, { query: '&audience=device', audiences: cmsAudiences });
+      expect(cms.statusCode).toBe(200);
+      expect(cmsAudiences.length).toBeGreaterThan(0);
+      expect(cmsAudiences.every(value => value === 'cms')).toBe(true);
+      expect(cms.json().media_assets[f.media]).toMatchObject({
+        ready_object_id: f.old, sha256: 'a'.repeat(64), size: 101,
+        content_type: 'application/pdf', playback_url: `https://fixture.test/${f.old}.pdf`,
+      });
+      expect(cms.body).not.toContain(`https://fixture.test/${f.current}.png`);
+
+      const keys = generateKeyPairSync('rsa', { modulusLength: 2048,
+        publicKeyEncoding: { type: 'spki', format: 'pem' }, privateKeyEncoding: { type: 'pkcs8', format: 'pem' } });
+      const serial = `frozen-pdf-${randomUUID()}`;
+      await f.db.insert(schema.deviceCertificates).values({ screen_id: f.screen, serial,
+        certificate_pem: 'synthetic-signature-fixture', public_key_pem: keys.publicKey, expires_at: new Date(Date.now() + 60_000) });
+      const query = '&audience=cms', url = `/api/v1/device/${f.screen}/snapshot?include_urls=true${query}`;
+      const timestamp = Date.now().toString(), signer = createSign('RSA-SHA256');
+      signer.update(buildDeviceRequestSignaturePayload({ method: 'GET', url, deviceId: f.screen, timestamp }));
+      signer.end();
+      const deviceAudiences: Array<s3.S3UrlAudience | undefined> = [];
+      const device = await get(f, false, false, { query, audiences: deviceAudiences, headers: {
+        'x-device-serial': serial, 'x-device-auth-version': 'v1', 'x-device-timestamp': timestamp,
+        'x-device-signature': signer.sign(keys.privateKey, 'base64'),
+      } });
+      expect(device.statusCode).toBe(200);
+      expect(deviceAudiences.length).toBeGreaterThan(0);
+      expect(deviceAudiences.every(value => value === 'device')).toBe(true);
+      expect(device.json().media_assets[f.media]).toEqual(cms.json().media_assets[f.media]);
+      const [unchanged] = await f.db.select().from(schema.scheduleSnapshots).where(eq(schema.scheduleSnapshots.id, f.snapshot));
+      expect(unchanged.payload).toEqual(f.payload);
+    });
+    it('does not sign snapshot media for an unauthenticated CMS request', async () => {
+      const f = await fixture(), audiences: Array<s3.S3UrlAudience | undefined> = [];
+      const response = await get(f, false, false, { headers: {}, audiences, query: '&audience=cms' });
+      expect(response.statusCode).toBe(401);
+      expect(audiences).toEqual([]);
+    });
+    it('does not sign snapshot media for an authenticated user without screen read permission', async () => {
+      const f = await fixture(), roleId = randomUUID(), userId = randomUUID();
+      await f.db.insert(schema.roles).values({ id: roleId, name: `snapshot-denied-${roleId}`, permissions: { grants: [] } });
+      await f.db.insert(schema.users).values({ id: userId, email: `${userId}@example.invalid`,
+        password_hash: 'synthetic-unused-password-hash', role_id: roleId, is_active: true });
+      const access = await generateAccessToken(userId, `${userId}@example.invalid`, roleId, `snapshot-denied-${roleId}`);
+      await createSessionRepository().create({ user_id: userId, access_jti: access.jti, expires_at: access.expiresAt });
+      const audiences: Array<s3.S3UrlAudience | undefined> = [];
+      const response = await get(f, false, false, { headers: { authorization: `Bearer ${access.token}` }, audiences, query: '&audience=cms' });
+      expect(response.statusCode).toBe(403);
+      expect(audiences).toEqual([]);
+    });
     it('hydrates a published frozen object1 after current media points at object2', async () => {
       const f = await fixture(),
         response = await get(f);

@@ -150,7 +150,10 @@ export async function buildResolvedMediaMap(
     .select()
     .from(schema.media)
     .where(inArray(schema.media.id, uniqueIds as any));
-  const frozen = audience === 'device' ? options.frozenReadyOverrides : undefined;
+  // The caller selects immutable snapshot references independently of the URL
+  // recipient. An authorized CMS inspection of a device snapshot must sign the
+  // same frozen object, rather than silently selecting the current media asset.
+  const frozen = options.frozenReadyOverrides;
   const mediaRows = currentMediaRows.map((media) => {
     const reference = frozen?.get(media.id);
     return reference?.objectId
