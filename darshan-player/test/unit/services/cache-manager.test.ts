@@ -74,6 +74,77 @@ describe('Cache Manager', () => {
   })
 
   describe('Cache Operations', () => {
+    it('offline expiry retains only the verified assigned default, not other pinned or orphaned content', async () => {
+      const media = path.join(cacheDir, 'media')
+      fs.mkdirSync(media, { recursive: true })
+      const bytes = Buffer.from('verified offline default')
+      fs.writeFileSync(path.join(media, 'standby.bin'), bytes)
+      fs.writeFileSync(path.join(media, 'scheduled.bin'), 'expired schedule')
+      fs.writeFileSync(path.join(media, 'orphan.bin'), 'unindexed content')
+      const { getCacheManager } = require('../../../src/main/services/cache/cache-manager')
+      const manager = getCacheManager()
+      const owner = { publishId: '11111111-1111-4111-8111-111111111111', scheduleItemId: '22222222-2222-4222-8222-222222222222' }
+      await manager.pinPublishedOccurrence(owner, [{ cacheKey: 'scheduled', sha256: calculateHash(Buffer.from('expired schedule')), size: 16 }])
+      expect(manager.isPublishedOccurrenceReady(owner)).to.equal(true)
+      await manager.clear(true, { cacheKey: 'standby', sha256: calculateHash(bytes), size: bytes.length })
+      expect(fs.readFileSync(path.join(media, 'standby.bin'))).to.deep.equal(bytes)
+      expect(fs.readdirSync(media)).to.deep.equal(['standby.bin'])
+      expect(manager.isPublishedOccurrenceReady(owner)).to.equal(false)
+      expect(manager.isOfflineDefaultRetained('standby')).to.equal(true)
+      await manager.cleanup()
+      expect(fs.existsSync(path.join(media, 'standby.bin'))).to.equal(true)
+      // Explicit cache/identity reset still wins over offline standby retention.
+      await manager.clear(true)
+      expect(manager.isOfflineDefaultRetained('standby')).to.equal(false)
+      expect(fs.readdirSync(media)).to.deep.equal([])
+    })
+
+    it('releases stale standby protection when identity clears during a pending purge', async () => {
+      const media = path.join(cacheDir, 'media')
+      fs.mkdirSync(media, { recursive: true })
+      const bytes = Buffer.from('previous identity default')
+      fs.writeFileSync(path.join(media, 'standby.bin'), bytes)
+      const { getCacheManager } = require('../../../src/main/services/cache/cache-manager')
+      const { DefaultMediaService } = require('../../../src/main/services/settings/default-media-service')
+      const manager = getCacheManager()
+      const defaults = new DefaultMediaService()
+      // The identity transition releases retention before the in-flight clear
+      // has drained and committed its previously verified candidate.
+      const release = manager.onInvalidated(() => defaults.clearIdentityBoundState())
+      await manager.clear(true, { cacheKey: 'standby', sha256: calculateHash(bytes), size: bytes.length })
+      release()
+      expect(manager.isOfflineDefaultRetained('standby')).to.equal(true)
+      expect(defaults.finishOfflineDefaultRetention()).to.equal(false)
+      expect(defaults.getCurrent().media_id).to.equal(null)
+      expect(manager.isOfflineDefaultRetained('standby')).to.equal(false)
+    })
+
+    it('never retains corrupt standby bytes or a file replaced at the purge fence', async () => {
+      const media = path.join(cacheDir, 'media')
+      fs.mkdirSync(media, { recursive: true })
+      const bytes = Buffer.from('known default')
+      const file = path.join(media, 'standby.bin')
+      fs.writeFileSync(file, bytes)
+      const { getCacheManager } = require('../../../src/main/services/cache/cache-manager')
+      const manager = getCacheManager()
+      const release = manager.onInvalidated(() => fs.writeFileSync(file, 'replacement!!'))
+      await manager.clear(true, { cacheKey: 'standby', sha256: calculateHash(bytes), size: bytes.length })
+      release()
+      expect(manager.isOfflineDefaultRetained('standby')).to.equal(false)
+      expect(fs.readdirSync(media)).to.deep.equal([])
+    })
+
+    it('a missing immutable descriptor cannot exempt a default from forced purge', async () => {
+      const media = path.join(cacheDir, 'media')
+      fs.mkdirSync(media, { recursive: true })
+      fs.writeFileSync(path.join(media, 'standby.bin'), 'unverified')
+      const { getCacheManager } = require('../../../src/main/services/cache/cache-manager')
+      const manager = getCacheManager()
+      await manager.clear(true, { cacheKey: 'standby', sha256: 'not-a-checksum' })
+      expect(manager.isOfflineDefaultRetained('standby')).to.equal(false)
+      expect(fs.readdirSync(media)).to.deep.equal([])
+    })
+
     it('should add item to cache', async () => {
       const { getCacheManager } = require('../../../src/main/services/cache/cache-manager')
       const cacheManager = getCacheManager()

@@ -1,0 +1,58 @@
+{
+  "status": "PASS",
+  "method": "Pillow exact RGB pixel comparison; native files, no image edits. Badge excluded only by top60pixel strip; app screenshots dimensions1920x1080.",
+  "comparisons": [
+    {
+      "baseline": "actual-offline-trial-r1-01.png",
+      "actual": "actual-offline-trial-r1-02.png",
+      "size": [
+        1920,
+        1080
+      ],
+      "difference_bbox": [
+        1606,
+        23,
+        1897,
+        38
+      ],
+      "below_badge_difference_bbox": null,
+      "baseline_rgb_mean": [
+        24.43126494984568,
+        29.576419270833334,
+        35.38066261574074
+      ],
+      "actual_rgb_mean": [
+        24.556898148148147,
+        29.705424864969135,
+        35.51412133487654
+      ],
+      "all_content_pixels_below_badge_unchanged": true
+    },
+    {
+      "baseline": "actual-offline-trial-r1-01.png",
+      "actual": "actual-offline-trial-r2-07.png",
+      "size": [
+        1920,
+        1080
+      ],
+      "difference_bbox": [
+        1615,
+        23,
+        1897,
+        38
+      ],
+      "below_badge_difference_bbox": null,
+      "baseline_rgb_mean": [
+        24.43126494984568,
+        29.576419270833334,
+        35.38066261574074
+      ],
+      "actual_rgb_mean": [
+        24.5539949845679,
+        29.702450810185184,
+        35.5110334683642
+      ],
+      "all_content_pixels_below_badge_unchanged": true
+    }
+  ]
+}

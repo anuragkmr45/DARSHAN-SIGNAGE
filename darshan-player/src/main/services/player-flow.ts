@@ -763,7 +763,8 @@ export class PlayerFlow extends EventEmitter {
     if (securePlaybackStatus.locked) {
       this.liveCoordinator?.setContext(false, playlist)
       this.updateStatus({
-        mode: 'offline',
+        mode: this.status.offlineDefaultAllowed ?
+          (getDefaultMediaService().getCurrent().media_id ? 'default' : 'empty') : 'offline',
         online: false,
         scheduleId: playlist.scheduleId,
         currentMediaId: undefined,
@@ -822,12 +823,15 @@ export class PlayerFlow extends EventEmitter {
       this.playbackReady = false
 
       this.updateStatus({
-        mode: 'offline',
+        mode: this.pairingService.isPairedDevice() && getDefaultMediaService().getOfflineDefaultAsset() ? 'default' : 'offline',
         online: false,
         backendAvailable: false,
         currentMediaId: undefined,
         error: status.reason,
         securityLock: this.toPlayerSecurityLockStatus(status),
+        offlineDefaultAllowed: this.pairingService.isPairedDevice() &&
+          ['PAIRED_RUNTIME', 'OFFLINE_USING_LAST_VALID_PAIRING'].includes(this.state) &&
+          Boolean(getDefaultMediaService().getOfflineDefaultAsset()),
       })
       return
     }
@@ -836,6 +840,7 @@ export class PlayerFlow extends EventEmitter {
 
     this.updateStatus({
       securityLock: this.toPlayerSecurityLockStatus(status),
+      offlineDefaultAllowed: false,
       error: this.state === 'PAIRED_RUNTIME' ? undefined : this.status.error,
     })
 
@@ -851,11 +856,21 @@ export class PlayerFlow extends EventEmitter {
 
     this.securePlaybackPurgeCompleted = true
     try {
-      await getCacheManager().clear(true)
-      const removed = clearMediaCacheTargets(getConfigManager().getConfig().cache.path)
+      const defaults = getDefaultMediaService()
+      const paired = this.pairingService.isPairedDevice() &&
+        ['PAIRED_RUNTIME', 'OFFLINE_USING_LAST_VALID_PAIRING'].includes(this.state)
+      await getCacheManager().clear(true, paired ? defaults.getOfflineDefaultAsset() : undefined)
+      // CacheManager already removed every non-default file under media.
+      const removed = clearMediaCacheTargets(getConfigManager().getConfig().cache.path, true)
+      const retained = paired && defaults.finishOfflineDefaultRetention()
+      if (getSecurePlaybackGuard().isPlaybackLocked() && this.pairingService.isPairedDevice() &&
+        ['PAIRED_RUNTIME', 'OFFLINE_USING_LAST_VALID_PAIRING'].includes(this.state)) {
+        this.updateStatus({ mode: retained ? 'default' : 'empty', offlineDefaultAllowed: true })
+      }
       logger.warn({ removed }, 'Secure offline playback lock purged media cache targets')
     } catch (error) {
       this.securePlaybackPurgeCompleted = false
+      this.updateStatus({ offlineDefaultAllowed: false, mode: 'offline' })
       logger.error({ error }, 'Secure offline playback lock failed to purge media cache targets')
     }
   }

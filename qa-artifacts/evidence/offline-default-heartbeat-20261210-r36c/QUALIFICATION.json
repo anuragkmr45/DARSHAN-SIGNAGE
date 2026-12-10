@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "recorded_utc": "2026-12-10T08:13:21.201593+00:00",
+  "branch": "release-01",
+  "source_base_commit": "b35d1e351284c7e82ad714f9a116671a6768bc09",
+  "exact_source_manifest": "SOURCE.json",
+  "final_ASAR_sha256": "397f409125676f9d5dde2d98570c93be40f2fdb36245a1f5f8475516e1b1f25e",
+  "final_runtime_version": "offline-standby-20261210-r36c",
+  "tested_native_Windows": "ANURAGKMR45 /192.168.1.7",
+  "actual_Live_runtime_ASAR": "16106fc9f7c9326b55eb7a42fb59154817748ba2b28f04763a17227eb05134f6",
+  "Live_evidence_reuse_scope": "Final changes only release stale default pin on failure and reuse branded empty renderer. Authority/network/receiver/lease modules unchanged. Do not relabel R36 test as an actual R36c Live execution.",
+  "checks": [
+    {
+      "check": "Verified assigned cached default remains visible after forced offline purge",
+      "status": "PASS"
+    },
+    {
+      "check": "Same branded monitor/DARSHAN/No content assigned page offline on final R36c",
+      "status": "PASS"
+    },
+    {
+      "check": "Small last-acknowledged-heartbeat badge, unchanged timestamp offline",
+      "status": "PASS"
+    },
+    {
+      "check": "Automatic recovery and exact default assignment restoration without refresh",
+      "status": "PASS"
+    },
+    {
+      "check": "Identity-clear retention race regression and fix",
+      "status": "PASS"
+    },
+    {
+      "check": "Live source selection",
+      "status": "SIMULATED"
+    },
+    {
+      "check": "Actual Windows R36 moving Live across70 successful renewals",
+      "status": "PASS"
+    },
+    {
+      "check": "Exact normal CMS backend Take Down,13 teardown checks, default restoration",
+      "status": "PASS"
+    },
+    {
+      "check": "Valid old receiver renewal/ticket denial with signed positive controls",
+      "status": "PASS"
+    },
+    {
+      "check": "R36 first receiver connection in current bounded case",
+      "status": "PASS"
+    },
+    {
+      "check": "Historical initial-connection failure permanently diagnosed/fixed",
+      "status": "NOT RUN"
+    },
+    {
+      "check": "Permanent physical Wi-Fi reply-loss remedy",
+      "status": "BLOCKED"
+    },
+    {
+      "check": "Raw publisher transport harness continuity assertion",
+      "status": "FAIL"
+    },
+    {
+      "check": "Final R36c full Live run",
+      "status": "NOT RUN"
+    },
+    {
+      "check": "CMS GUI click, native source chooser and audio",
+      "status": "NOT RUN"
+    },
+    {
+      "check": "Fleet/capacity/soak/production/recovery qualification",
+      "status": "NOT RUN"
+    },
+    {
+      "check": "Signed production installer and final release packaging",
+      "status": "NOT RUN"
+    },
+    {
+      "check": "Original profile/certificates/cache/autostart and cohort restoration",
+      "status": "PASS"
+    }
+  ],
+  "decision": "CANDIDATE ONLY",
+  "production_GO": false,
+  "permanent_network_qualification": "BLOCKED: no AP administrator diagnostics; bounded volatile HTTPS-reply EF trial only, removed afterwards. No public network, driver security or guard bypass.",
+  "historical_FAILs_preserved": true,
+  "raw_publisher_FAIL_explanation": "Post-commit RECONNECTING included by old continuity cutoff before terminal410; all actual pre-TakeDown samples PUBLISHING. Raw FAIL retained.",
+  "candidate_kept_on_Windows": "C:\\Users\\anura_5ead20p\\AppData\\Local\\DARSHAN-QA-R2-20261205\\runtime-offline-standby-20261210-r36c",
+  "candidate_active_after_test": false,
+  "rollback": "Original R3 task/profile/config/runtime and Backend116 restored; new versioned candidate and private clone retained; no identity reset or old artifacts removed.",
+  "no_push": true,
+  "no_production": true,
+  "no_final_ZIP": true
+}

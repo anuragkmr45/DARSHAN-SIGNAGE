@@ -1,0 +1,38 @@
+{
+  "status": "OBSERVED",
+  "scope": "Stopped private QA clone only, allowlisted purge events; no general log export",
+  "files": [
+    {
+      "name": "darshan-2026-12-10.log",
+      "sha256": "3F7A33BD18E944FDFA067A79686E7F6478E415C8E815CACCF6AAC6C1E845494A",
+      "bytes": 586284
+    }
+  ],
+  "purge_events": [
+    {
+      "utc": "2026-12-10T07:29:29.922Z",
+      "message": "Secure offline playback lock purged media cache targets",
+      "removed": []
+    },
+    {
+      "utc": "2026-12-10T07:34:30.004Z",
+      "message": "Secure offline playback lock purged media cache targets",
+      "removed": []
+    },
+    {
+      "utc": "2026-12-10T07:38:30.050Z",
+      "message": "Secure offline playback lock purged media cache targets",
+      "removed": []
+    },
+    {
+      "utc": "2026-12-10T07:54:00.245Z",
+      "message": "Secure offline playback lock purged media cache targets",
+      "removed": []
+    },
+    {
+      "utc": "2026-12-10T08:02:15.679Z",
+      "message": "Secure offline playback lock purged media cache targets",
+      "removed": []
+    }
+  ]
+}

@@ -11,8 +11,8 @@ function pathExists(targetPath: string): boolean {
   }
 }
 
-export function clearMediaCacheTargets(cacheRoot: string): string[] {
-  const targets = ['media', 'objects', 'quarantine']
+export function clearMediaCacheTargets(cacheRoot: string, mediaAlreadyPurged = false): string[] {
+  const targets = mediaAlreadyPurged ? ['objects', 'quarantine'] : ['media', 'objects', 'quarantine']
   const removed: string[] = []
 
   for (const name of targets) {

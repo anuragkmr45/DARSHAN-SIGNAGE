@@ -268,6 +268,8 @@ export interface PlayerStatus {
   currentMediaId?: string
   lastSnapshotAt?: string
   lastHeartbeatAt?: string
+  /** Verified, identity-bound default standby only; never a Live/schedule grant. */
+  offlineDefaultAllowed?: boolean
   error?: string
   securityLock?: PlayerSecurityLockStatus
   contentEpoch?: string

@@ -9,7 +9,7 @@ export function shouldDisplaySecurityLock(status: PlayerStatus): boolean {
 
 export function resolvePlayerContentSource(status: PlayerStatus): 'schedule' | 'default' | 'none' {
   if (shouldDisplaySecurityLock(status)) {
-    return 'none'
+    return status.offlineDefaultAllowed === true ? 'default' : 'none'
   }
 
   if (

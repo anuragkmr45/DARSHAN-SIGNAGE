@@ -138,6 +138,9 @@ function validateQaConfigurationPaths(root: string, env: NodeJS.ProcessEnv): voi
 /** Autostart belongs to the OS user, not Electron userData. Private integration
  * profiles must not remove or replace an ordinary installation's login entry. */
 export async function registerNormalProfileAutostart(register: () => Promise<unknown>, env: NodeJS.ProcessEnv = process.env): Promise<void> {
+  // A deployment-owned task/service must not replace another installation's
+  // OS login entry. This changes startup ownership, never playback authority.
+  if (env['DARSHAN_AUTOSTART_MANAGED_EXTERNALLY'] === 'true') return
   if (!normalPlayerTestRoot(env)) await register()
 }
 

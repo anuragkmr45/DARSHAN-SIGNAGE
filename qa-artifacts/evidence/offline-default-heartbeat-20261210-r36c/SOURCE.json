@@ -1,0 +1,25 @@
+{
+  "status": "FROZEN_WORKTREE_NOT_YET_COMMITTED",
+  "utc": "2026-12-10T08:13:21.173762+00:00",
+  "base_commit": "b35d1e351284c7e82ad714f9a116671a6768bc09",
+  "files": {
+    "src/common/offline-heartbeat.ts": "59e6152c10dcfcd9a5d10ef133d406f96765bb18df53db428ecb0021f247d066",
+    "src/common/player-content-source.ts": "a2eb7ddc872847c3e4c50e0ccc1863158fa03833a103de169eb4921e863d944a",
+    "src/common/types.ts": "ca6d493e0d163bbd7941afdd59601f987a800493da0ba088159ff137b3fbab6b",
+    "src/main/live-development-profile.ts": "3c7f4b7c3fffd7716022c88445c360ad5ddf7100dc08ab28ea98b0bfb290174a",
+    "src/main/services/cache/cache-manager.ts": "eb78efb5009bf1dcebc0873d0ef113c7a6d4aff54e424ac1bf1c04c495163100",
+    "src/main/services/media-cache-purge.ts": "5d5f0ecb237d16df482d1a40f921070f5a58aa7ede2da4e2f5affdbe93c66502",
+    "src/main/services/player-flow.ts": "6afd2ed1b4fb4f0b327246c367b112aede8c004589896bbebcd6cf810b9cb459",
+    "src/main/services/settings/default-media-service.ts": "f7c9ce53844a4e2c32e214a8405ee4ca7f36fded62605dca1a92d99899227e7e",
+    "src/renderer/player.ts": "8ab601621c028282d07fdd3e2e14961f62cc487d461ff96480466010378e1097",
+    "src/renderer/index.html": "e75813a223c197e0a9203080c4cfe7bf6ad6d4bdadf467ff4d7926e835500223",
+    "src/renderer/player-presentation.css": "92fea50e102e76dbfc46532faba38ed7b01df7534ef96fd284985c96d060fab6",
+    "src/renderer/default-media-player.ts": "61ffcf986e212b49f6750140135943ce4918c50045a74b7465c4bf9a01e1f2a8"
+  },
+  "authorization": "Assigned verified cached default may remain offline after deadline; Live/scheduled guards remain unchanged; small heartbeat badge. User clarified existing monitor illustration +DARSHAN+No content assigned screen must be reused offline, not bare text.",
+  "tests": "See TESTS.json; exact frozen source files verified after final actual Windows checks.",
+  "delta_from_r1": [
+    "src/main/services/settings/default-media-service.ts"
+  ],
+  "independent_review": "PASS final releaseDefaultPin failure-branch closes identity-transition retention race; actualWindows evidence not independently reviewed"
+}

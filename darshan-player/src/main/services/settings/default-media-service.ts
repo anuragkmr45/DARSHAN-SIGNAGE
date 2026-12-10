@@ -13,7 +13,7 @@ import { DefaultMediaResponse, CacheError } from '../../../common/types'
 import { immutableMediaDescriptor } from '../../../common/media-integrity'
 import type { PlaybackSelection } from '../../../common/playback-control'
 import { atomicWrite, ensureDir } from '../../../common/utils'
-import { buildRevisionedCacheKey, getCacheManager, type PublishedCachePinOwner } from '../cache/cache-manager'
+import { buildRevisionedCacheKey, getCacheManager, type CachePinAsset, type PublishedCachePinOwner } from '../cache/cache-manager'
 import { getDeviceStateStore } from '../device-state-store'
 import { getPairingService } from '../pairing-service'
 import { getSecurePlaybackGuard } from '../secure-playback-guard'
@@ -99,6 +99,27 @@ export class DefaultMediaService extends EventEmitter {
 
   getCurrent(): DefaultMediaResponse {
     return this.current
+  }
+
+  getOfflineDefaultAsset(): CachePinAsset | undefined {
+    const descriptor = immutableMediaDescriptor(this.current.media)
+    if (!getPairingService().isPairedDevice() || !this.currentVerified ||
+      !this.current.media_id || !this.current.media?.local_path || !descriptor) return undefined
+    return { cacheKey: buildRevisionedCacheKey(this.current.media_id, descriptor.sha256), ...descriptor }
+  }
+
+  finishOfflineDefaultRetention(): boolean {
+    const asset = this.getOfflineDefaultAsset()
+    if (asset && getCacheManager().isOfflineDefaultRetained(asset.cacheKey)) return true
+    // An identity/default transition can occur while the forced cache clear
+    // drains. Release any candidate committed after that transition.
+    this.releaseDefaultPin()
+    // Do not offer stale remote URLs or an unverified/missing local file offline.
+    this.currentVerified = false
+    this.current = { source: 'NONE', aspect_ratio: null, media_id: null, media: null }
+    this.emit('changed', this.current)
+    if (this.mainWindow && !this.mainWindow.isDestroyed()) this.mainWindow.webContents.send('default-media:changed', this.current)
+    return false
   }
 
   didLastRefreshSucceed(): boolean {
@@ -485,6 +506,7 @@ export class DefaultMediaService extends EventEmitter {
   }
 
   private releaseDefaultPin(): void {
+    getCacheManager().releaseOfflineDefault()
     if (this.defaultPin) getCacheManager().releasePublishedOccurrence(this.defaultPin)
     this.defaultPin = undefined
   }

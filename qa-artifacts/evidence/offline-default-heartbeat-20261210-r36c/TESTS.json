@@ -1,0 +1,62 @@
+{
+  "status": "PASS",
+  "results": {
+    "unit_before_final_race_and_branding": {
+      "status": "PASS",
+      "passing_counts": [
+        816
+      ],
+      "raw_log_sha256": "63b81ab5275664b34eab46dc7d080756108cb2d5f97c85405d44726047a169e7",
+      "raw_log": "player-unit-r36.log"
+    },
+    "fault_before_final_race_and_branding": {
+      "status": "PASS",
+      "passing_counts": [
+        23,
+        39
+      ],
+      "raw_log_sha256": "9fcd638651c71093465a9dffea2122282005a780f3cd5b42fe82f698a87c66be",
+      "raw_log": "player-fault-r36.log"
+    },
+    "cache_and_default_after_race_fix": {
+      "status": "PASS",
+      "passing_counts": [
+        50
+      ],
+      "raw_log_sha256": "cac127618a8bf3e72767b98dc7a0a0cb66acfb2a06b1403c4713bf9dfb9dab6e",
+      "raw_log": "retention-race-green-r1.log"
+    },
+    "branded_renderer_and_common_after_final_UI": {
+      "status": "PASS",
+      "passing_counts": [
+        14
+      ],
+      "raw_log_sha256": "ac0ed4f060682f3cb012ae002e9f67b92e51f1de829c4743fd1181dff4c9114c",
+      "raw_log": "branded-empty-focused-tests-r3.log"
+    },
+    "integration_final": {
+      "status": "PASS",
+      "passing_counts": [
+        79
+      ],
+      "raw_log_sha256": "ba27fb2d9dcaccb20f8b589250c96532af1cc9a8fcc4230c5ff3fa82ede36089",
+      "raw_log": "player-integration-final-r36c.log"
+    }
+  },
+  "builds": {
+    "main_final": "PASS",
+    "renderer_final": "PASS"
+  },
+  "integration_scope": "Actual isolated fixtures, not production/fleet acceptance",
+  "regression_RED": {
+    "status": "FAIL",
+    "expected": true,
+    "cause": "Identity clearing while a pending force-clear commits stale offline retention",
+    "raw_sha256": "22e6f31c7361852d4f712ea0d4476fec62f5f9eff7b42035cbd38ad2d99f3966"
+  },
+  "regression_GREEN": "PASS",
+  "full_unit_after_final_brand_markup": {
+    "status": "NOT RUN",
+    "note": "Focused14, cache/default50 and final integration79 cover affected paths; previous816 PASS retained"
+  }
+}

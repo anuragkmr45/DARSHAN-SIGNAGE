@@ -1,4 +1,22 @@
 /* Player-owned surfaces only. Authored media keeps its original geometry. */
+#offline-heartbeat-indicator {
+  position: fixed;
+  top: max(8px, env(safe-area-inset-top));
+  right: max(8px, env(safe-area-inset-right));
+  z-index: 4200;
+  max-width: calc(100vw - 16px);
+  padding: 4px 7px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.65);
+  color: #e2e8f0;
+  font-size: 11px;
+  line-height: 1.35;
+  pointer-events: none;
+}
+
+#offline-heartbeat-indicator.hidden { display: none; }
+#security-lock-overlay.offline-standby { padding: 0; }
+
 /* Keep normal production playback free of operational badges. Startup and
    security/recovery surfaces remain visible, and emergency stays explicit. */
 body:not([data-runtime-mode='dev']):not([data-runtime-mode='qa']) #status-overlay,

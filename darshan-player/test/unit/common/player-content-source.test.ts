@@ -83,4 +83,15 @@ describe('player content source policy', () => {
     expect(shouldDisplaySecurityLock(status)).to.equal(false)
     expect(resolvePlayerContentSource(status)).to.equal('none')
   })
+
+  it('allows only explicitly approved default standby after offline expiry, never the expired schedule or Live surface', () => {
+    const { resolvePlayerContentSource } = require('../../../src/common/player-content-source')
+    for (const mode of ['normal', 'live', 'default', 'empty', 'offline']) {
+      const status = { state: 'OFFLINE_USING_LAST_VALID_PAIRING', mode, online: false,
+        securityLock: { locked: true }, offlineDefaultAllowed: true }
+      expect(resolvePlayerContentSource(status)).to.equal('default')
+      expect(resolvePlayerContentSource({ ...status, offlineDefaultAllowed: false })).to.equal('none')
+      expect(resolvePlayerContentSource({ ...status, state: 'HARD_RECOVERY' })).to.equal('none')
+    }
+  })
 })

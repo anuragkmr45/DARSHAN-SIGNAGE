@@ -1,0 +1,43 @@
+{
+  "status": "PASS",
+  "checks": [
+    {
+      "status": "PASS",
+      "kind": "renew",
+      "utc": "2026-12-10T07:47:10.896Z",
+      "admission_id": "b0a360d4-6a2e-4035-9d9e-1749fb3e7474",
+      "positive_auth_control": {
+        "http_status": 200,
+        "strictTLS": true
+      },
+      "negative": {
+        "http_status": 410,
+        "strictTLS": true,
+        "code": "LIVE_REVOKED",
+        "no_grant": true
+      },
+      "protected_files_unchanged": true,
+      "private_key_exported": false,
+      "raw_receipt_sha256": "eca8888bcaf97000c1a89145db770e92ecc0b3d795b951d98950c39839c4dddd"
+    },
+    {
+      "status": "PASS",
+      "kind": "ticket",
+      "utc": "2026-12-10T07:47:12.248Z",
+      "admission_id": "b0a360d4-6a2e-4035-9d9e-1749fb3e7474",
+      "positive_auth_control": {
+        "http_status": 200,
+        "strictTLS": true
+      },
+      "negative": {
+        "http_status": 410,
+        "strictTLS": true,
+        "code": "LIVE_REVOKED",
+        "no_grant": true
+      },
+      "protected_files_unchanged": true,
+      "private_key_exported": false,
+      "raw_receipt_sha256": "2b29c17a205f81db2c0bea72c9d5455e08d624df94a25db9c5323785bbf855f3"
+    }
+  ]
+}

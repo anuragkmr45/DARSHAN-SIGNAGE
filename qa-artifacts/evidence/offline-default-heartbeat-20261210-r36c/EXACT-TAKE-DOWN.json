@@ -1,0 +1,32 @@
+{
+  "status": "PASS",
+  "case": {
+    "publish_id": "f0d10703-28e8-46d8-b945-e0d9ebec5d0b",
+    "occurrence_id": "07c3df61-1c59-4932-8253-e6224bc88984",
+    "run_id": "8567d0ec-44ad-45df-8879-c6662e8e2c67",
+    "generation": 1,
+    "screen_id": "d353dcc6-e9c5-4260-93e2-7cd384d450cf",
+    "node_instance_id": "22987f3d-3c88-4120-8a17-ac2564fc8be3",
+    "managed_instance_id": "97172785-d17c-44bb-80e6-bbbe68230f7b",
+    "authority_epoch": "3978b007-5300-4684-8d3a-b31d402524cc"
+  },
+  "checks": {
+    "exact_run_and_publication": true,
+    "actual_CMS_publication_taken_down": true,
+    "take_down_after_run_start_and_before_window_end": true,
+    "scheduled_live_capacity_released": true,
+    "ordinary_screen_reservations_released": true,
+    "database_run_stopped_and_teardown_confirmed": true,
+    "database_presenter_and_receiver_revoked": true,
+    "exact_media_run_teardown": true,
+    "exact_media_admissions_teardown_and_zero_lease": true,
+    "media_occupied_capacity_zero": true,
+    "assigned_media_ready_for_new_runs": true,
+    "assigned_runtime_slot_released": true,
+    "exact_SFU_room_participants_zero": true
+  },
+  "commit_utc": "2026-12-10T07:45:56.538Z",
+  "raw_receipt_sha256": "23da08121bba22e15709dc7d0fa9ae48cb402aee839360b98309ac997d6dc9b4",
+  "CMS_UI": "NOT RUN",
+  "normal_authenticated_CMS_backend_API": "PASS"
+}

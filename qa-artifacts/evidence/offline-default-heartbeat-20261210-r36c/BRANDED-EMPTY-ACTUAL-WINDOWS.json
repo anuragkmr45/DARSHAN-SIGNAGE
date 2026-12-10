@@ -1,0 +1,57 @@
+{
+  "status": "PASS",
+  "scope": "Actual Windows final R36c branded empty page; normal API unassignment only own QA screen; actual QA gateway disconnect; no manual reload",
+  "online_branding": {
+    "name": [
+      "DARSHAN"
+    ],
+    "message": [
+      "No content assigned"
+    ],
+    "artwork": [
+      {
+        "complete": true,
+        "width": 225,
+        "height": 150,
+        "asset": true
+      }
+    ]
+  },
+  "offline_locked_samples": 32,
+  "all_offline_samples_same_heartbeat": true,
+  "purge_due_observed": true,
+  "offline_branding": {
+    "name": [
+      "DARSHAN"
+    ],
+    "message": [
+      "No content assigned"
+    ],
+    "artwork": [
+      {
+        "complete": true,
+        "width": 225,
+        "height": 150,
+        "asset": true
+      }
+    ]
+  },
+  "offline_last_acknowledged_heartbeat": "2026-12-10T08:00:20.864Z",
+  "badge": {
+    "text": "Last heartbeat: 12/10/2026, 1:30:20 PM",
+    "visible": true,
+    "font_size": "11px"
+  },
+  "old_validation_message_visible": false,
+  "online_offline_pixel_difference_bbox": [
+    1603,
+    12,
+    1908,
+    46
+  ],
+  "content_pixels_below_badge_unchanged": true,
+  "new_ASAR_sha256": "397f409125676f9d5dde2d98570c93be40f2fdb36245a1f5f8475516e1b1f25e",
+  "fullscreen_and_focused_receipt": "native-window-branded-offline-final-r1.json",
+  "screenshot": "native-window-branded-offline-final-r1.png",
+  "physical_unobstructed_desktop_and_audio": "NOT RUN"
+}

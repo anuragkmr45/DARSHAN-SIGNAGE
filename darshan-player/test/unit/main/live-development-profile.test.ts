@@ -55,6 +55,15 @@ describe('Owned normal-app LIVE development override', () => {
       expect(registrations).to.equal(3)
     }
   })
+  it('leaves login entries unchanged when an external deployment task owns startup', async () => {
+    let registrations = 0
+    const register = async () => { registrations += 1 }
+    await registerNormalProfileAutostart(register, { DARSHAN_RUNTIME_MODE: 'production', DARSHAN_AUTOSTART_MANAGED_EXTERNALLY: 'true' })
+    expect(registrations).to.equal(0)
+    await registerNormalProfileAutostart(register, { DARSHAN_RUNTIME_MODE: 'production', DARSHAN_AUTOSTART_MANAGED_EXTERNALLY: 'false' })
+    expect(registrations).to.equal(1)
+  })
+
   it('cannot override production or QA runtime, disabled LIVE or a remote backend', () => {
     for (const mode of ['production', 'qa']) {
       expect(() => developmentLiveTestRoot({ ...env, DARSHAN_RUNTIME_MODE: mode })).to.throw()

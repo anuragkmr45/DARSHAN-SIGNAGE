@@ -14,7 +14,7 @@ import {
   TimelineItem,
 } from '../common/types'
 import './types'
-import { DefaultMediaPlayer } from './default-media-player'
+import { DefaultMediaPlayer, createNoContentAssignedElement } from './default-media-player'
 import { checkMediaCompatibility, CompatResult } from '../common/media-compat'
 import { attachPdfPlaybackReadiness, createPdfPlaybackElement } from './pdf-playback'
 import { DeferredPlaybackGate } from './deferred-playback-gate'
@@ -23,6 +23,7 @@ import {
   resolveScheduledResumePosition,
 } from '../common/playback-policy'
 import { resolvePlayerContentSource, shouldDisplaySecurityLock } from '../common/player-content-source'
+import { offlineHeartbeatLabel } from '../common/offline-heartbeat'
 import {
   computeSceneStageFrame,
   prepareElementForFadeIn,
@@ -93,6 +94,7 @@ export class Player {
   private statusSnapshot: HTMLElement | null = null
   private modeBanner: HTMLElement | null = null
   private securityLockOverlay: HTMLElement | null = null
+  private offlineHeartbeatIndicator: HTMLElement | null = null
   private currentCleanup?: () => void
   private playbackSession = 0
   private activeContentEpoch?: string
@@ -126,6 +128,7 @@ export class Player {
     this.statusSnapshot = document.getElementById('status-snapshot-time')
     this.modeBanner = document.getElementById('mode-banner')
     this.securityLockOverlay = document.getElementById('security-lock-overlay')
+    this.offlineHeartbeatIndicator = document.getElementById('offline-heartbeat-indicator')
 
     // The DOM is parsed before the first player-status IPC message arrives.
     // Keep the playback root inert during that interval so it cannot cover the
@@ -351,7 +354,7 @@ export class Player {
     this.showContentUnavailable(unavailable)
     if (shouldDisplaySecurityLock(status)) {
       this.clearScheduledPlayback('security-lock')
-      this.setActiveSource('none')
+      this.setActiveSource(status.offlineDefaultAllowed === true ? 'default' : 'none')
       return
     }
 
@@ -403,6 +406,9 @@ export class Player {
   }
 
   private reportAuthorityObservation(): void {
+    // Offline standby is deliberately not an acknowledgment of expired
+    // scheduled/Live authority, even when it uses the same cached bytes.
+    if (this.latestStatus && shouldDisplaySecurityLock(this.latestStatus)) return
     const request = this.authorityRequest
     if (!request || request.contentEpoch !== this.latestStatus?.contentEpoch || !window.darshan?.reportAuthorityObservation) return
     if (this.activeSource === 'default') {
@@ -1226,13 +1232,18 @@ export class Player {
   }
 
   private updateStatusOverlay(status: PlayerStatus): void {
-    const displaySecurityLock = shouldDisplaySecurityLock(status)
+    const heartbeatLabel = offlineHeartbeatLabel(status)
+    if (this.offlineHeartbeatIndicator) {
+      this.offlineHeartbeatIndicator.textContent = heartbeatLabel || ''
+      this.offlineHeartbeatIndicator.classList.toggle('hidden', !heartbeatLabel)
+    }
+    const displaySecurityLock = shouldDisplaySecurityLock(status) && status.offlineDefaultAllowed !== true
     const displayRuntimeStatus =
       status.state === 'PAIRED_RUNTIME' ||
       status.state === 'OFFLINE_USING_LAST_VALID_PAIRING' ||
       status.state === 'SOFT_RECOVERY'
     if (displaySecurityLock) {
-      this.showSecurityLock(status)
+      this.showSecurityLock()
     } else {
       this.hideSecurityLock()
     }
@@ -1259,7 +1270,7 @@ export class Player {
       this.modeBanner.classList.remove('hidden', 'emergency', 'default', 'offline')
 
       if (displaySecurityLock) {
-        this.modeBanner.textContent = 'SECURITY LOCK'
+        this.modeBanner.textContent = 'NO CONTENT ASSIGNED'
         this.modeBanner.classList.add('offline')
       } else if (status.mode === 'emergency') {
         this.modeBanner.textContent = 'EMERGENCY'
@@ -1280,54 +1291,23 @@ export class Player {
     }
   }
 
-  private showSecurityLock(status: PlayerStatus): void {
+  private showSecurityLock(): void {
     if (!this.securityLockOverlay) {
       return
     }
 
-    const reason = status.securityLock?.reason || 'Backend validation is required before playback can continue.'
-    const lastSuccess = status.securityLock?.lastBackendSuccessAt
-      ? new Date(status.securityLock.lastBackendSuccessAt).toLocaleString()
-      : 'not available'
-
+    // Content authorization still chooses source 'none' above. A disconnected
+    // public display needs a quiet empty state, not an operational error card.
+    // The exact lock reason remains available in status/diagnostics.
     this.securityLockOverlay.classList.remove('hidden')
-    this.securityLockOverlay.innerHTML = `
-      <div class="security-lock-card">
-        <div class="security-lock-eyebrow">Playback locked</div>
-        <h1>DARSHAN requires backend validation</h1>
-        <p>${this.escapeHtml(reason)}</p>
-        <div class="security-lock-meta">
-          <span>Last backend validation</span>
-          <strong>${this.escapeHtml(lastSuccess)}</strong>
-        </div>
-        <div class="security-lock-guidance">
-          Connect this player to the approved DARSHAN network. Playback will resume only after backend validation succeeds.
-        </div>
-      </div>
-    `
+    this.securityLockOverlay.classList.add('offline-standby')
+    if (!this.securityLockOverlay.querySelector('.darshan-standby')) {
+      this.securityLockOverlay.replaceChildren(createNoContentAssignedElement())
+    }
   }
 
   private hideSecurityLock(): void {
     this.securityLockOverlay?.classList.add('hidden')
-  }
-
-  private escapeHtml(value: string): string {
-    return value.replace(/[&<>"']/g, (char) => {
-      switch (char) {
-        case '&':
-          return '&amp;'
-        case '<':
-          return '&lt;'
-        case '>':
-          return '&gt;'
-        case '"':
-          return '&quot;'
-        case "'":
-          return '&#39;'
-        default:
-          return char
-      }
-    })
   }
 
   /**

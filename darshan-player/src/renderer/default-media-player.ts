@@ -13,6 +13,30 @@ import {
 
 export { resolveDefaultMediaSource, teardownDefaultMediaElementTree } from './default-media-helpers'
 
+export function createNoContentAssignedElement(): HTMLElement {
+  const container = document.createElement('div')
+  container.className = 'darshan-standby'
+
+  const artwork = document.createElement('img')
+  artwork.className = 'darshan-standby-artwork'
+  artwork.src = './standby-artwork.svg'
+  artwork.alt = ''
+  artwork.draggable = false
+
+  const logo = document.createElement('div')
+  logo.className = 'darshan-standby-name'
+  logo.textContent = 'DARSHAN'
+
+  const message = document.createElement('div')
+  message.className = 'darshan-standby-message'
+  message.textContent = 'No content assigned'
+
+  container.appendChild(artwork)
+  container.appendChild(logo)
+  container.appendChild(message)
+  return container
+}
+
 export interface DefaultMediaPlayerOptions {
   getContentEpoch?: () => string | undefined
   debugOverlay?: boolean
@@ -278,28 +302,7 @@ export class DefaultMediaPlayer {
       return
     }
 
-    const container = document.createElement('div')
-    container.className = 'darshan-standby'
-
-    const artwork = document.createElement('img')
-    artwork.className = 'darshan-standby-artwork'
-    artwork.src = './standby-artwork.svg'
-    artwork.alt = ''
-    artwork.draggable = false
-
-    const logo = document.createElement('div')
-    logo.className = 'darshan-standby-name'
-    logo.textContent = 'DARSHAN'
-
-    const message = document.createElement('div')
-    message.className = 'darshan-standby-message'
-    message.textContent = 'No content assigned'
-
-    container.appendChild(artwork)
-    container.appendChild(logo)
-    container.appendChild(message)
-
-    this.content.appendChild(container)
+    this.content.appendChild(createNoContentAssignedElement())
     this.markHealthy()
   }
 

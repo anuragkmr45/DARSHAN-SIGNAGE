@@ -1,0 +1,44 @@
+{
+  "status": "PASS",
+  "cohort": {
+    "status": "PASS",
+    "utc": "2026-12-10T08:07:52.727818+00:00",
+    "baseline_backend_running_strict_ready": true,
+    "new_backend_stopped": true,
+    "new_media_stopped_with_normal_witness": true,
+    "new_monitor_containers_stopped": true,
+    "existing_QA_gateway_stopped_last": true,
+    "volatile_EF_rule_removed": true,
+    "production_modified": false,
+    "new_or_old_volumes_removed": false
+  },
+  "media_normal_witness_id": "c7f55418-551b-4012-b219-aa91503e4278",
+  "media_guard_exit": {
+    "darshan-live-qa-watchdog@97172785-d17c-44bb-80e6-bbbe68230f7b.service": {
+      "Id": "darshan-live-qa-watchdog@97172785-d17c-44bb-80e6-bbbe68230f7b.service",
+      "ActiveState": "inactive",
+      "SubState": "dead",
+      "FragmentPath": "/etc/systemd/system/darshan-live-qa-watchdog@.service",
+      "Restart": "on-failure",
+      "MainPID": "0",
+      "Result": "success",
+      "ExecMainCode": "0",
+      "ExecMainStatus": "0"
+    },
+    "darshan-live-qa-witness@97172785-d17c-44bb-80e6-bbbe68230f7b.service": {
+      "Id": "darshan-live-qa-witness@97172785-d17c-44bb-80e6-bbbe68230f7b.service",
+      "ActiveState": "inactive",
+      "SubState": "dead",
+      "FragmentPath": "/etc/systemd/system/darshan-live-qa-witness@.service",
+      "Restart": "on-failure",
+      "MainPID": "0",
+      "Result": "success",
+      "ExecMainCode": "0",
+      "ExecMainStatus": "0"
+    }
+  },
+  "default_assignments_exactly_restored": true,
+  "raw_shutdown_sha256": "99109f32542e6ce7ca77529ba487410d2b285593e84599506ec241490920d709",
+  "tested_R36c_candidate_active": false,
+  "baseline_QA_R3_restored": true
+}

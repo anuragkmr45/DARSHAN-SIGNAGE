@@ -1,0 +1,88 @@
+{
+  "status": "PASS",
+  "scope": "Native Windows QA archives; official offline ASAR tooling; every base member compared; EXE shell unchanged. This is not a signed installer or final release package.",
+  "signature_qualification": "NOT RUN",
+  "chain": [
+    {
+      "version": "R36",
+      "status": "PASS",
+      "utc": "2026-12-10T07:24:00.322Z",
+      "asar_sha256": "16106fc9f7c9326b55eb7a42fb59154817748ba2b28f04763a17227eb05134f6",
+      "source_manifest_sha256": "88c07e1a12621755a21c467af6bb3184f27891f7efbd87d93113a08a1e309736",
+      "base_sha256": "d5ff72b571dc40d888ad091c6f3905c322463901dfadfca24cdd665322a2dd9d",
+      "base_members_checked": 6190,
+      "patched_members": 13,
+      "output": "C:\\Users\\anura_5ead20p\\AppData\\Local\\DARSHAN-QA-R2-20261205\\normal-player-uat-20261205\\evidence\\offline-default-build-r36\\player-r36.asar",
+      "no_exe_shell_changed": true,
+      "no_network_downloads": true
+    },
+    {
+      "version": "R36b",
+      "status": "PASS",
+      "utc": "2026-12-10T07:55:09.827Z",
+      "asar_sha256": "8d9b27623401d1fed4131b0f644705af55774974095e95f99e8d2469c46cb28f",
+      "source_manifest_sha256": "14b20047ea483bbf88d427842559e3c462eb9bd3050209dcc2e275e74b37186b",
+      "base_sha256": "16106fc9f7c9326b55eb7a42fb59154817748ba2b28f04763a17227eb05134f6",
+      "base_members_checked": 6192,
+      "patched_members": 1,
+      "output": "C:\\Users\\anura_5ead20p\\AppData\\Local\\DARSHAN-QA-R2-20261205\\normal-player-uat-20261205\\evidence\\offline-default-build-r36b\\player-r36b.asar",
+      "no_exe_shell_changed": true,
+      "no_network_downloads": true
+    },
+    {
+      "version": "R36c",
+      "status": "PASS",
+      "utc": "2026-12-10T07:58:13.566Z",
+      "asar_sha256": "397f409125676f9d5dde2d98570c93be40f2fdb36245a1f5f8475516e1b1f25e",
+      "source_manifest_sha256": "4a18d410e916917cba82bdb8aa4e0c1f63ac5f98be6047057a74d22e747a68e3",
+      "base_sha256": "8d9b27623401d1fed4131b0f644705af55774974095e95f99e8d2469c46cb28f",
+      "base_members_checked": 6192,
+      "patched_members": 4,
+      "output": "C:\\Users\\anura_5ead20p\\AppData\\Local\\DARSHAN-QA-R2-20261205\\normal-player-uat-20261205\\evidence\\offline-default-build-r36c\\player-r36c.asar",
+      "no_exe_shell_changed": true,
+      "no_network_downloads": true
+    }
+  ],
+  "final_compiled_patch_manifest": {
+    "manifest": {
+      "base_sha256": "8d9b27623401d1fed4131b0f644705af55774974095e95f99e8d2469c46cb28f",
+      "patches": [
+        {
+          "member": "dist/renderer/renderer/default-media-player.js",
+          "file": "member-0.bin",
+          "sha256": "1fdbd4b16c6ae03931b833bfbe922ea808eef15a5ec72678518d1655923baa56"
+        },
+        {
+          "member": "dist/renderer/renderer/player.js",
+          "file": "member-1.bin",
+          "sha256": "ceb5b14ebd026c424eb74dd390604cebfdfd2fe83466b91b2bddc1a49d6bfa4e"
+        },
+        {
+          "member": "dist/renderer/player.bundle.js",
+          "file": "member-2.bin",
+          "sha256": "e17f63ceff20b7f2e89202df1fb1b003bd0896ee94c44d3a4000d4a8056819b8"
+        },
+        {
+          "member": "dist/renderer/player-presentation.css",
+          "file": "member-3.bin",
+          "sha256": "92fea50e102e76dbfc46532faba38ed7b01df7534ef96fd284985c96d060fab6"
+        }
+      ]
+    },
+    "manifest_sha256": "4a18d410e916917cba82bdb8aa4e0c1f63ac5f98be6047057a74d22e747a68e3",
+    "scope": "Existing branded empty screen factory reused in offline lock overlay. No scheduled/Live guard change."
+  },
+  "retention_fix_patch_manifest": {
+    "base_asar_sha256": "16106fc9f7c9326b55eb7a42fb59154817748ba2b28f04763a17227eb05134f6",
+    "compiled_patch": [
+      {
+        "member": "dist/main/main/services/settings/default-media-service.js",
+        "file": "member-0.bin",
+        "sha256": "2e2bf0d8f248f05a5454da03d08c8aaa7bf1639de5aff17c9e06604578590bed"
+      }
+    ],
+    "input_manifest_sha256": "14b20047ea483bbf88d427842559e3c462eb9bd3050209dcc2e275e74b37186b",
+    "source_file_sha256": "f7c9ce53844a4e2c32e214a8405ee4ca7f36fded62605dca1a92d99899227e7e",
+    "change": "Release stale offline default retention after concurrent identity/default clear; independent review PASS; regression RED\u219250suiteGREEN"
+  }
+}

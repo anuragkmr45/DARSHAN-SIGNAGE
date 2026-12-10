@@ -1224,7 +1224,7 @@
       }
     ]
   },
-  "latest_recorded_utc": "2026-12-09T16:42:18.544128+00:00",
+  "latest_recorded_utc": "2026-12-10T08:13:21.201593+00:00",
   "live_active_trace_20261209": {
     "qualification_path": "outputs/cms-issues-20261205-r2/live-active-trace-20261209-r1/LIVE-ACTIVE-TRACE-QUALIFICATION-r1.json",
     "qualification_sha256": "d1168df5e36af5c27644bc50337276010ca21c5ed2d725c4f89f74c8da4096c9",
@@ -2280,5 +2280,86 @@
     "final_restoration": "PASS",
     "source_unchanged": true,
     "persistent_network_change": false
+  },
+  "offline_default_branded_empty_20261210_r36c": {
+    "recorded_utc": "2026-12-10T08:13:21.201593+00:00",
+    "qualification": "qa-artifacts/evidence/offline-default-heartbeat-20261210-r36c/QUALIFICATION.json",
+    "manifest_sha256": "07767e9e62e296a88a9e3212dd2b83fa2b7e1bd145f319fdccf7ae80f086d326",
+    "decision": "CANDIDATE ONLY",
+    "checks": [
+      {
+        "check": "Verified assigned cached default remains visible after forced offline purge",
+        "status": "PASS"
+      },
+      {
+        "check": "Same branded monitor/DARSHAN/No content assigned page offline on final R36c",
+        "status": "PASS"
+      },
+      {
+        "check": "Small last-acknowledged-heartbeat badge, unchanged timestamp offline",
+        "status": "PASS"
+      },
+      {
+        "check": "Automatic recovery and exact default assignment restoration without refresh",
+        "status": "PASS"
+      },
+      {
+        "check": "Identity-clear retention race regression and fix",
+        "status": "PASS"
+      },
+      {
+        "check": "Live source selection",
+        "status": "SIMULATED"
+      },
+      {
+        "check": "Actual Windows R36 moving Live across70 successful renewals",
+        "status": "PASS"
+      },
+      {
+        "check": "Exact normal CMS backend Take Down,13 teardown checks, default restoration",
+        "status": "PASS"
+      },
+      {
+        "check": "Valid old receiver renewal/ticket denial with signed positive controls",
+        "status": "PASS"
+      },
+      {
+        "check": "R36 first receiver connection in current bounded case",
+        "status": "PASS"
+      },
+      {
+        "check": "Historical initial-connection failure permanently diagnosed/fixed",
+        "status": "NOT RUN"
+      },
+      {
+        "check": "Permanent physical Wi-Fi reply-loss remedy",
+        "status": "BLOCKED"
+      },
+      {
+        "check": "Raw publisher transport harness continuity assertion",
+        "status": "FAIL"
+      },
+      {
+        "check": "Final R36c full Live run",
+        "status": "NOT RUN"
+      },
+      {
+        "check": "CMS GUI click, native source chooser and audio",
+        "status": "NOT RUN"
+      },
+      {
+        "check": "Fleet/capacity/soak/production/recovery qualification",
+        "status": "NOT RUN"
+      },
+      {
+        "check": "Signed production installer and final release packaging",
+        "status": "NOT RUN"
+      },
+      {
+        "check": "Original profile/certificates/cache/autostart and cohort restoration",
+        "status": "PASS"
+      }
+    ],
+    "final_ASAR_sha256": "397f409125676f9d5dde2d98570c93be40f2fdb36245a1f5f8475516e1b1f25e"
   }
 }

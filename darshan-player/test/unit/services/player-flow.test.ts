@@ -232,6 +232,52 @@ describe('Player Flow', () => {
     expect(send.called).to.equal(false)
   })
 
+  it('offline authority expiry keeps only verified assigned default bytes without granting scheduled or Live playback', async () => {
+    const crypto = require('crypto')
+    const { getPlayerFlow } = require('../../../src/main/services/player-flow')
+    const { getSecurePlaybackGuard } = require('../../../src/main/services/secure-playback-guard')
+    const { getContentOwner } = require('../../../src/main/services/playback/content-owner')
+    const { getCacheManager } = require('../../../src/main/services/cache/cache-manager')
+    const { getDefaultMediaService } = require('../../../src/main/services/settings/default-media-service')
+    const { getPairingService } = require('../../../src/main/services/pairing-service')
+    const { resolvePlayerContentSource } = require('../../../src/common/player-content-source')
+    const id = '33333333-3333-4333-8333-333333333333', bytes = Buffer.from('verified assigned standby')
+    const hash = crypto.createHash('sha256').update(bytes).digest('hex')
+    const directory = path.join(tempDir, 'cache', 'media')
+    fs.mkdirSync(directory, { recursive: true })
+    const file = path.join(directory, `${id}.__revision__.${hash}.bin`)
+    fs.writeFileSync(file, bytes)
+    fs.writeFileSync(path.join(directory, 'expired-schedule.bin'), 'old scheduled bytes')
+    const manager = getCacheManager(), defaults = getDefaultMediaService(), guard = getSecurePlaybackGuard(), flow = getPlayerFlow()
+    sandbox.stub(getPairingService(), 'isPairedDevice').returns(true)
+    defaults.current = { media_id: id, version: 'assigned-version', media: { id, type: 'IMAGE', sha256: hash, size: bytes.length,
+      local_path: file, local_url: require('url').pathToFileURL(file).toString() } }
+    defaults.currentVerified = true
+    flow.state = 'PAIRED_RUNTIME'
+    await require('../../../src/main/services/device-state-store').getDeviceStateStore().update({
+      deviceId: '11111111-1111-4111-8111-111111111111', lifecycleState: 'PAIRED_RUNTIME',
+    })
+    guard.markPlaybackAuthoritySuccess('existing-accepted-control', 120000)
+    guard.invalidatePlaybackAuthority('suspend')
+    const expired = guard.getStatus()
+    expect(expired.locked).to.equal(true)
+    try {
+      await flow.handleSecurePlaybackStatus(expired)
+      await flow.handleSecurePlaybackPurgeRequest(expired)
+      const status = flow.getStatus()
+      expect(status.securityLock.locked).to.equal(true)
+      expect(status.offlineDefaultAllowed).to.equal(true)
+      expect(status.mode).to.equal('default')
+      expect(resolvePlayerContentSource(status)).to.equal('default')
+      expect(getContentOwner().getOwner()).to.equal('blocked')
+      expect(fs.readFileSync(file)).to.deep.equal(bytes)
+      expect(fs.existsSync(path.join(directory, 'expired-schedule.bin'))).to.equal(false)
+      defaults.clearIdentityBoundState()
+      expect(defaults.getCurrent().media_id).to.equal(null)
+      expect(manager.isOfflineDefaultRetained(`${id}.__revision__.${hash}`)).to.equal(false)
+    } finally { guard.reset() }
+  })
+
   it('TD-24 an ordinary status read at the authority deadline stops PlayerFlow before the timer callback', () => {
     const { getPlayerFlow } = require('../../../src/main/services/player-flow')
     const { getSecurePlaybackGuard } = require('../../../src/main/services/secure-playback-guard')

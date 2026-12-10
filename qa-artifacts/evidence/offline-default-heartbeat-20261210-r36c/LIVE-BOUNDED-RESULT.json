@@ -1,0 +1,178 @@
+{
+  "status": "PASS",
+  "scope": "One bounded actual Windows Live case; source chooser SIMULATED; temporary scoped HTTPS-reply EF treatment; no permanent network fix claim",
+  "receiver_renewals": {
+    "successful": 70,
+    "failures": 0,
+    "max_elapsed_ms": 459.10229999991134
+  },
+  "renderer_lease_pulses": {
+    "count": 186,
+    "null_count": 0,
+    "maximum_gap_ms": 1022.0390999999363
+  },
+  "live_disconnected_invalidations": 1,
+  "receiver_startup_stage_events": [
+    {
+      "utc": "2026-12-10T07:43:34.463Z",
+      "target_id": "D82C324C1245700806CC4808D8FC06D9",
+      "event": "RECEIVER_STAGE",
+      "stage": "RECEIVER_START",
+      "timestamp": 1796888569737.461
+    },
+    {
+      "utc": "2026-12-10T07:43:34.463Z",
+      "target_id": "D82C324C1245700806CC4808D8FC06D9",
+      "event": "RECEIVER_STAGE",
+      "stage": "GRANT_ACCEPTED",
+      "timestamp": 1796888569748.963
+    },
+    {
+      "utc": "2026-12-10T07:43:34.464Z",
+      "target_id": "D82C324C1245700806CC4808D8FC06D9",
+      "event": "RECEIVER_STAGE",
+      "stage": "SIGNAL_JOINED",
+      "timestamp": 1796888570516.159
+    },
+    {
+      "utc": "2026-12-10T07:43:34.464Z",
+      "target_id": "D82C324C1245700806CC4808D8FC06D9",
+      "event": "RECEIVER_STAGE",
+      "stage": "ROOM_CONNECTED",
+      "timestamp": 1796888570767.438
+    },
+    {
+      "utc": "2026-12-10T07:43:34.465Z",
+      "target_id": "D82C324C1245700806CC4808D8FC06D9",
+      "event": "RECEIVER_STAGE",
+      "stage": "SIGNAL_CONNECTED",
+      "timestamp": 1796888570768.496
+    },
+    {
+      "utc": "2026-12-10T07:43:34.465Z",
+      "target_id": "D82C324C1245700806CC4808D8FC06D9",
+      "event": "RECEIVER_STAGE",
+      "stage": "SUBSCRIBE_REQUESTED",
+      "timestamp": 1796888570770.27
+    },
+    {
+      "utc": "2026-12-10T07:43:34.466Z",
+      "target_id": "D82C324C1245700806CC4808D8FC06D9",
+      "event": "RECEIVER_STAGE",
+      "stage": "TRACK_SUBSCRIBED",
+      "timestamp": 1796888570954.073
+    },
+    {
+      "utc": "2026-12-10T07:43:34.466Z",
+      "target_id": "D82C324C1245700806CC4808D8FC06D9",
+      "event": "RECEIVER_STAGE",
+      "stage": "VIDEO_WAITING",
+      "timestamp": 1796888570959.308
+    },
+    {
+      "utc": "2026-12-10T07:43:34.466Z",
+      "target_id": "D82C324C1245700806CC4808D8FC06D9",
+      "event": "RECEIVER_STAGE",
+      "stage": "VIDEO_METADATA",
+      "timestamp": 1796888571011.902
+    },
+    {
+      "utc": "2026-12-10T07:43:34.466Z",
+      "target_id": "D82C324C1245700806CC4808D8FC06D9",
+      "event": "RECEIVER_STAGE",
+      "stage": "VIDEO_LOADED_DATA",
+      "timestamp": 1796888571012.015
+    },
+    {
+      "utc": "2026-12-10T07:43:34.466Z",
+      "target_id": "D82C324C1245700806CC4808D8FC06D9",
+      "event": "RECEIVER_STAGE",
+      "stage": "VIDEO_PLAYING",
+      "timestamp": 1796888571012.622
+    },
+    {
+      "utc": "2026-12-10T07:43:34.466Z",
+      "target_id": "D82C324C1245700806CC4808D8FC06D9",
+      "event": "RECEIVER_STAGE",
+      "stage": "VIDEO_PLAY_STARTED",
+      "timestamp": 1796888571012.778
+    },
+    {
+      "utc": "2026-12-10T07:43:34.467Z",
+      "target_id": "D82C324C1245700806CC4808D8FC06D9",
+      "event": "RECEIVER_STAGE",
+      "stage": "FRAME_CALLBACK",
+      "timestamp": 1796888571061.989
+    },
+    {
+      "utc": "2026-12-10T07:45:56.717Z",
+      "target_id": "D82C324C1245700806CC4808D8FC06D9",
+      "event": "RECEIVER_STAGE",
+      "stage": "TRACK_UNSUBSCRIBED",
+      "timestamp": 1796888756715.609
+    },
+    {
+      "utc": "2026-12-10T07:45:56.717Z",
+      "target_id": "D82C324C1245700806CC4808D8FC06D9",
+      "event": "RECEIVER_STAGE",
+      "stage": "VIDEO_UNSUBSCRIBED",
+      "timestamp": 1796888756715.998
+    }
+  ],
+  "native_summary": {
+    "matching_live_samples": 281,
+    "first_live_utc": "2026-12-10T07:43:34.554Z",
+    "last_live_utc": "2026-12-10T07:45:56.440Z",
+    "receiver_progress": [
+      {
+        "target_id": "D82C324C1245700806CC4808D8FC06D9",
+        "samples": 281,
+        "first_frames": 414,
+        "last_frames": 1758,
+        "decoded_frames_advanced": true,
+        "distinct_pixel_hashes": 281,
+        "healthy_samples": 281
+      }
+    ],
+    "moving_decoded_receiver_pixels_observed": true,
+    "first_default_after_live_utc": "2026-12-10T07:45:57.470Z",
+    "CMS_take_down_causality": "Root must correlate exact normal CMS commit; sampler makes no mutations."
+  },
+  "CMS_take_down_commit_utc": "2026-12-10T07:45:56.538Z",
+  "default_restoration_delay_ms": 932.0,
+  "publisher_raw_status": "FAIL_PUBLISHER_TRANSPORT",
+  "publisher_raw_preserved": true,
+  "publisher_pre_commit_sample_count": 186,
+  "publisher_pre_commit_all_PUBLISHING": true,
+  "raw_harness_cutoff_issue": "Raw harness includes post-TakeDown RECONNECTING before terminal410 in continuity assertion; kept FAIL; exact committed-boundary analysis separate",
+  "initial_failure_permanent_fix": "NOT RUN: historical initial failure not reproduced in this case; no fabricated measured cause",
+  "physical_unobstructed_desktop_and_audio": "NOT RUN",
+  "fleet_soak_AP_internals": "NOT RUN",
+  "live_disconnected_invalidations_pre_take_down": 0,
+  "live_disconnected_invalidations_after_take_down": 1,
+  "expected_post_take_down_disconnect_events": [
+    {
+      "sequence": 1870,
+      "utc": "2026-12-10T07:45:56.717Z",
+      "monotonic_ms": 1138841.4784,
+      "event": "INVALIDATE_BEGIN",
+      "call": 782,
+      "object_id": 1,
+      "authority_object_id": 2,
+      "task_id": null,
+      "timer_id": 380,
+      "epoch": 39,
+      "phase": "LIVE",
+      "allowed": true,
+      "disposed": false,
+      "lease_remaining_ms": 8476.354999999981,
+      "boundary_remaining_ms": 888232.0742999997,
+      "renderer_pulse_age_ms": 0.17790000000968575,
+      "media_healthy_age_ms": 941.5221000001766,
+      "fallback_ready_field": true,
+      "reason": "LIVE_DISCONNECTED"
+    }
+  ],
+  "initial_receiver_attempts": 1,
+  "initial_receiver_deadline_failures": 0
+}

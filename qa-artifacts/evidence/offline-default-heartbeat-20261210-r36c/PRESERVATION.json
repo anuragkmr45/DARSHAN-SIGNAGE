@@ -1,0 +1,41 @@
+{
+  "status": "PASS",
+  "utc": "2026-12-10T08:08:10.0975691Z",
+  "scope": "Original QA profile + actual personal profile files + startup after original restart",
+  "original_config_sha256": "5CBB47DE47EC2A9772C6F4E4109C1EB3A4ED526F68D6AADAD704AF3B5C84F021",
+  "task_sha256": "99806154A1F7410E315FED35C1C28A874060621EDB4794F177FAF893A5D6D15D",
+  "registry_sha256": "A57D54D5AA5F0D71C8C3C5E0CA73EA7B14200C81FB7B81DC917CC9FCDFB9DA4F",
+  "protected_files_unchanged": 6,
+  "personal_profile_files_unchanged": 46,
+  "cache_bytes_fileid_creation_lastwrite_unchanged": true,
+  "config_acl_unchanged": true,
+  "execution_policy_unchanged": true,
+  "processes": [
+    {
+      "ProcessId": 4392,
+      "ParentProcessId": 14012,
+      "SessionId": 1,
+      "ExecutablePath": "C:\\Users\\anura_5ead20p\\AppData\\Local\\DARSHAN-QA-R2-20261205\\runtime-cache-quit-fix-20261208-r3\\DARSHAN-Player.exe"
+    },
+    {
+      "ProcessId": 3824,
+      "ParentProcessId": 4392,
+      "SessionId": 1,
+      "ExecutablePath": "C:\\Users\\anura_5ead20p\\AppData\\Local\\DARSHAN-QA-R2-20261205\\runtime-cache-quit-fix-20261208-r3\\DARSHAN-Player.exe"
+    },
+    {
+      "ProcessId": 10504,
+      "ParentProcessId": 4392,
+      "SessionId": 1,
+      "ExecutablePath": "C:\\Users\\anura_5ead20p\\AppData\\Local\\DARSHAN-QA-R2-20261205\\runtime-cache-quit-fix-20261208-r3\\DARSHAN-Player.exe"
+    },
+    {
+      "ProcessId": 13212,
+      "ParentProcessId": 4392,
+      "SessionId": 1,
+      "ExecutablePath": "C:\\Users\\anura_5ead20p\\AppData\\Local\\DARSHAN-QA-R2-20261205\\runtime-cache-quit-fix-20261208-r3\\DARSHAN-Player.exe"
+    }
+  ],
+  "final_candidate_asar_sha256": "397F409125676F9D5DDE2D98570C93BE40F2FDB36245A1F5F8475516E1B1F25E",
+  "candidate_active": false
+}

@@ -122,6 +122,13 @@ export class CacheManager {
   private purgeCompletions = new Set<Promise<void>>()
   private pinVerifications = new Set<Promise<CachePinReadiness>>()
   private hashReaders = new Set<fs.ReadStream>()
+  private offlineDefaultKey?: string
+
+  isOfflineDefaultRetained(cacheKey: string): boolean {
+    return this.offlineDefaultKey === cacheKey && this.entries.has(cacheKey)
+  }
+
+  releaseOfflineDefault(): void { this.offlineDefaultKey = undefined }
   private ordinaryAdds = new Map<string, { fingerprint: string; promise: Promise<void>; signal?: AbortSignal }>()
   private httpsAgent: ReturnType<typeof createTransportHttpsAgent>
   private invalidationListeners = new Set<() => void>()
@@ -1267,7 +1274,7 @@ export class CacheManager {
   }
 
   private isProtected(cacheKey: string): boolean {
-    return this.nowPlaying.has(cacheKey) || this.isPinned(cacheKey)
+    return cacheKey === this.offlineDefaultKey || this.nowPlaying.has(cacheKey) || this.isPinned(cacheKey)
   }
 
   private assertPinnedHash(cacheKey: string, sha256: string): void {
@@ -1415,8 +1422,21 @@ export class CacheManager {
     }
   }
 
-  async clear(force: boolean = false): Promise<void> {
+  async clear(force: boolean = false, offlineDefault?: CachePinAsset): Promise<void> {
     if (force) {
+      // One explicitly assigned default may survive offline expiry. Verify it
+      // before the existing mutation fence; recheck its exact file identity
+      // after all fenced work settles. No other pins/approved streams survive.
+      let retained: { key: string; entry: CacheEntry; stat: fs.Stats } | undefined
+      if (offlineDefault) {
+        try {
+          const file = await this.getVerified(offlineDefault.cacheKey, offlineDefault.sha256, offlineDefault.size ?? 0)
+          const entry = this.entries.get(offlineDefault.cacheKey)
+          if (file && entry?.localPath === file && path.dirname(file) === this.cacheDir) {
+            retained = { key: offlineDefault.cacheKey, entry, stat: fs.lstatSync(file) }
+          }
+        } catch { /* Missing/corrupt/invalidated standby is not retained. */ }
+      }
       let complete!: () => void
       let fail!: (error: unknown) => void
       const completion = new Promise<void>((resolve, reject) => { complete = resolve; fail = reject })
@@ -1426,6 +1446,7 @@ export class CacheManager {
       this.activePurges++
       try {
         this.invalidatePendingWrites()
+        this.offlineDefaultKey = undefined
         // Released owners can still own an open verification reader. Keep
         // their operation barrier independently of the current pin registry.
         const verifications = [...this.pinVerifications]
@@ -1438,12 +1459,29 @@ export class CacheManager {
         // and approved streams have their own cleanup. Join complete mutations
         // that existed at the fence, not merely HTTP/pipeline promises.
         await Promise.allSettled([...this.inFlight.values(), ...verifications])
+        if (retained) {
+          try {
+            const now = fs.lstatSync(retained.entry.localPath), before = retained.stat
+            if (!now.isFile() || now.isSymbolicLink() || this.entries.get(retained.key) !== retained.entry ||
+              now.dev !== before.dev || now.ino !== before.ino || now.size !== before.size ||
+              now.mtimeMs !== before.mtimeMs || now.ctimeMs !== before.ctimeMs) retained = undefined
+          } catch { retained = undefined }
+        }
         if (fs.existsSync(this.cacheDir)) {
-          fs.rmSync(this.cacheDir, { recursive: true, force: true })
+          if (retained) {
+            for (const name of fs.readdirSync(this.cacheDir)) {
+              const file = path.join(this.cacheDir, name)
+              if (file !== retained.entry.localPath) fs.rmSync(file, { recursive: true, force: true })
+            }
+          } else fs.rmSync(this.cacheDir, { recursive: true, force: true })
         }
         ensureDir(this.cacheDir)
         this.entries.clear()
         this.nowPlaying.clear()
+        if (retained) {
+          this.entries.set(retained.key, retained.entry)
+          this.offlineDefaultKey = retained.key
+        }
         complete()
       } catch (error) {
         fail(error)
