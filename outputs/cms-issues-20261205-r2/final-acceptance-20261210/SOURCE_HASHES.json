@@ -1,0 +1,23 @@
+{
+  "status": "PASS",
+  "source_commit": "62a553236cf606f130a08942f8a12ab9add1a728",
+  "sha256": {
+    "darshan-cms/src/components/schedule-creator/StepScheduleDetails.tsx": "05383cdd4a56e3c384d74b1dab36c2bd6d2f0d7d42cbfb67d6316a05ac0e970c",
+    "darshan-cms/src/components/schedule-creator/StepScreenSelect.tsx": "78690648f2cd9a8fbcb0dd06653359e0747c515a77e1af96312fc489a0e68b2e",
+    "darshan-cms/src/pages/ScheduleCreator.tsx": "aa67815adafa88f1525b09be2a003a3498ac6eb28f670128fa1b3b084ddd6c49",
+    "darshan-server/src/routes/device-telemetry.ts": "aef6c6677cac7665b75615a7a1802431f5b8aa6f380a54e2bc5926a8fda23b93",
+    "darshan-server/src/utils/resolved-media.ts": "e05518ffb7af33a8e1f4afc1a7f16aaaa834be77fbfb4d2c0d5ee92ed7a6f20a"
+  },
+  "loaded_CMS_build": {
+    "status": "PASS",
+    "index_sha256": "6e3c4c5898df7ca6674c92f0a6997d5c35b446711b1e36d75ecaf2c011be3204",
+    "scripts": {
+      "/assets/index-BOjPaudS.js": "c99b1db36f8862a253aa31fc2c5dc8f07925c01e04d102dc1a8e4d3e6badac6b"
+    },
+    "browser_loaded_script": "/assets/index-BOjPaudS.js",
+    "source_parent": "009d1e4",
+    "includes_sprint_target_validation_and_preset_indicator": true
+  },
+  "Player_ASAR_sha256": "397f409125676f9d5dde2d98570c93be40f2fdb36245a1f5f8475516e1b1f25e",
+  "raw_component_scope": "Not full cohort or installer qualification"
+}

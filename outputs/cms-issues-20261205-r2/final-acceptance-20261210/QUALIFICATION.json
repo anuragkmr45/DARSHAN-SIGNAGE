@@ -1,0 +1,630 @@
+{
+  "status": "FAIL",
+  "decision": "NO-GO",
+  "scope": "Final release acceptance; source fixes and offlineCMSinput are narrower candidates",
+  "start_utc": "2026-12-10T09:21:43Z",
+  "deadline_utc": "2026-12-10T11:21:43Z",
+  "report_generated_utc": "2026-12-10T10:58:15.510435+00:00",
+  "source_commits": [
+    "dac968687bd609dc001df3fb260086851b68a672",
+    "62a553236cf606f130a08942f8a12ab9add1a728"
+  ],
+  "branch": "release-01",
+  "push": "NOT RUN",
+  "player_asar_sha256": "397f409125676f9d5dde2d98570c93be40f2fdb36245a1f5f8475516e1b1f25e",
+  "cms_input": {
+    "status": "PASS",
+    "artifact_scope": "Offline CMS build input only; NOT the six-role single-VM FDE deployment package",
+    "path": "/home/hexmon/Desktop/DARSHAN-SIGNAGE/out/final-acceptance-20261210/2026-12-10-62a5532-cms-input",
+    "source_commit": "62a553236cf606f130a08942f8a12ab9add1a728",
+    "release": "2026-12-10-62a5532-cms-input",
+    "decision": "CANDIDATE ONLY",
+    "manifest_sha256": "dd6bb5da1f689c0eea87f5b95b2da8ad09e007846a0e172bb9e2faa18364646f",
+    "verifier_sha256": "ff2d33614db24d6f7cd6c9eaaa116350776ceae4985a767bb40da7dcb0094eb9",
+    "cms_artifact_manifest_sha256": "42c5b67f83e3676c6f6e3068331db9e104839fc8d775f3cbdb7ba9eb40dfaa51",
+    "files": 143,
+    "signature_verified_with_existing_pinned_trust": true,
+    "full_bundle": "BLOCKED",
+    "new_windows_installer": "BLOCKED",
+    "signed_files": 143,
+    "total_files": 145,
+    "files_definition": "Manifest-covered143 payload files;145regularfiles including outermanifest+signature"
+  },
+  "checks": [
+    {
+      "id": "Access/source/checkpoint",
+      "status": "PASS",
+      "result": "Resumed009d1e4 and existing QA records; recorded09:21:43UTC start and11:21:43UTC deadline. Source now dac9686 CMS +62a5532 Backend.",
+      "next_action": "No push.",
+      "evidence": ""
+    },
+    {
+      "id": "Access/Windows",
+      "status": "PASS",
+      "result": "Existing approved SSH, signed-in session1 and exact R36c ASAR verified; original task/profile restored afterward.",
+      "next_action": "",
+      "evidence": "windows-original-restored-final-sprint-r1.json"
+    },
+    {
+      "id": "Access/Ubuntu",
+      "status": "PASS",
+      "result": "Existing scoped root broker authenticated locally, expires approximately11:23UTC; no password recorded.",
+      "next_action": "None",
+      "evidence": ""
+    },
+    {
+      "id": "Access/accounts",
+      "status": "BLOCKED",
+      "result": "Normal SUPER_ADMIN and Operator available; actual ADMIN absent. Disposable ADMIN creation/password-entry handoff was not supplied.",
+      "next_action": "Provide normal disposable ADMIN account via required human credential entry.",
+      "evidence": ""
+    },
+    {
+      "id": "Access/browser chooser and audio",
+      "status": "BLOCKED",
+      "result": "No controllable normal trusted Chrome/Edge chooser session/manual test-window selection supplied.",
+      "next_action": "Complete normal chooser/microphone/shared-audio journey; generated source does not replace it.",
+      "evidence": ""
+    },
+    {
+      "id": "Access/fleet and capacity",
+      "status": "NOT RUN",
+      "result": "One actual player and one simultaneous QA source used;10\u201315players and approved fleet/broadcast capacity not established.",
+      "next_action": "Provide actual fleet/capacity approval.",
+      "evidence": ""
+    },
+    {
+      "id": "Access/wired network",
+      "status": "NOT RUN",
+      "result": "Only Wi-Fi available; unavailable Ethernet was not repeatedly requested.",
+      "next_action": "Run wired production-equivalent qualification separately.",
+      "evidence": ""
+    },
+    {
+      "id": "CMS2/image video PDF upload",
+      "status": "PASS",
+      "result": "All three uploaded through normal CMS file chooser and became Ready; real video Preparing state and upload-complete message observed.",
+      "next_action": "",
+      "evidence": "upload-three-ready-1280.png"
+    },
+    {
+      "id": "CMS2/genuine rejection",
+      "status": "PASS",
+      "result": "Intentionally corrupt disposable MP4 was saved with VIDEO_TRANSCODE_FAILED/Needs attention; did not falsely label saved pending uploads as failed.",
+      "next_action": "",
+      "evidence": "upload-genuine-rejection-1280.png"
+    },
+    {
+      "id": "CMS2/compact responsive feedback",
+      "status": "PASS",
+      "result": "Actual390/820/1280px screenshots inspected: readable compact feedback and reachable actions, no measured modal layout defect requiring a redesign.",
+      "next_action": "",
+      "evidence": "upload-image-390-before.png"
+    },
+    {
+      "id": "CMS2/automatic freshness",
+      "status": "PASS",
+      "result": "Uploads, Ready/previews and deleted/restored media updated in the same SPA without manual business-data refresh.",
+      "next_action": "",
+      "evidence": "upload-video-progress-820.png"
+    },
+    {
+      "id": "CMS6/password reset",
+      "status": "BLOCKED",
+      "result": "Reset form was handed to operator. No reported human New password+Confirm submission; old/new reset sign-in and session-contract checks not completed.",
+      "next_action": "Complete browser credential-entry/submission and old-fails/new-works checks. Normal Operator sign-in alone is not reset proof.",
+      "evidence": ""
+    },
+    {
+      "id": "CMS15/actual ADMIN full layout journey",
+      "status": "BLOCKED",
+      "result": "Actual ADMIN unavailable; SUPER_ADMIN and Operator were not substituted.",
+      "next_action": "Complete department/private layout, media, screens, timing, review, submit/approval and native output as actual ADMIN.",
+      "evidence": ""
+    },
+    {
+      "id": "CMS15/unauthorized reuse",
+      "status": "PASS",
+      "result": "Normal Operator sign-in received403 for private source request with friendly original-unchanged message.",
+      "next_action": "",
+      "evidence": "operator-private-reschedule-denied.png"
+    },
+    {
+      "id": "CMS18/legitimate references",
+      "status": "PASS",
+      "result": "Normal Delete for the referenced QA PDF was rejected with Media in use/removal guidance.",
+      "next_action": "",
+      "evidence": "referenced-pdf-delete-blocked.png"
+    },
+    {
+      "id": "CMS18/remove references normally",
+      "status": "PASS",
+      "result": "Replaced image with PDF through normal authoring slots. The removed image then soft-deleted successfully; no database reference erasure.",
+      "next_action": "",
+      "evidence": "deleted-image-preview-actual.png"
+    },
+    {
+      "id": "CMS18/soft delete preview restore",
+      "status": "PASS",
+      "result": "Auto11\u219210files, Deleted Media retained preview, Close/Cancel and Restore\u219211files worked normally.",
+      "next_action": "",
+      "evidence": "deleted-image-preview-actual.png"
+    },
+    {
+      "id": "CMS18/permanent delete confirmation Cancel",
+      "status": "PASS",
+      "result": "Exact-name confirmation shown with disabled destructive action; Cancel preserved image, then normal Restore succeeded.",
+      "next_action": "None",
+      "evidence": ""
+    },
+    {
+      "id": "CMS18/permanent delete final action",
+      "status": "BLOCKED",
+      "result": "Final irreversible deletion not performed; required action-time human confirmation unavailable.",
+      "next_action": "Obtain action-time confirmation for the specifically disposable item.",
+      "evidence": ""
+    },
+    {
+      "id": "CMS18/publication-only reference teardown",
+      "status": "NOT RUN",
+      "result": "Authoring-reference protection and final publication teardown verified separately; publication-only reference after authoring removal not isolated.",
+      "next_action": "Run bounded publication-reference lifecycle without deleting reference rows.",
+      "evidence": ""
+    },
+    {
+      "id": "CMS18/migration0076 ledger",
+      "status": "NOT RUN",
+      "result": "No migration/reset was run in this sprint; existing applied database and prior migration evidence preserved.",
+      "next_action": "Use normal ledger/procedure if additional migration validation is needed.",
+      "evidence": ""
+    },
+    {
+      "id": "Timing/preset actual fields",
+      "status": "PASS",
+      "result": "Today +2min\u2192day end; Tomorrow full next day; remaining week\u2192Monday and month\u2192next1st verified in actual browser.",
+      "next_action": "",
+      "evidence": "reschedule-review-before-submit.png"
+    },
+    {
+      "id": "Timing/preset selected feedback",
+      "status": "PASS",
+      "result": "Fixed active aria-pressed/style bound to exact applied values. Actual switching showed selected state; controlled repeated/current-time/manual-edit cases passed.",
+      "next_action": "None",
+      "evidence": ""
+    },
+    {
+      "id": "Timing/calendar edge cases",
+      "status": "SIMULATED",
+      "result": "Reused unchanged clock-controlled timezone/DST/leap/month/year/cross-midnight/past-start tests; no actual clock changes.",
+      "next_action": "Not native time advancement.",
+      "evidence": ""
+    },
+    {
+      "id": "Timing/manual date-entry actual",
+      "status": "NOT RUN",
+      "result": "One automation date-fill attempt reverted and was retained as a harness limitation; not called a product failure or actual manual-edit PASS.",
+      "next_action": "Complete actual native date-entry journey.",
+      "evidence": ""
+    },
+    {
+      "id": "Timing/conflicts and dirty draft controlled",
+      "status": "SIMULATED",
+      "result": "Controlled availability, conflicts, failed reads and stale-result ownership checks passed.",
+      "next_action": "Actual additional conflict permutations remain unrun.",
+      "evidence": ""
+    },
+    {
+      "id": "Timing/review availability again",
+      "status": "PASS",
+      "result": "Normal Check availability again refreshed checked-at and preserved name/content/screens/timing; submit repeated authoritative availability check.",
+      "next_action": "",
+      "evidence": "reschedule-review-before-submit.png"
+    },
+    {
+      "id": "Timing/backend interruption automatic recovery",
+      "status": "NOT RUN",
+      "result": "Cohort switch temporarily produced preserved/stale availability; a subsequent preset interval change obtained fresh data. Automatic recovery of that unchanged background interval was not established.",
+      "next_action": "Verify unchanged dirty-draft automatic recovery in one foreground SPA.",
+      "evidence": ""
+    },
+    {
+      "id": "Screens/current state and timeline",
+      "status": "PASS",
+      "result": "Actual no-current-window inspection and honest published-snapshot-only empty timeline observed while only an approved future reservation existed.",
+      "next_action": "Busy-current/overlapping actual permutations not completed.",
+      "evidence": ""
+    },
+    {
+      "id": "Screens/unavailable copied targets",
+      "status": "SIMULATED",
+      "result": "Fixed complete authorized-list proof, explicit unavailable-target removal and failed-read blocking; held-write invalidation and revoked read fixtures passed.",
+      "next_action": "None",
+      "evidence": ""
+    },
+    {
+      "id": "Reschedule1/Replay removed",
+      "status": "PASS",
+      "result": "Actual Queue drawer shows Reschedule only; legacy Replay links retain blank-time Reschedule semantics.",
+      "next_action": "None",
+      "evidence": ""
+    },
+    {
+      "id": "Reschedule2/Screens entry notice",
+      "status": "PASS",
+      "result": "Starts at Screens with previous screen selected and friendly copied-draft/original-unchanged notice.",
+      "next_action": "",
+      "evidence": "reschedule-final-screens.png"
+    },
+    {
+      "id": "Reschedule3/copied fields",
+      "status": "PASS",
+      "result": "Original name, description, Normal priority, layout/media and screen were preserved before edits; copied records used new presentation/schedule identities.",
+      "next_action": "None",
+      "evidence": ""
+    },
+    {
+      "id": "Reschedule4/denied missing audience",
+      "status": "SIMULATED",
+      "result": "Unavailable/denied target fixtures preserve selection until explicit remove and block advancement; actual Operator private-source403 recorded separately.",
+      "next_action": "None",
+      "evidence": ""
+    },
+    {
+      "id": "Reschedule5/edit preview navigation",
+      "status": "PASS",
+      "result": "Changed media image\u2192PDF, back/forward retained selection/details/new timing, actual copied PDF/grid preview loaded. Different-layout replacement was not separately completed.",
+      "next_action": "",
+      "evidence": "reschedule-pdf-restored.png"
+    },
+    {
+      "id": "Reschedule6/new timing required",
+      "status": "PASS",
+      "result": "Copied timing blank; new valid Tomorrow range required before Review. Second fresh copy used Today +2min for actual native playback.",
+      "next_action": "None",
+      "evidence": ""
+    },
+    {
+      "id": "Reschedule7/availability Review",
+      "status": "PASS",
+      "result": "Actual new timing, audience, content summary and explicit recheck agreed; controlled conflicts reported separately.",
+      "next_action": "None",
+      "evidence": ""
+    },
+    {
+      "id": "Reschedule8/actual submit",
+      "status": "PASS",
+      "result": "New request36571280-43c0-4c24-a516-425b747902f1 submitted normally and appeared Pending without reload.",
+      "next_action": "",
+      "evidence": "new-reschedule-approved-expanded.json"
+    },
+    {
+      "id": "Reschedule8/actual approval",
+      "status": "PASS",
+      "result": "Normal authorized SUPER_ADMIN Approve persisted new content/targets/timing and queue Pending0/Approved1 automatically. Not an actual ADMIN substitute.",
+      "next_action": "",
+      "evidence": "reschedule-approved-actual.png"
+    },
+    {
+      "id": "Reschedule9/original unchanged",
+      "status": "PASS",
+      "result": "Expanded canonical before/after business fields/status/content/targets equal after all new approval/publication/withdrawal flows; volatile URL/now diagnostics excluded.",
+      "next_action": "",
+      "evidence": "original-preserved-final-comparison.json"
+    },
+    {
+      "id": "Reschedule10/cleanup freshness",
+      "status": "PASS",
+      "result": "Only new disposable copies published/withdrawn normally; original remained unchanged and queue updated automatically.",
+      "next_action": "",
+      "evidence": "reschedule-terminal-after-cleanup.json"
+    },
+    {
+      "id": "Windows/R36c provenance",
+      "status": "PASS",
+      "result": "Actual ASAR397f409125676f9d5dde2d98570c93be40f2fdb36245a1f5f8475516e1b1f25e; retained12Player source pins and14evidence checksums verified. Actual production-mode strictHTTPS/WSS display placement verified.",
+      "next_action": "ASAR QA runtime is not full native installer qualification.",
+      "evidence": ""
+    },
+    {
+      "id": "Live1/long sustained continuity",
+      "status": "FAIL",
+      "result": "Actual R36c moving receiver fell back10:04:58 (LEASE_PULSE_NULL/main lease expired) and10:07:02 (lease deadline expired), then acquired fresh admissions. No permanent cause/fix established.",
+      "next_action": "Capture main scheduled/start/signing/TLS-dispatch/response/abort timing correlated with Backend request IDs.",
+      "evidence": "live-case/native-transition-failure-r1.json"
+    },
+    {
+      "id": "Live1/endpoint correlation",
+      "status": "FAIL",
+      "result": "Pino87matched requests showed observed renewals fast (~100\u2013200ms); lastb6renew completed10:06:55.708, no next arrival before expiry. Customwx trace file correctly refused overwrite and yielded no new rows. No slowDB or renderer freeze proven.",
+      "next_action": "Use fresh trace output and main HTTPS renewal events; do not infer network or DB cause.",
+      "evidence": "live-case/backend-normal-request-timing-failure-r1.json"
+    },
+    {
+      "id": "Live1/initial short connection",
+      "status": "PASS",
+      "result": "New short case connected on actual R36c with exact source/run/admission; not proof historical intermittent initial failure permanently fixed.",
+      "next_action": "None",
+      "evidence": ""
+    },
+    {
+      "id": "Live2/final cohort scope",
+      "status": "PASS",
+      "result": "Live used pinned238-filec18Backend + fresh guardedMedia; later snapshot fix used separate two-file QA clone. Both retired/restored.",
+      "next_action": "No complete final target cohort qualification inferred.",
+      "evidence": ""
+    },
+    {
+      "id": "Live3/normal chooser Start Stop Start",
+      "status": "BLOCKED",
+      "result": "Normal browser chooser path unavailable; generated-window publisher used only approved QA content.",
+      "next_action": "Complete normal preview/Cancel/reselect/Start/Stop/Start journey.",
+      "evidence": ""
+    },
+    {
+      "id": "Live3/generated source selection",
+      "status": "SIMULATED",
+      "result": "Generated publisher selection/source is simulated; actual native Windows receiving/rendering evidence remains separately real.",
+      "next_action": "None",
+      "evidence": ""
+    },
+    {
+      "id": "Live4/moving content short case",
+      "status": "PASS",
+      "result": "Actual native receiver319healthy samples10:18:22\u201310:21:03, decoded251\u21921858frames and319distinctpixelhashes across successful renewals. Stable admission before TakeDown.",
+      "next_action": "",
+      "evidence": "live-case2/native-actual-windows-case2.json"
+    },
+    {
+      "id": "Live4/static interval and long soak",
+      "status": "NOT RUN",
+      "result": "No planned static interval or long-soak/fleet acceptance completed. Longer actual continuity remains FAIL.",
+      "next_action": "Run after measured renewal cause is corrected.",
+      "evidence": ""
+    },
+    {
+      "id": "Live5/microphone audible output",
+      "status": "NOT RUN",
+      "result": "No valid audible observation/normal microphone chooser journey. Track presence not substituted.",
+      "next_action": "None",
+      "evidence": ""
+    },
+    {
+      "id": "Live5/shared audio and silence",
+      "status": "NOT RUN",
+      "result": "Shared audio and audible silence on Stop/TakeDown/emergency not verified. Muted generated source is not audio acceptance.",
+      "next_action": "None",
+      "evidence": ""
+    },
+    {
+      "id": "Live6/prepared fallback",
+      "status": "PASS",
+      "result": "Normal readiness proof prepared before Live, actual fresh admissions used it; fallback rendered during lease failures and final default restored.",
+      "next_action": "None",
+      "evidence": ""
+    },
+    {
+      "id": "Live6/recovery identities",
+      "status": "PASS",
+      "result": "Observed fresh receiver admissions after genuine lease expiry; final exact all-admission revocation/teardown/capacity0 confirmed.",
+      "next_action": "Not a permanent transport-failure fix.",
+      "evidence": ""
+    },
+    {
+      "id": "Live6/normal Stop and natural end",
+      "status": "NOT RUN",
+      "result": "First generated fixture called normal Stop202 at its own15min disposal deadline; this is not the requested normal CMS Stop or natural scheduled-end journey.",
+      "next_action": "None",
+      "evidence": ""
+    },
+    {
+      "id": "Live7/exact active CMS TakeDown",
+      "status": "PASS",
+      "result": "Normal CMS Take Down of exact d3d8152c publication while native LIVE;13terminal checks PASS, native default10:21:04.589 after10:21:03.515commit.",
+      "next_action": "",
+      "evidence": "live-case2/ACCEPTANCE.json"
+    },
+    {
+      "id": "Live7/old presenter renewal",
+      "status": "PASS",
+      "result": "Existing authenticated presenter renewal returned410LIVE_REVOKED after exact TakeDown; final ticket also denied.",
+      "next_action": "Raw publisher FAIL_PUBLISHER_TRANSPORT retained because it included expected postcommit reconnecting.",
+      "evidence": ""
+    },
+    {
+      "id": "Live7/old receiver renew and ticket",
+      "status": "PASS",
+      "result": "Actual existing Windows identity: positive signed200control then old admission renew410 and ticket410LIVE_REVOKED, no grant; protected files unchanged.",
+      "next_action": "",
+      "evidence": "live-case2/receiver-negative-ticket.json"
+    },
+    {
+      "id": "Live8/scheduling future PDF start",
+      "status": "PASS",
+      "result": "Actual browser Today +2min publication: Windows default10:34:59.805 before10:35start, native PDFcanvas/pixels normal10:35:13.239. Exact schedule176f9339.",
+      "next_action": "",
+      "evidence": "pdf-after-future-start-r2.png"
+    },
+    {
+      "id": "Live8/scheduling withdrawal default",
+      "status": "PASS",
+      "result": "Normal CMS TakeDown of active disposable PDF restored native default10:35:51.303 without manual refresh.",
+      "next_action": "",
+      "evidence": "live-case/player-r36c-native-after-pdf-schedule-takedown.json"
+    },
+    {
+      "id": "Live8/natural end changes conflicts",
+      "status": "NOT RUN",
+      "result": "Actual natural end/permitted midflight edits and full conflict journeys not completed; clock-controlled conflict checks remain SIMULATED.",
+      "next_action": "None",
+      "evidence": ""
+    },
+    {
+      "id": "Live9/emergency CONNECTING",
+      "status": "NOT RUN",
+      "result": "Not exercised on final R36c in this sprint; older-build proof not relabelled.",
+      "next_action": "Run owned exact connecting-Live emergency and teardown.",
+      "evidence": ""
+    },
+    {
+      "id": "Live9/emergency active clear recovery",
+      "status": "NOT RUN",
+      "result": "No final R36c active-Live emergency/clear/audio/participant recovery acceptance completed.",
+      "next_action": "None",
+      "evidence": ""
+    },
+    {
+      "id": "Live10/Player ordinary close reopen",
+      "status": "NOT RUN",
+      "result": "Existing R36c close evidence retained unchanged; this sprint used exact owned QA fault-stop/start and restored original task. Not a fresh full installer restart acceptance.",
+      "next_action": "None",
+      "evidence": ""
+    },
+    {
+      "id": "Live10/Backend interruption",
+      "status": "NOT RUN",
+      "result": "Guarded cohort switches/restoration passed, but interruption during active Live was not performed.",
+      "next_action": "None",
+      "evidence": ""
+    },
+    {
+      "id": "Live10/Media watchdog fault",
+      "status": "NOT RUN",
+      "result": "Fresh Media normal guarded operation and death-witness shutdown passed; watchdog failure injection/recovery not repeated on final cohort.",
+      "next_action": "None",
+      "evidence": ""
+    },
+    {
+      "id": "Live11/10\u201315 physical players",
+      "status": "NOT RUN",
+      "result": "Only one actual Windows player available; no invented fleet or synthetic acceptance.",
+      "next_action": "None",
+      "evidence": ""
+    },
+    {
+      "id": "Live12/wired target-equivalent",
+      "status": "NOT RUN",
+      "result": "Wi-Fi test not wired production qualification; LAN deployment may differ but is unverified.",
+      "next_action": "None",
+      "evidence": ""
+    },
+    {
+      "id": "Windows/physical desktop and audio boundary",
+      "status": "NOT RUN",
+      "result": "Actual interactive Windows app renderer pixels/display placement were observed. Unobstructed physical panel and audible-output confirmation were not independently observed.",
+      "next_action": "None",
+      "evidence": ""
+    },
+    {
+      "id": "Additional/CMS snapshot thumbnail",
+      "status": "PASS",
+      "result": "Measured recipient-signing bug fixed using authenticated identity; immutable frozen object preserved. Actual CMS thumbnail canvas74\u00d7105 loaded without reload via gateway; signed Windows device GET retained original device endpoint.",
+      "next_action": "",
+      "evidence": "snapshot-pdf-fixed-rendered.png"
+    },
+    {
+      "id": "Additional/frozen object regression",
+      "status": "SIMULATED",
+      "result": "Retained RED11failed/3passed attempt; corrected route15/15, default/empty2passed21NOTRUN, unit11passed. Real isolated database plus controlled storage signer; not physical playback.",
+      "next_action": "",
+      "evidence": "snapshot-audience-code-verification-r1.json"
+    },
+    {
+      "id": "Build/CMS",
+      "status": "PASS",
+      "result": "Production build +69files488unit tests passed.46controlled browser assertions passed (their user-state fixtures remain SIMULATED).",
+      "next_action": "None",
+      "evidence": ""
+    },
+    {
+      "id": "Build/Backend",
+      "status": "PASS",
+      "result": "Normal and production builds passed after authenticated recipient fix. No Player source change or unnecessary EXE rebuild.",
+      "next_action": "None",
+      "evidence": ""
+    },
+    {
+      "id": "Artifacts/CMS offline input",
+      "status": "PASS",
+      "result": "Canonical clean62a5532 export, cachednpm/nginx only, downloads rejected,143manifest-covered files (145total including outermanifest/signature), signatures/checksums/exactinventory/provenance independently verified.",
+      "next_action": "CANDIDATE ONLY component; not complete six-role deployment.",
+      "evidence": "CMS_COMPONENT_INPUT.json"
+    },
+    {
+      "id": "Artifacts/full six-role candidate",
+      "status": "BLOCKED",
+      "result": "Historical3e8604b packaging plan stale; matching current-source native Windows full installer/provenance not established. Old signed artifacts not relabelled or modified.",
+      "next_action": "Prepare current-source approved plan/matching native package and pass canonical assembler/verifiers.",
+      "evidence": ""
+    },
+    {
+      "id": "Artifacts/full installer actual preservation",
+      "status": "NOT RUN",
+      "result": "R36c QA ASAR ran in separate owned profile/runtime; full installer/update FDE procedure not performed.",
+      "next_action": "None",
+      "evidence": ""
+    },
+    {
+      "id": "Artifacts/target FDE install",
+      "status": "NOT RUN",
+      "result": "No accessible authorized complete single-VM test host installation in this sprint. Target192.168.128.74 remains separate from local QA.",
+      "next_action": "Fresh install only via verified complete package, normal local SUPER_ADMIN password prompt and normal-account Windows helper; not standalone CMS input.",
+      "evidence": ""
+    },
+    {
+      "id": "Artifacts/endpoints and prerequisites",
+      "status": "BLOCKED",
+      "result": "Source plan identifies single targetIP/HTTPS/WSS, but no new complete generated current-source package endpoint/offline-prerequisite sweep.",
+      "next_action": "Verify preconfigured address, all six ports/metrics and offline host requirements on actual target.",
+      "evidence": ""
+    },
+    {
+      "id": "Artifacts/recovery capacity monitoring CA",
+      "status": "NOT RUN",
+      "result": "Fleet/soak, backup-restore/approvedrollback, monitoring/OBS, CA recovery and Windows10 qualification remain explicit gaps. No production-readiness inference.",
+      "next_action": "None",
+      "evidence": ""
+    },
+    {
+      "id": "Preservation/normal teardown",
+      "status": "PASS",
+      "result": "Every assigned run accounted, global/assigned unconfirmed0, SFUparticipants0. Exact Media normally stopped; watchdog/witness exited0 and matching durable death witness acknowledged. Firstcase functionalFAIL retained despite safe terminal cleanup.",
+      "next_action": "",
+      "evidence": "media-next/media-terminal-cleanup-only-shutdown-r1.json"
+    },
+    {
+      "id": "Preservation/Windows",
+      "status": "PASS",
+      "result": "Original config6protectedfiles46personalfiles/cachebytes+fileIDs+timestamps/registry/autostart/task preserved. Only sprint task removed; candidate retained.",
+      "next_action": "",
+      "evidence": "windows-original-restored-final-sprint-r1.json"
+    },
+    {
+      "id": "Preservation/cohort and final display",
+      "status": "PASS",
+      "result": "Original Backend/gateway running states restored; new Backend/Media stopped; actual originalR3 final default image visible. One optional IPC observer3sFAIL retained; bounded DOM/PNG proof passed afterward.",
+      "next_action": "",
+      "evidence": "original-r3-final-visible.png"
+    },
+    {
+      "id": "Housekeeping",
+      "status": "PASS",
+      "result": "186GB free and~1.8GB availableRAM; no cleanup of existing files/services needed. Only exact timed-out owned read-only observer stopped; evidence retained.",
+      "next_action": "None",
+      "evidence": ""
+    },
+    {
+      "id": "Historical/original failed video and camera flicker",
+      "status": "NOT RUN",
+      "result": "Original failed16906152MP4/camera flicker not conclusively reproduced in this cohort; successful different QA assets are not proof those original cases are fixed.",
+      "next_action": "Retain original evidence and reproduce with the exact source/runtime context.",
+      "evidence": ""
+    },
+    {
+      "id": "Boundaries",
+      "status": "PASS",
+      "result": "No push/production/finalZIP/downloads/identity reset/guard weakening. Four unrelated operator PNG changes left untouched.",
+      "next_action": "None",
+      "evidence": ""
+    }
+  ]
+}

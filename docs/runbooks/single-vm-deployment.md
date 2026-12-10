@@ -110,3 +110,7 @@ The old CMS containers can only be restarted after stopping the new site's
 services so their host ports are free. New database/media state is kept in
 separate volumes. Return to the old distributed setup also requires using its
 original player profile and confirming those original services remain available.
+
+## 10 December source and acceptance boundary
+
+The final acceptance sprint is recorded in `../qa/2026-12-10-final-acceptance-sprint.md`. The latest CMS audience/preset and snapshot-recipient fixes are source commits, with actual local browser/Windows evidence. Sustained Live still failed; matching full native installer and final six-role target qualification remain incomplete. The generated `2026-12-10-62a5532-cms-input` folder is a signed offline CMS **build input only**, not an FDE deployment candidate. Do not run its generic standalone scripts as a substitute for this fresh-install wrapper. No new production installation or upgrade command is authorized by component integrity alone.

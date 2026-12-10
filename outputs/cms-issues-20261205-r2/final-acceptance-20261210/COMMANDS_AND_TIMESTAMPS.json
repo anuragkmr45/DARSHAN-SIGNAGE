@@ -1,0 +1,140 @@
+{
+  "status": "PASS",
+  "credentials_omitted": true,
+  "commands": [
+    {
+      "command_or_browser_action": "python3 .local/final-acceptance-20261210/backend-cohort/manage-cohort.py activate",
+      "scope": "Owned QA Backend/gateway cohort only",
+      "timestamp_from_receipt": "2026-12-10T09:40:49.925606+00:00",
+      "receipt": "backend-cohort/backend-live-activation-r1.json",
+      "receipt_sha256": "ef9080c8f131e4d375d18a1fa582ad2f9e787a20a2796c237d3a8f51b3bf2e29"
+    },
+    {
+      "command_or_browser_action": "python3 .local/live-delivery-trace-20261209-r1/run-root-owned.py 53-start-fresh-media-final-acceptance-20261210.sh",
+      "scope": "Fresh owned Media; checksum-pinned normal watchdog/witness",
+      "timestamp_from_receipt": "2026-12-10T09:41:09.322389+00:00",
+      "receipt": "media-next/media-activation.json",
+      "receipt_sha256": "b7a3e1f0a62262c9999643f3fae69969f1357ecb13ba3331e2dcb20d283042e2"
+    },
+    {
+      "command_or_browser_action": "python3 .local/final-acceptance-20261210/windows-command.py windows-candidate-start.pspart windows-r36c-sprint-start-r1",
+      "scope": "Exact owned Windows QA runtime/task; original preserved",
+      "timestamp_from_receipt": "2026-12-10T09:50:34.9029578Z",
+      "receipt": "windows-r36c-sprint-start-r1.json",
+      "receipt_sha256": "b6645e73c0c1f9ece956c6c0629c3a152fb7d7cf44c82164fd797a5df204ffc9"
+    },
+    {
+      "command_or_browser_action": "Actual Windows read-only native sampler (source SHA8618779b4ca7ff7a7e9b453d72f1886b4286fdeb46d28a1eba194e6554df0c65), case1 1200s",
+      "scope": "No grants/renewals performed by observer; generated publisher source separately SIMULATED",
+      "timestamp_from_receipt": "2026-12-10T09:57:59.702Z",
+      "receipt": "live-case/native-actual-windows-case1.json",
+      "receipt_sha256": "9e64cc05a04d958e9923efe55f38efb01bb85f1ddd492f0cdc0bc6f19e3d906b"
+    },
+    {
+      "command_or_browser_action": "Actual CMS Queue: exact active publication d3d8152c -> Take Down Schedule -> Confirm",
+      "scope": "Normal CMS GUI; not Live Stop or natural expiry",
+      "timestamp_from_receipt": "See original receipt timestamps",
+      "receipt": "live-case2/ACCEPTANCE.json",
+      "receipt_sha256": "db11b2f5ad8aec5330a47f95868afdf60a95c8fd68407b1c75f83a7a0f2cb188"
+    },
+    {
+      "command_or_browser_action": "Existing signed Windows device: GET control200 then old admission renew410LIVE_REVOKED",
+      "scope": "In-place private key; no export/admission creation",
+      "timestamp_from_receipt": "2026-12-10T10:26:35.535Z",
+      "receipt": "live-case2/receiver-negative-renew.json",
+      "receipt_sha256": "5bfc81f050e21a07945a88ef1c7f22dd73dc04273ebe7c00e2834dd59a1dbbf0"
+    },
+    {
+      "command_or_browser_action": "Existing signed Windows device: GET control200 then old admission ticket410LIVE_REVOKED",
+      "scope": "In-place private key; no export/admission creation",
+      "timestamp_from_receipt": "2026-12-10T10:26:36.472Z",
+      "receipt": "live-case2/receiver-negative-ticket.json",
+      "receipt_sha256": "06f1671c2935f90ea899f0e0777cb6191a9f78a78bac8d5ecb6cdac29ca04767"
+    },
+    {
+      "command_or_browser_action": "python3 .local/final-acceptance-20261210/media-next/stop-media-terminal-cleanup-only-r1.py run <actualMediaReceiptSHA> <actualBackendReceiptSHA> <cases.json>",
+      "scope": "Safe exact normal stop/witness; first-case functionalFAIL retained",
+      "timestamp_from_receipt": "2026-12-10T10:27:05.115380+00:00",
+      "receipt": "media-next/media-terminal-cleanup-only-shutdown-r1.json",
+      "receipt_sha256": "74c3c259b1be539e9cd3689e8b547ec5430a2bd122852de639596cbb680bad1e"
+    },
+    {
+      "command_or_browser_action": "python3 .local/final-acceptance-20261210/snapshot-audience-cohort/manage.py activate",
+      "scope": "New frozen238-file QA clone; only2changed compiled files; full config/guard fences",
+      "timestamp_from_receipt": "2026-12-10T10:41:39.029702+00:00",
+      "receipt": "snapshot-audience-cohort/activated.json",
+      "receipt_sha256": "ca1e3ccebab21320093fca0a9c2d220dc4188940ded6ba37b1c1cb7019fcc442"
+    },
+    {
+      "command_or_browser_action": "Actual CMS Reschedule -> Screens -> new timing -> Review/recheck -> Submit -> normal Approve",
+      "scope": "Disposable request only; original unchanged",
+      "timestamp_from_receipt": "2026-12-10T10:29:35.085Z",
+      "receipt": "new-reschedule-approved-expanded.json",
+      "receipt_sha256": "bbc220c33f3993e687d413d4e5ea8376d186c71ea564ee6b9b49403ff402e838"
+    },
+    {
+      "command_or_browser_action": "node .local/final-acceptance-20261210/observe-scheduled-r36c.cjs pdf-after-future-start-r2",
+      "scope": "Actual R36c native PDF rendering at future schedule start",
+      "timestamp_from_receipt": "2026-12-10T10:35:13.239Z",
+      "receipt": "pdf-after-future-start-r2.json",
+      "receipt_sha256": "c8f31b2b736b553b454941b2b06fd0e2409caa4abdae205e22a679e6b18f7115"
+    },
+    {
+      "command_or_browser_action": "Actual CMS published snapshot + existing signed Windows snapshot GET",
+      "scope": "CMS recipientgateway fixed; signed device endpoint preserved",
+      "timestamp_from_receipt": "2026-12-10T10:44:05.387Z",
+      "receipt": "device-snapshot-audience-actual-windows.json",
+      "receipt_sha256": "4c79a10378953b0043585caed903aec52f8124700936cbb79d5eda28bbaa9589"
+    },
+    {
+      "command_or_browser_action": "python3 .local/final-acceptance-20261210/snapshot-audience-cohort/manage.py restore",
+      "scope": "Stopped only new clone; restored exact original QA Backend",
+      "timestamp_from_receipt": "2026-12-10T10:45:35.356244+00:00",
+      "receipt": "snapshot-audience-cohort/restored.json",
+      "receipt_sha256": "8b7f69a91236e65d4454aa4829b87003624198faa43ab7a072706086bfcf8b4a"
+    },
+    {
+      "command_or_browser_action": "python3 .local/final-acceptance-20261210/windows-command.py windows-candidate-restore.pspart windows-original-restored-final-sprint-r1",
+      "scope": "Original Windows task, protected files, cache/registry/profile preserved",
+      "timestamp_from_receipt": "2026-12-10T10:45:41.7403311Z",
+      "receipt": "windows-original-restored-final-sprint-r1.json",
+      "receipt_sha256": "91034f7255ece92af6a29d79ad3b90a074c76f46f58829a2c1a332d4ef7d9458"
+    },
+    {
+      "command_or_browser_action": "Actual original R3 renderer DOM and PNG observation after restoring gateway stopped state",
+      "scope": "No assertion that originalR3 is the final R36c candidate",
+      "timestamp_from_receipt": "2026-12-10T10:48:47.300Z",
+      "receipt": "original-r3-final-visible.json",
+      "receipt_sha256": "382bed3961465689275e78f6b9acfd1205e1f0a5dcdb90cde383bc096e1263e0"
+    },
+    {
+      "command_or_browser_action": "Canonical package-cms.sh --release 2026-12-10-62a5532-cms-input from clean62a5532 worktree; existing dependencies/cachednginx; npm offline and Docker pull rejected",
+      "scope": "CMS build input only; full release not generated",
+      "timestamp_from_receipt": "See original receipt timestamps",
+      "receipt": "CMS_COMPONENT_INPUT.json",
+      "receipt_sha256": "617db637a1d0b41aac0787fcf5087c193eadedce20bc51fd42d312f68b6b663c"
+    },
+    {
+      "recorded_runner_or_reproduction_command": "npm run build",
+      "scope": "CMS affected source checks; controlled browser fixtures remain SIMULATED",
+      "evidence_last_write_utc": "2026-12-10T10:58:15.512634+00:00",
+      "log": "cms-build-final.log",
+      "log_sha256": "a319ac9b584127e109b9369785652ee15b49b5994f2a86da6297bb2ff960bdbc"
+    },
+    {
+      "recorded_runner_or_reproduction_command": "npm run test:unit",
+      "scope": "CMS affected source checks; controlled browser fixtures remain SIMULATED",
+      "evidence_last_write_utc": "2026-12-10T10:58:15.512985+00:00",
+      "log": "cms-unit-final.log",
+      "log_sha256": "9fea5f841f874b2b18ad3aae1994593922a3b0973e574e5b66573d62e44f0843"
+    },
+    {
+      "recorded_runner_or_reproduction_command": "Playwright schedule-authoring-reuse +screens suites (46controlled cases)",
+      "scope": "CMS affected source checks; controlled browser fixtures remain SIMULATED",
+      "evidence_last_write_utc": "2026-12-10T10:58:15.513419+00:00",
+      "log": "cms-browser-final.log",
+      "log_sha256": "79858e2b29aa925710a62b3f0dcbeae2af8610885c04c062ac215c80e0e24806"
+    }
+  ],
+  "timestamp_scope": "UTC receipt/observation timestamps; not inferred command start times unless the receipt explicitly records its start"
+}

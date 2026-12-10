@@ -1,0 +1,18 @@
+{
+  "status": "PASS",
+  "artifact_scope": "Offline CMS build input only; NOT the six-role single-VM FDE deployment package",
+  "path": "/home/hexmon/Desktop/DARSHAN-SIGNAGE/out/final-acceptance-20261210/2026-12-10-62a5532-cms-input",
+  "source_commit": "62a553236cf606f130a08942f8a12ab9add1a728",
+  "release": "2026-12-10-62a5532-cms-input",
+  "decision": "CANDIDATE ONLY",
+  "manifest_sha256": "dd6bb5da1f689c0eea87f5b95b2da8ad09e007846a0e172bb9e2faa18364646f",
+  "verifier_sha256": "ff2d33614db24d6f7cd6c9eaaa116350776ceae4985a767bb40da7dcb0094eb9",
+  "cms_artifact_manifest_sha256": "42c5b67f83e3676c6f6e3068331db9e104839fc8d775f3cbdb7ba9eb40dfaa51",
+  "files": 143,
+  "signature_verified_with_existing_pinned_trust": true,
+  "full_bundle": "BLOCKED",
+  "new_windows_installer": "BLOCKED",
+  "signed_files": 143,
+  "total_files": 145,
+  "files_definition": "Manifest-covered143 payload files;145regularfiles including outermanifest+signature"
+}
