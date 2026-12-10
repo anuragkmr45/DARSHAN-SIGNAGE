@@ -1,0 +1,120 @@
+
+> darshan-cms@0.0.0 build
+> vite build && npm run check:bundle-budget
+
+vite v5.4.21 building for production...
+transforming...
+[baseline-browser-mapping] The data in this module is over two months old.  To ensure accurate Baseline data, please update: `npm i baseline-browser-mapping@latest -D`
+Browserslist: browsers data (caniuse-lite) is 13 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+✓ 2617 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                          1.02 kB │ gzip:   0.48 kB
+dist/.vite/manifest.json                                34.73 kB │ gzip:   4.04 kB
+dist/assets/pdf.worker.min-BRG_qK7b.js               1,325.09 kB
+dist/assets/index-Bt9DBzfs.css                          87.99 kB │ gzip:  16.12 kB
+dist/assets/use-debounce-CDKvmOyM.js                     0.19 kB │ gzip:   0.16 kB
+dist/assets/index-DVytsc-C.js                            0.23 kB │ gzip:   0.17 kB
+dist/assets/chevron-down-DLFnobCq.js                     0.30 kB │ gzip:   0.24 kB
+dist/assets/chevron-left-BoT7_TFD.js                     0.30 kB │ gzip:   0.25 kB
+dist/assets/scheduleAccess-DYxGcqBT.js                   0.30 kB │ gzip:   0.16 kB
+dist/assets/loader-circle-Ku6mlqhy.js                    0.31 kB │ gzip:   0.26 kB
+dist/assets/plus-D3X4AZO_.js                             0.32 kB │ gzip:   0.25 kB
+dist/assets/search-Pr_oIcSD.js                           0.34 kB │ gzip:   0.27 kB
+dist/assets/message-square-E2-5jU7c.js                   0.35 kB │ gzip:   0.27 kB
+dist/assets/clock-MAcLE2kd.js                            0.35 kB │ gzip:   0.27 kB
+dist/assets/clock-3-CmGRwbCX.js                          0.35 kB │ gzip:   0.27 kB
+dist/assets/useSafeMutation-BaWQORVd.js                  0.37 kB │ gzip:   0.29 kB
+dist/assets/lock-CLBPAe85.js                             0.38 kB │ gzip:   0.30 kB
+dist/assets/ellipsis-C-NQ4U3z.js                         0.39 kB │ gzip:   0.27 kB
+dist/assets/useServerDraft-CtidrKQN.js                   0.39 kB │ gzip:   0.26 kB
+dist/assets/copy-CQx_0hEa.js                             0.40 kB │ gzip:   0.31 kB
+dist/assets/link-2-DaufEoUb.js                           0.41 kB │ gzip:   0.31 kB
+dist/assets/globe-D5eWmhn-.js                            0.41 kB │ gzip:   0.29 kB
+dist/assets/video-B1eoslBu.js                            0.42 kB │ gzip:   0.32 kB
+dist/assets/external-link-B5TuRvR-.js                    0.42 kB │ gzip:   0.30 kB
+dist/assets/layouts-2WgJTwbn.js                          0.42 kB │ gzip:   0.23 kB
+dist/assets/upload-DZuM08qj.js                           0.43 kB │ gzip:   0.32 kB
+dist/assets/chatTime-BhdLKsoY.js                         0.43 kB │ gzip:   0.27 kB
+dist/assets/image-Dc7Brnrk.js                            0.44 kB │ gzip:   0.32 kB
+dist/assets/AspectFrame-CrpcLY_x.js                      0.44 kB │ gzip:   0.29 kB
+dist/assets/pencil-BZy1WD70.js                           0.45 kB │ gzip:   0.32 kB
+dist/assets/send-BBWCSBDd.js                             0.46 kB │ gzip:   0.33 kB
+dist/assets/refresh-ccw-DzXMALcF.js                      0.49 kB │ gzip:   0.32 kB
+dist/assets/refresh-cw-DUllr-uE.js                       0.49 kB │ gzip:   0.33 kB
+dist/assets/save-DtOF-g1j.js                             0.50 kB │ gzip:   0.33 kB
+dist/assets/layout-grid-DNx_xMbz.js                      0.51 kB │ gzip:   0.30 kB
+dist/assets/monitor-play-ugSFE9F5.js                     0.52 kB │ gzip:   0.36 kB
+dist/assets/trash-2-Bl2ubrNl.js                          0.53 kB │ gzip:   0.35 kB
+dist/assets/textarea-Cyrz8qn4.js                         0.55 kB │ gzip:   0.35 kB
+dist/assets/serverDraft-BFupxXz7.js                      0.58 kB │ gzip:   0.32 kB
+dist/assets/EmptyState-8e34uBIu.js                       0.63 kB │ gzip:   0.38 kB
+dist/assets/LoadingIndicator-DPNEk_4s.js                 0.66 kB │ gzip:   0.40 kB
+dist/assets/uuid-AYlHIg7n.js                             0.67 kB │ gzip:   0.40 kB
+dist/assets/SearchBar-CK-WguZj.js                        0.67 kB │ gzip:   0.45 kB
+dist/assets/reports-0FgZmoiO.js                          0.71 kB │ gzip:   0.30 kB
+dist/assets/ConfirmDialog-DR3WUAdS.js                    0.77 kB │ gzip:   0.43 kB
+dist/assets/PageHeader-CjDxjBWP.js                       0.78 kB │ gzip:   0.44 kB
+dist/assets/user-plus-D846aTyQ.js                        0.85 kB │ gzip:   0.40 kB
+dist/assets/triangle-alert-CK-HtCW5.js                   0.91 kB │ gzip:   0.45 kB
+dist/assets/alert-CwTKAMkG.js                            0.98 kB │ gzip:   0.50 kB
+dist/assets/departments-CXpQSePP.js                      1.00 kB │ gzip:   0.52 kB
+dist/assets/card-DtaBFY9s.js                             1.09 kB │ gzip:   0.41 kB
+dist/assets/proofOfPlay-BJi-XB_S.js                      1.52 kB │ gzip:   0.76 kB
+dist/assets/mediaDeleteErrors-X0aq6AC7.js                1.55 kB │ gzip:   0.64 kB
+dist/assets/table-Cxqbdxs7.js                            1.67 kB │ gzip:   0.62 kB
+dist/assets/pagination-D3GQsmkM.js                       1.70 kB │ gzip:   0.68 kB
+dist/assets/PageNavigation-BndNjPcb.js                   1.78 kB │ gzip:   0.83 kB
+dist/assets/media-CApYfhgc.js                            1.89 kB │ gzip:   0.69 kB
+dist/assets/index-dIJARnWK.js                            2.23 kB │ gzip:   1.00 kB
+dist/assets/dialog-C3m2Nwjw.js                           2.35 kB │ gzip:   0.94 kB
+dist/assets/useRolesApi-BqLYxXgs.js                      2.43 kB │ gzip:   0.97 kB
+dist/assets/switch-DC402Po8.js                           2.54 kB │ gzip:   1.27 kB
+dist/assets/screens-B0u3I4AR.js                          2.90 kB │ gzip:   0.66 kB
+dist/assets/ScheduleTimelineGraph-DRq9iG4h.js            3.18 kB │ gzip:   1.39 kB
+dist/assets/scheduleCreatorState-BotXHojr.js             3.20 kB │ gzip:   1.05 kB
+dist/assets/tabs-Bm23FPK3.js                             3.31 kB │ gzip:   1.40 kB
+dist/assets/passwordPolicy-Do6FMFK-.js                   3.36 kB │ gzip:   1.56 kB
+dist/assets/progress-C-jRb76U.js                         3.38 kB │ gzip:   1.60 kB
+dist/assets/checkbox-Kj31I1Zr.js                         3.98 kB │ gzip:   1.76 kB
+dist/assets/ApiKeys-C8W39BbT.js                          4.77 kB │ gzip:   2.04 kB
+dist/assets/StatusBadge-DDzpbaNn.js                      5.44 kB │ gzip:   2.22 kB
+dist/assets/PreparedLiveFallbackPreview-Dd-5OhnL.js      5.54 kB │ gzip:   2.47 kB
+dist/assets/Notifications-BNd3LLPs.js                    7.42 kB │ gzip:   2.80 kB
+dist/assets/StepScheduleDetails-iuEB9wvI.js              7.95 kB │ gzip:   2.92 kB
+dist/assets/Webhooks-CgiB0tce.js                         8.50 kB │ gzip:   3.30 kB
+dist/assets/MediaPreview-DEdkiYzN.js                     8.65 kB │ gzip:   3.52 kB
+dist/assets/ProofOfPlay-DmnqQRmx.js                      9.23 kB │ gzip:   3.22 kB
+dist/assets/Layouts-DV3ZcFTW.js                         10.76 kB │ gzip:   3.85 kB
+dist/assets/Departments-gw6zauFL.js                     11.29 kB │ gzip:   4.08 kB
+dist/assets/scroll-area-Cy0oEoEI.js                     12.60 kB │ gzip:   3.99 kB
+dist/assets/Operators-tfqzOAmx.js                       19.32 kB │ gzip:   6.23 kB
+dist/assets/select-qF0yvhk1.js                          22.85 kB │ gzip:   8.07 kB
+dist/assets/Reports-D-ptC-a9.js                         23.83 kB │ gzip:   7.37 kB
+dist/assets/MediaLibrary-D6GrIOSh.js                    28.16 kB │ gzip:   8.73 kB
+dist/assets/LayoutEditor-CxPs1nEK.js                    28.40 kB │ gzip:   9.04 kB
+dist/assets/mediaUploadFlow-sU0PV62Z.js                 31.51 kB │ gzip:  12.32 kB
+dist/assets/Users-bdebR5pu.js                           32.67 kB │ gzip:   9.79 kB
+dist/assets/Settings-DDuI9vlx.js                        55.28 kB │ gzip:  15.22 kB
+dist/assets/ScreenDetailsModal-IMVn4K6v.js              66.82 kB │ gzip:  15.11 kB
+dist/assets/Screens-kN0WMP91.js                         73.76 kB │ gzip:  21.34 kB
+dist/assets/ScheduleCreator-NzmFijDx.js                 74.18 kB │ gzip:  19.94 kB
+dist/assets/livekitProtocol-BXYZgr0x.js                 74.74 kB │ gzip:  18.65 kB
+dist/assets/query-egy6zpp8.js                           79.03 kB │ gzip:  25.22 kB
+dist/assets/ScheduleQueue-BXxOopsn.js                   80.84 kB │ gzip:  21.49 kB
+dist/assets/Dashboard-DguR_GCv.js                       85.14 kB │ gzip:  22.49 kB
+dist/assets/LiveBroadcasts-N1Fm6O5J.js                 104.45 kB │ gzip:  30.29 kB
+dist/assets/Conversations-CSxc-bHM.js                  108.99 kB │ gzip:  30.49 kB
+dist/assets/AuthenticatedAppShell-4XxFis4t.js          187.15 kB │ gzip:  52.44 kB
+dist/assets/react-DM-rtoxG.js                          208.69 kB │ gzip:  68.04 kB
+dist/assets/index-BZfb6Z29.js                          220.56 kB │ gzip:  70.37 kB
+dist/assets/pdf-BnPRJEQ6.js                            365.12 kB │ gzip: 107.61 kB
+dist/assets/livekit-BIbUofBY.js                        451.09 kB │ gzip: 120.92 kB
+✓ built in 31.29s
+
+> darshan-cms@0.0.0 check:bundle-budget
+> node scripts/check-bundle-budget.mjs
+
+CMS entry JavaScript: 215.4 KiB (68.7 KiB gzip)

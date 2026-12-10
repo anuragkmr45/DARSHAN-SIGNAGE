@@ -1,0 +1,93 @@
+
+> darshan-cms@0.0.0 test:unit
+> vitest run
+
+
+ RUN  v2.1.9 /home/hexmon/Desktop/DARSHAN-SIGNAGE/darshan-cms
+
+[baseline-browser-mapping] The data in this module is over two months old.  To ensure accurate Baseline data, please update: `npm i baseline-browser-mapping@latest -D`
+ ✓ src/config/runtimeConfig.test.ts (17 tests) 62ms
+ ✓ src/api/domains/liveRuntime.test.ts (9 tests) 103ms
+ ✓ src/api/apiClient.test.ts (21 tests) 331ms
+ ✓ src/lib/scheduleReuse.test.ts (42 tests) 247ms
+ ✓ src/lib/mediaUploadFlow.test.ts (32 tests) 288ms
+ ✓ src/lib/livePresenterController.test.ts (32 tests) 370ms
+ ✓ src/hooks/chat/__tests__/cursorMerge.test.ts (14 tests) 70ms
+ ✓ src/lib/scheduleQuickPresets.test.ts (29 tests) 114ms
+ ✓ src/hooks/screens/screensRealtimeUtils.test.ts (14 tests) 51ms
+ ✓ src/lib/livePresenterMedia.test.ts (7 tests) 48ms
+ ✓ src/hooks/chat/useChatHintFreshness.test.ts (5 tests) 80ms
+ ✓ src/hooks/chat/__tests__/useChatTypingLifecycle.test.ts (7 tests) 47ms
+ ✓ src/api/mutationEffects.test.ts (7 tests) 322ms
+ ✓ src/hooks/screens/useScreensRealtime.test.ts (8 tests) 131ms
+ ✓ src/lib/liveRequestReview.test.ts (7 tests) 466ms
+ ✓ src/lib/access.test.ts (9 tests) 66ms
+stderr | src/store/apiSessionIsolation.test.ts
+redux-persist failed to create sync storage. falling back to noop storage.
+
+ ✓ src/store/apiSessionIsolation.test.ts (5 tests) 67ms
+ ✓ src/lib/realtimeSockets.test.ts (6 tests) 466ms
+ ✓ src/components/common/MediaPreview.pdf-lifecycle.test.ts (4 tests) 1382ms
+   ✓ disposal during the pdf.js import cannot create a late document loader or network task 865ms
+ ✓ src/lib/scheduleCreatorState.test.ts (10 tests) 97ms
+ ✓ src/lib/scheduleAvailability.test.ts (21 tests) 58ms
+ ✓ src/lib/screenLiveMirror.test.ts (3 tests) 89ms
+ ✓ src/lib/mediaCompression.test.ts (7 tests) 71ms
+ ✓ src/lib/liveSources.test.ts (6 tests) 37ms
+ ✓ src/lib/liveScheduleDraft.test.ts (8 tests) 169ms
+ ✓ src/lib/liveTargetReports.test.ts (5 tests) 162ms
+ ✓ src/lib/liveFallbackPreview.test.ts (7 tests) 199ms
+ ✓ src/lib/screens.test.ts (4 tests) 29ms
+stderr | src/hooks/useAuthorization.test.ts
+redux-persist failed to create sync storage. falling back to noop storage.
+
+ ✓ src/hooks/useAuthorization.test.ts (5 tests) 182ms
+stderr | src/pages/LiveBroadcasts.test.ts
+redux-persist failed to create sync storage. falling back to noop storage.
+
+ ✓ src/components/live/LiveSourceForm.test.ts (5 tests) 327ms
+ ✓ src/pages/LiveBroadcasts.test.ts (5 tests) 187ms
+ ✓ src/hooks/useSessionMutation.test.ts (3 tests) 188ms
+ ✓ src/components/schedule-creator/scheduleTargetFreshness.test.ts (2 tests) 587ms
+   ✓ mounted authoring target query mutation dependencies > Step3 cancels an old page and refreshes its actual all-page key after a Screen mutation 355ms
+ ✓ src/components/schedule-creator/StepReview.test.ts (4 tests) 142ms
+ ✓ src/lib/mediaDeleteErrors.test.ts (6 tests) 42ms
+ ✓ src/components/live/LiveRuntimeOccurrences.test.ts (3 tests) 345ms
+ ✓ src/hooks/chat/useChatInboxUnread.test.ts (2 tests) 124ms
+ ✓ src/hooks/notifications/useNotificationUnreadCount.test.ts (1 test) 95ms
+ ✓ src/api/domains/scheduleRequests.test.ts (2 tests) 31ms
+ ✓ src/hooks/chat/useChatMutationFreshness.test.ts (1 test) 252ms
+ ✓ src/components/live/LivePresenterPanel.test.ts (2 tests) 157ms
+ ✓ src/lib/liveDiscoveryPolling.test.ts (6 tests) 73ms
+ ✓ src/api/domains/liveSessions.test.ts (3 tests) 32ms
+ ✓ src/components/schedule-creator/StepScreenSelect.test.ts (5 tests) 111ms
+ ✓ src/components/schedule-creator/StepScheduleDetails.test.ts (5 tests) 256ms
+ ✓ src/components/live/LiveDraftReviewConsent.test.ts (5 tests) 194ms
+ ✓ src/config/publicAppearance.test.ts (3 tests) 29ms
+ ✓ src/api/domains/emergency.test.ts (2 tests) 31ms
+ ✓ src/hooks/chat/__tests__/useChatRealtime.test.ts (3 tests) 34ms
+ ✓ src/api/domains/devicePairing.test.ts (2 tests) 125ms
+ ✓ src/lib/scheduleTargetReads.test.ts (8 tests) 56ms
+ ✓ src/lib/layoutEditorGeometry.test.ts (4 tests) 78ms
+ ✓ src/lib/media.test.ts (7 tests) 29ms
+ ✓ src/components/live/LiveScheduleWizard.pagination.test.ts (4 tests) 83ms
+ ✓ src/api/domains/liveFallbacks.test.ts (2 tests) 16ms
+ ✓ src/lib/siteTimeWait.test.ts (3 tests) 24ms
+ ✓ src/api/domains/deviceSchedule.test.ts (2 tests) 73ms
+ ✓ src/lib/scheduleAccess.test.ts (12 tests) 26ms
+ ✓ src/lib/chatReactions.test.ts (3 tests) 43ms
+ ✓ src/lib/observability.test.ts (4 tests) 37ms
+ ✓ src/api/domains/adminOps.test.ts (2 tests) 55ms
+ ✓ src/lib/authorization.test.ts (2 tests) 14ms
+ ✓ src/api/domains/users-password-reset.test.ts (2 tests) 30ms
+ ✓ src/lib/serverDraft.test.ts (2 tests) 23ms
+ ✓ src/lib/auditPresentation.test.ts (2 tests) 19ms
+ ✓ src/lib/passwordPolicy.test.ts (3 tests) 43ms
+ ✓ src/lib/scheduleTimeZone.test.ts (1 test) 15ms
+ ✓ src/components/common/AspectFrame.test.ts (2 tests) 7ms
+ ✓ src/components/common/MediaPreview.test.ts (2 tests) 9ms
+
+ Test Files  69 passed (69)
+      Tests  488 passed (488)
+   Start at  14:25:39
+   Duration  22.22s (transform 8.69s, setup 0ms, collect 51.18s, tests 9.85s, environment 73ms, prepare 25.04s)

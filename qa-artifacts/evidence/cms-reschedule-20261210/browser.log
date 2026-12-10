@@ -1,0 +1,21 @@
+[WebServer] (node:489212) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] [baseline-browser-mapping] The data in this module is over two months old.  To ensure accurate Baseline data, please update: `npm i baseline-browser-mapping@latest -D`
+[WebServer] Browserslist: browsers data (caniuse-lite) is 13 months old. Please run:
+[WebServer]   npx update-browserslist-db@latest
+[WebServer]   Why you should do it regularly: https://github.com/browserslist/update-db#readme
+
+Running 6 tests using 1 worker
+
+(node:489230) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:489230) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium] › tests/schedule-authoring-reuse.e2e.spec.ts:105:1 › Legacy Replay links open Reschedule at Screens with copied content and blank times (1.9s)
+  ✓  2 [chromium] › tests/schedule-authoring-reuse.e2e.spec.ts:133:1 › Reschedule allows audience and media edits without changing the original presentation (2.8s)
+  ✓  3 [chromium] › tests/schedule-authoring-reuse.e2e.spec.ts:157:1 › cached reuse data cannot seed a returning route before its failed fresh read completes (2.3s)
+  ✓  4 [chromium] › tests/schedule-authoring-reuse.e2e.spec.ts:185:1 › Reschedule keeps blank times, preserves whole presets through conflicts, and submits only new IDs (2.9s)
+  ✓  5 [chromium] › tests/schedule-authoring-reuse.e2e.spec.ts:219:1 › an obsolete delayed conflict cannot replace the edited window's current availability (2.8s)
+  ✓  6 [chromium] › tests/schedule-authoring-reuse.e2e.spec.ts:234:1 › availability recovers automatically while the operator's dirty draft remains intact (1.9s)
+
+  6 passed (18.1s)

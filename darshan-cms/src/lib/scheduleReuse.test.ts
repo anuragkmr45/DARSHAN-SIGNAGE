@@ -62,7 +62,7 @@ describe("fresh schedule reuse drafts", () => {
 
   it("reschedules with blank times while preserving current media, layout and audience", () => {
     const f = fixture(), result = draft(f, "reschedule");
-    expect(result).toMatchObject({ selectedLayout: f.layout, startAt: "", endAt: "", scheduleName: "Original event — Rescheduled", scheduleDescription: "Keep this description", timezone: "UTC", selectedScreenIds: ["screen-one"], selectedGroupIds: ["group-one"] });
+    expect(result).toMatchObject({ selectedLayout: f.layout, startAt: "", endAt: "", scheduleName: "Original event", scheduleDescription: "Keep this description", timezone: "UTC", selectedScreenIds: ["screen-one"], selectedGroupIds: ["group-one"] });
     expect(result.slotMedia).toHaveLength(2);
     expect(result.slotMedia![0]).toMatchObject({ slotId: "main", mediaId: "image-current", mediaName: "Fresh current image", mediaUrl: "https://example.invalid/fresh-image", durationSeconds: 15, fitMode: "contain", loopEnabled: false });
     expect(result.slotMedia![1]).toMatchObject({ slotId: "document", mediaId: "pdf-current", pageNumber: 2, pageCount: 3, durationSeconds: 20, fitMode: "cover" });

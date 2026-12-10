@@ -70,7 +70,7 @@ function SlotMediaPreview({ item, className, animate = false }: { item: SlotMedi
   );
 }
 
-function LayoutPreview({ state }: { state: ScheduleWizardState }) {
+export function LayoutPreview({ state }: { state: ScheduleWizardState }) {
   const { selectedLayout, slotMedia } = state;
   if (!selectedLayout) return null;
 

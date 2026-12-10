@@ -81,7 +81,7 @@ export function buildScheduleReuseDraft(
     startAt = localInput(start); endAt = localInput(new Date(start.getTime() + duration));
   }
   return { selectedLayout: layout, slotMedia, selectedScreenIds: screens, selectedGroupIds: groups,
-    scheduleName: `${(request.schedule?.name || presentation.name).slice(0, 170)} — ${mode === "replay" ? "Replay" : "Rescheduled"}`,
+    scheduleName: mode === "reschedule" ? (request.schedule?.name || presentation.name).slice(0, 200) : `${(request.schedule?.name || presentation.name).slice(0, 170)} — Replay`,
     scheduleDescription: request.schedule?.description ?? "", timezone: browserScheduleTimeZone(),
     startAt, endAt, priority: item.priority, approvalNotes: "" };
 }

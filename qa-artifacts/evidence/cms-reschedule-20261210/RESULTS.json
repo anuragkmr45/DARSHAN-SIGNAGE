@@ -1,0 +1,74 @@
+{
+  "scope": "CMS Reschedule Screens-first journey; Replay action removed",
+  "recorded_at_utc": "2026-12-10T09:03:35.357765+00:00",
+  "branch": "release-01",
+  "parent_commit": "8b1ae9c3af84d0a7f5768a5d538045b564653482",
+  "cms": "http://localhost:5185",
+  "environment": "isolated local UAT",
+  "checks": [
+    {
+      "status": "PASS",
+      "check": "Actual Schedule Queue Cancelled request drawer offers Reschedule and no Replay"
+    },
+    {
+      "status": "PASS",
+      "check": "Click Reschedule opens Screens step 3 with UAT R3 Windows Actual preselected and friendly copied-content notice"
+    },
+    {
+      "status": "PASS",
+      "check": "Continue creates own presentation; Schedule Details preserves original name, blank source description and Normal priority; start/end blank"
+    },
+    {
+      "status": "PASS",
+      "check": "Copied layout and real image visible on Details; Change layout or media opens Media"
+    },
+    {
+      "status": "PASS",
+      "check": "Edited image duration 10 to 12 seconds; Screens selection and Details retained through roundtrip without manual refresh"
+    },
+    {
+      "status": "PASS",
+      "check": "Tomorrow preset sets 2026-12-11T00:00 to 2026-12-12T00:00 Asia/Kolkata; edited description retained"
+    },
+    {
+      "status": "PASS",
+      "check": "Continue reaches Review after real availability check; expected screen, timing and actual image preview visible; assignment shows 12 seconds"
+    },
+    {
+      "status": "PASS",
+      "check": "CMS production build"
+    },
+    {
+      "status": "PASS",
+      "check": "69 unit-test files, 488 assertions/tests passed"
+    },
+    {
+      "status": "SIMULATED",
+      "check": "Six Playwright controlled-API journeys passed: legacy link safety, audience/media edit, source freshness failure, new IDs and submission, stale conflict rejection, automatic recovery preserving edits"
+    },
+    {
+      "status": "NOT RUN",
+      "check": "Actual Submit for Approval and physical Windows playback for this CMS-only change; stopped at Review, no request submitted or playback started"
+    }
+  ],
+  "original_request": "cf6f1548-e7e0-4a15-bb75-b9e5fd2bb7fa",
+  "original_name": "UAT Scheduling Calendar and Availability 20261205",
+  "original_record_policy": "Source loader reads current references; new own presentation and schedule IDs used, no source schedule or presentation mutation. Controlled regression asserts no writes to original presentation.",
+  "compatibility": "Legacy action=replay URLs now enter the same Reschedule flow with blank new times. Internal legacy helper retained; Replay is not offered in CMS.",
+  "limitations": [
+    "Browser regression APIs are fixtures, distinct from actual UAT UI evidence.",
+    "Actual source description is blank; nonempty description preservation covered by controlled browser test.",
+    "No claim of new Windows playback qualification."
+  ],
+  "no_manual_refresh": true,
+  "actual_submission_performed": false,
+  "pushed": false,
+  "artifacts": {
+    "actual-details-preview.png": "e36363aeda4a915d0ecf4e65d11cac0e8f574219bcb7486d873e3bc53f15d3ed",
+    "actual-review-preview.png": "d22b9cba1bd7e8059d1c749757d641bf8fbc8409255eaf83c7b4f09eafb18351",
+    "actual-screens-selected.png": "ae31baa42e1113f305365f1428ed77520315fa9091fb6e5276c8a6c20cf416c7",
+    "browser.log": "c10489cad97e99a51bb4fbc4f862dc242cef35905d734213d2cf97b0da11da5b",
+    "build.log": "dee6b03e07679f823346ae2109995392cd3d26ad64010a7e1b02651cd38b986a",
+    "unit.log": "10df5fc13524aa1b31c2d9e6f46d1065964d3977865d915099262af27e41c12a"
+  }
+}

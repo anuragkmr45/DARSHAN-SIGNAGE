@@ -31,7 +31,7 @@ import { StepLayoutSelect } from "@/components/schedule-creator/StepLayoutSelect
 import { StepMediaAssign } from "@/components/schedule-creator/StepMediaAssign";
 import { StepScreenSelect } from "@/components/schedule-creator/StepScreenSelect";
 import { StepScheduleDetails } from "@/components/schedule-creator/StepScheduleDetails";
-import { StepReview } from "@/components/schedule-creator/StepReview";
+import { StepReview, LayoutPreview } from "@/components/schedule-creator/StepReview";
 
 import type { Layout } from "@/pages/Layouts";
 
@@ -171,7 +171,7 @@ export default function ScheduleCreator() {
   }, [currentUserId]);
   const reuseParams = new URLSearchParams(location.search);
   const reuseId = reuseParams.get("from");
-  const reuseMode = reuseParams.get("action") === "replay" ? "replay" : "reschedule";
+  const reuseMode: ScheduleReuseMode = "reschedule";
   const reuseKey = reuseId ? `${currentUserId}:${sessionGeneration}:${reuseId}:${reuseMode}` : null;
   const seededReuse = useRef<string | null>(null);
   const reuseQuery = useQuery({
@@ -184,7 +184,7 @@ export default function ScheduleCreator() {
     if (!reuseKey || !reuseQuery.data || reuseQuery.isFetching || reuseQuery.isError || !reuseQuery.isSuccess || seededReuse.current === reuseKey) return;
     seededReuse.current = reuseKey;
     setWizardState({ ...initialState, ...reuseQuery.data });
-    setCurrentStep(1);
+    setCurrentStep(3);
     setHasRestored(true);
   }, [reuseKey, reuseQuery.data, reuseQuery.isFetching, reuseQuery.isError, reuseQuery.isSuccess]);
   const draftStorageKey = `scheduleCreatorDraft:${currentUserId ?? "anonymous"}`;
@@ -505,20 +505,26 @@ export default function ScheduleCreator() {
       return;
     }
 
-    if (currentStep === 2) {
-      if (!wizardState.presentationId) {
-        toast({
-          title: "Missing presentation",
-          description: "Please go back and select a layout again.",
-          variant: "destructive",
-        });
-        return;
+    if (currentStep === 2 || currentStep === 3) {
+      if (!wizardState.selectedLayout) return;
+      let presentationId = wizardState.presentationId;
+      if (!presentationId || wizardState.presentationLayoutId !== wizardState.selectedLayout.id) {
+        try {
+          const presentation = await createPresentationMutation.mutateAsync({
+            name: wizardState.selectedLayout.name,
+            description: wizardState.selectedLayout.description || undefined,
+            layout_id: wizardState.selectedLayout.id,
+            scope_to_layout: true,
+          });
+          if (!stillCurrent()) return;
+          presentationId = presentation.id;
+          updateState({ presentationId, presentationLayoutId: wizardState.selectedLayout.id });
+        } catch { return; }
       }
-
       const syncKey = buildSlotSyncKey(wizardState.slotMedia);
       if (
         wizardState.presentationSlotSyncKey === syncKey &&
-        wizardState.presentationSlotSyncPresentationId === wizardState.presentationId
+        wizardState.presentationSlotSyncPresentationId === presentationId
       ) {
         setCurrentStep((prev) => prev + 1);
         return;
@@ -528,13 +534,13 @@ export default function ScheduleCreator() {
 
       try {
         await createPresentationSlotsMutation.mutateAsync({
-          presentationId: wizardState.presentationId,
+          presentationId: presentationId,
           items: payloadItems,
         });
         if (!stillCurrent()) return;
         updateState({
           presentationSlotSyncKey: syncKey,
-          presentationSlotSyncPresentationId: wizardState.presentationId,
+          presentationSlotSyncPresentationId: presentationId,
         });
         setCurrentStep((prev) => prev + 1);
       } catch {
@@ -761,7 +767,7 @@ export default function ScheduleCreator() {
   );
   if (reuseId && (reuseQuery.isError || seededReuse.current !== reuseKey)) return (
     <section className="space-y-3 py-10" aria-label="Reuse schedule">
-      <h1 className="text-xl font-semibold">{reuseMode === "replay" ? "Replay schedule" : "Reschedule"}</h1>
+      <h1 className="text-xl font-semibold">Reschedule</h1>
       {reuseQuery.isError ? <p role="alert">{reuseQuery.error instanceof Error ? reuseQuery.error.message : "The source schedule could not be loaded."} The original schedule has not been changed.</p>
         : <p role="status">Loading current layout, media and audience…</p>}
       {reuseQuery.isError && <Button variant="outline" onClick={() => void reuseQuery.refetch()}>Retry reading schedule</Button>}
@@ -775,7 +781,7 @@ export default function ScheduleCreator() {
         <div className="min-w-0">
           <h1 className="text-2xl font-semibold text-foreground">Create Schedule</h1>
           <p className="mt-1 text-sm text-muted-foreground">Choose content, audience, and timing before submitting.</p>
-          {reuseId && <p role="status" className="mt-2 text-sm text-muted-foreground">{reuseMode === "replay" ? "Replay" : "Reschedule"} creates a new request. Review the copied content and audience, then check the new time. The original schedule remains unchanged.</p>}
+          {reuseId && <p role="status" className="mt-2 text-sm text-muted-foreground">The screens from your previous schedule are already selected. Keep them or choose different screens, then continue to set a new time. Your layout, media and schedule details have been copied; the original schedule stays unchanged.</p>}
         </div>
         <Button size="sm" variant="ghost" className="shrink-0" onClick={() => navigate("/schedule")}>
           Cancel
@@ -851,6 +857,13 @@ export default function ScheduleCreator() {
           />
         )}
         {currentStep === 4 && (
+          <div className="space-y-6">
+          {reuseId && <section aria-label="Copied layout and media" className="rounded-lg border p-4 space-y-3">
+            <div className="flex items-center justify-between gap-3"><h2 className="font-semibold">Layout and media from your previous schedule</h2>
+              <Button variant="outline" onClick={() => setCurrentStep(2)}>Change layout or media</Button></div>
+            <p className="text-sm text-muted-foreground">{wizardState.selectedLayout?.name}. Review your copied content below, or go back to make changes.</p>
+            <div className="max-w-2xl"><LayoutPreview state={wizardState} /></div>
+          </section>}
           <StepScheduleDetails
             scheduleName={wizardState.scheduleName}
             scheduleDescription={wizardState.scheduleDescription}
@@ -872,6 +885,7 @@ export default function ScheduleCreator() {
               })
             }
           />
+          </div>
         )}
         {currentStep === 5 && (
           <StepReview
@@ -903,7 +917,7 @@ export default function ScheduleCreator() {
             disabled={
               !canProceed() ||
               (currentStep === 1 && createPresentationMutation.isPending) ||
-              (currentStep === 2 && createPresentationSlotsMutation.isPending) ||
+              ((currentStep === 2 || currentStep === 3) && (createPresentationMutation.isPending || createPresentationSlotsMutation.isPending)) ||
               (currentStep === 4 &&
                 (createScheduleMutation.isPending || createScheduleItemsMutation.isPending))
             }

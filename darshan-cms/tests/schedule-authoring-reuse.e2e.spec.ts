@@ -93,10 +93,6 @@ async function setup(page: Page, baseURL: string | undefined, options: FixtureOp
 
 const continueButton = (page: Page) => page.getByRole("button", { name: "Continue", exact: true });
 async function reuseToTiming(page: Page) {
-  await expect(page.getByRole("heading", { name: "Choose a Layout", exact: true })).toBeVisible();
-  await continueButton(page).click();
-  await expect(page.getByRole("heading", { name: "Assign Media to Slots", exact: true })).toBeVisible();
-  await continueButton(page).click();
   await expect(page.getByRole("heading", { name: "Select Target Screens", exact: true })).toBeVisible();
   await continueButton(page).click();
   await expect(page.getByRole("heading", { name: "Schedule Details", exact: true })).toBeVisible();
@@ -106,13 +102,16 @@ async function savedDraft(page: Page) {
 }
 
 // Controlled route fixtures exercise the ordinary UI; they do not qualify real playback or production APIs.
-test("Replay reads current references and creates fresh intent without writing to the original", async ({ page, baseURL }) => {
+test("Legacy Replay links open Reschedule at Screens with copied content and blank times", async ({ page, baseURL }) => {
   const state = await setup(page, baseURL);
   await page.goto(`/schedule/new?from=${sourceRequest.id}&action=replay`);
-  await expect(page.getByText("Replay creates a new request.", { exact: false })).toBeVisible();
-  await expect.poll(async () => (await savedDraft(page))?.state?.startAt).toBe("2026-12-05T10:18");
+  await expect(page.getByText("The screens from your previous schedule are already selected.", { exact: false })).toBeVisible();
+  await expect.poll(async () => (await savedDraft(page))?.state?.startAt).toBe("");
   const draft = (await savedDraft(page)).state;
-  expect(draft.endAt).toBe("2026-12-05T10:48");
+  expect(draft.endAt).toBe("");
+  expect(draft.scheduleName).toBe("Original source");
+  expect((await savedDraft(page)).step).toBe(3);
+  await expect(page.getByRole("heading", { name: "Select Target Screens" })).toBeVisible();
   expect(draft.slotMedia[0]).toMatchObject({ mediaId: image.id, mediaName: image.name });
   expect(draft.slotMedia[0].clientItemId).not.toBe(presentation.slots[0].id);
   for (const key of ["presentationId", "scheduleId", "scheduleSyncKey", "scheduleItemSyncKey"]) expect(draft[key]).toBeNull();
@@ -131,11 +130,35 @@ test("Replay reads current references and creates fresh intent without writing t
   expect(controls.itemsWithoutPresentations.schedule_items).toEqual([]);
 });
 
+test("Reschedule allows audience and media edits without changing the original presentation", async ({ page, baseURL }) => {
+  const state = await setup(page, baseURL);
+  await page.goto(`/schedule/new?from=${sourceRequest.id}&action=reschedule`);
+  const target = page.getByRole("checkbox", { name: "Select screen Current target", exact: true });
+  await expect(target).toBeChecked();
+  await target.uncheck();
+  await expect(continueButton(page)).toBeDisabled();
+  await target.check();
+  await reuseToTiming(page);
+  await page.getByRole("button", { name: "Change layout or media", exact: true }).click();
+  await page.getByRole("spinbutton").fill("45");
+  await continueButton(page).click();
+  await expect(target).toBeChecked();
+  await continueButton(page).click();
+  await expect(page.locator("#schedule-name")).toHaveValue("Original source");
+  await expect(page.locator("#schedule-desc")).toHaveValue("Preserve editable description");
+  const slotWrites = state.calls.filter(call => call.method === "PUT" && call.path.endsWith("/slots"));
+  expect(slotWrites).toHaveLength(2);
+  expect(slotWrites[1].path).toBe(`/api/v1/presentations/${id(130)}/slots`);
+  expect(slotWrites[1].body?.items).toEqual([expect.objectContaining({ duration_seconds: 45 })]);
+  expect(state.calls.filter(call => call.method !== "GET" && call.path.includes(presentation.id))).toHaveLength(0);
+  expect(presentation.slots[0].duration_seconds).toBe(30);
+});
+
 test("cached reuse data cannot seed a returning route before its failed fresh read completes", async ({ page, baseURL }, testInfo) => {
   const state = await setup(page, baseURL);
   await page.goto(`/schedule/new?from=${sourceRequest.id}&action=replay`);
-  await expect(page.getByRole("heading", { name: "Choose a Layout", exact: true })).toBeVisible();
-  await expect.poll(async () => (await savedDraft(page))?.state?.startAt).toBe("2026-12-05T10:18");
+  await expect(page.getByRole("heading", { name: "Select Target Screens", exact: true })).toBeVisible();
+  await expect.poll(async () => (await savedDraft(page))?.state?.startAt).toBe("");
   const previousReads = state.calls.filter(call => call.path === `/api/v1/schedule-requests/${sourceRequest.id}` && call.method === "GET").length;
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(page).toHaveURL(/\/schedule$/);
@@ -162,9 +185,13 @@ test("cached reuse data cannot seed a returning route before its failed fresh re
 test("Reschedule keeps blank times, preserves whole presets through conflicts, and submits only new IDs", async ({ page, baseURL }) => {
   const state = await setup(page, baseURL);
   await page.goto(`/schedule/new?from=${sourceRequest.id}&action=reschedule`);
-  await expect.poll(async () => (await savedDraft(page))?.state?.scheduleName).toBe("Original source — Rescheduled");
+  await expect.poll(async () => (await savedDraft(page))?.state?.scheduleName).toBe("Original source");
   expect((await savedDraft(page)).state).toMatchObject({ startAt: "", endAt: "" });
   await reuseToTiming(page);
+  await expect(page.locator("#schedule-name")).toHaveValue("Original source");
+  await expect(page.locator("#schedule-desc")).toHaveValue("Preserve editable description");
+  await expect(page.getByRole("region", { name: "Copied layout and media" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Change layout or media" })).toBeVisible();
   await page.getByRole("button", { name: "Tomorrow", exact: true }).click();
   await expect(page.locator("#start-at")).toHaveValue("2026-12-06T00:00");
   await expect(page.locator("#end-at")).toHaveValue("2026-12-07T00:00");
