@@ -27,7 +27,7 @@ def intent(model, action):
         result['authorization_ref'] = model['policy']['authorization_refs'].get(action)
     if action in ('update', 'reset'):
         result['from_release'] = 'release-01'
-    if action in ('resume', 'recover'):
+    if action not in ('verify','status'):
         result['transaction_id'] = 'tx-original'
     if action == 'reset':
         result['reset_confirmation'] = f"RESET {model['site']} {model['environment']}"

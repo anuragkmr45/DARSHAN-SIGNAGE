@@ -181,10 +181,11 @@ def validate_operation_intent(intent, descriptor):
     if 'from_release' in intent:
         require(isinstance(intent['from_release'], str) and RELEASE.fullmatch(intent['from_release']), 'INVALID_FROM_RELEASE')
     if action in ('update', 'reset'):
-        require(intent.get('from_release') and intent['from_release'] != intent['release'], 'DISTINCT_FROM_RELEASE_REQUIRED')
+        require(intent.get('from_release'), 'FROM_RELEASE_REQUIRED')
+        if action=='reset':require(intent['from_release'] != intent['release'], 'DISTINCT_FROM_RELEASE_REQUIRED')
     if 'transaction_id' in intent:
         require(isinstance(intent['transaction_id'], str) and RELEASE.fullmatch(intent['transaction_id']), 'INVALID_TRANSACTION_ID')
-    if action in ('resume', 'recover'):
+    if action not in ('verify','status'):
         require(intent.get('transaction_id'), 'EXPLICIT_TRANSACTION_ID_REQUIRED')
     if action == 'reset':
         require(intent.get('reset_confirmation') == f"RESET {intent['site']} {intent['environment']}", 'EXPLICIT_RESET_CONFIRMATION_REQUIRED')

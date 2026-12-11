@@ -23,6 +23,7 @@ import sys
 import tarfile
 import uuid
 from urllib.parse import urlsplit, urlunsplit
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from preservation import VERSION as PRESERVATION_VERSION, canonical_preservation, require_same, PreservationRefused, volume_identity
 from database_fingerprint import SQL as DATABASE_FINGERPRINT_SQL, validate_and_fingerprint
 
@@ -144,7 +145,7 @@ class LinuxReplacementHost(ReplacementActuation):
     def command(self, args, *, stdin=None, env=None):
         result = subprocess.run([str(arg) for arg in args], input=stdin, capture_output=True,
                                 env=env, timeout=600)
-        if hasattr(self,'state'):
+        if hasattr(self,'state') and not getattr(self,'read_only_admission',False):
             record={'utc':datetime.datetime.now(datetime.timezone.utc).isoformat(),
                     'argv':[str(x) for x in args], 'exit_code':result.returncode,
                     'stdout_bytes':len(result.stdout),'stdout_sha256':digest(result.stdout),
@@ -241,7 +242,9 @@ class LinuxReplacementHost(ReplacementActuation):
             require(self.contract.get('unit_fragment_binding') == 'actual_protected_unit_at_prepare', 'UNIT_BINDING_REQUIRED')
         backup = self.state / 'unit-before.service'
         if backup.exists(): require(read(backup) == unit, 'UNIT_CHANGED_SINCE_PREPARE')
-        else: write(backup, unit)
+        else:
+            require(not getattr(self,'read_only_admission',False), 'ORIGINAL_UNIT_BACKUP_MISSING')
+            write(backup, unit)
 
     def _actual_admission(self):
         require(isinstance(self.contract, dict) and self.contract.get('site') == SITE and
@@ -335,14 +338,19 @@ class LinuxReplacementHost(ReplacementActuation):
         require(result.get('status') == 'PASS' and not result.get('apply_admission_pending'),
                 'ACTUAL_REPLACEMENT_ADMISSION_REFUSED:' + ','.join(result.get('blockers', []) + result.get('apply_admission_pending', [])))
         self.admission = result
-        write(self.state / 'actual-admission.json', (json.dumps(result, sort_keys=True, indent=2) + '\n').encode())
+        if not getattr(self,'read_only_admission',False):
+            write(self.state / 'actual-admission.json', (json.dumps(result, sort_keys=True, indent=2) + '\n').encode())
 
     def _sealed_module(self, name, filename):
         require(filename in self.signed_names, 'UNSIGNED_REPLACEMENT_MODULE')
         path = self.package / filename
         read(path)
         spec = importlib.util.spec_from_file_location(name, path)
-        module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
+        module = importlib.util.module_from_spec(spec)
+        bytecode_before=sys.dont_write_bytecode
+        sys.dont_write_bytecode=True
+        try:spec.loader.exec_module(module)
+        finally:sys.dont_write_bytecode=bytecode_before
         return module
 
     @staticmethod
@@ -487,7 +495,9 @@ class LinuxReplacementHost(ReplacementActuation):
         normalized = urlunsplit((parsed.scheme, parsed.netloc, '/' + str(self.valkey_db_index), '', ''))
         self.valkey_url_file = self.state / 'valkey-url'
         if self.valkey_url_file.exists(): require(read(self.valkey_url_file, private=True).decode() == normalized, 'CAPTURED_VALKEY_URL_CHANGED')
-        else: write(self.valkey_url_file, normalized.encode())
+        else:
+            require(not getattr(self,'read_only_admission',False), 'ORIGINAL_VALKEY_BINDING_MISSING')
+            write(self.valkey_url_file, normalized.encode())
         self.valkey_ca_file = self.old / 'valkey/tls/ca.crt'
         self.valkey_ca_sha256 = digest(read(self.valkey_ca_file))
         require(self.valkey_ca_sha256 == 'abb9f0fbc7e36277939e0218294a3bd99fd744fb807192f69261e95025470a27', 'SITE_VALKEY_CA_CHANGED')
@@ -569,7 +579,7 @@ class LinuxReplacementHost(ReplacementActuation):
         require(result.returncode == 0, 'LOCAL_ADMIN_INPUT_REJECTED')
         return True
 
-    def capture_preservation(self):
+    def capture_preservation(self, *, observe_only=False):
         require(getattr(self, 'admission', {}).get('status') == 'PASS', 'LIVE_PRESERVATION_ADMISSION_REQUIRED')
         hashes = {}
         for relative in self.contract['expected_pki_checks']:
@@ -622,9 +632,12 @@ class LinuxReplacementHost(ReplacementActuation):
         self.bindings['preservation_file_metadata'] = file_metadata
         self.bindings['preservation_sha256'] = digest(json.dumps({'hashes': hashes, 'metadata': file_metadata},
             sort_keys=True, separators=(',', ':')).encode())
+        if observe_only:
+            require(self.held and getattr(self,'read_only_admission',False), 'LOCKED_READONLY_OBSERVATION_REQUIRED')
+            return canonical_preservation(self.bindings)
         path = self.state / 'preservation.json'
         if path.exists():
-            baseline = json.loads(read(path, private=True))
+            baseline = self._bound()
             require('volume_objects' in baseline and baseline.get('preservation_schema_version') == PRESERVATION_VERSION and 'database_fingerprint' in baseline, 'LEGACY_COMPLETE_BASELINE_REQUIRES_APPROVED_IMPORT')
             try: require_same(baseline, self.bindings)
             except PreservationRefused as error:
@@ -636,6 +649,126 @@ class LinuxReplacementHost(ReplacementActuation):
             self.bindings = canonical_preservation(self.bindings)
             write(path, (json.dumps(self.bindings, sort_keys=True, indent=2) + '\n').encode())
         return self.bindings
+
+    def _bound(self):
+        binding=getattr(self,'legacy_import_binding',None)
+        if binding is None:
+            return super()._bound()
+        from legacy_import import load_extension
+        identity={'transaction_id':self.contract['transaction_id'],'site':SITE,
+            'from_release':self.model['from_release'],'to_release':self.model['release'],
+            'contract_sha256':digest(read(self.package/'REPLACEMENT.json'))}
+        value=load_extension(binding,state=self.state,identity=identity,package=self.package)
+        self.bindings=value['complete_snapshot']
+        return self.bindings
+
+    def verify_pre_fence_no_effects(self):
+        if not getattr(self,'legacy_import_binding',None):
+            return super().verify_pre_fence_no_effects()
+        require(not getattr(self,'read_only_admission',False),'READONLY_IMPORT_ALREADY_ACTIVE')
+        self.read_only_admission=True
+        try:return super().verify_pre_fence_no_effects()
+        finally:self.read_only_admission=False
+
+    def revalidate_prepared(self):
+        if getattr(self,'legacy_import_binding',None):
+            import base64
+            from legacy_import import load_extension
+            from update_metadata import StatePublisher
+            b=self._bound()
+            identity={'transaction_id':self.contract['transaction_id'],'site':SITE,
+                'from_release':self.model['from_release'],'to_release':self.model['release'],
+                'contract_sha256':digest(read(self.package/'REPLACEMENT.json'))}
+            extension=load_extension(self.legacy_import_binding,state=self.state,identity=identity,package=self.package)
+            original=json.loads(base64.b64decode(extension['original_metadata_base64'],validate=True))
+            publisher=StatePublisher(Path('/'),self.contract['transaction_id'])
+            current=publisher.status(SITE)
+            require(current['phase']=='PREPARED' and not current['fenced'] and current['files']==original['files'] and
+                all(current['actual_sha256'][key]==item['old_sha256'] and publisher._read(publisher.targets[key])[1]==item['old_mode']
+                    for key,item in original['files'].items()),'IMPORTED_METADATA_COHORT_OR_MODE_CHANGED')
+        return super().revalidate_prepared()
+
+    def observe_legacy_import(self):
+        """Collect new observations without staging, loading images or rewriting state."""
+        require(self.held, 'GLOBAL_IMPORT_LOCK_REQUIRED')
+        require(not getattr(self,'read_only_admission',False), 'READONLY_IMPORT_ALREADY_ACTIVE')
+        fence=Path(FENCE)
+        guard=UNIT_FILE.parent/(UNIT+'.d')/'50-darshan-update-fence.conf'
+        require(all(not p.exists() and not p.is_symlink() for p in (fence,guard)),
+                'PRE_FENCE_GUARD_OR_MAINTENANCE_ALREADY_EXISTS')
+        require(all(not (self.state/name).exists() and not (self.state/name).is_symlink()
+                    for name in ('database-split.json','valkey-reset-url','valkey-reset-contract.json',
+                                 'bootstrap-admission.json','ordinary-authority.json','rollback-entry')),
+                'PRE_FENCE_EFFECT_SIDECAR_PRESENT')
+        self.read_only_admission=True
+        try:
+            self._verify_unit()
+            self._actual_admission()
+            others=self.postgres_before.get('other_databases')
+            require(isinstance(others,list) and all(isinstance(item,dict) for item in others),
+                    'COMPLETE_DATABASE_OBJECT_OBSERVATION_REQUIRED')
+            require(all(self.contract[name] not in {item.get('name') for item in others}
+                        for name in ('retired_database','failed_database')),
+                    'PRE_FENCE_RETIRED_OR_FAILED_DATABASE_PRESENT')
+            return self.capture_preservation(observe_only=True)
+        finally:
+            self.read_only_admission=False
+
+    def _active_bootstrap_entry(self):
+        """Keep original signed bootstrap bytes, route guards to current source."""
+        require(self.held and getattr(self,'legacy_import_binding',None), 'ACTIVE_IMPORTED_CHILD_REQUIRED')
+        self._bound()  # Includes the immutable current-source provenance binding.
+        original=read(self.package/'activate-replacement-database.sh')
+        source=original.decode()
+        call='python3 ./replacement_host.py check-bootstrap-admission --state "$state" --package "$package_root"'
+        directory='cd "$(dirname "$0")"'
+        require(source.count(call)==2 and source.count(directory)==1,
+                'ORIGINAL_BOOTSTRAP_ADMISSION_ANCHORS_CHANGED')
+        controller=Path(__file__).resolve()
+        replacement='python3 -I '+shlex.quote(str(controller))+' check-bootstrap-admission --state "$state" --package "$package_root"'
+        rendered=source.replace(call,replacement).replace(directory,'cd '+shlex.quote(str(self.package))).encode()
+        target=self.state/'bootstrap-entry.v1.sh'
+        if target.exists() or target.is_symlink():
+            require(read(target,private=True)==rendered and not target.stat().st_mode&0o222,
+                    'EXISTING_ACTIVE_BOOTSTRAP_DIFFERS')
+        else:
+            fd=os.open(target,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o500)
+            try:
+                view=memoryview(rendered)
+                while view:
+                    count=os.write(fd,view);require(count>0,'BOOTSTRAP_ENTRY_SHORT_WRITE');view=view[count:]
+                os.fchmod(fd,0o500);os.fsync(fd)
+            finally:os.close(fd)
+            fd=os.open(target.parent,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
+            try:os.fsync(fd)
+            finally:os.close(fd)
+        from legacy_import import immutable_record
+        provenance={'schema_version':1,'kind':'ACTIVE_CHILD_BOOTSTRAP_ADMISSION_ROUTING',
+            'transaction_id':self.contract['transaction_id'],'journal':str(self.active_journal_path),
+            'legacy_import':dict(self.legacy_import_binding),'original_sha256':digest(original),
+            'rendered_sha256':digest(rendered),'current_controller_sha256':digest(read(controller)),
+            'admission_invocations':2,'original_signed_package_modified':False}
+        receipt=immutable_record(self.state/'bootstrap-entry.v1.provenance.json',provenance)
+        return target,receipt
+
+    def bootstrap_fresh_roles(self):
+        if not getattr(self,'legacy_import_binding',None):
+            return super().bootstrap_fresh_roles()
+        # Identical engine-owned effect sequence; only the two admission calls
+        # need current child-aware code instead of historical parent-only code.
+        b=self._locked_effect()
+        split=json.loads(read(self.state/'database-split.json',private=True))
+        require(self.verify_database_split(split),'FRESH_EMPTY_DATABASE_REQUIRED_BEFORE_FIRST_BOOTSTRAP')
+        ordinary={key:b['ordinary_authority'][key] for key in ('version','deployment_id','generation','epoch')}
+        write(self.state/'ordinary-authority.json',json.dumps(ordinary).encode())
+        admission={'transaction_id':self.contract['transaction_id'],'site':SITE,'release':self.model['release'],
+            'old_oid':split['old_oid'],'new_oid':split['new_oid'],'live_authority':b['live_authority'],
+            'manifest_sha256':self.expected_manifest_sha256}
+        write(self.state/'bootstrap-admission.json',json.dumps(admission).encode())
+        entry,receipt=self._active_bootstrap_entry()
+        for role in ROLES:self._role(self.new,role,'./prepare-host.sh')
+        self.command(['bash',entry,str(self.state)],env=dict(os.environ,DARSHAN_UPDATE_RESTART_POLICY='no'))
+        return {'active_child_bootstrap_provenance':receipt,'original_signed_package_modified':False}
 
     @contextmanager
     def global_lock(self):

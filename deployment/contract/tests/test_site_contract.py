@@ -50,8 +50,9 @@ class SiteContractTests(unittest.TestCase):
         model = descriptor()
         request = intent(model, 'update')
         request['from_release'] = model['release']
-        with self.assertRaisesRegex(ContractError, 'DISTINCT_FROM_RELEASE_REQUIRED'):
-            validate_operation_intent(request, model)
+        # Same-version is only an intent. Execution still requires an exact
+        # verified completed transaction and performs read-only health checks.
+        self.assertEqual(validate_operation_intent(request, model),request)
         request['action'] = 'auto'
         with self.assertRaisesRegex(ContractError, 'EXPLICIT_SUPPORTED_ACTION_REQUIRED'):
             validate_operation_intent(request, model)

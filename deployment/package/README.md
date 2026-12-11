@@ -17,7 +17,7 @@ Current qualification status (documentation, not an authorization receipt):
 
 | Required evidence | Current status |
 | --- | --- |
-| Public Linux mutation adapters and actual full lifecycle/crash/recovery acceptance | BLOCKED; public commands currently plan and refuse unimplemented mutation adapters |
+| Public Linux mutation adapters and actual full lifecycle/crash/recovery acceptance | Source adapters exist; actual complete source-bound target qualification remains BLOCKED |
 | Exact native Windows helper recovery and actual paired update/playback acceptance | BLOCKED; native fixtures or an owned installer rehearsal cannot close these gates |
 | Exact OS/version/architecture targets and complete offline prerequisite installation | NOT RUN for a releasable handoff |
 | Contract/discovery/preservation, asset parity and package integrity | Fixture checks exist; source-bound independent release qualification remains NOT RUN |
@@ -28,9 +28,18 @@ and read-only checks do not authorize a real folder or any target activation.
 The generator also checks the public controller's immutable capability registry
 before accepting artifact or gate claims. Its exact tracked `capabilities.py`
 bytes must match this generator's trusted source; the supplied source is never
-imported. The current empty mutation-adapter registry therefore refuses a real
-handoff even if a signed receipt claims every gate passed. This closes the earlier
-gap where signed labels alone could accept unimplemented public operations.
+imported. Lazy adapter registration establishes implementation availability only;
+all twelve actual qualification gates remain mandatory. An unavailable operation
+still blocks even when signed claims say PASS. The source now supports the strict
+TLS single-VM role family; split-VM execution is explicitly unsupported.
+Complete handoff also requires the trusted source-owned `assess_complete_lifecycle()`
+to report no unsupported cases. It currently blocks managed-update post-migration
+database/object restore and Windows paired authenticated-transport acceptance.
+Reset's retained-database/cache and fresh-Media recovery now has concrete host
+effects; actual restored jobs and desktop acceptance remain separate unrun gates.
+A callable adapter, operator boolean or authentic signed PASS
+claims cannot close these cases. This whole-handoff guard does not disable
+individual operations used in controlled tests.
 
 ```bash
 python3 -B deployment/package/handoff.py plan --config /approved/private/handoff.json \
@@ -58,6 +67,8 @@ input paths. Required input fields are:
 | `components` | Existing artifact directories `server`, `cms`, `media`, `player` |
 | `componentSourceCommits` | Explicit original clean artifact source commits for those four components; these may precede the deployment implementation commit |
 | `sitePolicy` | Signed JSON, with sibling `.sig`, binding exact sensitive input policy and descriptor |
+| `linuxExecution` | `path` to signed execution v2 JSON (sibling `.sig`), `assets: {}`; static payloads use canonical paths already in the closure |
+| `continuation` | Optional signed R2 continuation v1 JSON `path` (sibling `.sig`) and exact explicitly referenced `site/...` import-policy/signature/public-key `assets` |
 | `nativeHelper` | `path` to actual `Deploy-Player.exe` and `manifestPath` |
 | `windowsInstaller` | `path`, exact `sha256`, `kind: "full-nsis"`; must occur in verified Player export and canonical bundle |
 | `windowsDeployment` | `path` to Windows descriptor and `assets` map of delivered `windows/...` names to supplied files |
@@ -68,20 +79,46 @@ The matching native helper manifest requires `contractSchemaVersion: 1`,
 `sourceCommit`, `releaseId`, `architecture: "x64"`, `targetFramework:
 ".NETFramework,Version=v4.6.2"`, `executableSha256`, `installerSha256` and
 `embeddedReleasePublicKeySha256`. The helper source and actual native tests are
-also bound by the gate receipt. An MZ prefix is only a file-shape check; actual
+also bound by the gate receipt. `build.cmd` and all seven compiled C# source files
+are mandatory provenance, while only the compiled helper ships. An MZ prefix is only a file-shape check; actual
 native qualification is mandatory and cannot be replaced by it.
 
 The [Windows adapter descriptor](../windows/README.md) must reference
 `site/descriptor.json`, the exact full installer at `windows/<filename>`, complete
 installed runtime hashes (EXE, ASAR and native cache guard included), a compatible
-profile config template and an actual exact-target recovery report. Its config,
-recovery report and different retained full installer must be supplied in
-`windowsDeployment.assets`. `windowsDeployment.retainedArtifact` must provide
+profile config template and a version-2 native effect plan at `recovery_report`.
+The Windows descriptor remains schema 1. The plan requires driver
+`owned-user-nsis-v1`, explicit fresh/update operation, exact site/environment/
+release, target machine/OS/SID, derived user program/profile roots, compatible
+profile schema, candidate full-installer pin, manifested candidate uninstaller
+matching `runtime.uninstaller_sha256`, original cached installer pin (or ABSENT
+for fresh) and exact preserved task scope. `QUALIFIED`/`PASS` labels cannot replace
+this schema or grant effect authority. Config, plan and required installer assets
+must be supplied in `windowsDeployment.assets`; its keys must exactly match the
+plan/template's referenced assets, so unreferenced supplements are refused.
+Update additionally requires the
+original release, complete original runtime file map, original uninstaller and
+protected installed-record hashes, retained full installer and non-ABSENT cache
+pin. `windowsDeployment.retainedArtifact` must provide
 the old verified Player export's `path`, `releaseId` and `sourceCommit`; the
 retained installer must be present in its valid canonical artifact manifest,
 which is copied as signed provenance. The generator does not manufacture recovery reports,
 claim an old ASAR is rollback or infer an installed runtime from an installer name.
-All these bytes are bound to the gate receipt and package signature.
+All these bytes are bound to the gate receipt and package signature; a valid plan
+does not establish native or playback qualification. Current reset is unsupported
+by the native effect-plan driver and cannot be advertised as qualified.
+
+Signed `site/execution.json` v2 binds descriptor hash, strict single-VM profile,
+model identity/volumes, six exact `runtime/bundle/transfer/...` role archives,
+canonical signed-role installer, and `runtime/scripts/single-vm/manage-single-vm.sh`.
+Password files and recovery-request inputs are explicit protected absolute target
+references (or visible local terminal input where supported); the generator does
+not read or copy them. Recovery bindings, cache bounds, database compatibility and
+legacy scope remain typed inputs revalidated by the locked executor. Optional
+`site/continuation.json` is restricted to the exact staging R2, immutable original
+state/package paths and hashes, original package pin and separately signed import
+policy/authority pin. Only its three explicitly referenced static policy assets
+are copied. No arbitrary engine path or implicit secret collection is accepted.
 
 The semantic verifier checks the descriptor against actual signed rendered artifacts,
 not a receipt alone. `tls.ca_sha256` is SHA-256 of the exact bytes at
@@ -143,6 +180,8 @@ and `bindings`. `bindings` must equal the freshly measured object containing:
 
 - `sourceCommit`, complete `implementationFiles` provenance, separate `runtimeFiles` closure and four complete `componentFiles` maps;
 - `runtimeCapabilities`, measured using the matching trusted public-operation registry;
+- `lifecycleCoverage`, measured using the same trusted source-owned complete-case assessment;
+- `siteInputs`, the exact signed execution/optional continuation/static-asset hash map;
 - `bundleManifestSha256`, `sitePolicySha256`, `prerequisitesSha256`;
 - `nativeHelperSha256`, `nativeHelperManifestSha256`, `windowsInstallerSha256`,
   `linuxEntrypointSha256`, derived `semanticMapping`, and the exact delivered `windowsAssets` hash map.
@@ -153,17 +192,17 @@ Python cache bytes. It is provenance only. Ignored local inputs and untracked
 private files are never copied. Source must be committed and clean.
 
 `runtimeFiles` is a separate explicit allowlist: effect-free `deployment/__init__.py`,
-`deployment/main.py`, shared `deployment/capabilities.py`, direct
+`deployment/main.py`, shared `deployment/capabilities.py`, Linux execution and
+continuation modules, direct
 contract/discovery/offline Python modules, recovery `__init__.py`/`crypto.py`/
-`evidence.py` verifiers, and the required non-test Linux
+`evidence.py`/`preflight.py` verifiers, and the required non-test Linux
 single-vm engine Python/shell/SQL files. Only this map is copied beneath `runtime/`.
 Windows C# sources, build scripts, test/fixture code (including local SID/QA
 paths), generator/build/export tooling, recovery producer/signing tooling and duplicate
 asset templates are excluded.
-`scripts/single-vm/legacy_import.py` is also excluded: it is an independent signed
-legacy-baseline import planner with no public runtime caller or activation
-authority. Its tracked bytes remain in source provenance; admitting an import
-plan still requires a separately qualified actual pre-fence readmission path.
+`scripts/single-vm/legacy_import.py` is included for the explicit public R2 bridge;
+its tests and producer tooling remain excluded. Import planning does not qualify
+the actual pre-fence readmission path.
 The compiled helper, existing NSIS payloads and canonical bundle already provide
 Windows and role runtime bytes. Scoped sanitized evidence is copied separately.
 
@@ -190,9 +229,12 @@ and policy, scoped `evidence/`, `offline/` exact closures, public-only `trust/`,
 release public key is copied to `trust/release-signing.pem` to match the native
 helper. Every output file is covered; role/transfer/bundle signatures remain valid.
 No final ZIP or incident-specific supplement is created. The signed BACKUP_MODE
-must be explicit. EXTERNAL_SIDECAR update/reset/resume/recover remains BLOCKED
-while canonical Server role preflight still requires off-host evidence; the new
-recovery evidence verifier does not create a fallback or qualify that integration.
+must be explicit. EXTERNAL_SIDECAR update/reset/resume/recover requires the supplied
+signed Backend role to contain the exact current canonical dispatcher, both
+upgrade recovery gates and byte-matching current verifier runtime closure.
+Existing exports lacking that closure remain BLOCKED; source availability or
+receipt labels cannot substitute for the actual supplied role bytes. This check
+does not qualify a target or authorize a new export/build.
 
 The command returns an `independentBootstrapReceipt` outside the folder, with
 the package manifest hash, bootstrap file hashes and public-key fingerprints.
@@ -211,4 +253,8 @@ are removed after the suite. No real deployment folder or target is used.
 Positive assembly fixtures patch the internal capability verifier in-process and
 bind an explicit `SIMULATED` / `SYNTHETIC_SOURCE_ONLY` assessment. This is unit-test
 code only; there is no CLI, policy or receipt override. A separate unmocked test
-requires the real current registry to refuse signed `PASS` / `actual` gate claims.
+simulates an empty implementation registry and proves unavailable adapters still
+refuse signed `PASS` / `actual` gate claims.
+The positive fixture also patches complete-lifecycle assessment with an explicit
+SIMULATED binding. A separate test leaves the current case assessment unmocked
+and requires refusal despite authentic signed PASS/actual gate labels.

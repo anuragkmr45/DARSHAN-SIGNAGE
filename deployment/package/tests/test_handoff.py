@@ -13,6 +13,7 @@ import tarfile
 import tempfile
 import unittest
 from unittest.mock import patch
+from types import MappingProxyType
 
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[3]
@@ -75,6 +76,10 @@ class Fixture:
             destination = self.repo / 'scripts/single-vm' / name
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / 'scripts/single-vm' / name, destination)
+        for name in h.WINDOWS_BUILD_FILES:
+            destination = self.repo / name
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(ROOT / name, destination)
         write(self.repo / 'deployment/deploy.sh', '#!/bin/bash\n# SYNTHETIC TEST ONLY; NO TARGET ACTIONS\nexit 0\n')
         write(self.repo / 'deployment/windows/tests/test-local.cs', 'SYNTHETIC-TEST-LOCAL-SID-AND-PATH-NEVER-SHIP')
         write(self.repo / 'deployment/contract/test-local.py', 'SYNTHETIC-TEST-LOCAL-SID-AND-PATH-NEVER-SHIP')
@@ -158,6 +163,20 @@ class Fixture:
                        'reset_scope': {'database': 'fixture_only', 'cache': {'kind': 'database', 'index': 1},
                                        'preserve_volumes': True, 'preserve_authority': True}}})
         sign(descriptor, self.key)
+        self.descriptor_path = descriptor
+        self.execution_path = write(self.root / 'execution.json', {'schema_version': 2,
+            'runtime_profile': 'STRICT_TLS_SINGLE_VM_PRODUCTION_ROLES',
+            'site': self.site, 'environment': 'staging', 'release': self.release,
+            'descriptor_sha256': h.canonical_sha256(h.read_json(descriptor)),
+            'archives': {r: 'runtime/bundle/transfer/' + r + '.tgz' for r in h.ROLES if r != 'recovery'},
+            'installer': 'runtime/bundle/transfer/install-signed-role.sh',
+            'manager': 'runtime/scripts/single-vm/manage-single-vm.sh',
+            'model': {k: h.read_json(descriptor)[k] for k in ('site', 'environment', 'release', 'volumes')},
+            'admin_password_file': None, 'acceptance_password_file': None,
+            'backup_mode': 'APPLICATION_OFFHOST', 'recovery_requests': {},
+            'cache_snapshot_bounds': {'max_keys': 100, 'max_payload_bytes': 100000},
+            'database_compatibility': None, 'legacy': None})
+        sign(self.execution_path, self.key)
         self.policy = write(self.root / 'site-policy.json', {'schemaVersion': 1, 'siteName': self.site,
             'releaseId': self.release, 'environment': 'staging', 'defaultSensitiveDistribution': 'deny',
             'sensitiveInputs': [{'role': name.split('/')[1], 'path': name, 'sha256': h.digest(path),
@@ -179,11 +198,18 @@ class Fixture:
                               'resources/native/windows-cache-read-guard.exe': 'f' * 64}
         self.windows_assets = {
             'windows/config.template.json': write(self.root / 'template.json', self.player_config),
+            'windows/candidate-uninstaller.exe': write(self.root / 'candidate-uninstaller.exe', 'MZ SYNTHETIC UNINSTALLER ONLY'),
             'windows/retained-setup.exe': write(self.root / 'old-setup.exe', 'MZ SYNTHETIC RETAINED INSTALLER ONLY'),
-            'windows/recovery.json': write(self.root / 'recovery.json', {'status': 'QUALIFIED', 'site': self.site,
+            'windows/recovery.json': write(self.root / 'recovery.json', {'schema_version': 2,
+                'driver': 'owned-user-nsis-v1', 'operation': 'update', 'site': self.site,
                 'environment': 'staging', 'to_release': self.release, 'profile_schema': 'fixture-v1',
-                'profile_compatibility': 'PRESERVE_WITHOUT_MIGRATION', 'registration_restore': 'EXACT_HKCU_AND_SHORTCUTS',
-                'recovery_test': 'PASSED_ON_THIS_TARGET', 'retained_installer': 'windows/retained-setup.exe',
+                'profile_compatibility': 'PRESERVE_WITHOUT_MIGRATION', 'retained_installer': 'windows/retained-setup.exe',
+                'from_release': 'fixture-old-release', 'candidate_installer_sha256': h.digest(self.installer),
+                'candidate_uninstaller': 'windows/candidate-uninstaller.exe',
+                'original_cached_installer_sha256': 'a' * 64, 'original_uninstaller_sha256': 'b' * 64,
+                'installed_record_sha256': 'c' * 64, 'preserved_tasks': [],
+                'program_root': 'C:\\Users\\Synthetic\\AppData\\Local\\Programs\\darshan-player',
+                'profile_root': 'C:\\Users\\Synthetic\\AppData\\Local\\DARSHAN\\Sites\\' + self.site,
                 'runtime_files': self.windows_files, 'target_machine': 'SYNTHETIC-WINDOWS',
                 'sid': 'S-1-5-21-111-222-333-1000', 'os_version': '10.0.19045'})}
         self.retained_dir = self.root / 'retained-verified-player-export'
@@ -196,18 +222,23 @@ class Fixture:
             'site_descriptor': 'site/descriptor.json', 'site': self.site, 'environment': 'staging', 'release': self.release,
             'profile': {'schema': 'fixture-v1', 'compatible_from_schemas': ['fixture-v1'],
                         'config_template': 'windows/config.template.json'},
-            'runtime': {'installer': 'windows/' + self.installer.name, 'files': self.windows_files},
+            'runtime': {'installer': 'windows/' + self.installer.name, 'files': self.windows_files,
+                        'uninstaller_sha256': h.digest(self.windows_assets['windows/candidate-uninstaller.exe'])},
             'recovery_report': 'windows/recovery.json'})
         self.simulated_capabilities = {'schema_version': 1, 'status': 'SIMULATED',
             'scope': 'SYNTHETIC_SOURCE_ONLY', 'supported_operations': sorted(h.OPERATIONS), 'unsupported_operations': []}
+        self.simulated_lifecycle = {'status':'SIMULATED', 'scope':'SYNTHETIC_SOURCE_ONLY', 'unsupported_cases':[]}
         self.bindings = {'sourceCommit': self.commit, 'implementationFiles': h.implementation_inventory(self.repo),
             'runtimeFiles': h.runtime_inventory(h.implementation_inventory(self.repo)),
             'runtimeCapabilities': self.simulated_capabilities,
+            'lifecycleCoverage': self.simulated_lifecycle,
             'componentFiles': {name: h.inventory(path) for name, path in self.components.items()},
             'bundleManifestSha256': h.digest(self.bundle / 'SHA256SUMS.txt'), 'sitePolicySha256': h.digest(self.policy),
             'prerequisitesSha256': h.digest(self.prerequisite_path), 'nativeHelperSha256': h.digest(self.helper),
             'nativeHelperManifestSha256': h.digest(self.helper_manifest), 'windowsInstallerSha256': h.digest(self.installer),
             'linuxEntrypointSha256': h.digest(self.repo / 'deployment/deploy.sh'),
+            'siteInputs': {'site/execution.json': h.digest(self.execution_path),
+                           'site/execution.json.sig': h.digest(Path(str(self.execution_path) + '.sig'))},
             'semanticMapping': h.verify_mapping(self.bundle, h.read_json(self.bundle / 'CONFIGURATION_MANIFEST.json'),
                 h.read_json(descriptor), h.read_json, h.digest, self.player_config),
             'windowsAssets': {**{name: h.digest(path) for name, path in self.windows_assets.items()},
@@ -234,6 +265,7 @@ class Fixture:
             'nativeHelper': {'path': str(self.helper), 'manifestPath': str(self.helper_manifest)},
             'windowsInstaller': {'path': str(self.installer), 'sha256': h.digest(self.installer), 'kind': 'full-nsis'},
             'prerequisites': str(self.prerequisite_path), 'gateReceipt': str(self.receipt_path),
+            'linuxExecution': {'path': str(self.execution_path), 'assets': {}},
             'windowsDeployment': {'path': str(self.windows_descriptor),
                                   'retainedArtifact': {'path': str(self.retained_dir), 'sourceCommit': self.commit,
                                                        'releaseId': 'fixture-old-release'},
@@ -290,7 +322,7 @@ class Fixture:
             write(directory / '.env.production', ''.join(key + '=' + value + '\n' for key, value in values.items()))
             write(directory / 'docker-compose.yml', {'services':{service:{'image':'synthetic:never-run',
                 'env_file':['.env.production'], 'ports':ports, 'volumes':volumes, **extra}}})
-        self.player_config = {'player':{'backend':{'baseUrl':self.semantic_endpoints['api'],
+        self.player_config = {'player':{'runtime':{'root':'@PROFILE@'}, 'backend':{'baseUrl':self.semantic_endpoints['api'],
             'socketIoUrl':'wss://192.0.2.10:3000'}, 'transportTls':{'enabled':True,'strictCertificateValidation':True}}}
         write(self.bundle / 'production/electron/config.windows.json', self.player_config)
         write(self.bundle / 'production/cms/www/config/app-config.json', {'cms':{
@@ -338,13 +370,18 @@ class Fixture:
         sign(self.receipt_path, self.gate_key)
 
     def validate(self):
-        # Deliberate in-process unit-test substitution only. The real registry has
-        # no mutation adapters; neither CLI/config nor signed gate claims override it.
+        # Deliberate in-process unit-test substitution only. Callable availability
+        # does not close deliberately incomplete source-owned lifecycle cases.
         def synthetic_only(repo, implementation, operations):
             assert Path(repo) == self.repo and set(operations) == h.OPERATIONS
             assert implementation[h.CAPABILITY_SOURCE] == h.TRUSTED_CAPABILITY_SHA256
             return copy.deepcopy(self.simulated_capabilities)
-        with patch.object(h, 'verified_runtime_capabilities', side_effect=synthetic_only):
+        def synthetic_lifecycle_only(repo, implementation):
+            assert Path(repo) == self.repo
+            assert implementation[h.CAPABILITY_SOURCE] == h.TRUSTED_CAPABILITY_SHA256
+            return copy.deepcopy(self.simulated_lifecycle)
+        with patch.object(h, 'verified_runtime_capabilities', side_effect=synthetic_only), \
+             patch.object(h, 'verified_complete_lifecycle', side_effect=synthetic_lifecycle_only):
             return h.validate(self.config_path, self.pub, self.pin, self.gate_pub, self.gate_pin, self.repo)
 
     def make_closure(self):
@@ -396,13 +433,15 @@ class RuntimeSelection(unittest.TestCase):
 
     def test_exact_runtime_allowlist_excludes_build_test_producer_and_local_material(self):
         allowed = set(h.RUNTIME_LINUX_FILES) | {'scripts/single-vm/database_fingerprint.py',
-                                              'scripts/single-vm/preservation.py'}
+                                              'scripts/single-vm/preservation.py',
+                                              'scripts/single-vm/legacy_import.py'}
+        self.assertIn('deployment/image_archive.py', allowed)
         forbidden = {'deployment/windows/src/DeployPlayer.cs', 'deployment/windows/tests/OwnedQaNsisRehearsal.cs',
             'deployment/package/handoff.py', 'deployment/package/semantic_mapping.py',
             'deployment/contract/test-local.py', 'deployment/recovery/producer.py',
             'deployment/recovery/tests/fixtures.py', 'scripts/export/package-server.sh',
             'scripts/single-vm/repair-replacement-permissions.py', 'scripts/single-vm/preservation.test.py',
-            'scripts/single-vm/legacy_import.py', 'scripts/single-vm/legacy-import.test.py',
+            'scripts/single-vm/legacy-import.test.py',
             'deployment/offline/private-signing.pem'}
         source = {name:'a' * 64 for name in allowed | forbidden}
         self.assertEqual(set(h.runtime_inventory(source)), allowed)
@@ -423,8 +462,21 @@ class Handoff(unittest.TestCase):
         self.assertTrue(all(gate['status'] == 'PASS' and gate['evidenceClass'] == 'actual'
                             for gate in fixture.receipt['gates']))
         h.verify_signature(fixture.receipt_path, Path(str(fixture.receipt_path) + '.sig'), fixture.gate_pub)
-        with self.assertRaisesRegex(h.HandoffError, 'UNSUPPORTED_PUBLIC_RUNTIME_OPERATIONS'):
-            h.validate(fixture.config_path, fixture.pub, fixture.pin, fixture.gate_pub, fixture.gate_pin, fixture.repo)
+        # Simulate implementation unavailability explicitly; current lazy adapter
+        # registration represents availability, never actual qualification.
+        with patch('deployment.capabilities.RUNTIME_ADAPTERS', MappingProxyType({})):
+            with self.assertRaisesRegex(h.HandoffError, 'UNSUPPORTED_PUBLIC_RUNTIME_OPERATIONS'):
+                h.validate(fixture.config_path, fixture.pub, fixture.pin, fixture.gate_pub, fixture.gate_pin, fixture.repo)
+
+    def test_current_incomplete_lifecycle_blocks_authentic_signed_actual_gate_claims(self):
+        f = self.fixture
+        self.assertEqual(h.assess_runtime_capabilities(h.OPERATIONS)['status'], 'PASS')
+        self.assertEqual(h.assess_complete_lifecycle()['status'], 'BLOCKED')
+        self.assertTrue(h.assess_complete_lifecycle()['unsupported_cases'])
+        self.assertTrue(all(g['status'] == 'PASS' and g['evidenceClass'] == 'actual' for g in f.receipt['gates']))
+        h.verify_signature(f.receipt_path, Path(str(f.receipt_path) + '.sig'), f.gate_pub)
+        with self.assertRaisesRegex(h.HandoffError, 'INCOMPLETE_SOURCE_LIFECYCLE_CASES'):
+            h.validate(f.config_path, f.pub, f.pin, f.gate_pub, f.gate_pin, f.repo)
 
     def test_signed_complete_fixture_validates_and_assembles_once(self):
         fixture = self.fixture
@@ -452,6 +504,10 @@ class Handoff(unittest.TestCase):
         self.assertEqual({name: h.digest(output / 'runtime' / name) for name in v['bindings']['runtimeFiles']},
                          v['bindings']['runtimeFiles'])
         self.assertTrue((output / 'runtime/deployment/main.py').is_file())
+        for name in ('site/execution.json', 'site/execution.json.sig', 'runtime/deployment/linux.py',
+                     'runtime/deployment/image_archive.py', 'runtime/deployment/continuation.py', 'runtime/deployment/recovery/preflight.py',
+                     'runtime/scripts/single-vm/legacy_import.py'):
+            self.assertTrue((output / name).is_file(), name)
         self.assertTrue((output / 'runtime/scripts/single-vm/preservation.py').is_file())
         with self.assertRaisesRegex(h.HandoffError, 'OUTPUT_ALREADY_EXISTS'):
             h.generate(v, output, fixture.key)
@@ -533,6 +589,139 @@ class Handoff(unittest.TestCase):
             h.require_supported_recovery_mode(configuration, h.OPERATIONS)
         configuration['configuration'][0]['value'] = 'APPLICATION_OFFHOST'
         h.require_supported_recovery_mode(configuration, h.OPERATIONS)
+
+    def test_sidecar_requires_current_signed_backend_dispatch_and_verifier_closure(self):
+        with tempfile.TemporaryDirectory(prefix='darshan-SYNTHETIC-backend-closure-') as folder:
+            bundle = Path(folder)
+            backend = bundle / 'production/backend'
+            backend.mkdir(parents=True)
+            config = {'configuration':[{'key':'BACKUP_MODE','value':'EXTERNAL_SIDECAR'}]}
+            write(backend / 'ROLE_MANIFEST.sha256', '')
+            with self.assertRaisesRegex(h.HandoffError, 'SIGNED_BACKEND_RECOVERY_RUNTIME_CLOSURE_REQUIRED'):
+                h.require_supported_recovery_mode(config, h.OPERATIONS, ROOT, bundle)
+            source = (ROOT / 'scripts/bundle/assemble-runtime-bundle.sh').read_text()
+            function = source[source.index('write_backend_lifecycle_scripts() {'):source.index('\nwrite_stop_script() {')]
+            subprocess.run(['bash', '-c', function + '\nwrite_backend_lifecycle_scripts "$1" .env.production true',
+                            'synthetic-backend-render', str(backend)], check=True, capture_output=True,
+                           env={**os.environ, 'PLATFORM_ROOT':str(ROOT)})
+            for name in ('recovery-preflight.sh', 'upgrade.sh'):
+                self.assertEqual((backend / name).read_bytes(), h.canonical_backend_script_bytes(ROOT, name))
+            write(backend / 'ROLE_MANIFEST.sha256', ''.join(h.digest(p) + '  ' + n + '\n'
+                for n, p in h.files(backend).items() if n != 'ROLE_MANIFEST.sha256'))
+            h.require_supported_recovery_mode(config, h.OPERATIONS, ROOT, bundle)
+            (backend / 'recovery-preflight.sh').write_text('# fake mode-aware dispatcher\n')
+            with self.assertRaisesRegex(h.HandoffError, 'CANONICAL_BACKEND_MODE_DISPATCH_REQUIRED'):
+                h.require_supported_recovery_mode(config, h.OPERATIONS, ROOT, bundle)
+            (backend / 'recovery-preflight.sh').write_bytes(h.canonical_backend_script_bytes(ROOT, 'recovery-preflight.sh'))
+            (backend / 'deployment/recovery/preflight.py').write_text('# stale verifier\n')
+            with self.assertRaisesRegex(h.HandoffError, 'CURRENT_BACKEND_RECOVERY_RUNTIME_CLOSURE_REQUIRED'):
+                h.require_supported_recovery_mode(config, h.OPERATIONS, ROOT, bundle)
+
+    def test_execution_contract_denies_unbound_or_alternate_payloads(self):
+        f = self.fixture
+        original = f.execution_path.read_bytes()
+        descriptor = h.read_json(f.descriptor_path)
+        configuration = h.read_json(f.bundle / 'CONFIGURATION_MANIFEST.json')
+        def validate(scenario=None, config=None):
+            return h.verified_site_inputs(f.root, config or f.config, descriptor,
+                scenario or f.scenario, f.bundle, f.repo, f.pub, configuration)
+        self.assertEqual(set(validate()), {'site/execution.json', 'site/execution.json.sig'})
+        mutations = [lambda x: x.update(schema_version=1), lambda x: x.update(descriptor_sha256='f' * 64),
+            lambda x: x.update(manager='scripts/alternate-engine.sh'),
+            lambda x: x['archives'].update(backend='runtime/bundle/transfer/cms.tgz'),
+            lambda x: x.update(backup_mode='EXTERNAL_SIDECAR'),
+            lambda x: x.update(admin_password_file='relative-password-file'),
+            lambda x: x.update(recovery_requests={'update':{'path':'/approved/request.json','sha256':'bad'}})]
+        try:
+            for mutate in mutations:
+                value = json.loads(original); mutate(value); write(f.execution_path, value); sign(f.execution_path, f.key)
+                with self.subTest(mutation=mutate), self.assertRaises(h.HandoffError):
+                    validate()
+            f.execution_path.write_bytes(original); sign(f.execution_path, f.key)
+            with self.assertRaisesRegex(h.HandoffError, 'LINUX_EXECUTION_PROFILE_OR_TOPOLOGY_UNSUPPORTED'):
+                validate({**f.scenario, 'topology':'split-vm'})
+            with self.assertRaisesRegex(h.HandoffError, 'EXPLICIT_LINUX_EXECUTION_INPUT_REQUIRED'):
+                validate(config={**f.config, 'linuxExecution':{'path':str(f.execution_path), 'assets':{'site/secret':str(f.key)}}})
+            f.execution_path.write_bytes(original + b' ')
+            with self.assertRaisesRegex(h.HandoffError, 'VERIFICATION_COMMAND_FAILED'):
+                validate()
+        finally:
+            f.execution_path.write_bytes(original); sign(f.execution_path, f.key)
+
+    def test_native_plan_v2_rejects_labels_and_wrong_pins_or_roots(self):
+        f = self.fixture
+        path = f.windows_assets['windows/recovery.json']
+        original = path.read_bytes()
+        mutations = [lambda x:x.update(status='QUALIFIED'), lambda x:x.update(schema_version=1),
+            lambda x:x.update(candidate_installer_sha256='f' * 64),
+            lambda x:x.update(candidate_uninstaller='windows/retained-setup.exe'),
+            lambda x:x.update(profile_root='C:\\Users\\Other\\profile'),
+            lambda x:x.update(original_cached_installer_sha256='ABSENT'),
+            lambda x:x.update(installed_record_sha256='not-a-hash')]
+        try:
+            for mutate in mutations:
+                value = json.loads(original); mutate(value); write(path, value)
+                with self.subTest(mutation=mutate), self.assertRaises(h.HandoffError):
+                    h.verified_windows_adapter(f.repo, f.root, f.config, h.read_json(f.descriptor_path),
+                                               f.installer, h.digest(f.installer))
+            path.write_bytes(original)
+            config = copy.deepcopy(f.config)
+            config['windowsDeployment']['assets']['windows/unreferenced-private.key'] = str(f.key)
+            with self.assertRaisesRegex(h.HandoffError, 'WINDOWS_UNREFERENCED_ASSET'):
+                h.verified_windows_adapter(f.repo, f.root, config, h.read_json(f.descriptor_path),
+                                           f.installer, h.digest(f.installer))
+        finally:
+            path.write_bytes(original)
+
+    def test_signed_continuation_assets_have_exact_context_and_independent_import_pin(self):
+        f = self.fixture
+        original = f.execution_path.read_bytes()
+        descriptor = h.read_json(f.descriptor_path)
+        descriptor.update(site='pxe-drdo-single', release='2026-12-11-f3ceb27-single-vm-replacement')
+        execution = json.loads(original)
+        execution.update({k:descriptor[k] for k in ('site', 'environment', 'release')})
+        execution['descriptor_sha256'] = h.canonical_sha256(descriptor)
+        execution['model'].update({k:descriptor[k] for k in ('site', 'environment', 'release')})
+        hashes = {k:'a' * 64 for k in ('journal','preservation','metadata','site_model','replacement_contract','package_manifest')}
+        transaction = 'replacement-20261211-f3ceb27-r2'
+        state = '/var/lib/darshan/single-vm/pxe-drdo-single/replacement-transactions/' + transaction
+        policy = write(f.root / 'continuation-policy.json', {'schema_version':1, 'kind':'LEGACY_PRE_FENCE_IMPORT',
+            'site':descriptor['site'], 'environment':'staging', 'to_release':descriptor['release'],
+            'from_release':'2026-12-02-3e8604b-single-vm', 'transaction_id':transaction, 'original_hashes':hashes,
+            'allowed_added_fields':['preservation_schema_version','volume_objects','database_fingerprint'],
+            'authorization_ref':'SYNTHETIC-ONLY', 'valid_until':'2099-01-01T00:00:00+00:00'})
+        sign(policy, f.gate_key)
+        value = {'schema_version':1, 'kind':'R2_PRE_FENCE_CONTINUATION',
+            **{k:descriptor[k] for k in ('site','environment','release')}, 'from_release':'2026-12-02-3e8604b-single-vm',
+            'transaction_id':transaction, 'original_manifest_sha256':'a' * 64,
+            'original_package_key_sha256':'7d3080707fe4e2fbcfa4875058b233f7c08d62c830efa07437d006a82e9edc9c',
+            'original_state_path':state, 'original_package_path':state + '/package-' + 'a' * 64,
+            'original_hashes':hashes, 'import_policy':{'path':'site/import-policy.json',
+                'signature_path':'site/import-policy.sig','public_key_path':'site/import-authority.pem',
+                'sha256':h.digest(policy),'authority_sha256':f.gate_pin}}
+        path = write(f.root / 'continuation.json', value); sign(path, f.key)
+        config = {**f.config, 'continuation':{'path':str(path), 'assets':{
+            'site/import-policy.json':str(policy), 'site/import-policy.sig':str(policy) + '.sig',
+            'site/import-authority.pem':str(f.gate_pub)}}}
+        def validate():
+            return h.verified_site_inputs(f.root, config, descriptor, f.scenario, f.bundle, f.repo, f.pub,
+                                         h.read_json(f.bundle / 'CONFIGURATION_MANIFEST.json'))
+        try:
+            write(f.execution_path, execution); sign(f.execution_path, f.key)
+            self.assertEqual(set(validate()), {'site/execution.json','site/execution.json.sig',
+                'site/continuation.json','site/continuation.json.sig','site/import-policy.json',
+                'site/import-policy.sig','site/import-authority.pem'})
+            value['import_policy']['authority_sha256'] = 'f' * 64
+            write(path, value); sign(path, f.key)
+            with self.assertRaisesRegex(h.HandoffError, 'CONTINUATION_IMPORT_POLICY_PIN_MISMATCH'):
+                validate()
+            value['import_policy']['authority_sha256'] = f.gate_pin
+            value['original_package_path'] = '/tmp/alternate-engine'
+            write(path, value); sign(path, f.key)
+            with self.assertRaisesRegex(h.HandoffError, 'CANONICAL_ORIGINAL_R2_PATHS_REQUIRED'):
+                validate()
+        finally:
+            f.execution_path.write_bytes(original); sign(f.execution_path, f.key)
 
     def test_independent_pins_and_gate_signature_required(self):
         fixture = self.fixture

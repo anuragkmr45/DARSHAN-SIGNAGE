@@ -23,6 +23,9 @@ export function renderLiveMediaRole(mediaDir, backendDir, repo, env = process.en
     fs.copyFileSync(path.join(repo, 'deployment/assets/media', file), path.join(mediaDir, file))
     fs.chmodSync(path.join(mediaDir, file), file.endsWith('.sh') || file.endsWith('.py') ? 0o750 : 0o640)
   }
+  // A lifecycle transaction must fence Docker restart at creation, not after it.
+  const composeFile = path.join(mediaDir, 'docker-compose.yml')
+  fs.writeFileSync(composeFile, fs.readFileSync(composeFile, 'utf8').replaceAll('restart: unless-stopped', 'restart: ${DARSHAN_UPDATE_RESTART_POLICY:-unless-stopped}'))
   // The updated watchdog is installed atomically before the backend-mode node
   // starts; its optional authority boot field must never reach an old parser.
   fs.copyFileSync(path.join(repo, 'darshan-media/host-watchdog.py'), path.join(mediaDir, 'host-watchdog.py'))

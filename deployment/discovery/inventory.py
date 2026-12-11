@@ -20,7 +20,7 @@ from deployment.contract.site import ContractError, SHA256, canonical_sha256, lo
 
 ROLES = ('data', 'valkey', 'backend', 'cms', 'media', 'observability')
 COVERAGE = ('collector', 'volumes', 'volume_users', 'units', 'paths', 'journals', 'host', 'trust')
-TERMINAL_REPLACEMENT_PHASES = ('COMMITTED', 'ORIGINAL_RESTORED')
+TERMINAL_REPLACEMENT_PHASES = ('COMMITTED', 'ORIGINAL_RESTORED', 'EXECUTION_COMPLETE', 'EXECUTION_RECOVERED')
 
 
 def _protected(record):
@@ -194,7 +194,7 @@ def normalize_inventory(raw, supplemental, descriptor):
     }
 
 
-def collect_inventory(descriptor):
+def collect_inventory(descriptor, *, trust_anchor_path=None, trust_anchor_sha256=None):
     """Run the existing collector plus bounded read-only corroboration probes."""
     descriptor = validate_site_descriptor(descriptor)
     source = Path(__file__).resolve().parents[2] / 'scripts/single-vm/inspect-single-vm.py'
@@ -264,12 +264,11 @@ def collect_inventory(descriptor):
         extra['authority'] = {'state': 'present' if site_authority.exists() or site_authority.is_symlink() else 'absent', 'binding_verified': False}
     probe('paths', paths)
     def journals():
-        root = Path('/var/lib/darshan/single-vm') / descriptor['site'] / 'replacement-transactions'
-        if any(path.is_symlink() for path in (root, *root.parents)):
-            raise ContractError('LINKED_JOURNAL_ROOT')
-        if not root.exists():
-            return
-        for path in sorted(root.glob('*/journal.json')):
+        base=Path('/var/lib/darshan/single-vm')/descriptor['site']
+        roots=[base/'replacement-transactions',base/'lifecycle-transactions']
+        for root in roots:
+            if any(path.is_symlink() for path in (root,*root.parents)):raise ContractError('LINKED_JOURNAL_ROOT')
+        for path in sorted(p for root in roots if root.exists() for p in root.glob('*/journal.json')):
             info = path.lstat()
             protected = (stat.S_ISREG(info.st_mode) and info.st_uid == 0 and not info.st_mode & 0o077 and
                          info.st_nlink == 1 and not any(p.is_symlink() for p in (path, *path.parents)))
@@ -279,10 +278,24 @@ def collect_inventory(descriptor):
             record = load_json(journal_bytes)
             checksum = record.pop('sha256', None)
             identity = record.get('identity', {})
+            package_verified=False
+            if record.get('schema_version')==2 and canonical_sha256(record)==checksum:
+                try:
+                    from deployment.contract.trust import verify_inputs
+                    anchor='/etc/darshan/trust/release-signing.pem'
+                    if not Path(anchor).exists():
+                        if record['original_key_sha256']!=trust_anchor_sha256:raise ContractError('ORIGINAL_INITIAL_TRUST_NOT_APPROVED')
+                        anchor=trust_anchor_path
+                    old_descriptor,_=verify_inputs(record['original_package'],'site/descriptor.json',record['original_manifest_sha256'],
+                        anchor,record['original_key_sha256'])
+                    package_verified=all(old_descriptor.get(k)==descriptor[k] for k in ('site','environment','release'))
+                except (ContractError,KeyError,OSError,TypeError):pass
             extra['journals'].append({'transaction_id': identity.get('transaction_id'), 'site': identity.get('site'),
                 'phase': record.get('phase'), 'identity': identity, 'ownership_verified': protected,
                 'checksum_verified': canonical_sha256(record) == checksum,
-                'journal_sha256': hashlib.sha256(journal_bytes).hexdigest()})
+                'journal_sha256': hashlib.sha256(journal_bytes).hexdigest(),
+                'environment':record.get('environment'),'operation':record.get('operation'),
+                'original_package_verified':package_verified,'original_manifest_sha256':record.get('original_manifest_sha256')})
     probe('journals', journals)
     def host():
         values = load_json(command(['ip', '-j', 'address']))

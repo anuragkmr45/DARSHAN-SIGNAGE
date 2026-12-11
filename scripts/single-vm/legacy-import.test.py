@@ -9,7 +9,7 @@ class LegacyImport(unittest.TestCase):
   self.cmd(['openssl','genpkey','-algorithm','RSA','-pkeyopt','rsa_keygen_bits:2048','-out',self.key]);self.cmd(['openssl','pkey','-in',self.key,'-pubout','-out',self.pub])
   self.pin=self.sha(self.cmd(['openssl','pkey','-pubin','-in',self.pub,'-outform','DER']).stdout)
   model={'site':'fixture','release':'new','environment':'staging','installation_scope':'fresh-replacement','from_release':'old'}
-  contract={'transaction_id':'tx','environment':'staging','from_release':'old','authorization':{'application_database_reinitialization':True,'dedicated_valkey_application_cache_reset':True,'delete_volume_objects':False,'reset_pki_trust_or_windows_profiles':False,'production_activation':False}}
+  contract={'site':'fixture','transaction_id':'tx','environment':'staging','from_release':'old','authorization':{'application_database_reinitialization':True,'dedicated_valkey_application_cache_reset':True,'delete_volume_objects':False,'reset_pki_trust_or_windows_profiles':False,'production_activation':False}}
   for name,obj in [('SINGLE_VM.json',model),('REPLACEMENT.json',contract)]: (self.package/name).write_bytes(self.raw(obj))
   (self.package/'trust').mkdir();(self.package/'trust/release-signing.pem').write_bytes(self.pub.read_bytes());(self.package/'checksums').mkdir()
   manifest=self.package/'checksums/PACKAGE_SHA256SUMS.txt';manifest.write_text(''.join(self.sha(p.read_bytes())+'  '+p.relative_to(self.package).as_posix()+'\n' for p in sorted(self.package.rglob('*')) if p.is_file()))
@@ -18,10 +18,12 @@ class LegacyImport(unittest.TestCase):
   journal={'identity':identity,'phase':'FAILED_PRE_DATABASE','database_mutation_started':False,'database_split':None,'metadata_committed':False}
   journal['sha256']=self.sha(json.dumps(journal,sort_keys=True,separators=(',',':')).encode())
   baseline={k:'known-original-'+k for k in LEGACY_KEYS};baseline.update(status='PASS',site='fixture',release='new',from_release='old',transaction_id='tx',old_database_oid=123,containers=[],unrelated_containers=[],preservation_file_hashes={},preservation_file_metadata={})
-  metadata={'site':'fixture','transaction_id':'tx','phase':'PREPARED','files':{k:{'old_sha256':'1'*64,'new_sha256':'2'*64} for k in ('model','manager','release')}}
+  metadata={'site':'fixture','transaction_id':'tx','phase':'PREPARED','files':{k:{'old_mode':0o600,'old_sha256':'1'*64,'new_sha256':'2'*64} for k in ('model','manager','release')}}
+  baseline['preservation_sha256']=self.sha(json.dumps({'hashes':{},'metadata':{}},sort_keys=True,separators=(',',':')).encode())
+  journal.pop('sha256');journal['preservation']={k:baseline[k] for k in ('old_database_oid','valkey_db_index','old_media_instance','preservation_sha256')};journal['new_model_sha256']=metadata['files']['model']['new_sha256']=self.sha(self.raw(model));journal['sha256']=self.sha(json.dumps(journal,sort_keys=True,separators=(',',':')).encode())
   self.blobs={'journal':self.raw(journal),'preservation':self.raw(baseline),'metadata':self.raw(metadata)}
   self.current=copy.deepcopy(baseline);self.current.update(preservation_schema_version=1,volume_objects=[{'Name':'v'+str(i),'Driver':'local','Mountpoint':'/v/'+str(i),'CreatedAt':'2026-12-01T00:00:00Z','Scope':'local','Labels':None,'Options':None} for i in range(6)],database_fingerprint={'status':'PASS','comparison_version':1,'database':{'oid':123},'schema_sha256':'3'*64,'ledger_sha256':'4'*64,'fingerprint_sha256':'5'*64})
-  self.metadata={**metadata,'fenced':False,'actual_sha256':{k:'1'*64 for k in metadata['files']}}
+  self.metadata={**metadata,'fenced':False,'actual_modes':{k:0o600 for k in metadata['files']},'actual_sha256':{k:'1'*64 for k in metadata['files']}}
   hashes={**{k:self.sha(v) for k,v in self.blobs.items()},**{k:self.sha((self.package/p).read_bytes()) for k,p in [('site_model','SINGLE_VM.json'),('replacement_contract','REPLACEMENT.json'),('package_manifest','checksums/PACKAGE_SHA256SUMS.txt')]}}
   self.policy={'schema_version':1,'kind':'LEGACY_PRE_FENCE_IMPORT','site':'fixture','environment':'staging','transaction_id':'tx','from_release':'old','to_release':'new','original_hashes':hashes,'allowed_added_fields':sorted(ADDED_KEYS),'authorization_ref':'approved-legacy-schema-import','valid_until':'2027-01-01T00:00:00+00:00'}
  def cmd(self,args):return subprocess.run(list(map(str,args)),check=True,capture_output=True)

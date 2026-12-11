@@ -36,17 +36,17 @@ internal static class FixtureTests {
     }
     private static Intent SiteIntent() { return new Intent { Operation = "update", Site = "fixture", Environment = "staging", Release = "r2", FromRelease = "r1", AuthorizationRef = "staging/update", ManifestHash = new string('a', 64), Sid = "S-1-5-fixture", TransactionId = "fixture-test" }; }
     private sealed class Actions : IWindowsActions {
-        public int InstallCount, DoctorCount, RecoveryCount;
-        public bool MissingRecovery, CompatibilityUnknown, FailInstallAfterEffect, FailDoctor;
+        public int InstallCount, DoctorCount, RecoveryCount, VerifyCandidateCount;
+        public bool MissingRecovery, CompatibilityUnknown, FailInstallAfterEffect, FailDoctor, FailRecovery, MissingCandidateRegistration;
         public RuntimeObservation Observation = RuntimeObservation.Original;
         public void Preflight() { if (CompatibilityUnknown) throw new Blocked("PROFILE_COMPATIBILITY_UNCERTAIN"); }
         public void RequireQualifiedRecovery() { if (MissingRecovery) throw new Blocked("SIGNED_NATIVE_RECOVERY_QUALIFICATION_REQUIRED"); }
         public void PreserveBaseline() { }
         public void InstallCandidate() { InstallCount++; Observation = RuntimeObservation.Candidate; if (FailInstallAfterEffect) throw new IOException("lost process receipt"); }
         public RuntimeObservation Observe() { return Observation; }
-        public void VerifyCandidateWithoutElectron() { if (Observation != RuntimeObservation.Candidate) throw new Blocked("RUNTIME_FILE_MISMATCH"); }
+        public void VerifyCandidateWithoutElectron() { VerifyCandidateCount++; if (MissingCandidateRegistration) throw new Blocked("CANDIDATE_NSIS_REGISTRATION_MISSING"); if (Observation != RuntimeObservation.Candidate) throw new Blocked("RUNTIME_FILE_MISMATCH"); }
         public void Doctor() { DoctorCount++; if (FailDoctor) throw new Blocked("DOCTOR_FAILED"); }
-        public void RecoverOriginal() { RecoveryCount++; Observation = RuntimeObservation.Original; }
+        public void RecoverOriginal() { RecoveryCount++; if (FailRecovery) throw new Blocked("SIMULATED_PARTIAL_RECOVERY_INTERRUPTED"); Observation = RuntimeObservation.Original; }
         public void VerifyOriginalAndRegistration() { if (Observation != RuntimeObservation.Original) throw new Blocked("REGISTRATION_MISMATCH"); }
     }
     private sealed class PackageFixture : IDisposable {
@@ -124,7 +124,7 @@ internal static class FixtureTests {
                 using (var p = new PackageFixture("native-adapter")) {
                     var model = Site(); model["environment"] = "qa";
                     File.WriteAllBytes(Path.Combine(p.DirectoryPath, "SITE.json"), Json.Bytes(model));
-                    File.WriteAllText(Path.Combine(p.DirectoryPath, "config.template.json"), "{\"player\":{\"runtime\":{\"mode\":\"qa\"},\"backend\":{\"baseUrl\":\"https://192.0.2.10:8443\",\"socketIoUrl\":\"wss://192.0.2.10:8443\"},\"transportTls\":{\"enabled\":true,\"strictCertificateValidation\":true,\"caPath\":\"@PROFILE@/transport-ca.crt\"},\"cache\":{\"path\":\"@PROFILE@/cache\"}}}");
+                    File.WriteAllText(Path.Combine(p.DirectoryPath, "config.template.json"), "{\"player\":{\"runtime\":{\"mode\":\"qa\"},\"backend\":{\"baseUrl\":\"https://192.0.2.10:8443\",\"socketIoUrl\":\"wss://192.0.2.10:8443\"},\"transportTls\":{\"enabled\":true,\"strictCertificateValidation\":true,\"caPath\":\"@PROFILE@/transport-ca.crt\"}}}");
                     File.WriteAllText(Path.Combine(p.DirectoryPath, "fixture-installer.bin"), "synthetic fixture bytes; NEVER EXECUTE");
                     var hashes = new Dictionary<string, object> { { "DARSHAN-Player.exe", Check.Hash(Encoding.UTF8.GetBytes("fake-player")) }, { "resources/app.asar", Check.Hash(Encoding.UTF8.GetBytes("fake-asar")) }, { "resources/native/windows-cache-read-guard.exe", Check.Hash(Encoding.UTF8.GetBytes("fake-guard")) } };
                     File.WriteAllBytes(Path.Combine(p.DirectoryPath, "windows.json"), Json.Bytes(new { schema_version = 1, site_descriptor = "SITE.json", site = "fixture", environment = "qa", release = "r2", profile = new { schema = "fixture-v1", compatible_from_schemas = new string[0], config_template = "config.template.json" }, runtime = new { installer = "fixture-installer.bin", files = hashes } }));
@@ -141,8 +141,19 @@ internal static class FixtureTests {
                         }
                         intent.Operation = "verify"; var verify = new NativeWindowsActions(package, intent, "SITE.json", "windows.json", state); verify.Preflight(); verify.VerifyCandidateWithoutElectron();
                         Check.That(!Directory.Exists(actual.ProfileRoot), "READ_ONLY_VERIFY_CREATED_PROFILE");
+                        Test("actual selected config referenced CA contents are in Doctor input closure", () => {
+                            NativeWindowsActions.PrivateDirectory(actual.ProfileRoot, sid); string alternateCa = Path.Combine(actual.ProfileRoot, "selected-only-ca.crt"); File.WriteAllText(alternateCa, "CA-v1");
+                            File.WriteAllBytes(Path.Combine(actual.ProfileRoot, "site-config.json"), Json.Bytes(new { player = new { transportTls = new { enabled = true, strictCertificateValidation = true, caPath = alternateCa } } }));
+                            var closure = typeof(NativeWindowsActions).GetMethod("DoctorInputClosure", BindingFlags.Instance | BindingFlags.NonPublic); Check.That(closure != null, "DOCTOR_CLOSURE_METHOD_REQUIRED");
+                            string before = (string)closure.Invoke(actual, null); File.WriteAllText(alternateCa, "CA-v2"); Equal(false, before == (string)closure.Invoke(actual, null));
+                        });
+                        Test("executing native wrapper enforces backend candidate registration readback", () => {
+                            var effects = new Actions { Observation = RuntimeObservation.Candidate, MissingCandidateRegistration = true };
+                            typeof(NativeWindowsActions).GetField("admittedEffects", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(actual, effects);
+                            Refused("CANDIDATE_NSIS_REGISTRATION_MISSING", () => actual.VerifyCandidateWithoutElectron()); Equal(1, effects.VerifyCandidateCount); Equal(0, effects.DoctorCount);
+                        });
                         // Keep owned fixture provenance for review. No candidate executable runs.
-                        NativeWindowsActions.WriteNew(Path.Combine(state, "native-adapter-result.json"), Json.Bytes(new { status = "PASS", scope = "SYNTHETIC_SIGNED_QA_BYTES_ONLY", program = actual.ProgramRoot, profile_created = false, fixture_manifest_sha256 = p.Manifest, fixture_signing_der_sha256 = p.Pin, public_release_trust_override = false, installer_executed = false, electron_started = false }));
+                        NativeWindowsActions.WriteNew(Path.Combine(state, "native-adapter-result.json"), Json.Bytes(new { status = "PASS", scope = "SYNTHETIC_SIGNED_QA_BYTES_ONLY", program = actual.ProgramRoot, profile_created_for_byte_verification = false, profile_created_for_closure_fixture = true, fixture_manifest_sha256 = p.Manifest, fixture_signing_der_sha256 = p.Pin, public_release_trust_override = false, installer_executed = false, electron_started = false }));
                     }
                 }
             });
@@ -172,11 +183,27 @@ internal static class FixtureTests {
             Test("original runtime after interrupted install is no candidate success", () => {
                 var actions = new Actions(); using (var journal = new Journal(Path.Combine(Fresh("resume-original"), "journal.jsonl"), Binding())) { journal.Append("baseline-preserved", new { }); journal.Append("install-intent", new { }); Refused("ORIGINAL_PRESENT_CANDIDATE_NOT_APPLIED", () => new Lifecycle(journal, actions).Run("resume", true)); } Equal(0, actions.DoctorCount);
             });
+            Test("recovery direction remains sticky after partial recovery despite candidate bytes", () => {
+                var actions = new Actions { FailDoctor = true, FailRecovery = true }; using (var journal = new Journal(Path.Combine(Fresh("sticky-recovery"), "journal.jsonl"), Binding())) {
+                    var lifecycle = new Lifecycle(journal, actions); Refused("RECONCILIATION_REQUIRED", () => lifecycle.Run("update", true));
+                    Refused("SIMULATED_PARTIAL_RECOVERY_INTERRUPTED", () => lifecycle.Run("recover", true)); journal.Append("actor-observation", new { runtime = "Candidate" });
+                    int doctors = actions.DoctorCount, installs = actions.InstallCount; actions.FailDoctor = false;
+                    Refused("RECOVERY_IN_PROGRESS_REQUIRES_EXPLICIT_RECOVER", () => lifecycle.Run("resume", true)); Equal(doctors, actions.DoctorCount); Equal(installs, actions.InstallCount);
+                    actions.FailRecovery = false; Equal("RECOVERED_VERIFIED", lifecycle.Run("recover", true)); journal.Append("actor-observation", new { }); Equal("RECOVERED_VERIFIED", lifecycle.Run("resume", true)); Equal(doctors, actions.DoctorCount);
+                }
+            });
             Test("doctor failure does not produce candidate-ready receipt", () => {
                 var actions = new Actions { FailDoctor = true }; using (var journal = new Journal(Path.Combine(Fresh("doctor-failed"), "journal.jsonl"), Binding())) { Refused("RECONCILIATION_REQUIRED", () => new Lifecycle(journal, actions).Run("update", true)); Equal(false, journal.Events.Any(e => Check.Text(e, "kind") == "candidate-ready")); }
             });
             Test("verify is read-only bytes scope; no doctor or NSIS", () => { var actions = new Actions { Observation = RuntimeObservation.Candidate }; using (var journal = new Journal(Path.Combine(Fresh("verify"), "journal.jsonl"), Binding())) Equal("VERIFIED_BYTES_ONLY", new Lifecycle(journal, actions).Run("verify", true)); Equal(0, actions.InstallCount); Equal(0, actions.DoctorCount); });
             Test("native process start gap without receipt blocks recovery", () => { string state = Fresh("process-start-gap"); NativeWindowsActions.WriteNew(Path.Combine(state, "install-process-start-intent.json"), Json.Bytes(new { image = "fixture", image_sha256 = new string('a', 64) })); Refused("NSIS_START_RECEIPT_MISSING_RECONCILIATION_REQUIRED", () => DurableNativeEffect.RequireTerminalOrUnstarted(state, "install")); });
+            Test("complete fresh runtime files without native registration are never Candidate", () => {
+                string state = Fresh("nr"); var files = new Dictionary<string, object>();
+                foreach (string path in new[] { "DARSHAN-Player.exe", "resources/app.asar", "resources/native/windows-cache-read-guard.exe", "payload.bin" }) { byte[] bytes = Encoding.UTF8.GetBytes("synthetic-readback-only-" + path); string file = SafePath.Relative(Path.Combine(state, "program"), path); Directory.CreateDirectory(Path.GetDirectoryName(file)); File.WriteAllBytes(file, bytes); files.Add(path, Check.Hash(bytes)); }
+                byte[] uninstaller = Encoding.UTF8.GetBytes("synthetic uninstaller NEVER RUN"); File.WriteAllBytes(Path.Combine(state, "program", "Uninstall DARSHAN-Player.exe"), uninstaller);
+                var actions = new OwnedFreshNsis(new FreshNsisSpec { State = state, RuntimeFiles = files, UninstallerSha256 = Check.Hash(uninstaller), QualifiedRuntimeFileCount = files.Count });
+                Equal(RuntimeObservation.PartialOrUnknown, actions.Observe());
+            });
             Test("fresh NSIS requires the qualified complete runtime count", () => {
                 var files = new Dictionary<string, object> { { "DARSHAN-Player.exe", new string('a', 64) }, { "resources/app.asar", new string('b', 64) }, { "resources/native/windows-cache-read-guard.exe", new string('c', 64) } };
                 var spec = new FreshNsisSpec { State = Fresh("qualified-count"), RuntimeFiles = files, QualifiedRuntimeFileCount = 4 }; var actions = new OwnedFreshNsis(spec);
@@ -204,6 +231,15 @@ internal static class FixtureTests {
             });
             Test("native receipts cannot be copied to another transaction", () => { string first = Fresh("receipt-context"), second = Fresh("wrong-context"), image = Assembly.GetExecutingAssembly().Location; DurableNativeEffect.Run(first, "install", image, "--native-child 0", 10000, Check.HashFile(image)); foreach (string file in Directory.GetFiles(first)) File.Copy(file, Path.Combine(second, Path.GetFileName(file))); Refused("NSIS_EFFECT_CONTEXT_MISMATCH", () => DurableNativeEffect.RequireTerminalOrUnstarted(second, "install")); });
             Test("invalid native asset fails before durable start uncertainty", () => { string state = Fresh("bad-effect-asset"), image = Assembly.GetExecutingAssembly().Location; Refused("QUALIFIED_NSIS_ASSET_MISMATCH", () => DurableNativeEffect.Run(state, "install", image, "--native-child 0", 10000, new string('0', 64))); Equal(false, File.Exists(Path.Combine(state, "install-process-start-intent.json"))); });
+            Test("captured doctor process receipts bind output and never replay", () => {
+                string state = Fresh("captured-doctor"), image = Assembly.GetExecutingAssembly().Location; var start = new ProcessStartInfo(image, "--native-child 0") { UseShellExecute = false, CreateNoWindow = true };
+                Equal("", DurableNativeEffect.Capture(state, "doctor", start, 10000, Check.HashFile(image))); string receipt = Check.HashFile(Path.Combine(state, "doctor-process.json"));
+                Equal("", DurableNativeEffect.Capture(state, "doctor", start, 10000, Check.HashFile(image))); Equal(receipt, Check.HashFile(Path.Combine(state, "doctor-process.json")));
+                var changedDirectory = new ProcessStartInfo(image, "--native-child 0") { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Fresh("doctor-other-directory") }; Refused("DOCTOR_REPLAY_CONTEXT_MISMATCH", () => DurableNativeEffect.Capture(state, "doctor", changedDirectory, 10000, Check.HashFile(image)));
+                Refused("DOCTOR_REPLAY_CONTEXT_MISMATCH", () => DurableNativeEffect.Capture(state, "doctor", start, 10000, Check.HashFile(image), new string('a', 64)));
+                File.AppendAllText(Path.Combine(state, "doctor-process.stdout"), "changed"); Refused("DOCTOR_CAPTURE_RECEIPT_MISMATCH", () => DurableNativeEffect.RequireAllTerminalOrUnstarted(state));
+            });
+            Test("doctor rejects missing ambiguous and duplicate reports", () => { Refused("EXACTLY_ONE_COMPLETE_DOCTOR_REPORT_REQUIRED", () => NativeDoctorAcceptance.Parse("no report")); Refused("DOCTOR_JSON_INVALID_OR_AMBIGUOUS", () => NativeDoctorAcceptance.Parse("{\"app\":{},\"app\":{}}")); });
             PreservationFixtures.Run(Test, Equal, Refused, root);
             Console.WriteLine("PASS " + count + " native fixture tests; NSIS/Electron/Player/registry mutations NOT RUN"); return 0;
         } catch (Exception error) { Console.Error.WriteLine(error); return 1; }

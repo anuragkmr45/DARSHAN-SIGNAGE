@@ -28,6 +28,7 @@ Only these files belong in a verified runtime closure:
 - `deployment/recovery/__init__.py`
 - `deployment/recovery/crypto.py`
 - `deployment/recovery/evidence.py`
+- `deployment/recovery/preflight.py`
 
 The verifier loads the single trusted sibling
 `scripts/single-vm/database_fingerprint.py`; it does not copy its SQL or validation.
@@ -125,7 +126,69 @@ Freshness is rechecked at consumption; a successful old drill cannot create a
 current recovery point. Full recovery requires qualified cache/job reconstruction
 and an obligation to start fresh guarded Media, never restart an ended instance.
 
-## Producer and future integration
+## Mode-aware admission contract v1
+
+`verify_recovery_preflight(request, *, now=None, application_verifier=None)` is
+the callable API. The CLI is `python3 -m deployment.recovery.preflight --request
+<absolute-file>`. Both return safe JSON and exit/block on missing raw input. PASS
+is recovery-evidence admission only and always has
+`runtime_actions_enabled: false`; the lifecycle caller owns authority, locking,
+service interruption, mutation, inverse and acceptance.
+
+The exact version-1 request fields are:
+
+| Field | Required input |
+| --- | --- |
+| `schema_version` | Integer `1` |
+| `backup_mode` | `APPLICATION_OFFHOST` or `EXTERNAL_SIDECAR`, from verified deployment configuration |
+| `context` | Exactly the six externally derived `expected_context` fields above |
+| `phase` | `before-interruption` or `before-mutation` |
+| `evidence_path`, `recovery_key` | Absolute canonical paths to signed evidence and protected external public key |
+| `external_sidecar` | Exactly `policy_path`, `artifact_root`, `backup_root`, `release_key`, `release_pin`, `policy_sha256`; optional `observer_key` |
+| `application_offhost` | Exactly `backend_root`, `env_file`, `destination`, `endpoint`, `interval_hours`, `retention_days` |
+| `prior_checkpoint` | Earlier PASS's `checkpoint`, required only at `before-mutation` |
+
+Exactly one mode-specific object is accepted. Paths must be absolute, canonical
+and unlinked. The sidecar policy digest and authority DER pins must come from
+independently approved inputs; there are no defaults or supplied real values.
+The context is derived from the verified site descriptor plus explicit operation,
+never from the submitted recovery policy. Update maps to keep-data, reset maps to
+reset, and recover maps to full-recovery. The descriptor hash is the shared site
+contract's canonical SHA-256. Runtime `production` settings do not distinguish
+staging from production; use the verified descriptor's deployment environment.
+
+The application branch calls the existing released
+`production:verify-restore-evidence` CLI with its unchanged version-2 inputs and
+requires its `valid` result. Its original attestation scope is retained. This
+does not invent version-2 cache/job or operation-specific attestations; the caller
+must enforce any additional operation obligations. The sidecar branch uses
+`verify_evidence` and recomputes the signed mode/site/operation/descriptor-bound
+policy and all native raw observations and original backup bytes. No typed PASS,
+local-as-off-host claim, or missing observer artifact is accepted.
+
+The caller validates once before interruption and again under the same lifecycle
+lock immediately before mutation, passing the earlier checkpoint. The final gate
+revalidates evidence freshness/RPO, raw artifacts and signatures, then requires
+the same recovery-point/input binding. Changed input or an expired receipt blocks.
+This is a recheck of the admitted point; it does not quiesce the application or
+create a newer consistent backup. The caller must arrange its required consistent
+point before admission. `--expect-site`, `--expect-environment`, `--expect-release`,
+`--expect-operation`, `--expect-data-mode`, `--expect-descriptor-sha256` and
+`--expect-backup-mode` allow a verified CLI caller to pin the current context.
+`--phase` and `--checkpoint` (or `--checkpoint-json`) support the final call.
+
+The canonical generated Backend now dispatches in `recovery-preflight.sh` by its
+signed `BACKUP_MODE`. APPLICATION_OFFHOST retains its original TS verifier and
+root-owned public-key checks. EXTERNAL_SIDECAR requires
+`DARSHAN_RECOVERY_PREFLIGHT_REQUEST`, `DARSHAN_SITE_DESCRIPTOR_SHA256`, and
+`DARSHAN_DEPLOYMENT_ENVIRONMENT` supplied from approved descriptor/operation
+inputs; it pins site, release, update/keep-data and the deployment environment.
+`upgrade-preflight.sh` calls admission before interruption. `upgrade.sh` retains
+the checkpoint in its locked parent process and rechecks before migration after
+maintenance starts. No fresh-install substitution exists. A failed final gate
+can leave services interrupted but cannot start the migration.
+
+## Producer and qualification boundaries
 
 The trusted `producer.py` CLI reads these exact inputs, creates a new mode-0600
 unsigned payload with no overwrite, fsyncs it and its directory, and stops at
@@ -134,24 +197,34 @@ those bytes independently. No private-key option or signing operation exists in
 the producer or runtime verifier. Missing policy, authority, raw receipt, source
 backup, actual observations or signature returns BLOCKED.
 
-The generated Backend `upgrade-preflight.sh` currently invokes the server's
-APPLICATION_OFFHOST validator with off-host destination fields, while the
-sidecar recovery wrapper is a deliberate manual gate. A future assembler change
-must dispatch by signed BACKUP_MODE before service interruption: preserve the
-APPLICATION_OFFHOST path and invoke this sidecar verifier with an approved
-context/policy/authority plus actual qualified receipts for EXTERNAL_SIDECAR.
-It must recheck final consistent recovery-point policy before mutation. Do not
-replace that gate with fresh INSTALL, unsigned summaries, local-as-off-host claims,
-or a manual-approval bypass. The assembler/preflight was not changed here, and its
-mode switch remains BLOCKED pending actual producer/observer qualification and
-independent evidence approval.
+The Recovery role's sidecar restore wrapper remains a deliberate manual gate;
+this change admits existing qualified evidence and does not automate or sign a
+real sidecar restore. Target/site mode admission remains BLOCKED until actual
+approved policy, raw observer receipts and independent evidence approval exist.
 
 Focused checks use only ephemeral RSA protocol fixtures:
 
 ```
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s deployment/recovery/tests -v
+PYTHONDONTWRITEBYTECODE=1 python3 scripts/single-vm/backend-upgrade-preflight.test.py
 ```
 
 They prove parser/crypto/policy/artifact denial and consistency behavior. They do
 not prove a native sidecar restore, disaster protection, a production backup,
 application recovery, or deployment acceptance.
+
+`PYTHONDONTWRITEBYTECODE=1 python3 deployment/recovery/tests/native_data.py` runs
+serial bounded native fixture tests using cached images and ephemeral localhost
+TLS material. `--only migration|postgres|valkey|objects` limits a correction run.
+PostgreSQL and object targets use network none, no published ports and tmpfs data;
+clients join only the exact owned target's network namespace. The checks cover
+the cached released migration ledger's synthetic predecessor/current transition,
+dump/restore and transaction rollback; the existing scoped PostgreSQL retirement
+and inverse SQL with unrelated database preservation; scoped Valkey reset with
+another database index preserved; and actual local object restore/GET hashes,
+empty durable buckets and TLS hostname refusal. Only exact owned labelled
+containers are removed. No existing deployment private key is read, no packages
+or images are downloaded, and no existing services/volumes are changed. Evidence
+goes to `outputs/unified-deployment-20261211/recovery-native/` and does not become
+an approved observer receipt or signed site recovery attestation. These fixtures
+do not establish target, fleet, staging, or full application recovery acceptance.

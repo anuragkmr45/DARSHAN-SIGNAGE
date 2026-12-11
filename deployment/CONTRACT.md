@@ -26,8 +26,13 @@ actual rendered ports, bind addresses, TLS configuration, CA copies and leaf
 certificate SAN/issuer/key identity. A CMS-proxy API or a different device alias
 requires an implemented explicit mapping; it is currently BLOCKED. Operation
 intent is separate; a resume/recover intent must bind the original transaction.
-QA uses existing isolated qa runtime. Staging and production use production
-runtime with distinct site/environment policy. Approval/waivers never propagate
+The single-VM Linux execution family is
+`STRICT_TLS_SINGLE_VM_PRODUCTION_ROLES`: QA, staging and production all use the
+canonical strict-TLS `.env.production` role scripts, with separate signed site,
+state, volumes, endpoints and environment approval. The file/profile name is not
+an environment authorization. Older plaintext QA exports are not adopted by this
+adapter. Windows QA retains its separate `qa` runtime/profile; ordinary staging
+and production use production runtime. Approval/waivers never propagate
 from staging to production. One ordinary stage/prod Player per Windows account
 is supported initially. QA's profile/session/autostart isolation remains intact.
 
@@ -165,6 +170,33 @@ lifecycle-final-commands-v1, package-integrity-v1. Gate receipts bind source/com
 hashes, scenario/environment, inputs and evidence; only applicable PASS may close
 a required gate. SIMULATED cannot substitute for actual runtime/desktop evidence.
 Unsupported scenarios remain BLOCKED and cannot be advertised as supported.
+
+## 7. Execution records (implementation continuation)
+
+The single command consumes manifested `site/execution.json` v2. It binds the
+strict Linux role family, exact role archives and installer/manager, approved
+database schema/ledger mapping, mode and byte-pinned target recovery requests,
+scoped cache snapshot bounds and optional exact legacy CMS scope. Target password
+files are protected local inputs; omitted fresh/reset bootstrap passwords are
+requested only through the attached terminal before interruption. Never put
+passwords into the handoff or evidence. Every mutating operation names a durable
+transaction ID. A completed same-version command is read-only only after its
+original signed manifest, exact contract, operation/site/environment/release and
+actual installed health agree.
+
+New operations use schema-v2 records in the existing ReplacementTransaction
+engine. Original replacement records remain schema-v1 and are not rewritten.
+`site/continuation.json` v1 binds the historical R2 transaction/package and
+independently approved import policy to the current outer controller. Only locked
+import/no-effects proof can create an immutable extension and child; all later
+effects recheck its binding. Orphan child creation can finish its missing atomic
+authority publication without replacing the child or parent.
+
+Runtime adapter registration means source implementation availability, not
+acceptance. Actual target, rollback, desktop and prerequisite gates remain
+independently source-bound. In particular a scoped database/cache inverse must
+not claim complete application/job/object/fresh-Media recovery without its
+remaining acceptance. Unknown effects remain BLOCKED, not replayed.
 
 Preserve existing application fixes; do not restore SSO or removed site-time
 admission. Deployment changes do not resolve the historical Live reply-drop issue.

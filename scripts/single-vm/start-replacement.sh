@@ -1,13 +1,29 @@
 #!/usr/bin/env bash
 set -euo pipefail
 [[ "$(id -u)" == 0 ]] || { echo 'Run with sudo after verifying this launcher hash.' >&2; exit 2; }
-[[ $# == 2 ]] || { echo 'Usage: sudo bash start-replacement.sh prepare|apply|status|rollback|resume-publication <published-manifest-sha256>' >&2; exit 2; }
-case "$1" in prepare|apply|status|rollback|resume-publication) ;; *) exit 2;; esac
-[[ "$2" =~ ^[a-f0-9]{64}$ ]] || exit 2
+[[ $# -ge 2 ]] || { echo 'Usage: sudo bash start-replacement.sh <operation> <published-outer-manifest-sha256> [explicit original/import bindings]' >&2; exit 2; }
+operation=$1; manifest=$2; shift 2
+case "$operation" in prepare|apply|status|rollback|resume-publication|reconcile|import-legacy) ;; *) exit 2;; esac
+[[ "$manifest" =~ ^[a-f0-9]{64}$ ]] || exit 2
+declare -a bindings=()
+declare -A seen=()
+while [[ $# -gt 0 ]]; do
+  [[ $# -ge 2 ]] || exit 2
+  case "$1" in
+    --original-manifest-sha256) [[ "$2" =~ ^[a-f0-9]{64}$ ]] || exit 2;;
+    --import-policy-sha256|--import-authority-sha256|--original-package-authority-sha256)
+      [[ "$operation" == import-legacy && "$2" =~ ^[a-f0-9]{64}$ ]] || exit 2;;
+    --import-policy|--import-signature|--import-public-key)
+      [[ "$operation" == import-legacy && "$2" == /* ]] || exit 2;;
+    *) exit 2;;
+  esac
+  [[ -z "${seen[$1]+present}" ]] || exit 2
+  seen[$1]=1; bindings+=("$1" "$2"); shift 2
+done
 source_dir="$(cd -- "$(dirname -- "$0")" && pwd -P)"
 # Isolated Python imports only the system standard library here. No delivered
 # Python module is imported until every signed byte is in protected storage.
-delivery="$(python3 -I - "$source_dir" "$2" <<'PY'
+delivery="$(python3 -I - "$source_dir" "$manifest" <<'PY'
 import hashlib,json,os
 from pathlib import Path
 import re,shutil,stat,subprocess,sys,uuid
@@ -54,7 +70,7 @@ def seal(source,expected,anchor):
         digest,name=match.groups();relative=Path(name)
         require(not relative.is_absolute() and '..' not in relative.parts and name not in entries and '\\' not in name,'UNSAFE_MANIFEST_PATH')
         entries[name]=digest
-    require({'replacement_control.py','replacement_host.py','replacement_actuation.py','replacement_transaction.py','update_metadata.py','single_vm_update.py','SINGLE_VM.json','REPLACEMENT.json'}.issubset(entries),'REPLACEMENT_COMPONENTS_UNSIGNED')
+    require({'replacement_control.py','replacement_host.py','replacement_actuation.py','replacement_transaction.py','legacy_import.py','preservation.py','database_fingerprint.py','update_metadata.py','single_vm_update.py','SINGLE_VM.json','REPLACEMENT.json'}.issubset(entries),'REPLACEMENT_COMPONENTS_UNSIGNED')
     safe_directory(anchor)
     target=anchor/expected
     existing=target.exists();partial=target if existing else anchor/('.partial-'+uuid.uuid4().hex)
@@ -113,4 +129,4 @@ if __name__=='__main__':
         print('BLOCKED: '+(str(error) if isinstance(error,RuntimeError) else type(error).__name__),file=sys.stderr);raise SystemExit(2)
 PY
 )"
-exec python3 -I "$delivery/replacement_control.py" "$1" --package "$delivery" --manifest-sha256 "$2"
+exec python3 -I "$delivery/replacement_control.py" "$operation" --package "$delivery" --manifest-sha256 "$manifest" "${bindings[@]}"

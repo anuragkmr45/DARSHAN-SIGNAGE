@@ -1,16 +1,42 @@
 """Runtime operation coverage shared by the public controller and handoff gates.
 
-Only qualified adapters around the existing lifecycle may be registered here.
+Only implemented adapters around the existing lifecycle may be registered here.
 A site policy, signed test claim or command-line flag cannot register an adapter.
-The empty registry is deliberate: the generic mutating adapters are not built or
-qualified yet. Read-only discovery/admission is implemented by the controller.
+Registration is source availability, not target/production qualification. Actual
+source-bound lifecycle/desktop acceptance remains a separate handoff requirement.
 """
 from types import MappingProxyType
 
 from deployment.contract.site import ACTIONS, ContractError
 
 READ_ONLY_OPERATIONS = frozenset(('verify', 'status'))
-RUNTIME_ADAPTERS = MappingProxyType({})
+def _linux(**context):
+    # Lazy imports keep read-only bootstrap free of unneeded mutation modules.
+    # The full mutation closure is nevertheless mandatory in a handoff manifest.
+    from deployment.linux import execute_linux
+    return execute_linux(**context)
+
+
+def _continue(**context):
+    from pathlib import Path
+    if (Path(context['package_path'])/'site/continuation.json').is_file():
+        from deployment.continuation import execute_r2_continuation
+        return execute_r2_continuation(**context)
+    return _linux(**context)
+
+
+RUNTIME_ADAPTERS = MappingProxyType({'fresh':_linux,'update':_linux,'reset':_linux,
+                                   'legacy-cms':_linux,'resume':_continue,'recover':_continue})
+
+# Callable existence cannot qualify a deliberately incomplete recovery branch.
+# This is source-owned coverage, never an operator-supplied release flag.
+INCOMPLETE_LIFECYCLE_CASES = ('managed-update-post-migration-database-object-restore',
+                             'windows-paired-authenticated-transport-acceptance-adapter')
+
+
+def assess_complete_lifecycle():
+    return {'status':'BLOCKED' if INCOMPLETE_LIFECYCLE_CASES else 'PASS',
+            'unsupported_cases':list(INCOMPLETE_LIFECYCLE_CASES)}
 
 
 def assess_runtime_capabilities(operations):

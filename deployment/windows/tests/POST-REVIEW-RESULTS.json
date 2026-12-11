@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "scope": "POST_REVIEW_PREFLIGHT_READBACK_CLOSURE_FIX_NO_NATIVE_EFFECT_REQUALIFICATION",
+  "fixtures": 63,
+  "native_effects_rerun": false,
+  "public_cli_effect_acceptance": "NOT_RUN",
+  "evidence": "outputs/unified-deployment-20261211/continuation-windows/FINAL_RECORD.closure-recovery-readback-fix.json",
+  "helper_sha256": "8f866a271b191170d3196a995618806aadd902c1fa88b547f59e4206f25b2ed5",
+  "prior_record_sha256": "0d54040caa911b9a121c5a1cac53c6fa527607645b46609f3d82905a8ca1e927",
+  "implementation_sha256": {
+    "deployment/windows/src/DeployPlayer.cs": "ca05b02446d224e84e84d6ab95458c277e3ddaa7342ebb9ea72f537949336c1f",
+    "deployment/windows/src/DeploymentCore.cs": "913f5aba631ea423b7e0daf06a2fbf50ecadbf7ee33b7de982658c7e7ef69d39",
+    "deployment/windows/src/NativeDoctorAcceptance.cs": "b2e63e25dfc1c284977fddbdee14fd626a6f19a7ecbf96bf0c3b177cc56ade55",
+    "deployment/windows/src/NativePreservation.cs": "dacd585cc8b7d4066e345db3d76084956cd930c03e1cac68ac99845f7a32f6f7",
+    "deployment/windows/src/OwnedFreshNsis.cs": "30a1daec220e802f19943fa425b759afd7d3e2ee55b98f063d769575ff77f0ae",
+    "deployment/windows/src/OwnedPairedNsis.cs": "0b7f662f5dcf3cc0dead33d2202d2d18d2033324fa6f4735e3ab9ef5d0e81a47",
+    "deployment/windows/src/PreservationAdmission.cs": "bda18d20e7552db321a7d7acd102ea84a31574649ed66a67eb5f5d6204023810",
+    "deployment/windows/build.cmd": "bbaad400fe7f1b832f78e91330a4fb33b614472ed97c7210391f7d29f2878206"
+  }
+}

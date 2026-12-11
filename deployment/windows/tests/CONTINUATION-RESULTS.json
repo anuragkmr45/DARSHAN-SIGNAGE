@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "source_head": "5382db7a985106591a55d5e241d094f8d3c017ad",
+  "scope": "SOURCE_AND_ACTUAL_BOUNDED_NATIVE_EVIDENCE_NOT_QUALIFIED_RELEASE",
+  "final_build": "PASS Framework64 build.cmd /optimize+ /warnaserror+",
+  "final_fixtures": 59,
+  "native_collector_safety_checks": 14,
+  "limited_user_session": 1,
+  "elevated_administrator": false,
+  "actual_receipt_v2_nsis_effects": 6,
+  "actual_nsis_source_cohorts": [
+    "current-v2-native",
+    "paired-native"
+  ],
+  "actual_nsis_vs_final_public_driver": "Earlier exact source cohorts; final public CLI/native failure matrix NOT RUN",
+  "actual_current_payload_doctor": {
+    "exit": 0,
+    "effective_config_paths_strict_tls_api_health": "PASS",
+    "final_revalidation": "INSTALLED_AWAITING_PAIRING",
+    "paired": false,
+    "authenticated_wss_admission": "NOT_RUN_UNPAIRED",
+    "candidate_visible_playback": "NOT_RUN"
+  },
+  "source_hashes": {
+    "deployment/windows/src/DeployPlayer.cs": "f4e6314916779f7b923b4c3a6c3e5308699c570b0388730be7741757d698d46e",
+    "deployment/windows/src/DeploymentCore.cs": "280de22e7007c427a85e61915dfe55cc86b53b7fcdfe66ce4f40f26122a54c53",
+    "deployment/windows/src/NativeDoctorAcceptance.cs": "b2e63e25dfc1c284977fddbdee14fd626a6f19a7ecbf96bf0c3b177cc56ade55",
+    "deployment/windows/src/NativePreservation.cs": "dacd585cc8b7d4066e345db3d76084956cd930c03e1cac68ac99845f7a32f6f7",
+    "deployment/windows/src/OwnedFreshNsis.cs": "e8d3e63271fa354487bc12df57e1a0bed9ba3115f424864dc8e51b6cd370cd8b",
+    "deployment/windows/src/OwnedPairedNsis.cs": "e3f6d4c5b4c47757111db941fb5381d887577f3df3e9b782ab1dd0c6f32e1b3f",
+    "deployment/windows/src/PreservationAdmission.cs": "bda18d20e7552db321a7d7acd102ea84a31574649ed66a67eb5f5d6204023810",
+    "deployment/windows/build.cmd": "bbaad400fe7f1b832f78e91330a4fb33b614472ed97c7210391f7d29f2878206"
+  },
+  "evidence": "outputs/unified-deployment-20261211/continuation-windows/FINAL_RECORD.json",
+  "production": false,
+  "package": false,
+  "commit": false
+}

@@ -20,19 +20,20 @@ STORAGE = {'data-postgres', 'data-minio', 'valkey-valkey'}
 
 
 class ReplacementActuation:
+    site = SITE
     def _bound(self):
         self._required(self.package is not None and self.state is not None, 'VERIFIED_TRANSACTION_REQUIRED')
         value = json.loads(self._read_protected(self.state / 'preservation.json', private=True))
-        self._required(isinstance(value, dict) and value.get('site') == SITE and
+        self._required(isinstance(value, dict) and value.get('site') == self.site and
                        value.get('from_release') == self.model['from_release'] and value.get('release') == self.model['release'], 'BOUND_PRESERVATION_REQUIRED')
         self.bindings = value
         return value
 
     def _locked_effect(self):
         self._required(self.held, 'GLOBAL_LOCK_REQUIRED')
-        fence = Path('/var/lib/darshan/single-vm') / SITE / 'update-maintenance.json'
+        fence = Path('/var/lib/darshan/single-vm') / self.site / 'update-maintenance.json'
         marker=json.loads(self._read_protected(fence, private=True))
-        self._required(marker=={'site':SITE,'transaction_id':self.contract['transaction_id']},'OTHER_MAINTENANCE_FENCE')
+        self._required(marker=={'site':self.site,'transaction_id':self.contract['transaction_id']},'OTHER_MAINTENANCE_FENCE')
         return self._bound()
 
     def _authenticate_role(self, root, role):
@@ -89,7 +90,7 @@ class ReplacementActuation:
 
     def verify_pre_fence_no_effects(self):
         self._required(self.held, 'GLOBAL_LOCK_REQUIRED')
-        fence = Path('/var/lib/darshan/single-vm') / SITE / 'update-maintenance.json'
+        fence = Path('/var/lib/darshan/single-vm') / self.site / 'update-maintenance.json'
         self._required(not fence.exists() and not fence.is_symlink(), 'PRE_FENCE_MAINTENANCE_ALREADY_EXISTS')
         # Complete original snapshot comparison includes container IDs/states,
         # restart policies, unit/drop-ins, mounts, identities and file metadata.
@@ -112,7 +113,7 @@ class ReplacementActuation:
     def stop_owned_nonstorage(self, *, skip_ended_media):
         b = self._locked_effect()
         self._required(skip_ended_media is True, 'ENDED_MEDIA_MUST_NOT_RESTART')
-        prefix = 'darshan-' + SITE + '-'
+        prefix = 'darshan-' + self.site + '-'
         ended = self.contract['expected_ended_media']['container_id']
         # Actual old Media is already dead and acknowledged. Never start it or
         # run a generic systemd stop that can obscure this exact-instance proof.
@@ -140,10 +141,10 @@ class ReplacementActuation:
         self._required(len(current) == 1, 'EXACT_POSTGRES_REQUIRED')
         current = current[0]; cid = current['Id']
         self._required(re.fullmatch(r'[a-f0-9]{64}', cid) and current['Image'] == original['image_id'] and
-                       current['Config']['Labels'].get('com.docker.compose.project') == 'darshan-'+SITE+'-data' and
+                       current['Config']['Labels'].get('com.docker.compose.project') == 'darshan-'+self.site+'-data' and
                        current['Config']['Labels'].get('com.docker.compose.service') == 'postgres' and
                        current['State']['Running'], 'POSTGRES_ENGINE_OR_PROJECT_CHANGED')
-        volume = 'darshan-'+SITE+'-postgres-data'
+        volume = 'darshan-'+self.site+'-postgres-data'
         mounts = [m for m in current['Mounts'] if m.get('Name') == volume]
         self._required(len(mounts) == 1 and mounts[0]['Source'] == self.contract['expected_volume_sources'][volume] and
                        mounts[0]['Destination'] == '/var/lib/postgresql/data', 'POSTGRES_VOLUME_CHANGED')
@@ -168,7 +169,7 @@ class ReplacementActuation:
         # The adapter's persistent stopped-container receipts and live state must
         # agree before SQL; this method cannot be called as a standalone reset.
         for item in b['containers']:
-            short = item['name'].removeprefix('darshan-' + SITE + '-').rsplit('-', 1)[0]
+            short = item['name'].removeprefix('darshan-' + self.site + '-').rsplit('-', 1)[0]
             if short not in STORAGE:
                 self._required(not self._check_old_container(item)['State']['Running'], 'APPLICATION_STILL_RUNNING')
         text = self._psql(self._read_protected(self.package / 'reinitialize-application-database.sql').decode(), variables={
@@ -226,7 +227,7 @@ class ReplacementActuation:
         self._required(self.verify_database_split(split), 'FRESH_EMPTY_DATABASE_REQUIRED_BEFORE_FIRST_BOOTSTRAP')
         ordinary = {key: b['ordinary_authority'][key] for key in ('version', 'deployment_id', 'generation', 'epoch')}
         self._save_protected(self.state / 'ordinary-authority.json', json.dumps(ordinary).encode())
-        admission = {'transaction_id': self.contract['transaction_id'], 'site': SITE, 'release': self.model['release'],
+        admission = {'transaction_id': self.contract['transaction_id'], 'site': self.site, 'release': self.model['release'],
                      'old_oid': split['old_oid'], 'new_oid': split['new_oid'],
                      'live_authority': b['live_authority'], 'manifest_sha256': self.expected_manifest_sha256}
         self._save_protected(self.state / 'bootstrap-admission.json', json.dumps(admission).encode())
@@ -239,10 +240,10 @@ class ReplacementActuation:
         # Compose's fixed per-role project labels, not prefix-based broad stops.
         result = []
         for role in ROLES:
-            ids = self.command(['docker', 'ps', '-aq', '--filter', 'label=com.docker.compose.project=darshan-'+SITE+'-'+role]).split()
+            ids = self.command(['docker', 'ps', '-aq', '--filter', 'label=com.docker.compose.project=darshan-'+self.site+'-'+role]).split()
             for cid in ids:
                 item = self._inspect(cid)
-                self._required(item['Config']['Labels'].get('com.docker.compose.project') == 'darshan-'+SITE+'-'+role,
+                self._required(item['Config']['Labels'].get('com.docker.compose.project') == 'darshan-'+self.site+'-'+role,
                                'ACTUAL_PROJECT_LABEL_CHANGED')
                 result.append((role, item))
         self._required(len({item['Id'] for _, item in result}) == len(result), 'DUPLICATE_CURRENT_CONTAINER')
@@ -270,7 +271,7 @@ class ReplacementActuation:
     def _healthy(self, root):
         b = self._preserved()
         cohort=self._current_site_containers()
-        maintenance=Path('/var/lib/darshan/single-vm/'+SITE+'/update-maintenance.json')
+        maintenance=Path('/var/lib/darshan/single-vm/'+self.site+'/update-maintenance.json')
         fenced=maintenance.exists() or maintenance.is_symlink()
         if fenced:
             self._locked_effect()
@@ -295,7 +296,7 @@ class ReplacementActuation:
             self._required(databases.get(original['name'],{}).get('oid')==original['oid'],'UNRELATED_DATABASE_OID_CHANGED')
         for role in ROLES:
             self._role(root, role, './health-check.sh')
-        active = self._read_protected('/etc/darshan/sites/'+SITE+'/live/host/active.env', private=True).decode()
+        active = self._read_protected('/etc/darshan/sites/'+self.site+'/live/host/active.env', private=True).decode()
         values = dict(line.split('=', 1) for line in active.splitlines() if '=' in line)
         instance = values.get('DARSHAN_MEDIA_NODE_INSTANCE_ID')
         self._required(instance and instance != b['old_media_instance'] and values.get('DARSHAN_ACTIVE_MEDIA_RELEASE') == root.name,
@@ -340,7 +341,7 @@ class ReplacementActuation:
 
     def _prove_active_media_retired(self, instance):
         self._required(str(uuid.UUID(instance)) == instance, 'MEDIA_UUID_REQUIRED')
-        root = Path('/etc/darshan/sites') / SITE / 'live/host/witness-outbox'
+        root = Path('/etc/darshan/sites') / self.site / 'live/host/witness-outbox'
         deadline = time.monotonic() + 60
         while time.monotonic() < deadline:
             proof_path, ack_path = root / (instance+'.json'), root / (instance+'.ack')
@@ -378,14 +379,14 @@ class ReplacementActuation:
             self._required(item['Name'].lstrip('/') in allowed, 'UNEXPECTED_RECOVERY_SERVICE')
             self.command(['docker', 'update', '--restart=no', item['Id']])
             self._required(self._inspect(item['Id'])['HostConfig']['RestartPolicy']['Name'] == 'no', 'RECOVERY_RESTART_FENCE_FAILED')
-        active_path = Path('/etc/darshan/sites') / SITE / 'live/host/active.env'
+        active_path = Path('/etc/darshan/sites') / self.site / 'live/host/active.env'
         active = dict(line.split('=', 1) for line in self._read_protected(active_path, private=True).decode().splitlines() if '=' in line)
         instance = active.get('DARSHAN_MEDIA_NODE_INSTANCE_ID')
         if instance != b['old_media_instance']:
             active_release=active.get('DARSHAN_ACTIVE_MEDIA_RELEASE')
             self._required(active_release in (self.old.name,self.new.name), 'UNKNOWN_RECOVERY_MEDIA_RELEASE')
             if active_release==self.old.name:
-                journal=json.loads(self._read_protected(self.state/'journal.json',private=True))
+                journal=json.loads(self._read_protected(getattr(self,'active_journal_path',self.state/'journal.json'),private=True))
                 receipt=journal.get('database_recovery_receipt')
                 self._required(isinstance(receipt,dict) and self.verify_original_database_restoration(receipt),
                                'OLD_RECOVERY_MEDIA_REQUIRES_RESTORED_DATABASE_PROOF')
@@ -395,7 +396,7 @@ class ReplacementActuation:
         else:
             self._required(not self._inspect(self.contract['expected_ended_media']['container_id'])['State']['Running'],
                            'OLD_ENDED_MEDIA_RUNNING')
-        prefix = 'darshan-'+SITE+'-'
+        prefix = 'darshan-'+self.site+'-'
         for role, item in cohort:
             short = item['Name'].lstrip('/').removeprefix(prefix).rsplit('-', 1)[0]
             if short not in STORAGE and self._inspect(item['Id'])['State']['Running']:
@@ -476,10 +477,10 @@ class ReplacementActuation:
 
     def finalize_service_without_held_global_lock(self):
         self._required(not self.held, 'SYSTEMD_START_UNDER_GLOBAL_LOCK_REFUSED')
-        self._required(not Path('/var/lib/darshan/single-vm/'+SITE+'/update-maintenance.json').exists(), 'MAINTENANCE_FENCE_STILL_ARMED')
-        self.command(['systemctl', 'reset-failed', 'darshan-single-vm-'+SITE+'.service'])
-        self.command(['systemctl', 'start', 'darshan-single-vm-'+SITE+'.service'])
-        self.command(['systemctl', 'is-active', '--quiet', 'darshan-single-vm-'+SITE+'.service'])
-        marker=self._read_protected('/var/lib/darshan/single-vm/'+SITE+'/release').decode().strip()
+        self._required(not Path('/var/lib/darshan/single-vm/'+self.site+'/update-maintenance.json').exists(), 'MAINTENANCE_FENCE_STILL_ARMED')
+        self.command(['systemctl', 'reset-failed', 'darshan-single-vm-'+self.site+'.service'])
+        self.command(['systemctl', 'start', 'darshan-single-vm-'+self.site+'.service'])
+        self.command(['systemctl', 'is-active', '--quiet', 'darshan-single-vm-'+self.site+'.service'])
+        marker=self._read_protected('/var/lib/darshan/single-vm/'+self.site+'/release').decode().strip()
         self._required(marker in (self.old.name,self.new.name),'FINAL_COHORT_RELEASE_UNKNOWN')
         self._healthy(self.old if marker==self.old.name else self.new)

@@ -31,6 +31,74 @@ def digest(data):
 
 
 class StatePublisher:
+    def prepare_creation(self, site, new_model, new_manager, new_release):
+        """Prepare absent metadata only; never adopt or erase an installed site."""
+        state=self.root/'var/lib/darshan/single-vm'/site
+        installed=self.root/'opt/darshan/single-vm'/site
+        self._mkdir(state);self._mkdir(installed);self._select(site)
+        with self._locked():
+            self._own_fence(required=False)
+            proposed={'model':new_model,'manager':new_manager,'release':new_release}
+            model=json.loads(new_model)
+            require(model.get('site')==site and model.get('release')==new_release.decode().strip(),
+                    'CREATION_MODEL_BINDING_MISMATCH')
+            if self.record.exists():
+                record=self._load()
+                require(record.get('creation') is True and all(digest(proposed[k])==v['new_sha256'] for k,v in record['files'].items()),
+                        'CREATION_INTENT_CHANGED')
+                return record
+            require(all(not p.exists() and not p.is_symlink() for p in self.targets.values()),'FRESH_METADATA_MUST_BE_ABSENT')
+            record={'schema_version':1,'site':site,'transaction_id':self.transaction_id,'creation':True,
+                    'phase':'PREPARED','from_release':'EMPTY','to_release':model['release'],'files':{}}
+            for key,data in proposed.items():
+                record['files'][key]={'old_sha256':digest(b''),'new_sha256':digest(data),'old_mode':0o600,
+                                      'new_mode':0o750 if key=='manager' else 0o640}
+            intent=self.updates/(self.transaction_id+'.creation.json')
+            if intent.exists():require(self._json(intent)==record,'CREATION_INTENT_CHANGED')
+            else:
+                require(not self.tx.exists(),'INCOMPLETE_CREATION_REQUIRES_REVIEW')
+                self._replace(intent,(json.dumps(record,sort_keys=True)+'\n').encode(),0o600)
+            self._mkdir(self.tx)
+            for key,data in proposed.items():
+                for version,value in (('old',b''),('new',data)):
+                    path=self.tx/(key+'.'+version)
+                    if path.exists() or path.is_symlink():require(self._read(path)==(value,0o600),'CREATION_SNAPSHOT_CHANGED')
+                    else:self._replace(path,value,0o600)
+            self._save(record)
+            return record
+
+    def publish_creation(self, site, acceptance):
+        self._select(site)
+        with self._locked():
+            record=self._load()
+            require(record.get('creation') is True and record['phase'] in ('PREPARED','PUBLISHING','COMMITTED'),
+                    'CREATION_PUBLICATION_STATE_REQUIRED')
+            require(acceptance.get('status')=='PASS' and acceptance.get('transaction_id')==self.transaction_id and
+                    acceptance.get('to_release')==record['to_release'],'CREATION_COHORT_ACCEPTANCE_REQUIRED')
+            for key,path in self.targets.items():
+                if path.exists() or path.is_symlink():
+                    value,mode=self._read(path)
+                    require(digest(value)==record['files'][key]['new_sha256'] and mode==record['files'][key]['new_mode'],'FOREIGN_CREATION_METADATA')
+            record['phase']='PUBLISHING';self._save(record)
+            for key,path in self.targets.items():
+                self._replace(path,self._read(self.tx/(key+'.new'))[0],record['files'][key]['new_mode'])
+            record['phase']='COMMITTED';self._save(record)
+            return {'status':'PASS','to_release':record['to_release']}
+
+    def restore_creation(self, site):
+        self._select(site)
+        with self._locked():
+            record=self._load();require(record.get('creation') is True,'CREATION_RECOVERY_ONLY')
+            for key,path in self.targets.items():
+                if path.exists() or path.is_symlink():
+                    value,mode=self._read(path)
+                    require(digest(value)==record['files'][key]['new_sha256'] and mode==record['files'][key]['new_mode'],'FOREIGN_CREATION_METADATA')
+            record['phase']='RESTORING';self._save(record)
+            for key,path in self.targets.items():
+                if path.exists():
+                    path.unlink();self._sync_dir(path.parent)
+            record['phase']='RESTORED';self._save(record)
+            return {'status':'PASS','scope':'OWNED_CREATION_METADATA_ONLY','retained_data':True}
     def __init__(self, root: Path, transactionId: str):
         require(isinstance(transactionId, str) and re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,100}', transactionId), 'INVALID_TRANSACTION_ID')
         self.root = Path(root).absolute()
@@ -157,16 +225,18 @@ class StatePublisher:
         for key in self.targets:
             for version in ('old', 'new'):
                 data, _mode = self._read(self.tx / (key + '.' + version))
-                require(digest(data) == record['files'][key][version + '_sha256'], 'BACKUP_OR_NEW_BYTES_CHANGED')
+                require(_mode==0o600 and digest(data) == record['files'][key][version + '_sha256'], 'BACKUP_OR_NEW_BYTES_CHANGED')
         return record
 
     def _cohort(self, record, allowed, allow_guarded_manager=False):
         for key, target in self.targets.items():
             actual, _mode = self._read(target)
-            hashes = {record['files'][key][version + '_sha256'] for version in allowed}
+            identities = {(record['files'][key][version + '_sha256'],
+                           record['files'][key][version + '_mode']) for version in allowed}
             if key == 'manager' and allow_guarded_manager and record.get('guarded_manager_bootstrap'):
-                hashes.add(record['files']['manager']['new_sha256'])
-            require(digest(actual) in hashes, 'INSTALLED_METADATA_CHANGED')
+                identities.add((record['files']['manager']['new_sha256'],
+                                record['files']['manager']['new_mode']))
+            require((digest(actual), _mode) in identities, 'INSTALLED_METADATA_CHANGED')
 
     def prepare(self, site, new_model: bytes, new_manager: bytes, new_release: bytes):
         self._select(site)
@@ -406,5 +476,6 @@ class StatePublisher:
         self._select(site)
         with self._locked():
             record = self._load()
-            actual = {key: digest(self._read(target)[0]) for key, target in self.targets.items()}
+            actual = {key: (None if record.get('creation') and not target.exists() and not target.is_symlink()
+                            else digest(self._read(target)[0])) for key, target in self.targets.items()}
             return {'transaction_id': self.transaction_id, 'phase': record['phase'], 'actual_sha256': actual, 'files': record['files'], 'fenced': self._own_fence(required=False), 'database_rollback_performed': False}

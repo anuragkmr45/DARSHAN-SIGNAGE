@@ -1,8 +1,9 @@
-"""Injected, journalled same-site replacement lifecycle; no real Host adapter.
+"""Journalled same-site lifecycle with typed, separately admitted host adapters.
 
 Only a trusted controller may construct this engine. Host methods implement
 canonical guards and typed logical database operations; they are not shell
-strings. No CLI/test-mode flags, target discovery or implicit downgrade exists.
+strings. Canonical replacement and descriptor-driven Linux hosts share this
+engine. No CLI/test-mode flags, target discovery or implicit downgrade exists.
 """
 from contextlib import contextmanager
 import fcntl
@@ -30,6 +31,21 @@ def sha(data):
 
 
 class ReplacementTransaction:
+    EXECUTION_STEPS = {
+        'fresh': ('STAGE_ROLES','CLAIM_VOLUMES','START_STORAGE','ORDINARY_AUTHORITY','INSTALL_BACKEND',
+                  'START_CMS','ACCEPT_BACKEND','PROVISION_LIVE','START_MEDIA','START_OBSERVABILITY',
+                  'VERIFY_COHORT','PUBLISH_METADATA','RESTORE_POLICIES'),
+        'legacy-cms': ('STAGE_ROLES','CLAIM_VOLUMES','RETIRE_LEGACY','START_STORAGE','ORDINARY_AUTHORITY',
+                       'INSTALL_BACKEND','START_CMS','ACCEPT_BACKEND','PROVISION_LIVE','START_MEDIA',
+                       'START_OBSERVABILITY','VERIFY_COHORT','PUBLISH_METADATA','RESTORE_POLICIES'),
+        'update': ('STAGE_ROLES','VERIFY_RECOVERY','ARM_GUARDS','QUIESCE_COHORT','VERIFY_FINAL_RECOVERY',
+                   'START_STORAGE','UPGRADE_BACKEND','START_CMS','ACCEPT_BACKEND','PROVISION_LIVE','START_MEDIA',
+                   'START_OBSERVABILITY','VERIFY_COHORT','PUBLISH_METADATA','RESTORE_POLICIES'),
+        'reset': ('STAGE_ROLES','VERIFY_RECOVERY','ARM_GUARDS','QUIESCE_COHORT','VERIFY_FINAL_RECOVERY',
+                  'START_STORAGE','BACKUP_CACHE','RESET_DATABASE','RESET_CACHE','ORDINARY_AUTHORITY','INSTALL_BACKEND','START_CMS',
+                  'ACCEPT_BACKEND','PROVISION_LIVE','START_MEDIA','START_OBSERVABILITY',
+                  'VERIFY_COHORT','PUBLISH_METADATA','RESTORE_POLICIES'),
+    }
     def __init__(self, journal_path, identity, host, publisher):
         require(isinstance(identity, dict) and set(identity) == {
             'transaction_id', 'site', 'from_release', 'to_release', 'contract_sha256'}, 'IDENTITY_REQUIRED')
@@ -134,6 +150,21 @@ class ReplacementTransaction:
             require(authority.get('child_path') == str(self.path) and authority.get('parent_sha256') == parent['sha256'],
                     'CHILD_CONTINUATION_NOT_ACTIVE')
             require(sha(original_path.read_bytes()) == parent['sha256'], 'CONTINUATION_PARENT_CHANGED')
+        extension = record.get('legacy_import')
+        if extension is not None:
+            require(isinstance(extension, dict) and set(extension) == {'path', 'sha256'} and
+                    isinstance(extension['path'], str) and Path(extension['path']).is_absolute() and
+                    re.fullmatch(r'[a-f0-9]{64}', str(extension['sha256'])), 'LEGACY_IMPORT_BINDING_REQUIRED')
+            path = Path(extension['path'])
+            require(all(not item.is_symlink() for item in (path, *path.parents)), 'LINKED_LEGACY_IMPORT')
+            fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+            try:
+                info = os.fstat(fd)
+                require(stat.S_ISREG(info.st_mode) and info.st_uid == os.geteuid() and info.st_nlink == 1 and
+                        not info.st_mode & 0o077 and info.st_size <= 4*1024*1024, 'UNSAFE_LEGACY_IMPORT')
+                with os.fdopen(os.dup(fd), 'rb') as stream: raw = stream.read(4*1024*1024+1)
+            finally: os.close(fd)
+            require(sha(raw) == extension['sha256'], 'LEGACY_IMPORT_EXTENSION_CHANGED')
 
     def _effect(self, record, phase, callback):
         self._require_effect_authority(record)
@@ -443,7 +474,7 @@ class ReplacementTransaction:
                     'reason': reason, 'runtime_actions_enabled': False,
                     'identity': dict(self.identity)}
 
-    def fork_pre_fence_continuation(self, journal_path):
+    def fork_pre_fence_continuation(self, journal_path, admission=None):
         """Create a new engine journal, preserving original R2 bytes unchanged.
 
         This admits only a failed initial revalidation with no STARTED effect.
@@ -465,24 +496,41 @@ class ReplacementTransaction:
                 require(metadata['phase'] == 'PREPARED' and not metadata.get('fenced') and
                         all(metadata['actual_sha256'][key] == item['old_sha256'] for key, item in metadata['files'].items()),
                         'PRE_FENCE_METADATA_OR_FENCE_CHANGED')
+                extension = admission() if admission is not None else None
+                if extension is not None:
+                    require(isinstance(extension, dict) and set(extension) == {'path', 'sha256'},
+                            'LEGACY_IMPORT_BINDING_REQUIRED')
                 require(self.host.verify_pre_fence_no_effects() is True, 'ACTUAL_PRE_FENCE_NO_EFFECTS_PROOF_REQUIRED')
                 child = ReplacementTransaction(destination, self.identity, self.host, self.publisher)
                 with child._locked():
-                    require(not destination.exists() and not destination.is_symlink(), 'CONTINUATION_EXISTS_REVIEW_REQUIRED')
                     value = dict(record)
                     value['continuation_parent'] = {'path': str(self.path), 'sha256': sha(parent_bytes),
                         'phase': record['phase'], 'identity': dict(self.identity), 'canonical_preservation_version': 1}
-                    child._save(value, 'PRE_FENCE_CONTINUATION_ADMITTED')
+                    if extension is not None: value['legacy_import'] = extension
+                    if destination.exists() or destination.is_symlink():
+                        current=child._load()
+                        require(current['phase']=='PRE_FENCE_CONTINUATION_ADMITTED' and not current.get('last_effect'),
+                                'CONTINUATION_EXISTS_REVIEW_REQUIRED')
+                        omit={'phase','sequence','updated_utc'}
+                        require({k:v for k,v in current.items() if k not in omit}==
+                                {k:v for k,v in value.items() if k not in omit},'ORPHAN_CONTINUATION_BINDING_CHANGED')
+                    else:child._save(value, 'PRE_FENCE_CONTINUATION_ADMITTED')
                 authority = {'schema_version': 1, 'identity': dict(self.identity),
                     'parent_sha256': sha(parent_bytes), 'child_path': str(destination)}
                 raw = (json.dumps(authority, sort_keys=True) + '\n').encode()
-                fd = os.open(self._continuation_file(), os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+                temporary=self.path.parent/('.continuation-'+uuid.uuid4().hex)
+                fd = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
                 try:
                     view = memoryview(raw)
                     while view:
                         count = os.write(fd, view); require(count > 0, 'CONTINUATION_AUTHORITY_SHORT_WRITE'); view = view[count:]
                     os.fchmod(fd, 0o600); os.fsync(fd)
                 finally: os.close(fd)
+                # Parent lock and private directory exclude another writer.
+                # Publish complete bytes atomically, never expose a torn marker.
+                require(not self._continuation_file().exists() and not self._continuation_file().is_symlink(),
+                        'CONTINUATION_AUTHORITY_ALREADY_EXISTS')
+                os.replace(temporary,self._continuation_file())
                 directory = os.open(self.path.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
                 try: os.fsync(directory)
                 finally: os.close(directory)
@@ -496,3 +544,143 @@ class ReplacementTransaction:
                     'database_mutation_started': record['database_mutation_started'],
                     'database_split': record['database_split'], 'metadata_committed': record['metadata_committed'],
                     'target_operations_claimed_by_engine': False, 'real_host_adapter_provided': False}
+
+    def prepare_execution(self, operation):
+        """Descriptor-driven operations share this engine's locks and journal.
+
+        The host performs real canonical effects. No operation can submit its own
+        shell plan, replace step order, or turn a failed update into a reset.
+        """
+        require(operation in self.EXECUTION_STEPS, 'EXPLICIT_EXECUTION_OPERATION_REQUIRED')
+        with self._locked():
+            if self.path.exists():
+                record=self._load()
+                require(record.get('schema_version')==2 and record.get('operation')==operation,
+                        'EXECUTION_TRANSACTION_OPERATION_CHANGED')
+                if record['phase']!='EXECUTION_PREPARING':return record
+            else:
+                record={'schema_version':2,'identity':self.identity,'operation':operation,
+                        'baseline_sha256':None,'baseline':None,'database_mutation_started':False,
+                        'database_split':None,'metadata_committed':False,'completed_steps':[],'effect_receipts':{}}
+                record.update(environment=getattr(self.host,'descriptor',{}).get('environment'),
+                              original_manifest_sha256=getattr(self.host,'trust',{}).get('manifest_sha256'),
+                              original_key_sha256=getattr(self.host,'trust',{}).get('trust_anchor_sha256'),
+                              original_package=str(self.host.package) if getattr(self.host,'package',None) else None)
+                self._save(record,'EXECUTION_PREPARING')
+            with self.host.global_lock():
+                admitted=self.host.prepare_execution(operation)
+                require(isinstance(admitted,dict) and admitted.get('status')=='PASS' and
+                        re.fullmatch(r'[a-f0-9]{64}',str(admitted.get('baseline_sha256',''))),
+                        'COMPLETE_EXECUTION_ADMISSION_REQUIRED')
+                record.update(baseline_sha256=admitted['baseline_sha256'],baseline=admitted)
+                self._save(record,'EXECUTION_PREPARED')
+                return record
+
+    def execute(self):
+        """Run/resume the fixed operation; never blindly replay an uncertain effect."""
+        with self._locked():
+            record=self._load();self._require_effect_authority(record)
+            operation=record.get('operation')
+            require(record.get('schema_version')==2 and operation in self.EXECUTION_STEPS,
+                    'VERSIONED_EXECUTION_RECORD_REQUIRED')
+            require(record.get('baseline') is not None,'EXECUTION_PREPARATION_MUST_RESUME_FIRST')
+            require(not record.get('recovery_started') and record.get('last_effect')!='EXEC_RECOVERY' and
+                    record['phase'] not in ('EXECUTION_RECOVERED','EXECUTION_RECOVERY_STARTED',
+                                            'EXEC_RECOVERY_STARTED','EXEC_RECOVERY_DONE'),
+                    'RECOVERED_EXECUTION_CANNOT_REACTIVATE')
+            if record['phase']=='EXECUTION_COMPLETE':
+                with self.host.global_lock():
+                    return self.host.verify_completed_execution(record)
+            try:
+                with self.host.global_lock():
+                    require(self.host.revalidate_execution(record) is True,'EXECUTION_HOST_DRIFT')
+                    for step in self.EXECUTION_STEPS[operation]:
+                        name='EXEC_'+step
+                        if step in record['completed_steps']:
+                            require(self.host.verify_step_receipt(step,record['effect_receipts'][name],record) is True,
+                                    'COMPLETED_EXECUTION_EFFECT_DRIFT:'+step)
+                            continue
+                        if name in record['effect_receipts']:
+                            require(self.host.verify_step_receipt(step,record['effect_receipts'][name],record) is True,
+                                    'DURABLE_EXECUTION_RECEIPT_DRIFT:'+step)
+                            record['completed_steps'].append(step)
+                            if step=='RESET_DATABASE':record['database_split']=record['effect_receipts'][name]['detail']['database_split']
+                            if step=='PUBLISH_METADATA':record['metadata_committed']=True
+                            self._save(record,name+'_RECORDED')
+                            continue
+                        require(self.host.revalidate_execution(record) is True,'EXECUTION_HOST_DRIFT_BEFORE:'+step)
+                        if record.get('last_effect')==name:
+                            require(name not in record['effect_receipts'],'EXECUTION_PROGRESS_BINDING_CHANGED')
+                            probe=self.host.reconcile_execution_step(step,record)
+                            require(isinstance(probe,dict) and probe.get('outcome') in ('NOT_STARTED','COMPLETED'),
+                                    'UNCERTAIN_EXECUTION_EFFECT_NO_REPLAY:'+step)
+                            if probe['outcome']=='COMPLETED':
+                                receipt=probe.get('receipt')
+                                require(self.host.verify_step_receipt(step,receipt,record) is True,
+                                        'RECONCILED_EXECUTION_RECEIPT_INVALID')
+                                record['effect_receipts'][name]=receipt
+                                record['completed_steps'].append(step)
+                                if step=='RESET_DATABASE':record['database_split']=receipt['detail']['database_split']
+                                if step=='PUBLISH_METADATA':record['metadata_committed']=True
+                                self._save(record,name+'_DONE')
+                                continue
+                        if step in ('RESET_DATABASE','UPGRADE_BACKEND','INSTALL_BACKEND'):
+                            record['database_mutation_started']=True
+                        receipt=self._effect(record,name,lambda step=step:self.host.execute_step(step,record))
+                        require(self.host.verify_step_receipt(step,receipt,record) is True,
+                                'EXECUTION_EFFECT_READBACK_FAILED:'+step)
+                        record['completed_steps'].append(step)
+                        if step=='RESET_DATABASE':record['database_split']=receipt['detail']['database_split']
+                        if step=='PUBLISH_METADATA':record['metadata_committed']=True
+                        self._save(record,name+'_RECORDED')
+                # The manager takes the same site lock. systemd must run outside it.
+                if 'FINALIZE_SERVICE' not in record['completed_steps']:
+                    if record.get('last_effect')=='EXEC_FINALIZE_SERVICE':
+                        probe=self.host.reconcile_execution_step('FINALIZE_SERVICE',record)
+                        require(probe.get('outcome') in ('NOT_STARTED','COMPLETED'),
+                                'UNCERTAIN_SERVICE_FINALIZATION')
+                        if probe['outcome']=='COMPLETED':
+                            receipt=probe['receipt']
+                            require(self.host.verify_step_receipt('FINALIZE_SERVICE',receipt,record) is True,
+                                    'FINAL_SERVICE_READBACK_FAILED')
+                            record['effect_receipts']['EXEC_FINALIZE_SERVICE']=receipt
+                        else:receipt=self._effect(record,'EXEC_FINALIZE_SERVICE',lambda:self.host.execute_step('FINALIZE_SERVICE',record))
+                    else:receipt=self._effect(record,'EXEC_FINALIZE_SERVICE',lambda:self.host.execute_step('FINALIZE_SERVICE',record))
+                    require(self.host.verify_step_receipt('FINALIZE_SERVICE',receipt,record) is True,
+                            'FINAL_SERVICE_READBACK_FAILED')
+                    record['completed_steps'].append('FINALIZE_SERVICE')
+                self._save(record,'EXECUTION_COMPLETE')
+                return self.host.verify_completed_execution(record)
+            except BaseException as error:
+                record['error_class']=type(error).__name__
+                self._save(record,'EXECUTION_RECOVERY_REQUIRED' if record['database_mutation_started'] else 'EXECUTION_FAILED_PRE_DATABASE')
+                raise
+
+    def recover_execution(self):
+        """Explicit typed host recovery, separate from forward continuation."""
+        with self._locked():
+            record=self._load();self._require_effect_authority(record)
+            require(record.get('schema_version')==2,'VERSIONED_EXECUTION_RECORD_REQUIRED')
+            if record['phase']=='EXECUTION_RECOVERED':return self.host.verify_recovered_execution(record)
+            with self.host.global_lock():
+                require(self.host.revalidate_recovery(record) is True,'RECOVERY_HOST_DRIFT')
+                # This irreversible direction choice survives a callback failure,
+                # coordinator loss and later phase writes. Forward resume may not
+                # reactivate a cohort after even a partial inverse.
+                record['recovery_started']=True
+                self._save(record,'EXECUTION_RECOVERY_STARTED')
+                if 'EXEC_RECOVERY' in record.get('effect_receipts',{}):
+                    receipt=record['effect_receipts']['EXEC_RECOVERY']
+                elif record.get('last_effect')=='EXEC_RECOVERY':
+                    probe=self.host.reconcile_execution_step('RECOVERY',record)
+                    require(probe.get('outcome') in ('COMPLETED','RESUMABLE'),'UNCERTAIN_RECOVERY_NO_REPLAY')
+                    if probe['outcome']=='COMPLETED':receipt=probe['receipt']
+                    else:
+                        require(isinstance(probe.get('progress'),dict) and
+                                self.host.verify_recovery_progress(probe['progress'],record) is True,
+                                'RECOVERY_PROGRESS_BINDING_REQUIRED')
+                        receipt=self._effect(record,'EXEC_RECOVERY',lambda:self.host.recover_execution(record))
+                else:receipt=self._effect(record,'EXEC_RECOVERY',lambda:self.host.recover_execution(record))
+                require(self.host.verify_recovery_receipt(receipt,record) is True,'RECOVERY_READBACK_REQUIRED')
+                record['recovery_receipt']=receipt;self._save(record,'EXECUTION_RECOVERED')
+            return self.host.verify_recovered_execution(record)

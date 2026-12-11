@@ -7,19 +7,21 @@ native cache guard. It does not run the old PowerShell helpers, change execution
 policy, elevate, download a runtime, import certificates, or launch a Player UI.
 No qualified helper or replacement release package is delivered by this change.
 
-The public native adapter admits and stages authenticated files, validates
-profile selection, and verifies installed bytes. **Native installation and
-recovery remain BLOCKED:** exact NSIS registry/shortcut restoration, fresh-install
-failure cleanup, effective doctor acceptance, reset recovery and the actual
-Windows failure matrix still need qualification. There is no CLI switch or
-package boolean that removes these release gates. A valid signature alone cannot
-qualify those operations. In particular, the retained old ASAR is not rollback.
-The reusable `OwnedFreshNsis` effects have one bounded native QA rehearsal for
-an absent-registration baseline; see the [native evidence report](../../outputs/unified-deployment-20261211/windows/REPORT.md).
-That does not enable public mutation or qualify a paired update.
-The subsequent generic comparison/receipt delta and exact remaining paired
-gates are described in [supported scenarios](SUPPORTED-SCENARIOS.md). Pure
-snapshot/plan verification never grants effect authority.
+The source now routes authenticated `fresh`, `update`, `resume` and `recover` to
+native collectors and receipt-v2 effects after a signed schema-v2 effect plan and
+actual state checks. Reset, migration, custom registration, unknown partial
+paired state, enabled managed tasks and administrator-owned tasks fail closed.
+There is no `QUALIFIED` boolean or CLI switch that bypasses those checks.
+
+This is **not a qualified public release**. Actual limited-user fresh and distinct
+full-installer paired recovery passed in bounded disposable cohorts; see the
+[continuation evidence](../../outputs/unified-deployment-20261211/continuation-windows/REPORT.md).
+Those exact source snapshots precede the independently reviewed public wiring.
+The final public signed-plan entry point, ordinary adopted profile, complete
+failure matrix and candidate playback/login acceptance have not been qualified.
+The historical [native report](../../outputs/unified-deployment-20261211/windows/REPORT.md)
+remains unchanged. [Supported scenarios](SUPPORTED-SCENARIOS.md) distinguish
+implemented source, actual bounded effects and remaining acceptance.
 
 ## Build and isolated tests
 
@@ -31,6 +33,8 @@ needed. From `cmd.exe`, using an output directory outside the active Player:
 deployment\windows\build.cmd C:\Users\NORMAL_USER\AppData\Local\Temp\darshan-helper-build
 deployment\windows\tests\run-fixtures.cmd C:\Users\NORMAL_USER\AppData\Local\Temp\darshan-helper-fixtures-UNIQUE
 ```
+
+The fixture directory must not already exist. An additional explicit native collector test can be run unelevated with `tests\run-native-collector-tests.cmd NEW_ABSOLUTE_DIRECTORY`. It creates only new owned files, ADS and hardlinks, one unique HKCU key and one unique limited-user task; its `finally` removes that key/task. It does not start the task, NSIS or Player. This is separate from the mutation-free fixture harness.
 
 The fixture directory must not already exist. The fixture harness creates only
 its own files and synthetic RSA-signed payloads. It never runs NSIS, Electron,
@@ -92,10 +96,7 @@ Deploy-Player.exe --operation update --package C:\ApprovedMedia\release ^
 ```
 
 Without `--execute`, a successful preparation still reports `BLOCKED` with
-`PREPARED_EXECUTION_NOT_REQUESTED`; it grants no activation authority. `--execute`
-requests native admission and currently reaches an explicit qualification
-blocker before any installer or Electron process starts. Exit 20 means BLOCKED;
-exit 0 from `verify` means installed bytes only. It never means visible playback,
+`PREPARED_EXECUTION_NOT_REQUESTED`; it grants no activation authority. `--execute` requests signed native effect-plan admission. Valid supported inputs may run the full installer and the non-UI Doctor command; missing plan, adoption, ownership or actual transport evidence blocks at its specific gate. Exit 20 means BLOCKED. Fresh installation with an actual strict API/config Doctor result and no paired identity reports `INSTALLED_AWAITING_PAIRING` with exit 10; authenticated WSS admission and playback remain NOT RUN. Exit 0 from `verify` means installed bytes only. It never means visible playback,
 authenticated LIVE, reboot or native autostart passed.
 
 `verify` is read-only: after authenticated package and path preflight, it checks
@@ -160,9 +161,43 @@ Ordinary staging/production retain the established per-user
 an explicit transaction-specific `%LOCALAPPDATA%\DARSHAN\QA\<site>\<transaction>`
 root with separate `program` and `profile` children, `qa` runtime, and its own
 Chromium session child. QA never changes the
-ordinary autostart entry. QA NSIS execution is currently BLOCKED because the
-existing installer's fixed registration identity has not been qualified for
-coexistence. No alternate install directory is claimed to solve that problem.
+ordinary autostart entry. QA still shares the installer's fixed registration identity. Effects require absent or exactly owned registration, quiescence and a complete declared task scope. An alternate directory does not authorize coexistence. Optional signed `qa_instance` selects a stable QA instance for an update while each transaction keeps a separate journal.
+
+## Signed native effect plan v2
+
+The signed `recovery_report` asset is now an effect plan, not a success label.
+It requires `schema_version: 2`, `driver: owned-user-nsis-v1`, `operation`
+(`fresh` or `update`), SID/site/environment, exact machine/OS, to-release,
+profile schema and `PRESERVE_WITHOUT_MIGRATION`, exact program/profile roots,
+candidate installer hash, manifested `candidate_uninstaller`, original cached
+installer hash (or `ABSENT` for fresh), and the complete `preserved_tasks` list.
+`runtime.uninstaller_sha256` must equal that manifested uninstaller's hash.
+The optional profile `transport_ca_asset` is a manifested public CA file copied
+only into a newly claimed profile; no OS certificate import occurs.
+
+Update additionally requires `from_release`, manifested `retained_installer`,
+complete old `runtime_files`, `original_uninstaller_sha256` and
+`installed_record_sha256`. The latter pins an independently adopted private
+`profile/.deployment-installed.json`, binding SID/site/environment/schema,
+program root, release and full installer hash with scope
+`SIGNED_ADOPTED_NSIS_PAIR`. The helper does not invent adoption for unknown data.
+Currently supported generated registration is the observed NSIS 1.0.0 shape;
+custom values, children, explicit ACLs and unknown partial runtime are rejected
+before a new native effect. Product tasks are discovered and must match the
+plan; they must already be disabled and owned by the normal user.
+
+Fresh claims an initially absent private profile atomically and records its file
+identity before writing configuration. Recovery retains the entire new profile
+under private transaction state, including unexpected files; it does not delete
+that data. The retention intent, directory identity and normalized complete tree
+are reconciled before recovery can succeed. Creation gaps preserve/block.
+
+Doctor exit zero is insufficient: its receipt binds image, arguments, environment,
+working directory, input closure and captured output. Acceptance verifies the
+actual loaded config, effective paths, packaged runtime, HTTPS/WSS and strict TLS,
+and observed strict API readiness. A fresh unpaired profile can be installed awaiting pairing. A paired update additionally requires actual authenticated Socket.IO readiness; the current app Doctor's bare Engine.IO open is insufficient and its missing authenticated observation remains an explicit gate. A terminal-bound config/CA closure prevents
+stale output from accepting changed inputs. Candidate pairing, visible playback,
+LIVE, offline playback, login and reboot remain separate acceptance.
 
 ## Durable boundary and remaining qualification
 
@@ -187,14 +222,9 @@ candidate success; a partial/unknown install requires explicit `recover`.
 Reconciliation never blindly reruns NSIS. Recovery requires a retained full
 installer, exact old runtime file manifest, proven profile compatibility and
 actual registry/shortcut restoration. The public adapter refuses to claim this
-proof today. Bounded fresh effects use native uninstall plus a reviewed cached
-installer backup only when original registrations/shortcuts were absent; they
-never import registry snapshots. That proof does not extend to paired installed
-baselines. Core fixtures test the protocol independently of release gates.
+proof today. Bounded fresh effects use native uninstall only when original registrations/shortcuts were absent. A same-volume hold retains the original cached installer file ID, ACL, streams and timestamps; recovery accepts only the pinned candidate cache before replacing it with that held original. Native directory metadata is restored and the complete canonical observations are compared. The internal disposable paired adapter retains exact owned shortcut identities, invokes the pinned old full installer once, restores those held shortcuts and compares recursive typed registration, profile and launch state. It never imports registry snapshots or blindly replays a terminal or uncertain installer effect. That proof does not extend to an arbitrary pre-existing installation or unknown profile. Core fixtures test the protocol independently of release gates.
 
-Still required before a qualified release: complete NSIS uninstall/registration,
-owned shortcuts, Run/login and scheduled-task/environment snapshots and exact
-restore; fresh failure cleanup; reset's explicit retained-profile recovery;
+Still required before a qualified release: adoption and preservation of an ordinary existing installed/profile baseline, signed compatible recovery-plan integration and scoped normal-user launch authority; fresh failure cleanup; reset's explicit retained-profile recovery;
 effective doctor JSON/path/config acceptance; before/after-effect process loss;
 actual partial-install and retained-installer recovery; concurrent sessions;
 long/unusual names; active helper handles; power loss; logged-in fullscreen,

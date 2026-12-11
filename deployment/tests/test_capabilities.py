@@ -7,21 +7,19 @@ from deployment.contract.site import ACTIONS, ContractError
 
 
 class Capabilities(unittest.TestCase):
-    def test_readonly_is_supported_and_all_mutators_are_explicitly_blocked(self):
+    def test_implemented_entrypoints_are_available_without_claiming_target_acceptance(self):
         readonly = assess_runtime_capabilities(['verify', 'status'])
         self.assertEqual(readonly['status'], 'PASS')
         for action in set(ACTIONS) - {'verify', 'status'}:
             result = assess_runtime_capabilities([action])
-            self.assertEqual(result['status'], 'BLOCKED')
-            self.assertEqual(result['unsupported_operations'], [action])
-            with self.assertRaises(ContractError):
-                get_runtime_adapter(action)
+            self.assertEqual(result['status'], 'PASS')
+            self.assertEqual(result['unsupported_operations'], [])
+            self.assertTrue(callable(get_runtime_adapter(action)))
 
     def test_one_coherent_handoff_cannot_claim_missing_operation_coverage(self):
         result = assess_runtime_capabilities(list(ACTIONS))
-        self.assertEqual(result['status'], 'BLOCKED')
-        self.assertEqual(result['unsupported_operations'],
-                         ['fresh', 'legacy-cms', 'recover', 'reset', 'resume', 'update'])
+        self.assertEqual(result['status'], 'PASS')
+        self.assertEqual(result['unsupported_operations'], [])
         with self.assertRaises(TypeError):
             RUNTIME_ADAPTERS['fresh'] = lambda **kwargs: None
 

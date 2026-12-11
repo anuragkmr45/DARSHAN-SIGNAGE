@@ -861,6 +861,14 @@ write_backend_lifecycle_scripts() {
   local env_file="$2"
   local signed_role="$3"
 
+  # Runtime verifier closure only: no producer, tests, signing tools or fixture keys.
+  mkdir -p "$target_dir/deployment/recovery" "$target_dir/scripts/single-vm"
+  cp "$PLATFORM_ROOT/deployment/__init__.py" "$target_dir/deployment/"
+  for helper in __init__.py crypto.py evidence.py preflight.py; do
+    cp "$PLATFORM_ROOT/deployment/recovery/$helper" "$target_dir/deployment/recovery/"
+  done
+  cp "$PLATFORM_ROOT/scripts/single-vm/database_fingerprint.py" "$target_dir/scripts/single-vm/"
+
   cat > "$target_dir/wait-dependencies.sh" <<EOF
 #!/usr/bin/env bash
 set -euo pipefail
@@ -931,7 +939,7 @@ EOF
 #!/usr/bin/env bash
 set -euo pipefail
 [[ -f "$env_file" ]] || { echo "$env_file is missing." >&2; exit 1; }
-  for file in docker-compose.yml load-images.sh start.sh wait-ready.sh wait-dependencies.sh install.sh finalize-install.sh upgrade-preflight.sh upgrade.sh deploy.sh adopt-existing.sh recover-admin.sh acceptance-check.sh deployment-state.sh pdf-runtime-check.sh; do
+  for file in docker-compose.yml load-images.sh start.sh wait-ready.sh wait-dependencies.sh install.sh finalize-install.sh upgrade-preflight.sh recovery-preflight.sh upgrade.sh deploy.sh adopt-existing.sh recover-admin.sh acceptance-check.sh deployment-state.sh pdf-runtime-check.sh; do
   [[ -f "\$file" ]] || { echo "Required backend role file is missing: \$file" >&2; exit 1; }
 done
 if [[ -f ./COMPATIBILITY.json ]]; then
@@ -1176,18 +1184,67 @@ rm -f ./bootstrap-secrets/admin-password
 echo "Fresh installation completed; Backend and CMS login passed and the bootstrap password file was removed."
 EOF
 
-  cat > "$target_dir/upgrade-preflight.sh" <<EOF
+  cat > "$target_dir/recovery-preflight.sh" <<EOF
 #!/usr/bin/env bash
 set -euo pipefail
-[[ -f "$env_file" ]] || { echo "$env_file is missing." >&2; exit 1; }
 source ./$env_file
-: "\${DARSHAN_RELEASE_ID:?DARSHAN_RELEASE_ID is required}"
+phase=before-interruption
+prior=""
+while [[ \$# -gt 0 ]]; do
+  case "\$1" in
+    --phase) phase="\${2:-}"; shift 2 ;;
+    --checkpoint-json) prior="\${2:-}"; shift 2 ;;
+    *) echo "Unknown recovery preflight option." >&2; exit 2 ;;
+  esac
+done
+[[ "\$phase" == before-interruption || "\$phase" == before-mutation ]] || { echo "Explicit recovery phase required." >&2; exit 2; }
+case "\${BACKUP_MODE:-APPLICATION_OFFHOST}" in
+  APPLICATION_OFFHOST)
 : "\${DARSHAN_BACKUP_MANIFEST:?Set DARSHAN_BACKUP_MANIFEST to a restore-verified off-host backup manifest}"
 : "\${DARSHAN_RECOVERY_ATTESTATION_PUBLIC_KEY:=/etc/darshan/trust/recovery-attestation.pem}"
 [[ -f "\$DARSHAN_BACKUP_MANIFEST" && ! -L "\$DARSHAN_BACKUP_MANIFEST" ]] || { echo "A regular restore-verified backup manifest is required: \$DARSHAN_BACKUP_MANIFEST" >&2; exit 1; }
 [[ -f "\$DARSHAN_RECOVERY_ATTESTATION_PUBLIC_KEY" && ! -L "\$DARSHAN_RECOVERY_ATTESTATION_PUBLIC_KEY" ]] || { echo "Pinned recovery attestation key is missing or unsafe." >&2; exit 1; }
 [[ "\$(stat -c '%u' "\$DARSHAN_RECOVERY_ATTESTATION_PUBLIC_KEY")" == "0" ]] || { echo "Pinned recovery attestation key must be owned by root." >&2; exit 1; }
 (( (8#\$(stat -c '%a' "\$DARSHAN_RECOVERY_ATTESTATION_PUBLIC_KEY") & 8#022) == 0 )) || { echo "Pinned recovery attestation key must not be group/other writable." >&2; exit 1; }
+evidence_path="\$(readlink -f "\$DARSHAN_BACKUP_MANIFEST")"
+recovery_key_path="\$(readlink -f "\$DARSHAN_RECOVERY_ATTESTATION_PUBLIC_KEY")"
+docker compose --env-file $env_file -f docker-compose.yml run --rm --no-deps \
+  --volume "\$evidence_path:/run/darshan-input-evidence/evidence.json:ro" \
+  --volume "\$recovery_key_path:/run/darshan-input-evidence/recovery-attestation.pem:ro" api \
+  npm run --silent production:verify-restore-evidence -- \
+  --evidence /run/darshan-evidence/evidence.json --public-key /run/darshan-evidence/recovery-attestation.pem \
+  --destination "\$BACKUP_OFFHOST_DESTINATION" --endpoint "\$BACKUP_OFFHOST_ENDPOINT" --interval-hours "\$BACKUP_INTERVAL_HOURS" \
+  --retention-days "\$BACKUP_RETENTION_DAYS" --site "\$SIGNHEX_DEPLOYMENT_ID" >/dev/null || { echo "Backup evidence must carry a valid recovery-authority signature and prove a successful isolated restore for this site policy." >&2; exit 1; }
+
+    binding="\$( { sha256sum "\$evidence_path" "\$recovery_key_path"; printf '%s\\n' "\$BACKUP_OFFHOST_DESTINATION" "\$BACKUP_OFFHOST_ENDPOINT" "\$BACKUP_INTERVAL_HOURS" "\$BACKUP_RETENTION_DAYS" "\$SIGNHEX_DEPLOYMENT_ID"; } | sha256sum | cut -d' ' -f1)"
+    checkpoint="\$(jq -cn --arg binding "\$binding" '{schema_version:1,contract:"DARSHAN_APPLICATION_OFFHOST_GATE_V1",binding_sha256: \$binding}')"
+    if [[ "\$phase" == before-mutation ]]; then
+      [[ -n "\$prior" ]] && jq -e --argjson checkpoint "\$checkpoint" '.status == "PASS" and .phase == "before-interruption" and .checkpoint == \$checkpoint' <<<"\$prior" >/dev/null || { echo "Final recovery point changed or earlier checkpoint missing." >&2; exit 1; }
+    fi
+    jq -cn --arg phase "\$phase" --argjson checkpoint "\$checkpoint" '{status:"PASS",scope:"RECOVERY_EVIDENCE_ADMISSION_ONLY",backup_mode:"APPLICATION_OFFHOST",phase: \$phase,checkpoint: \$checkpoint,runtime_actions_enabled:false}'
+    ;;
+  EXTERNAL_SIDECAR)
+    : "\${DARSHAN_RECOVERY_PREFLIGHT_REQUEST:?A versioned sidecar recovery request from verified site/operation inputs is required}"
+    : "\${DARSHAN_SITE_DESCRIPTOR_SHA256:?The independently verified site descriptor digest is required}"
+    : "\${DARSHAN_DEPLOYMENT_ENVIRONMENT:?The verified qa/staging/production deployment environment is required}"
+    args=(--request "\$DARSHAN_RECOVERY_PREFLIGHT_REQUEST" --phase "\$phase"
+      --expect-backup-mode EXTERNAL_SIDECAR --expect-site "\$SITE_NAME"
+      --expect-environment "\$DARSHAN_DEPLOYMENT_ENVIRONMENT" --expect-release "\$DARSHAN_RELEASE_ID"
+      --expect-operation update --expect-data-mode keep-data --expect-descriptor-sha256 "\$DARSHAN_SITE_DESCRIPTOR_SHA256")
+    [[ -z "\$prior" ]] || args+=(--checkpoint-json "\$prior")
+    PYTHONDONTWRITEBYTECODE=1 python3 -m deployment.recovery.preflight "\${args[@]}"
+    ;;
+  *) echo "Explicit supported BACKUP_MODE required." >&2; exit 2 ;;
+esac
+EOF
+  chmod +x "$target_dir/recovery-preflight.sh"
+
+  cat > "$target_dir/upgrade-preflight.sh" <<EOF
+#!/usr/bin/env bash
+set -euo pipefail
+[[ -f "$env_file" ]] || { echo "$env_file is missing." >&2; exit 1; }
+source ./$env_file
+: "\${DARSHAN_RELEASE_ID:?DARSHAN_RELEASE_ID is required}"
 source ./deployment-control.sh
 acquire_deployment_lock
 require_prepared_host
@@ -1198,15 +1255,7 @@ fi
 if ! ./load-images.sh --verify-loaded; then
   ./load-images.sh
 fi
-evidence_path="\$(readlink -f "\$DARSHAN_BACKUP_MANIFEST")"
-recovery_key_path="\$(readlink -f "\$DARSHAN_RECOVERY_ATTESTATION_PUBLIC_KEY")"
-docker compose --env-file $env_file -f docker-compose.yml run --rm --no-deps \
-  --volume "\$evidence_path:/run/darshan-input-evidence/evidence.json:ro" \
-  --volume "\$recovery_key_path:/run/darshan-input-evidence/recovery-attestation.pem:ro" api \
-  npm run --silent production:verify-restore-evidence -- \
-  --evidence /run/darshan-evidence/evidence.json --public-key /run/darshan-evidence/recovery-attestation.pem \
-  --destination "\$BACKUP_OFFHOST_DESTINATION" --endpoint "\$BACKUP_OFFHOST_ENDPOINT" --interval-hours "\$BACKUP_INTERVAL_HOURS" \
-  --retention-days "\$BACKUP_RETENTION_DAYS" --site "\$SIGNHEX_DEPLOYMENT_ID" || { echo "Backup evidence must carry a valid recovery-authority signature and prove a successful isolated restore for this site policy." >&2; exit 1; }
+./recovery-preflight.sh --phase before-interruption >/dev/null
 ./wait-dependencies.sh
 docker compose --env-file $env_file -f docker-compose.yml run --rm --no-deps api \
   npm run --silent production:preflight:sso || {
@@ -1218,9 +1267,12 @@ EOF
   cat > "$target_dir/upgrade.sh" <<EOF
 #!/usr/bin/env bash
 set -euo pipefail
+[[ -f "$env_file" ]] || { echo "$env_file is missing." >&2; exit 1; }
+source ./$env_file
 source ./deployment-control.sh
 acquire_deployment_lock
 ./upgrade-preflight.sh
+recovery_checkpoint="\$(./recovery-preflight.sh --phase before-interruption)"
 ./deployment-state.sh begin UPGRADE
 state="\$(./deployment-state.sh status)"
 step="\$(jq -r '.run.last_step // empty' <<<"\$state")"
@@ -1230,6 +1282,7 @@ if [[ "\$step" == "BEGIN" ]]; then
   step=MAINTENANCE_STARTED
 fi
 if [[ "\$step" == "MAINTENANCE_STARTED" ]]; then
+  ./recovery-preflight.sh --phase before-mutation --checkpoint-json "\$recovery_checkpoint" >/dev/null
   docker compose --env-file $env_file -f docker-compose.yml run --rm api npm run --silent production:db:migrate -- --release-id "\$DARSHAN_RELEASE_ID" --json
   ./deployment-state.sh mark MIGRATIONS_APPLIED
   step=MIGRATIONS_APPLIED
@@ -1307,6 +1360,7 @@ done
 source ./$env_file
 : "\${DARSHAN_RELEASE_ID:?DARSHAN_RELEASE_ID is required}"
 : "\${INITIAL_ADMIN_EMAIL:?INITIAL_ADMIN_EMAIL is required to record the existing SUPER_ADMIN}"
+[[ "\${BACKUP_MODE:-APPLICATION_OFFHOST}" == APPLICATION_OFFHOST ]] || { echo "Legacy adoption requires an explicitly supported operation-bound recovery policy; EXTERNAL_SIDECAR adoption is not qualified." >&2; exit 1; }
 : "\${DARSHAN_BACKUP_MANIFEST:?Set DARSHAN_BACKUP_MANIFEST to a restore-verified off-host backup manifest}"
 : "\${DARSHAN_RECOVERY_ATTESTATION_PUBLIC_KEY:=/etc/darshan/trust/recovery-attestation.pem}"
 [[ -f "\$DARSHAN_BACKUP_MANIFEST" && ! -L "\$DARSHAN_BACKUP_MANIFEST" ]] || { echo "A regular restore-verified backup manifest is required: \$DARSHAN_BACKUP_MANIFEST" >&2; exit 1; }
@@ -1977,7 +2031,7 @@ services:
   prometheus:
     image: ${PROMETHEUS_IMAGE}
     pull_policy: never
-    restart: unless-stopped
+    restart: ${DARSHAN_UPDATE_RESTART_POLICY:-unless-stopped}
     <<: [*darshan-log, *prometheus-resources]
     user: "0:0"
     ports:
@@ -2041,7 +2095,7 @@ services:
   alertmanager:
     image: ${ALERTMANAGER_IMAGE}
     pull_policy: never
-    restart: unless-stopped
+    restart: ${DARSHAN_UPDATE_RESTART_POLICY:-unless-stopped}
     <<: [*darshan-log, *alertmanager-resources]
     user: "0:0"
     ports:
@@ -2082,7 +2136,7 @@ services:
   grafana:
     image: ${GRAFANA_IMAGE}
     pull_policy: never
-    restart: unless-stopped
+    restart: ${DARSHAN_UPDATE_RESTART_POLICY:-unless-stopped}
     <<: [*darshan-log, *grafana-resources]
     user: "0:0"
     ports:
@@ -2132,7 +2186,7 @@ services:
   node-exporter:
     image: ${NODE_EXPORTER_IMAGE}
     pull_policy: never
-    restart: unless-stopped
+    restart: ${DARSHAN_UPDATE_RESTART_POLICY:-unless-stopped}
     <<: [*darshan-log, *exporter-resources]
     command:
       - --path.rootfs=/host
@@ -3287,7 +3341,7 @@ services:
   postgres:
     image: ${POSTGRES_IMAGE}
     pull_policy: never
-    restart: unless-stopped
+    restart: ${DARSHAN_UPDATE_RESTART_POLICY:-unless-stopped}
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD_FILE: ${POSTGRES_PASSWORD_FILE}
@@ -3306,7 +3360,7 @@ services:
   minio:
     image: ${MINIO_IMAGE}
     pull_policy: never
-    restart: unless-stopped
+    restart: ${DARSHAN_UPDATE_RESTART_POLICY:-unless-stopped}
     environment:
       MINIO_ROOT_USER_FILE: ${MINIO_ROOT_USER_FILE}
       MINIO_ROOT_PASSWORD_FILE: ${MINIO_ROOT_PASSWORD_FILE}
@@ -3333,7 +3387,7 @@ services:
   valkey:
     image: ${VALKEY_IMAGE}
     pull_policy: never
-    restart: unless-stopped
+    restart: ${DARSHAN_UPDATE_RESTART_POLICY:-unless-stopped}
     ports:
       - "${VALKEY_HOST_PORT}:6379"
     healthcheck:
@@ -3348,7 +3402,7 @@ services:
   api:
     image: ${BACKEND_IMAGE}
     pull_policy: never
-    restart: unless-stopped
+    restart: ${DARSHAN_UPDATE_RESTART_POLICY:-unless-stopped}
     env_file:
       - .env.qa
     ports:
@@ -3372,7 +3426,7 @@ services:
   worker:
     image: ${BACKEND_IMAGE}
     pull_policy: never
-    restart: unless-stopped
+    restart: ${DARSHAN_UPDATE_RESTART_POLICY:-unless-stopped}
     env_file:
       - .env.qa
     volumes:
@@ -3383,7 +3437,7 @@ services:
   node-exporter:
     image: ${NODE_EXPORTER_IMAGE}
     pull_policy: never
-    restart: unless-stopped
+    restart: ${DARSHAN_UPDATE_RESTART_POLICY:-unless-stopped}
     command:
       - --path.rootfs=/host
       - --collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)
@@ -3405,7 +3459,7 @@ services:
   cms:
     image: ${NGINX_IMAGE}
     pull_policy: never
-    restart: unless-stopped
+    restart: ${DARSHAN_UPDATE_RESTART_POLICY:-unless-stopped}
     ports:
       - "${QA_CMS_HTTP_PORT}:80"
     volumes:
@@ -4341,7 +4395,7 @@ services:
   postgres:
     image: ${POSTGRES_IMAGE}
     pull_policy: never
-    restart: unless-stopped
+    restart: ${DARSHAN_UPDATE_RESTART_POLICY:-unless-stopped}
     <<: [*darshan-log, *postgres-resources]
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
@@ -4389,7 +4443,7 @@ services:
   postgres-exporter:
     image: ${POSTGRES_EXPORTER_IMAGE}
     pull_policy: never
-    restart: unless-stopped
+    restart: ${DARSHAN_UPDATE_RESTART_POLICY:-unless-stopped}
     <<: [*darshan-log, *exporter-resources]
     user: "0:0"
     depends_on:
@@ -4434,7 +4488,7 @@ services:
   node-exporter:
     image: ${NODE_EXPORTER_IMAGE}
     pull_policy: never
-    restart: unless-stopped
+    restart: ${DARSHAN_UPDATE_RESTART_POLICY:-unless-stopped}
     <<: [*darshan-log, *exporter-resources]
     command:
       - --path.rootfs=/host
@@ -4453,7 +4507,7 @@ services:
   metrics-gateway:
     image: ${NGINX_IMAGE}
     pull_policy: never
-    restart: unless-stopped
+    restart: ${DARSHAN_UPDATE_RESTART_POLICY:-unless-stopped}
     <<: [*darshan-log, *exporter-resources]
     depends_on:
       - node-exporter
@@ -4480,7 +4534,7 @@ services:
   minio:
     image: ${MINIO_IMAGE}
     pull_policy: never
-    restart: unless-stopped
+    restart: ${DARSHAN_UPDATE_RESTART_POLICY:-unless-stopped}
     <<: [*darshan-log, *minio-resources]
     environment:
       MINIO_ROOT_USER_FILE: ${MINIO_ROOT_USER_FILE}
@@ -4500,7 +4554,7 @@ services:
     profiles: ["external-backup"]
     image: ${BACKUP_IMAGE}
     pull_policy: never
-    restart: unless-stopped
+    restart: ${DARSHAN_UPDATE_RESTART_POLICY:-unless-stopped}
     <<: [*darshan-log, *backup-resources]
     depends_on:
       postgres:
@@ -4578,7 +4632,7 @@ services:
   valkey:
     image: ${VALKEY_IMAGE}
     pull_policy: never
-    restart: unless-stopped
+    restart: ${DARSHAN_UPDATE_RESTART_POLICY:-unless-stopped}
     <<: [*darshan-log, *valkey-resources]
     environment:
       VALKEY_TLS_PORT: ${VALKEY_TLS_PORT}
@@ -4632,7 +4686,7 @@ services:
   node-exporter:
     image: ${NODE_EXPORTER_IMAGE}
     pull_policy: never
-    restart: unless-stopped
+    restart: ${DARSHAN_UPDATE_RESTART_POLICY:-unless-stopped}
     <<: [*darshan-log, *exporter-resources]
     command:
       - --path.rootfs=/host
@@ -4651,7 +4705,7 @@ services:
   metrics-gateway:
     image: ${NGINX_IMAGE}
     pull_policy: never
-    restart: unless-stopped
+    restart: ${DARSHAN_UPDATE_RESTART_POLICY:-unless-stopped}
     <<: [*darshan-log, *exporter-resources]
     depends_on:
       - node-exporter
@@ -4706,7 +4760,7 @@ services:
   api:
     image: ${BACKEND_IMAGE}
     pull_policy: never
-    restart: unless-stopped
+    restart: ${DARSHAN_UPDATE_RESTART_POLICY:-unless-stopped}
     user: "0:0"
     <<: [*darshan-log, *backend-api-resources]
     env_file:
@@ -4744,7 +4798,7 @@ services:
   worker:
     image: ${BACKEND_IMAGE}
     pull_policy: never
-    restart: unless-stopped
+    restart: ${DARSHAN_UPDATE_RESTART_POLICY:-unless-stopped}
     user: "0:0"
     <<: [*darshan-log, *backend-worker-resources]
     env_file:
@@ -4777,7 +4831,7 @@ services:
   node-exporter:
     image: ${NODE_EXPORTER_IMAGE}
     pull_policy: never
-    restart: unless-stopped
+    restart: ${DARSHAN_UPDATE_RESTART_POLICY:-unless-stopped}
     <<: [*darshan-log, *exporter-resources]
     command:
       - --path.rootfs=/host
@@ -4796,7 +4850,7 @@ services:
   metrics-gateway:
     image: ${NGINX_IMAGE}
     pull_policy: never
-    restart: unless-stopped
+    restart: ${DARSHAN_UPDATE_RESTART_POLICY:-unless-stopped}
     <<: [*darshan-log, *exporter-resources]
     depends_on:
       - node-exporter
@@ -4842,7 +4896,7 @@ services:
   cms:
     image: ${NGINX_IMAGE}
     pull_policy: never
-    restart: unless-stopped
+    restart: ${DARSHAN_UPDATE_RESTART_POLICY:-unless-stopped}
     <<: [*darshan-log, *cms-resources]
     ports:
       - "${CMS_BIND_ADDRESS}:${CMS_HTTPS_PORT}:443"
@@ -4860,7 +4914,7 @@ services:
   nginx-exporter:
     image: ${NGINX_PROMETHEUS_EXPORTER_IMAGE}
     pull_policy: never
-    restart: unless-stopped
+    restart: ${DARSHAN_UPDATE_RESTART_POLICY:-unless-stopped}
     <<: [*darshan-log, *exporter-resources]
     depends_on:
       - cms
@@ -4878,7 +4932,7 @@ services:
   node-exporter:
     image: ${NODE_EXPORTER_IMAGE}
     pull_policy: never
-    restart: unless-stopped
+    restart: ${DARSHAN_UPDATE_RESTART_POLICY:-unless-stopped}
     <<: [*darshan-log, *exporter-resources]
     command:
       - --path.rootfs=/host
@@ -4897,7 +4951,7 @@ services:
   metrics-gateway:
     image: ${NGINX_IMAGE}
     pull_policy: never
-    restart: unless-stopped
+    restart: ${DARSHAN_UPDATE_RESTART_POLICY:-unless-stopped}
     <<: [*darshan-log, *exporter-resources]
     depends_on:
       - node-exporter

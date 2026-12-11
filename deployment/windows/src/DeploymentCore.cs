@@ -366,7 +366,7 @@ namespace Darshan.Deployment {
             if (operation == "recover") return Recover();
             if (operation == "resume") return Reconcile();
             Check.That(journal.LastKind == "binding" || journal.LastKind == "staged" || journal.LastKind == "operation-selected", "EXISTING_TRANSACTION_REQUIRES_RESUME_OR_RECOVER");
-            actions.PreserveBaseline(); journal.Append("baseline-preserved", new { });
+            journal.Append("baseline-intent", new { }); actions.PreserveBaseline(); journal.Append("baseline-preserved", new { });
             journal.Append("install-intent", new { }); // Flush before the NSIS process can start.
             try { actions.InstallCandidate(); journal.Append("install-result", new { completed = true }); return FinishCandidate(); }
             catch (Exception e) { journal.Append("reconciliation-required", new { reason = e is Blocked ? e.Message : "NATIVE_ACTION_FAILED" }); throw new Blocked("RECONCILIATION_REQUIRED"); }
@@ -378,6 +378,11 @@ namespace Darshan.Deployment {
             journal.Append("candidate-ready", new { playback = "NOT_RUN", login = "NOT_RUN", live = "NOT_RUN" }); return "CANDIDATE_READY_ACCEPTANCE_PENDING";
         }
         private string Reconcile() {
+            int recovery = journal.Events.FindLastIndex(e => Check.Text(e, "kind") == "recovery-intent");
+            if (recovery >= 0) {
+                Check.That(journal.Events.FindLastIndex(e => Check.Text(e, "kind") == "recovered") > recovery, "RECOVERY_IN_PROGRESS_REQUIRES_EXPLICIT_RECOVER");
+                actions.VerifyOriginalAndRegistration(); return "RECOVERED_VERIFIED";
+            }
             Check.That(journal.Events.Any(e => Check.Text(e, "kind") == "install-intent"), "NO_INTERRUPTED_INSTALL_INTENT");
             if (journal.LastKind == "recovered") { actions.VerifyOriginalAndRegistration(); return "RECOVERED_VERIFIED"; }
             RuntimeObservation observed = actions.Observe(); journal.Append("reconciliation-result", new { runtime = observed.ToString() });
@@ -386,7 +391,7 @@ namespace Darshan.Deployment {
             throw new Blocked("PARTIAL_INSTALL_REQUIRES_EXPLICIT_RECOVER");
         }
         private string Recover() {
-            Check.That(journal.Events.Any(e => Check.Text(e, "kind") == "baseline-preserved"), "NO_OWNED_BASELINE_TO_RECOVER");
+            Check.That(journal.Events.Any(e => Check.Text(e, "kind") == "baseline-preserved" || Check.Text(e, "kind") == "baseline-intent"), "NO_OWNED_BASELINE_TO_RECOVER");
             journal.Append("recovery-intent", new { });
             actions.RecoverOriginal(); actions.VerifyOriginalAndRegistration(); journal.Append("recovered", new { }); return "RECOVERED_VERIFIED";
         }

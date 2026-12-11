@@ -14,7 +14,7 @@ class Launcher(unittest.TestCase):
   self.ns={'__name__':'isolated_fixture_not_main'};exec(compile(SOURCE,'trusted-inline-launcher','exec'),self.ns)
   der=subprocess.check_output(['openssl','pkey','-pubin','-in',str(self.pub),'-outform','DER'])
   self.ns['PIN']=hashlib.sha256(der).hexdigest()
-  for name in ['replacement_control.py','replacement_host.py','replacement_actuation.py','replacement_transaction.py','update_metadata.py','single_vm_update.py','SINGLE_VM.json','REPLACEMENT.json','trust/release-signing.pem']:
+  for name in ['replacement_control.py','replacement_host.py','replacement_actuation.py','replacement_transaction.py','legacy_import.py','preservation.py','database_fingerprint.py','update_metadata.py','single_vm_update.py','SINGLE_VM.json','REPLACEMENT.json','trust/release-signing.pem']:
    p=self.src/name;p.parent.mkdir(mode=0o700,exist_ok=True);p.write_bytes(self.pub.read_bytes() if name.endswith('.pem') else b'NEVER IMPORT OR EXECUTE THIS FIXTURE\n')
   (self.src/'checksums').mkdir(mode=0o700)
   manifest=''.join(hashlib.sha256(p.read_bytes()).hexdigest()+'  '+p.relative_to(self.src).as_posix()+'\n' for p in sorted(self.src.rglob('*')) if p.is_file())
@@ -37,4 +37,21 @@ class Launcher(unittest.TestCase):
   with self.assertRaisesRegex(RuntimeError,'LINKED_PAYLOAD'):self.seal()
   self.ns['PIN']='0'*64
   with self.assertRaisesRegex(RuntimeError,'SIGNING_KEY_MISMATCH'):self.seal()
+ def test_import_forwarding_is_exact_and_cannot_override_controller_arguments(self):
+  header=(HERE/'start-replacement.sh').read_text().split('source_dir=',1)[0]
+  script='id(){ echo 0; };\n'+header+'\nprintf "%s\\n" "$operation" "$manifest" "${bindings[@]}"\n'
+  pins=['--original-manifest-sha256','b'*64,'--import-policy','/protected/policy',
+        '--import-signature','/protected/signature','--import-public-key','/protected/key',
+        '--import-policy-sha256','c'*64,'--import-authority-sha256','d'*64,
+        '--original-package-authority-sha256','e'*64]
+  result=subprocess.run(['bash','-c',script,'fixture','import-legacy','a'*64,*pins],capture_output=True,text=True)
+  self.assertEqual(result.returncode,0,result.stderr)
+  self.assertEqual(result.stdout.splitlines(),['import-legacy','a'*64,*pins])
+  for args in (['--package','/untrusted'],['--import-policy','relative'],
+               ['--original-manifest-sha256','b'*64,'--original-manifest-sha256','b'*64],
+               ['--import-authority-sha256','invalid'],['--import-signature']):
+   result=subprocess.run(['bash','-c',script,'fixture','import-legacy','a'*64,*args],capture_output=True)
+   self.assertEqual(result.returncode,2,args)
+  result=subprocess.run(['bash','-c',script,'fixture','apply','a'*64,'--import-policy','/protected/policy'],capture_output=True)
+  self.assertEqual(result.returncode,2)
 if __name__=='__main__':unittest.main()

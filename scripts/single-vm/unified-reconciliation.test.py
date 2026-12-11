@@ -27,6 +27,21 @@ class Recovery(old.Transactions):
   self.host.verify_pre_fence_no_effects=lambda:True
   with self.assertRaises(old.engine.ReplacementTransactionRefused):self.transaction.fork_pre_fence_continuation(self.root/'bad.json')
   self.assertFalse((self.root/'bad.json').exists())
+ def test_orphan_child_after_marker_publish_interruption_finishes_without_replacing_child(self):
+  self.transaction.prepare();self.host.fail='revalidate'
+  with self.assertRaises(RuntimeError):self.transaction.apply()
+  self.host.fail=None;self.host.verify_pre_fence_no_effects=lambda:True
+  parent=self.journal;parent_bytes=parent.read_bytes();destination=self.root/'orphan.json'
+  original=old.engine.os.replace
+  def interrupt(source,target):
+   if str(target).endswith('.continuation.json'):raise OSError('lost before atomic authority publish')
+   return original(source,target)
+  with patch.object(old.engine.os,'replace',side_effect=interrupt):
+   with self.assertRaises(OSError):self.transaction.fork_pre_fence_continuation(destination)
+  child_bytes=destination.read_bytes();self.assertFalse(self.transaction._continuation_file().exists())
+  child=self.transaction.fork_pre_fence_continuation(destination)
+  self.assertEqual(destination.read_bytes(),child_bytes);self.assertEqual(parent.read_bytes(),parent_bytes)
+  self.assertEqual(child.status()['phase'],'PRE_FENCE_CONTINUATION_ADMITTED')
  def test_continuation_rejects_modified_immutable_parent(self):
   self.transaction.prepare();self.host.fail='revalidate'
   with self.assertRaises(RuntimeError):self.transaction.apply()

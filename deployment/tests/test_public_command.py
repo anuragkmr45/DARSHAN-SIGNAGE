@@ -61,6 +61,6 @@ class PublicCommand(unittest.TestCase):
   self.pin=good;self.pub=self.package/'supplied-public.pem';self.pub.write_text('not trusted')
   r=self.command();self.assertIn('EXTERNAL_TRUST_ANCHOR_REQUIRED',r.stdout)
  def test_reset_without_explicit_scope_is_blocked_before_discovery(self):
-  r=self.command('reset',('--authorization-ref','staging/reset-approval','--from-release','release-01'))
+  r=self.command('reset',('--authorization-ref','staging/reset-approval','--from-release','release-01','--transaction-id','fixture-reset'))
   self.assertEqual(r.returncode,2);self.assertIn('RESET',r.stdout);self.assertFalse(json.loads(r.stdout)['runtime_actions_enabled'])
 if __name__=='__main__':unittest.main()

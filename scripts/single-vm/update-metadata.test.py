@@ -97,6 +97,19 @@ class PublicationTests(unittest.TestCase):
         resumed.publish_after_health(self.site, self.receipt)
         self.assert_bytes(self.new)
 
+    def test_committed_retry_refuses_changed_safe_mode_and_keeps_fence(self):
+        self.arm(self.new['manager'])
+        with patch.object(self.publisher, '_clear_fence', side_effect=OSError('loss after committed receipt')):
+            with self.assertRaises(OSError):self.publisher.publish_after_health(self.site, self.receipt)
+        self.assertEqual(self.publisher.status(self.site)['phase'], 'COMMITTED')
+        self.paths()['manager'].chmod(0o640)
+        with self.assertRaisesRegex(metadata.MetadataRefused, 'INSTALLED_METADATA_CHANGED'):
+            self.publisher.publish_after_health(self.site, self.receipt)
+        self.assertTrue(self.publisher.fence.exists())
+        self.paths()['manager'].chmod(self.record['files']['manager']['new_mode'])
+        self.publisher.publish_after_health(self.site, self.receipt)
+        self.assertFalse(self.publisher.fence.exists())
+
     def test_guard_bootstrap_fence_precedes_manager_and_keeps_old_model(self):
         seen = []
         replace = self.publisher._replace

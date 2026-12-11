@@ -3,6 +3,7 @@
 from __future__ import annotations
 import argparse
 import ctypes
+import datetime
 import errno
 import hashlib
 import json
@@ -19,8 +20,8 @@ sys.dont_write_bytecode = True
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'deployment/offline'))
-from deployment.contract.site import validate_site_descriptor, ContractError
-from deployment.capabilities import assess_runtime_capabilities
+from deployment.contract.site import validate_site_descriptor, canonical_sha256, ContractError
+from deployment.capabilities import assess_runtime_capabilities, assess_complete_lifecycle
 from semantic_mapping import SemanticError, verify_mapping
 from prerequisites import ClosureError, digest, regular, safe_relative, validate_closure
 
@@ -140,7 +141,7 @@ def implementation_inventory(repo):
 
 RUNTIME_ENGINE_FILES = frozenset((
     'authority-maintenance.sh', 'check-host.sh', 'check-preserved-live-inputs.py', 'database_fingerprint.py',
-    'inspect-single-vm.py', 'install-single-vm.sh', 'manage-single-vm.sh', 'prepare-admin-input.sh',
+    'inspect-single-vm.py', 'install-single-vm.sh', 'legacy_import.py', 'manage-single-vm.sh', 'prepare-admin-input.sh',
     'preservation.py', 'recover-old-cms.sh', 'reinitialize-application-database.sql', 'render-rollback-entry.py',
     'replacement_actuation.py', 'replacement_admission.py',
     'replacement_control.py', 'replacement_host.py', 'replacement_transaction.py', 'reset-application-valkey.py',
@@ -149,10 +150,20 @@ RUNTIME_ENGINE_FILES = frozenset((
 
 
 RUNTIME_LINUX_FILES = frozenset((
-    'deployment/__init__.py', 'deployment/main.py', CAPABILITY_SOURCE, 'deployment/contract/__init__.py', 'deployment/contract/site.py',
+    'deployment/__init__.py', 'deployment/main.py', 'deployment/linux.py', 'deployment/image_archive.py', 'deployment/continuation.py',
+    CAPABILITY_SOURCE, 'deployment/contract/__init__.py', 'deployment/contract/site.py',
     'deployment/contract/trust.py', 'deployment/discovery/__init__.py', 'deployment/discovery/inventory.py',
     'deployment/discovery/admission.py', 'deployment/offline/prerequisites.py',
-    'deployment/recovery/__init__.py', 'deployment/recovery/crypto.py', 'deployment/recovery/evidence.py'))
+    'deployment/recovery/__init__.py', 'deployment/recovery/crypto.py', 'deployment/recovery/evidence.py',
+    'deployment/recovery/preflight.py'))
+
+WINDOWS_BUILD_FILES = frozenset('deployment/windows/' + name for name in (
+    'build.cmd', 'src/DeploymentCore.cs', 'src/DeployPlayer.cs', 'src/OwnedFreshNsis.cs',
+    'src/PreservationAdmission.cs', 'src/NativePreservation.cs', 'src/OwnedPairedNsis.cs',
+    'src/NativeDoctorAcceptance.cs'))
+BACKEND_RECOVERY_FILES = frozenset(('deployment/__init__.py', 'deployment/recovery/__init__.py',
+    'deployment/recovery/crypto.py', 'deployment/recovery/evidence.py', 'deployment/recovery/preflight.py',
+    'scripts/single-vm/database_fingerprint.py'))
 
 
 def runtime_inventory(implementation):
@@ -183,6 +194,22 @@ def verified_runtime_capabilities(repo, implementation, operations):
     require(assessment['status'] == 'PASS' and assessment['unsupported_operations'] == [] and
             assessment['supported_operations'] == sorted(set(operations)),
             'UNSUPPORTED_PUBLIC_RUNTIME_OPERATIONS')
+    return assessment
+
+
+def verified_complete_lifecycle(repo, implementation):
+    """Source-owned case coverage cannot be enabled by policies or signed labels."""
+    require(implementation.get(CAPABILITY_SOURCE) == TRUSTED_CAPABILITY_SHA256 and
+            digest(regular(pathlib.Path(repo) / CAPABILITY_SOURCE)) == TRUSTED_CAPABILITY_SHA256 and
+            digest(regular(ROOT / CAPABILITY_SOURCE)) == TRUSTED_CAPABILITY_SHA256,
+            'MATCHING_GENERATOR_CAPABILITY_SOURCE_REQUIRED')
+    assessment = assess_complete_lifecycle()
+    require(isinstance(assessment, dict) and set(assessment) == {'status', 'unsupported_cases'} and
+            isinstance(assessment['unsupported_cases'], list) and
+            all(isinstance(case, str) and bool(case) for case in assessment['unsupported_cases']),
+            'LIFECYCLE_COVERAGE_ASSESSMENT_INVALID')
+    require(assessment['status'] == 'PASS' and assessment['unsupported_cases'] == [],
+            'INCOMPLETE_SOURCE_LIFECYCLE_CASES')
     return assessment
 
 
@@ -287,13 +314,173 @@ def verify_bundle(repo, bundle, key, site, release, manifests):
     return configuration
 
 
-def require_supported_recovery_mode(configuration, operations):
+def canonical_backend_script_bytes(repo, name):
+    require(name in ('recovery-preflight.sh', 'upgrade.sh'), 'UNSUPPORTED_BACKEND_TEMPLATE')
+    source = regular(pathlib.Path(repo) / 'scripts/bundle/assemble-runtime-bundle.sh').read_text()
+    marker = 'cat > "$target_dir/' + name + '" <<EOF\n'
+    require(source.count(marker) == 1, 'CANONICAL_BACKEND_TEMPLATE_NOT_FOUND')
+    template = source.split(marker, 1)[1].split('\nEOF\n', 1)[0]
+    template = template.replace('$env_file', '.env.production')
+    require(re.search(r'(?<!\\)[$`]', template) is None, 'UNSUPPORTED_BACKEND_TEMPLATE_EXPANSION')
+    # Restricted unquoted-heredoc expansion; never evaluate shell or supplied code.
+    return (re.sub(r'\\([$`\\\n])', lambda m: '' if m[1] == '\n' else m[1], template) + '\n').encode()
+
+
+def require_supported_recovery_mode(configuration, operations, repo=None, bundle=None):
     modes = [entry.get('value') for entry in configuration.get('configuration', [])
              if isinstance(entry, dict) and entry.get('key') == 'BACKUP_MODE']
     require(len(modes) == 1 and modes[0] in ('APPLICATION_OFFHOST', 'EXTERNAL_SIDECAR'),
             'SIGNED_BACKUP_MODE_REQUIRED')
-    require(not (modes[0] == 'EXTERNAL_SIDECAR' and set(operations) & {'update', 'reset', 'recover', 'resume'}),
-            'EXTERNAL_SIDECAR_MODE_AWARE_ROLE_PREFLIGHT_NOT_IMPLEMENTED')
+    if modes[0] == 'EXTERNAL_SIDECAR' and set(operations) & {'update', 'reset', 'recover', 'resume'}:
+        require(repo is not None and bundle is not None,
+                'EXTERNAL_SIDECAR_MODE_AWARE_ROLE_PREFLIGHT_NOT_IMPLEMENTED')
+        backend = pathlib.Path(bundle) / 'production/backend'
+        names = {line.split('  ', 1)[1].removeprefix('./') for line in
+                 regular(backend / 'ROLE_MANIFEST.sha256').read_text().splitlines()}
+        require(BACKEND_RECOVERY_FILES | {'recovery-preflight.sh', 'upgrade.sh'} <= names,
+                'SIGNED_BACKEND_RECOVERY_RUNTIME_CLOSURE_REQUIRED')
+        for name in BACKEND_RECOVERY_FILES:
+            require(digest(regular(backend / name)) == digest(regular(pathlib.Path(repo) / name)),
+                    'CURRENT_BACKEND_RECOVERY_RUNTIME_CLOSURE_REQUIRED')
+        for name in ('recovery-preflight.sh', 'upgrade.sh'):
+            require(regular(backend / name).read_bytes() == canonical_backend_script_bytes(repo, name),
+                    'CANONICAL_BACKEND_MODE_DISPATCH_REQUIRED')
+
+
+def absolute_target_path(value):
+    require(isinstance(value, str) and value.startswith('/') and '\\' not in value and
+            all(ord(c) >= 32 and ord(c) != 127 for c in value) and
+            pathlib.PurePosixPath(value).as_posix() == value and
+            not {'..', '.'} & set(value.split('/')), 'CANONICAL_ABSOLUTE_TARGET_PATH_REQUIRED')
+    return value
+
+
+def verified_site_inputs(base, config, descriptor, scenario, bundle, repo, release_key, configuration):
+    """Authenticate typed static inputs; protected target references are never copied."""
+    supplied = config.get('linuxExecution', {})
+    require(isinstance(supplied, dict) and set(supplied) == {'path', 'assets'} and supplied['assets'] == {},
+            'EXPLICIT_LINUX_EXECUTION_INPUT_REQUIRED')
+    path = regular(configured_path(base, supplied['path']))
+    signature = regular(pathlib.Path(str(path) + '.sig'))
+    verify_signature(path, signature, release_key)
+    execution = read_json(path)
+    fields = {'schema_version', 'runtime_profile', 'site', 'environment', 'release', 'descriptor_sha256',
+              'archives', 'installer', 'manager', 'model', 'admin_password_file', 'acceptance_password_file',
+              'backup_mode', 'recovery_requests', 'cache_snapshot_bounds', 'database_compatibility', 'legacy'}
+    require(set(execution) == fields and type(execution['schema_version']) is int and execution['schema_version'] == 2 and
+            execution['runtime_profile'] == 'STRICT_TLS_SINGLE_VM_PRODUCTION_ROLES' and
+            scenario['topology'] == 'single-vm', 'LINUX_EXECUTION_PROFILE_OR_TOPOLOGY_UNSUPPORTED')
+    require(all(execution[k] == descriptor[k] for k in ('site', 'environment', 'release')) and
+            execution['descriptor_sha256'] == canonical_sha256(descriptor), 'LINUX_EXECUTION_DESCRIPTOR_MISMATCH')
+    archives = {}
+    for archive in (bundle / 'transfer').glob('*.tgz'):
+        with tarfile.open(archive, 'r:gz') as stream:
+            role = pathlib.PurePosixPath(next(iter(stream)).name).parts[0]
+        if role != 'recovery':
+            archives[role] = 'runtime/bundle/transfer/' + archive.name
+    require(execution['archives'] == archives and set(archives) == set(ROLES) - {'recovery'} and
+            execution['installer'] == 'runtime/bundle/transfer/install-signed-role.sh' and
+            execution['manager'] == 'runtime/scripts/single-vm/manage-single-vm.sh',
+            'CANONICAL_EXECUTION_PAYLOAD_MAPPING_REQUIRED')
+    regular(bundle / 'transfer/install-signed-role.sh')
+    model = execution['model']
+    require(isinstance(model, dict) and all(model.get(k) == descriptor[k] for k in
+            ('site', 'environment', 'release', 'volumes')), 'EXECUTION_MODEL_DESCRIPTOR_MISMATCH')
+    modes = [e['value'] for e in configuration['configuration'] if e.get('key') == 'BACKUP_MODE']
+    require(modes == [execution['backup_mode']], 'EXECUTION_BACKUP_MODE_MISMATCH')
+    for key in ('admin_password_file', 'acceptance_password_file'):
+        if execution[key] is not None:
+            absolute_target_path(execution[key])
+    requests = execution['recovery_requests']
+    require(isinstance(requests, dict) and set(requests) <= {'update', 'reset', 'recover'},
+            'EXECUTION_RECOVERY_REQUESTS_INVALID')
+    for binding in requests.values():
+        require(isinstance(binding, dict) and set(binding) == {'path', 'sha256'} and
+                HASH.fullmatch(binding.get('sha256') or '') is not None, 'EXECUTION_RECOVERY_BINDING_INVALID')
+        absolute_target_path(binding['path'])
+    bounds = execution['cache_snapshot_bounds']
+    require(bounds is None or isinstance(bounds, dict) and set(bounds) == {'max_keys', 'max_payload_bytes'} and
+            all(type(v) is int and v > 0 for v in bounds.values()), 'EXECUTION_CACHE_BOUNDS_INVALID')
+    compatibility = execution['database_compatibility']
+    require(compatibility is None or isinstance(compatibility, dict) and
+            set(compatibility) == {'from_release', 'schema_version', 'schema_sha256', 'ledger_sha256'} and
+            re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,127}', compatibility.get('from_release') or '') and
+            type(compatibility['schema_version']) is int and compatibility['schema_version'] >= 0 and
+            all(HASH.fullmatch(compatibility[k] or '') for k in ('schema_sha256', 'ledger_sha256')),
+            'EXECUTION_DATABASE_COMPATIBILITY_INVALID')
+    legacy = execution['legacy']
+    require(legacy is None or isinstance(legacy, dict) and
+            set(legacy) == {'project', 'containers', 'files', 'backend_binding'} and
+            legacy['project'] == 'darshan-pxe-drdo-cms' and isinstance(legacy['containers'], list) and
+            bool(legacy['containers']) and isinstance(legacy['files'], dict) and bool(legacy['files']),
+            'EXECUTION_LEGACY_SCOPE_INVALID')
+    result = {'site/execution.json': path, 'site/execution.json.sig': signature}
+    continuation = config.get('continuation')
+    if continuation is not None:
+        require(isinstance(continuation, dict) and set(continuation) == {'path', 'assets'},
+                'EXPLICIT_CONTINUATION_INPUT_REQUIRED')
+        path = regular(configured_path(base, continuation['path']))
+        signature = regular(pathlib.Path(str(path) + '.sig'))
+        verify_signature(path, signature, release_key)
+        value = read_json(path)
+        fields = {'schema_version', 'kind', 'site', 'environment', 'release', 'from_release', 'transaction_id',
+                  'original_manifest_sha256', 'original_package_key_sha256', 'original_state_path',
+                  'original_package_path', 'original_hashes', 'import_policy'}
+        require(set(value) == fields and type(value['schema_version']) is int and value['schema_version'] == 1 and
+                value['kind'] == 'R2_PRE_FENCE_CONTINUATION' and
+                value['site'] == descriptor['site'] == 'pxe-drdo-single' and
+                value['environment'] == descriptor['environment'] == 'staging' and
+                value['release'] == descriptor['release'] == '2026-12-11-f3ceb27-single-vm-replacement' and
+                value['from_release'] == '2026-12-02-3e8604b-single-vm' and
+                value['transaction_id'] == 'replacement-20261211-f3ceb27-r2', 'EXACT_R2_CONTINUATION_CONTEXT_REQUIRED')
+        original = value['original_manifest_sha256']
+        pins = re.findall(r"^PIN = '([a-f0-9]{64})'$", regular(pathlib.Path(repo) /
+                          'scripts/single-vm/single_vm_update.py').read_text(), re.M)
+        require(HASH.fullmatch(original or '') is not None and
+                len(pins) == 1 and value['original_package_key_sha256'] == pins[0],
+                'CONTINUATION_ORIGINAL_PACKAGE_PINS_REQUIRED')
+        state = '/var/lib/darshan/single-vm/pxe-drdo-single/replacement-transactions/' + value['transaction_id']
+        require(value['original_state_path'] == state and value['original_package_path'] == state + '/package-' + original,
+                'CANONICAL_ORIGINAL_R2_PATHS_REQUIRED')
+        hashes = value['original_hashes']
+        require(isinstance(hashes, dict) and set(hashes) == {'journal', 'preservation', 'metadata', 'site_model',
+                'replacement_contract', 'package_manifest'} and hashes['package_manifest'] == original and
+                all(HASH.fullmatch(h or '') for h in hashes.values()), 'EXACT_ORIGINAL_R2_HASHES_REQUIRED')
+        policy = value['import_policy']
+        require(isinstance(policy, dict) and set(policy) == {'path', 'signature_path', 'public_key_path', 'sha256',
+                'authority_sha256'} and all(HASH.fullmatch(policy[k] or '') for k in ('sha256', 'authority_sha256')),
+                'SIGNED_IMPORT_POLICY_PINS_REQUIRED')
+        require(isinstance(continuation['assets'], dict) and set(continuation['assets']) ==
+                {policy[k] for k in ('path', 'signature_path', 'public_key_path')}, 'EXACT_CONTINUATION_ASSETS_REQUIRED')
+        for name, source in continuation['assets'].items():
+            safe_relative(name)
+            require(name.startswith('site/') and name not in result and name not in
+                    ('site/descriptor.json', 'site/policy.json', 'site/continuation.json', 'site/continuation.json.sig') and
+                    name.casefold() not in {n.casefold() for n in result}, 'CONTINUATION_ASSET_PATH_RESERVED')
+            result[name] = regular(configured_path(base, source))
+        authority = result[policy['public_key_path']]
+        require(public_fingerprint(authority) == policy['authority_sha256'] and
+                digest(result[policy['path']]) == policy['sha256'], 'CONTINUATION_IMPORT_POLICY_PIN_MISMATCH')
+        verify_signature(result[policy['path']], result[policy['signature_path']], authority)
+        signed = read_json(result[policy['path']])
+        require(set(signed) == {'schema_version', 'kind', 'site', 'environment', 'transaction_id', 'from_release',
+                'to_release', 'original_hashes', 'allowed_added_fields', 'authorization_ref', 'valid_until'} and
+                signed.get('kind') == 'LEGACY_PRE_FENCE_IMPORT' and type(signed.get('schema_version')) is int and
+                signed['schema_version'] == 1 and
+                signed.get('original_hashes') == hashes and all(signed.get(k) == value[k] for k in
+                ('site', 'environment', 'from_release', 'transaction_id')) and signed.get('to_release') == value['release'],
+                'CONTINUATION_IMPORT_POLICY_CONTEXT_MISMATCH')
+        require(isinstance(signed['authorization_ref'], str) and bool(signed['authorization_ref']) and
+                isinstance(signed['allowed_added_fields'], list) and len(signed['allowed_added_fields']) == 3 and
+                set(signed['allowed_added_fields']) == {'preservation_schema_version', 'volume_objects', 'database_fingerprint'},
+                'CONTINUATION_IMPORT_SCOPE_INVALID')
+        end = datetime.datetime.fromisoformat(signed['valid_until'].replace('Z', '+00:00'))
+        require(end.tzinfo is not None and datetime.datetime.now(datetime.timezone.utc) <= end,
+                'CONTINUATION_IMPORT_APPROVAL_EXPIRED')
+        result.update({'site/continuation.json': path, 'site/continuation.json.sig': signature})
+    for source in result.values():
+        scan_public_evidence(source)
+    return result
 
 
 def private_public_fingerprint(path):
@@ -382,11 +569,17 @@ def verified_windows_adapter(repo, base, config, descriptor, installer, installe
     require(set(adapter) == {'schema_version', 'site_descriptor', 'site', 'environment', 'release',
                             'profile', 'runtime', 'recovery_report'}, 'COMPLETE_WINDOWS_DESCRIPTOR_REQUIRED')
     profile = adapter['profile']
-    require(isinstance(profile.get('schema'), str) and bool(profile['schema']) and
+    require(isinstance(profile, dict) and {'schema', 'compatible_from_schemas', 'config_template'} <= set(profile) and
+            set(profile) <= {'schema', 'compatible_from_schemas', 'config_template', 'transport_ca_asset'} and
+            isinstance(profile.get('schema'), str) and re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,127}', profile['schema']) and
             isinstance(profile.get('compatible_from_schemas'), list) and
-            bool(profile['compatible_from_schemas']), 'WINDOWS_PROFILE_COMPATIBILITY_REQUIRED')
+            bool(profile['compatible_from_schemas']) and
+            len(set(profile['compatible_from_schemas'])) == len(profile['compatible_from_schemas']) and
+            all(isinstance(s, str) and re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,127}', s)
+                for s in profile['compatible_from_schemas']), 'WINDOWS_PROFILE_COMPATIBILITY_REQUIRED')
     runtime = adapter['runtime']
-    require(runtime.get('installer') == 'windows/' + installer.name, 'WINDOWS_INSTALLER_PATH_MISMATCH')
+    require(isinstance(runtime, dict) and set(runtime) == {'installer', 'files', 'uninstaller_sha256'} and
+            runtime.get('installer') == 'windows/' + installer.name, 'WINDOWS_INSTALLER_PATH_MISMATCH')
     expected = runtime.get('files', {})
     require(isinstance(expected, dict) and {'DARSHAN-Player.exe', 'resources/app.asar',
             'resources/native/windows-cache-read-guard.exe'} <= set(expected), 'WINDOWS_RUNTIME_FILE_CLOSURE_REQUIRED')
@@ -397,7 +590,9 @@ def verified_windows_adapter(repo, base, config, descriptor, installer, installe
         seen.add(name.casefold())
     assets = supplied.get('assets', {})
     require(isinstance(assets, dict) and profile.get('config_template') in assets and
-            adapter['recovery_report'] in assets, 'WINDOWS_CONFIG_AND_RECOVERY_ASSETS_REQUIRED')
+            adapter['recovery_report'] in assets and
+            ('transport_ca_asset' not in profile or profile['transport_ca_asset'] in assets),
+            'WINDOWS_CONFIG_AND_RECOVERY_ASSETS_REQUIRED')
     result = {'windows/deployment.json': path}
     for name, source in assets.items():
         safe_relative(name)
@@ -406,14 +601,66 @@ def verified_windows_adapter(repo, base, config, descriptor, installer, installe
         require(name.casefold() not in {key.casefold() for key in result}, 'WINDOWS_ASSET_CASE_COLLISION')
         result[name] = regular(configured_path(base, source))
     template = read_json(result[profile['config_template']])
-    require(isinstance(template.get('player'), dict), 'WINDOWS_PLAYER_TEMPLATE_REQUIRED')
+    require(isinstance(template.get('player'), dict) and
+            {'runtime', 'backend', 'transportTls'} <= set(template['player']), 'WINDOWS_PLAYER_TEMPLATE_REQUIRED')
+    if 'transport_ca_asset' in profile:
+        require(digest(result[profile['transport_ca_asset']]) == descriptor['tls']['ca_sha256'],
+                'WINDOWS_TRANSPORT_CA_ASSET_MISMATCH')
     recovery = read_json(result[adapter['recovery_report']])
-    require(recovery.get('status') == 'QUALIFIED' and recovery.get('site') == descriptor['site'] and
+    fields = {'schema_version', 'driver', 'operation', 'sid', 'site', 'environment', 'target_machine', 'os_version',
+              'to_release', 'profile_schema', 'profile_compatibility', 'program_root', 'profile_root',
+              'candidate_installer_sha256', 'candidate_uninstaller', 'original_cached_installer_sha256', 'preserved_tasks'}
+    paired = {'from_release', 'retained_installer', 'runtime_files', 'original_uninstaller_sha256', 'installed_record_sha256'}
+    require(fields <= set(recovery) and set(recovery) <= fields | paired and
+            type(recovery.get('schema_version')) is int and recovery['schema_version'] == 2 and
+            recovery.get('driver') == 'owned-user-nsis-v1' and recovery.get('operation') in ('fresh', 'update'),
+            'WINDOWS_NATIVE_EFFECT_PLAN_REQUIRED')
+    require(recovery.get('site') == descriptor['site'] and
             recovery.get('environment') == descriptor['environment'] and recovery.get('to_release') == descriptor['release'] and
             recovery.get('profile_schema') == profile['schema'] and
             recovery.get('profile_compatibility') == 'PRESERVE_WITHOUT_MIGRATION' and
-            recovery.get('registration_restore') == 'EXACT_HKCU_AND_SHORTCUTS' and
-            recovery.get('recovery_test') == 'PASSED_ON_THIS_TARGET', 'WINDOWS_EXACT_RECOVERY_NOT_QUALIFIED')
+            re.fullmatch(r'S-1-5-21-(?:[0-9]+-){3}[0-9]+', recovery.get('sid') or '') and
+            all(isinstance(recovery[k], str) and bool(recovery[k]) for k in ('target_machine', 'os_version')),
+            'WINDOWS_EFFECT_PLAN_CONTEXT_MISMATCH')
+    program = recovery['program_root']
+    profile_root = recovery['profile_root']
+    suffix = '\\Programs\\darshan-player'
+    require(isinstance(program, str) and pathlib.PureWindowsPath(program).is_absolute() and
+            not program.startswith('\\') and program.endswith(suffix) and
+            str(pathlib.PureWindowsPath(program)) == program and
+            pathlib.PureWindowsPath(program).as_posix().find('/../') == -1 and
+            profile_root == program[:-len(suffix)] + '\\DARSHAN\\Sites\\' + descriptor['site'],
+            'WINDOWS_EFFECT_PLAN_USER_ROOTS_REQUIRED')
+    require(recovery['candidate_installer_sha256'] == installer_hash and
+            recovery['candidate_uninstaller'] in result and
+            file_prefix(result[recovery['candidate_uninstaller']]) == b'MZ' and
+            runtime['uninstaller_sha256'] == digest(result[recovery['candidate_uninstaller']]),
+            'WINDOWS_MATCHING_CANDIDATE_UNINSTALLER_REQUIRED')
+    cached = recovery['original_cached_installer_sha256']
+    require(cached == 'ABSENT' or isinstance(cached, str) and HASH.fullmatch(cached),
+            'WINDOWS_ORIGINAL_CACHED_INSTALLER_PIN_REQUIRED')
+    tasks = recovery['preserved_tasks']
+    require(isinstance(tasks, list) and all(isinstance(t, str) and t.startswith('\\') and
+            not any(ord(c) < 32 for c in t) for t in tasks) and
+            len({t.casefold() for t in tasks}) == len(tasks), 'WINDOWS_PRESERVED_TASK_SCOPE_INVALID')
+    referenced = {profile['config_template'], adapter['recovery_report'], recovery['candidate_uninstaller']}
+    if 'transport_ca_asset' in profile:
+        referenced.add(profile['transport_ca_asset'])
+    if recovery['operation'] == 'update':
+        referenced.add(recovery.get('retained_installer'))
+    require(set(assets) == referenced, 'WINDOWS_UNREFERENCED_ASSET')
+    for name in (profile['config_template'], adapter['recovery_report']):
+        scan_public_evidence(result[name])
+    if recovery['operation'] == 'fresh':
+        require(set(recovery) == fields and not supplied.get('retainedArtifact'), 'FRESH_PLAN_HAS_PAIRED_STATE')
+        return result
+    require(set(recovery) == fields | paired and cached != 'ABSENT' and
+            recovery['from_release'] != descriptor['release'] and
+            isinstance(recovery['from_release'], str) and
+            re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,127}', recovery['from_release']) and
+            all(isinstance(recovery[k], str) and HASH.fullmatch(recovery[k])
+                for k in ('original_uninstaller_sha256', 'installed_record_sha256')),
+            'WINDOWS_PAIRED_EFFECT_PLAN_BINDINGS_REQUIRED')
     retained = recovery.get('retained_installer')
     require(retained in result and retained.lower().endswith('.exe') and file_prefix(result[retained]) == b'MZ' and
             digest(result[retained]) != installer_hash, 'WINDOWS_MATCHING_RETAINED_INSTALLER_REQUIRED')
@@ -421,16 +668,21 @@ def verified_windows_adapter(repo, base, config, descriptor, installer, installe
     retained_root = configured_path(base, retained_artifact.get('path'))
     retained_manifest = read_json(retained_root / 'ARTIFACT_MANIFEST.json')
     require(retained_manifest.get('sourceCommit') == retained_artifact.get('sourceCommit') and
-            retained_manifest.get('releaseId') == retained_artifact.get('releaseId'),
+            retained_manifest.get('releaseId') == retained_artifact.get('releaseId') == recovery['from_release'],
             'RETAINED_INSTALLER_PROVENANCE_MISMATCH')
     run(['node', repo / 'scripts/export/artifact-manifest.mjs', 'verify', '--output', retained_root,
          '--release', retained_artifact.get('releaseId'), '--component', 'electron', '--platform', 'windows'])
     require(any(digest(path) == digest(result[retained]) for name, path in files(retained_root).items()
                 if name.lower().endswith('.exe')), 'RETAINED_INSTALLER_NOT_IN_VERIFIED_ARTIFACT')
     result['windows/retained-artifact-manifest.json'] = retained_root / 'ARTIFACT_MANIFEST.json'
-    require(isinstance(recovery.get('runtime_files'), dict) and bool(recovery['runtime_files']) and
+    require(isinstance(recovery.get('runtime_files'), dict) and {'DARSHAN-Player.exe', 'resources/app.asar',
+            'resources/native/windows-cache-read-guard.exe'} <= set(recovery['runtime_files']) and
             all(HASH.fullmatch(value) is not None for value in recovery['runtime_files'].values()),
             'WINDOWS_RETAINED_RUNTIME_CLOSURE_REQUIRED')
+    for name in recovery['runtime_files']:
+        safe_relative(name)
+    require(len({n.casefold() for n in recovery['runtime_files']}) == len(recovery['runtime_files']),
+            'WINDOWS_RETAINED_RUNTIME_PATH_COLLISION')
     return result
 
 
@@ -476,6 +728,7 @@ def validate(config_path, release_key, release_pin, gate_key, gate_pin, repo=ROO
             'COMPLETE_EXPLICIT_SCENARIO_REQUIRED')
     implementation = implementation_inventory(repo)
     runtime_capabilities = verified_runtime_capabilities(repo, implementation, scenario['operations'])
+    lifecycle_coverage = verified_complete_lifecycle(repo, implementation)
     bundle = configured_path(base, config.get('bundleRoot'))
     component_paths = config.get('components', {})
     require(set(component_paths) == {'server', 'cms', 'media', 'player'}, 'ALL_COMPONENT_INPUTS_REQUIRED')
@@ -486,7 +739,7 @@ def validate(config_path, release_key, release_pin, gate_key, gate_pin, repo=ROO
             'EXPLICIT_COMPONENT_SOURCE_COMMITS_REQUIRED')
     manifests, hashes = verified_artifacts(repo, paths, release, component_sources)
     configuration = verify_bundle(repo, bundle, release_key, site, release, manifests)
-    require_supported_recovery_mode(configuration, scenario['operations'])
+    require_supported_recovery_mode(configuration, scenario['operations'], repo, bundle)
     policy_path = configured_path(base, config.get('sitePolicy'))
     verify_signature(policy_path, pathlib.Path(str(policy_path) + '.sig'), release_key)
     policy = read_json(policy_path)
@@ -505,6 +758,7 @@ def validate(config_path, release_key, release_pin, gate_key, gate_pin, repo=ROO
             descriptor['environment'] == scenario['environment'] and
             set(descriptor['policy']['allowed_actions']) == set(scenario['operations']),
             'DESCRIPTOR_IDENTITY_OR_OPERATION_MISMATCH')
+    site_inputs = verified_site_inputs(base, config, descriptor, scenario, bundle, repo, release_key, configuration)
     helper_config = config.get('nativeHelper', {})
     helper = regular(configured_path(base, helper_config.get('path')))
     helper_manifest_path = regular(configured_path(base, helper_config.get('manifestPath')))
@@ -541,8 +795,9 @@ def validate(config_path, release_key, release_pin, gate_key, gate_pin, repo=ROO
         'deployment/discovery/inventory.py', 'deployment/discovery/admission.py',
         'scripts/single-vm/replacement_transaction.py', 'scripts/single-vm/replacement_host.py',
         'scripts/single-vm/replacement_actuation.py', 'scripts/single-vm/update_metadata.py',
-        'scripts/single-vm/preservation.py')
+        'scripts/single-vm/preservation.py', 'scripts/single-vm/legacy_import.py')
     require(all(name in implementation for name in required_sources), 'CANONICAL_CONTROLLER_ENGINE_CLOSURE_REQUIRED')
+    require(WINDOWS_BUILD_FILES <= set(implementation), 'NATIVE_HELPER_BUILD_SOURCE_CLOSURE_REQUIRED')
     runtime_files = runtime_inventory(implementation)
     require(RUNTIME_LINUX_FILES <= set(runtime_files), 'LINUX_MODULE_DEPENDENCY_CLOSURE_REQUIRED')
     require(all('scripts/single-vm/' + name in runtime_files for name in RUNTIME_ENGINE_FILES),
@@ -550,11 +805,12 @@ def validate(config_path, release_key, release_pin, gate_key, gate_pin, repo=ROO
     require(all(name in runtime_files for name in required_sources if not name.startswith(('deployment/package/', 'deployment/windows/'))),
             'DELIVERABLE_LINUX_RUNTIME_CLOSURE_REQUIRED')
     bindings = {'sourceCommit': source, 'implementationFiles': implementation, 'runtimeFiles': runtime_files,
-                'runtimeCapabilities': runtime_capabilities, 'componentFiles': hashes,
+                'runtimeCapabilities': runtime_capabilities, 'lifecycleCoverage': lifecycle_coverage, 'componentFiles': hashes,
                 'bundleManifestSha256': digest(bundle / 'SHA256SUMS.txt'), 'sitePolicySha256': digest(policy_path),
                 'prerequisitesSha256': digest(prerequisite_path), 'nativeHelperSha256': helper_hash,
                 'nativeHelperManifestSha256': digest(helper_manifest_path), 'windowsInstallerSha256': installer_hash,
                 'linuxEntrypointSha256': digest(entrypoint), 'semanticMapping': semantic_mapping,
+                'siteInputs': {name: digest(path) for name, path in site_inputs.items()},
                 'windowsAssets': {name: digest(path) for name, path in windows_assets.items()}}
     receipt_path = regular(configured_path(base, config.get('gateReceipt')))
     verify_signature(receipt_path, pathlib.Path(str(receipt_path) + '.sig'), gate_key)
@@ -632,11 +888,12 @@ def validate(config_path, release_key, release_pin, gate_key, gate_pin, repo=ROO
             'receipt': receipt_path, 'evidence': evidence, 'repo': repo, 'releaseKey': pathlib.Path(release_key),
             'gateKey': pathlib.Path(gate_key), 'releasePin': release_pin, 'gatePin': gate_pin,
             'configuration': configuration, 'windowsAssets': windows_assets, 'bundleFiles': inventory(bundle),
+            'siteInputs': site_inputs,
             'copyInputHashes': {str(path): digest(path) for path in
                 (policy_path, pathlib.Path(str(policy_path) + '.sig'), descriptor_path, descriptor_signature,
                  helper, helper_manifest_path, installer, prerequisite_path, receipt_path,
                  pathlib.Path(str(receipt_path) + '.sig'), pathlib.Path(release_key), pathlib.Path(gate_key),
-                 *evidence.values(), *windows_assets.values(), *(item['path'] for item in payloads))}}
+                 *evidence.values(), *windows_assets.values(), *site_inputs.values(), *(item['path'] for item in payloads))}}
 
 
 def stream_digest(stream):
@@ -705,6 +962,8 @@ def generate(validated, destination, signing_key):
         copy_file(validated['installer'], temporary / 'windows' / validated['installer'].name)
         for name, path in validated['windowsAssets'].items():
             copy_file(path, temporary / name)
+        for name, path in validated['siteInputs'].items():
+            copy_file(path, temporary / name)
         for source, name in ((validated['policy'], 'site/policy.json'),
                              (pathlib.Path(str(validated['policy']) + '.sig'), 'site/policy.json.sig'),
                              (validated['descriptor'], 'site/descriptor.json'),
@@ -734,6 +993,8 @@ def generate(validated, destination, signing_key):
             'runtimeBundlePath': 'runtime/bundle',
             'runtimeFiles': {'runtime/' + name: value for name, value in validated['bindings']['runtimeFiles'].items()},
             'runtimeCapabilities': validated['bindings']['runtimeCapabilities'],
+            'lifecycleCoverage': validated['bindings']['lifecycleCoverage'],
+            'siteInputs': validated['bindings']['siteInputs'],
             'semanticMapping': validated['bindings']['semanticMapping'],
             'artifactMapping': {'canonicalBundle': 'runtime/bundle', 'controller': 'runtime/deployment/main.py',
                                 'engine': 'runtime/scripts/single-vm', 'siteDescriptor': 'site/descriptor.json',

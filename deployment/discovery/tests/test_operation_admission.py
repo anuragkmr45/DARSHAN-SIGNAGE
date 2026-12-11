@@ -45,6 +45,29 @@ def receipt(model):
 
 
 class OperationAdmissionTests(unittest.TestCase):
+    def test_completed_same_version_command_is_only_admitted_with_exact_signed_transaction(self):
+        model=descriptor();raw,extra=managed_observations(model)
+        for f in raw['installed_sites'][0]['files']:
+            if 'model' in f:f['model']['release']=model['release']
+            if 'release' in f:f['release']=model['release']
+        for c in raw['containers']:
+            c['working_dir']=c['working_dir'].replace('/release-01/','/'+model['release']+'/')
+            c['config_files']=c['config_files'].replace('/release-01/','/'+model['release']+'/')
+        extra['journals']=[{'transaction_id':'tx-original','site':model['site'],'phase':'EXECUTION_COMPLETE','operation':'update',
+            'identity':{'site':model['site'],'from_release':'release-01','to_release':model['release'],'contract_sha256':'c'*64},
+            'environment':model['environment'],'checksum_verified':True,'ownership_verified':True,
+            'original_package_verified':True,'original_manifest_sha256':'e'*64}]
+        inventory=normalize_inventory(raw,extra,model);inventory['execution_contract_sha256']='c'*64
+        approved=receipt(model);approved['manifest_sha256']='e'*64
+        plan=plan_operation(intent(model,'update'),model,inventory,approved,NOW)
+        self.assertEqual(plan['status'],'PASS',plan);self.assertTrue(plan['read_only_completed_rerun'])
+        resumed=plan_operation(intent(model,'resume'),model,inventory,approved,NOW)
+        self.assertEqual(resumed['status'],'PASS',resumed);self.assertTrue(resumed['read_only_completed_rerun'])
+        for field in ('checksum_verified','ownership_verified','original_package_verified'):
+            changed=deepcopy(inventory);changed['journals'][0][field]=False
+            self.assertEqual(plan_operation(intent(model,'update'),model,changed,approved,NOW)['status'],'BLOCKED')
+        inventory['execution_contract_sha256']='0'*64
+        self.assertEqual(plan_operation(intent(model,'update'),model,inventory,approved,NOW)['status'],'BLOCKED')
     def plan(self, action, model=None, raw=None, extra=None):
         model = model or descriptor()
         if raw is None:
@@ -58,8 +81,8 @@ class OperationAdmissionTests(unittest.TestCase):
         inventory, plan = self.plan('fresh', model, raw, extra)
         self.assertEqual(inventory['classification'], 'EMPTY')
         self.assertEqual(plan['plan_status'], 'READY')
-        self.assertEqual(plan['status'], 'BLOCKED')
-        self.assertIn('QUALIFIED_FRESH_RUNTIME_ADAPTER_NOT_IMPLEMENTED', plan['blockers'])
+        self.assertEqual(plan['status'], 'PASS')
+        self.assertFalse(plan['runtime_actions_enabled'])
         extra['coverage']['volumes'] = False
         inventory, plan = self.plan('fresh', model, raw, extra)
         self.assertEqual(inventory['classification'], 'UNMANAGED_INCONSISTENT')
@@ -93,7 +116,7 @@ class OperationAdmissionTests(unittest.TestCase):
         inventory, plan = self.plan('update', model, raw, extra)
         self.assertEqual(inventory['classification'], 'MANAGED')
         self.assertEqual(plan['plan_status'], 'READY')
-        self.assertEqual(plan['status'], 'BLOCKED')
+        self.assertEqual(plan['status'], 'PASS')
         self.assertFalse(plan['runtime_actions_enabled'])
         for field in ('database', 'authority', 'units', 'ownership_verified'):
             changed = deepcopy(extra)
@@ -199,15 +222,16 @@ class OperationAdmissionTests(unittest.TestCase):
         self.assertEqual(plan['status'], 'BLOCKED')
         self.assertIn('COMPLETE_DISCOVERY_READ_REQUIRED', plan['blockers'])
 
-    def test_qa_isolated_runtime_and_production_reset_remain_blocked(self):
+    def test_environment_approval_does_not_grant_effects_from_pure_admission(self):
         for environment, expected in [('qa', 'qa'), ('staging', 'production'), ('production', 'production')]:
             model = descriptor(environment)
             raw, extra = managed_observations(model)
             _, plan = self.plan('reset', model, raw, extra)
             with self.subTest(environment=environment):
                 self.assertEqual(plan['runtime_environment'], expected)
-                self.assertEqual(plan['status'], 'BLOCKED')
-                self.assertIn('EXISTING_RESET_ENGINE_IS_FIXED_STAGING_ONLY', plan['blockers'])
+                self.assertEqual(plan['status'], 'PASS')
+                self.assertFalse(plan['runtime_actions_enabled'])
+                self.assertFalse(plan['activation_allowed'])
                 self.assertFalse(plan['target_operations_performed'])
 
     def test_policy_expiry_blocks_even_read_only_verification(self):
