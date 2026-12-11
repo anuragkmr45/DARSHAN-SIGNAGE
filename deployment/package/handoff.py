@@ -162,7 +162,8 @@ WINDOWS_BUILD_FILES = frozenset('deployment/windows/' + name for name in (
     'build.cmd', 'src/DeploymentCore.cs', 'src/DeployPlayer.cs', 'src/OwnedFreshNsis.cs',
     'src/PreservationAdmission.cs', 'src/NativePreservation.cs', 'src/OwnedPairedNsis.cs',
     'src/NativeDoctorAcceptance.cs', 'src/NativeProfileAdoption.cs',
-    'src/ProfileCheckpoint.cs', 'src/ManagedTaskLease.cs', 'src/ManagedLaunchResolver.cs'))
+    'src/ProfileCheckpoint.cs', 'src/ManagedTaskLease.cs', 'src/ManagedLaunchResolver.cs',
+    'src/NativeLaunchSecurity.cs'))
 BACKEND_RECOVERY_FILES = frozenset(('deployment/__init__.py', 'deployment/recovery/__init__.py',
     'deployment/recovery/crypto.py', 'deployment/recovery/evidence.py', 'deployment/recovery/preflight.py',
     'scripts/single-vm/database_fingerprint.py'))
@@ -589,8 +590,10 @@ def verified_windows_adapter(repo, base, config, descriptor, installer, installe
     require(adapter.get('schema_version') == 1 and adapter.get('site_descriptor') == 'site/descriptor.json' and
             all(adapter.get(key) == descriptor[key] for key in ('site', 'environment', 'release')),
             'WINDOWS_DESCRIPTOR_IDENTITY_MISMATCH')
-    require(set(adapter) == {'schema_version', 'site_descriptor', 'site', 'environment', 'release',
-                            'profile', 'runtime', 'recovery_report'}, 'COMPLETE_WINDOWS_DESCRIPTOR_REQUIRED')
+    required_adapter = {'schema_version', 'site_descriptor', 'site', 'environment', 'release',
+                        'profile', 'runtime', 'recovery_report'}
+    require(required_adapter <= set(adapter) <= required_adapter | {'inspection_plan'},
+            'COMPLETE_WINDOWS_DESCRIPTOR_REQUIRED')
     profile = adapter['profile']
     require(isinstance(profile, dict) and {'schema', 'compatible_from_schemas', 'config_template'} <= set(profile) and
             set(profile) <= {'schema', 'compatible_from_schemas', 'config_template', 'transport_ca_asset'} and
@@ -692,6 +695,21 @@ def verified_windows_adapter(repo, base, config, descriptor, installer, installe
         referenced.add(recovery.get('retained_installer'))
         if 'adoption_report' in recovery:referenced.add(recovery['adoption_report'])
     if 'managed_launch' in recovery:referenced.add(recovery['managed_launch'])
+    if 'inspection_plan' in adapter:
+        require(isinstance(adapter['inspection_plan'], str) and adapter['inspection_plan'] in result and
+                recovery['operation'] == 'update',
+                'WINDOWS_PAIRED_INSPECTION_ASSET_REQUIRED')
+        inspection = read_json(result[adapter['inspection_plan']])
+        inspection_fields = {'sid', 'site', 'environment', 'target_machine', 'os_version',
+            'from_release', 'profile_schema', 'program_root', 'profile_root', 'retained_installer',
+            'runtime_files', 'original_uninstaller_sha256', 'preserved_tasks'}
+        require(isinstance(inspection, dict) and set(inspection) == inspection_fields | {'schema_version'} and
+                type(inspection['schema_version']) is int and inspection['schema_version'] == 1 and
+                inspection_fields <= set(recovery) and
+                all(inspection[k] == recovery[k] for k in inspection_fields),
+                'WINDOWS_INSPECTION_PREDECESSOR_SCOPE_MISMATCH')
+        referenced.add(adapter['inspection_plan'])
+        scan_public_evidence(result[adapter['inspection_plan']])
     require(set(assets) == referenced, 'WINDOWS_UNREFERENCED_ASSET')
     for name in (profile['config_template'], adapter['recovery_report']):
         scan_public_evidence(result[name])
@@ -723,9 +741,10 @@ def verified_windows_adapter(repo, base, config, descriptor, installer, installe
                 'WINDOWS_INSTALLED_RECORD_PIN_REQUIRED')
     else:
         report=read_json(result[recovery['adoption_report']])
-        require(set(report)=={'schema_version','mode','binding','full_installer_sha256','native_discovery_sha256','identity'} and
+        require(set(report)=={'schema_version','mode','binding','full_installer_sha256','native_discovery_sha256','launch_security_sha256','identity'} and
                 type(report['schema_version']) is int and report['schema_version']==1 and report['mode']=='EXPLICIT_NATIVE_DISCOVERY' and
-                isinstance(report['native_discovery_sha256'],str) and HASH.fullmatch(report['native_discovery_sha256']),
+                isinstance(report['native_discovery_sha256'],str) and HASH.fullmatch(report['native_discovery_sha256']) and
+                isinstance(report['launch_security_sha256'],str) and HASH.fullmatch(report['launch_security_sha256']),
                 'WINDOWS_SIGNED_NATIVE_ADOPTION_REPORT_REQUIRED')
         binding=report['binding']
         require(isinstance(binding,dict) and set(binding)=={'sid','site','environment','release','program_root','profile_root','profile_schema'} and

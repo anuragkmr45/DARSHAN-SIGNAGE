@@ -453,7 +453,8 @@ class RuntimeSelection(unittest.TestCase):
                                               'scripts/single-vm/preservation.py',
                                               'scripts/single-vm/legacy_import.py'}
         self.assertIn('deployment/image_archive.py', allowed)
-        forbidden = {'deployment/windows/src/DeployPlayer.cs', 'deployment/windows/tests/OwnedQaNsisRehearsal.cs',
+        forbidden = {'deployment/windows/src/DeployPlayer.cs', 'deployment/windows/src/NativeLaunchSecurity.cs',
+            'deployment/windows/tests/OwnedQaNsisRehearsal.cs',
             'deployment/package/handoff.py', 'deployment/package/semantic_mapping.py',
             'deployment/contract/test-local.py', 'deployment/recovery/producer.py',
             'deployment/recovery/tests/fixtures.py', 'scripts/export/package-server.sh',
@@ -722,6 +723,7 @@ class Handoff(unittest.TestCase):
             'binding':{k:recovery[k] for k in ('sid','site','environment','program_root','profile_root','profile_schema')},
             'full_installer_sha256':h.digest(f.windows_assets['windows/retained-setup.exe']),
             'native_discovery_sha256':'b'*64,
+            'launch_security_sha256':'d'*64,
             'identity':{k:'c'*64 for k in ('auth_serial_sha256','device_id_sha256','certificate_der_sha256',
                 'private_key_sha256','identity_ca_sha256','credential_sha256','device_state_sha256','cert_meta_sha256')}}
         report['binding']['release']=recovery['from_release']
@@ -733,7 +735,39 @@ class Handoff(unittest.TestCase):
             write(path,recovery);write(asset,report);validate()
             missing=copy.deepcopy(report);missing['identity'].pop('auth_serial_sha256');write(asset,missing)
             with self.assertRaisesRegex(h.HandoffError,'WINDOWS_NATIVE_IDENTITY_BINDINGS_REQUIRED'):validate()
+            for value in (None,'ABSENT','d'*63,True):
+                invalid=copy.deepcopy(report)
+                if value is None:invalid.pop('launch_security_sha256')
+                else:invalid['launch_security_sha256']=value
+                write(asset,invalid)
+                with self.assertRaisesRegex(h.HandoffError,'WINDOWS_SIGNED_NATIVE_ADOPTION_REPORT_REQUIRED'):validate()
         finally:path.write_bytes(original)
+
+    def test_optional_inspection_plan_has_exact_paired_predecessor_scope(self):
+        f=self.fixture;descriptor_path=f.windows_descriptor;original=descriptor_path.read_bytes()
+        config=copy.deepcopy(f.config);adapter=json.loads(original)
+        recovery=h.read_json(f.windows_assets['windows/recovery.json'])
+        keys=('sid','site','environment','target_machine','os_version','from_release','profile_schema',
+              'program_root','profile_root','retained_installer','runtime_files',
+              'original_uninstaller_sha256','preserved_tasks')
+        plan={'schema_version':1,**{k:recovery[k] for k in keys}}
+        asset=f.root/'inspection-plan.json';name='windows/inspection-plan.json'
+        adapter['inspection_plan']=name;config['windowsDeployment']['assets'][name]=str(asset)
+        def validate():
+            return h.verified_windows_adapter(f.repo,f.root,config,h.read_json(f.descriptor_path),f.installer,h.digest(f.installer))
+        try:
+            write(descriptor_path,adapter);write(asset,plan)
+            self.assertIn(name,validate())
+            for mutate in (lambda x:x.update(schema_version=True),lambda x:x.update(from_release='wrong'),
+                           lambda x:x.update(sid='wrong'),lambda x:x.update(runtime_files={}),
+                           lambda x:x.update(preserved_tasks=['\\foreign']),lambda x:x.update(extra=True)):
+                invalid=copy.deepcopy(plan);mutate(invalid);write(asset,invalid)
+                with self.assertRaisesRegex(h.HandoffError,'WINDOWS_INSPECTION_PREDECESSOR_SCOPE_MISMATCH'):validate()
+            write(asset,plan);adapter['inspection_plan']={};write(descriptor_path,adapter)
+            with self.assertRaisesRegex(h.HandoffError,'WINDOWS_PAIRED_INSPECTION_ASSET_REQUIRED'):validate()
+            adapter.pop('recovery_report');write(descriptor_path,adapter)
+            with self.assertRaisesRegex(h.HandoffError,'COMPLETE_WINDOWS_DESCRIPTOR_REQUIRED'):validate()
+        finally:descriptor_path.write_bytes(original)
 
     def test_managed_launch_policy_binds_only_verified_runtimes_and_transaction_manifests(self):
         f=self.fixture; recovery=h.read_json(f.windows_assets['windows/recovery.json'])

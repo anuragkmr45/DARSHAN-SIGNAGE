@@ -80,7 +80,7 @@ The matching native helper manifest requires `contractSchemaVersion: 1`,
 `sourceCommit`, `releaseId`, `architecture: "x64"`, `targetFramework:
 ".NETFramework,Version=v4.6.2"`, `executableSha256`, `installerSha256` and
 `embeddedReleasePublicKeySha256`. The helper source and actual native tests are
-also bound by the gate receipt. `build.cmd` and all eleven compiled C# source files
+also bound by the gate receipt. `build.cmd` and all twelve compiled C# source files
 are mandatory provenance, while only the compiled helper ships. An MZ prefix is only a file-shape check; actual
 native qualification is mandatory and cannot be replaced by it.
 
@@ -100,7 +100,10 @@ plan/template's referenced assets, so unreferenced supplements are refused.
 Update additionally requires the
 original release, complete original runtime file map, original uninstaller and
 either a protected installed-record hash or explicit native-discovery adoption
-report, retained full installer and non-ABSENT cache pin. Exactly one installed
+report, retained full installer and non-ABSENT cache pin. The native report must
+include its measured `launch_security_sha256` over the content-only security
+projection, in addition to the complete native discovery and paired identity
+hashes. Missing older-report fields are refused rather than backfilled. Exactly one installed
 record/adoption path is permitted. The signed plan also declares complete managed
 and preserved task scopes, same-volume original-profile retention and actual
 authenticated transport expectations. Unsupported custom or administrator-owned
@@ -113,6 +116,15 @@ claim an old ASAR is rollback or infer an installed runtime from an installer na
 All these bytes are bound to the gate receipt and package signature; a valid plan
 does not establish native or playback qualification. Current reset is unsupported
 by the native effect-plan driver and cannot be advertised as qualified.
+
+The Windows descriptor may also reference a manifested `inspection_plan` for
+the same EXE's explicitly read-only `--inspect-profile` producer. Its schema-1
+scope must exactly match the paired plan's predecessor, roots, machine/OS/SID,
+runtime, retained installer, uninstaller and preserved tasks. The producer's
+measured hash-only report is unsigned and grants no adoption authority; it must
+be independently reviewed and signed into the later update. Inspection-only
+inputs cannot satisfy this complete-handoff generator's required effect plan,
+actual qualification gates or signed adoption report.
 
 Signed `site/execution.json` v2 binds descriptor hash, strict single-VM profile,
 model identity/volumes, six exact `runtime/bundle/transfer/...` role archives,
