@@ -931,7 +931,7 @@ EOF
 #!/usr/bin/env bash
 set -euo pipefail
 [[ -f "$env_file" ]] || { echo "$env_file is missing." >&2; exit 1; }
-  for file in docker-compose.yml load-images.sh start.sh wait-ready.sh wait-dependencies.sh install.sh finalize-install.sh upgrade.sh deploy.sh adopt-existing.sh recover-admin.sh acceptance-check.sh deployment-state.sh pdf-runtime-check.sh; do
+  for file in docker-compose.yml load-images.sh start.sh wait-ready.sh wait-dependencies.sh install.sh finalize-install.sh upgrade-preflight.sh upgrade.sh deploy.sh adopt-existing.sh recover-admin.sh acceptance-check.sh deployment-state.sh pdf-runtime-check.sh; do
   [[ -f "\$file" ]] || { echo "Required backend role file is missing: \$file" >&2; exit 1; }
 done
 if [[ -f ./COMPATIBILITY.json ]]; then
@@ -1176,7 +1176,7 @@ rm -f ./bootstrap-secrets/admin-password
 echo "Fresh installation completed; Backend and CMS login passed and the bootstrap password file was removed."
 EOF
 
-  cat > "$target_dir/upgrade.sh" <<EOF
+  cat > "$target_dir/upgrade-preflight.sh" <<EOF
 #!/usr/bin/env bash
 set -euo pipefail
 [[ -f "$env_file" ]] || { echo "$env_file is missing." >&2; exit 1; }
@@ -1213,6 +1213,14 @@ docker compose --env-file $env_file -f docker-compose.yml run --rm --no-deps api
     echo "Backend activation blocked: legacy SSO configuration or stored client secrets require deliberate administrator cleanup." >&2
     exit 1
   }
+EOF
+
+  cat > "$target_dir/upgrade.sh" <<EOF
+#!/usr/bin/env bash
+set -euo pipefail
+source ./deployment-control.sh
+acquire_deployment_lock
+./upgrade-preflight.sh
 ./deployment-state.sh begin UPGRADE
 state="\$(./deployment-state.sh status)"
 step="\$(jq -r '.run.last_step // empty' <<<"\$state")"
@@ -5710,6 +5718,7 @@ if profile_enabled qa; then
     "$QA_BACKEND_DIR/deployment-state.sh" \
     "$QA_BACKEND_DIR/install.sh" \
     "$QA_BACKEND_DIR/finalize-install.sh" \
+    "$QA_BACKEND_DIR/upgrade-preflight.sh" \
     "$QA_BACKEND_DIR/upgrade.sh" \
     "$QA_BACKEND_DIR/deploy.sh" \
     "$QA_BACKEND_DIR/adopt-existing.sh" \
@@ -5757,6 +5766,7 @@ if profile_enabled production; then
     "$PROD_BACKEND_DIR/deployment-state.sh" \
     "$PROD_BACKEND_DIR/install.sh" \
     "$PROD_BACKEND_DIR/finalize-install.sh" \
+    "$PROD_BACKEND_DIR/upgrade-preflight.sh" \
     "$PROD_BACKEND_DIR/upgrade.sh" \
     "$PROD_BACKEND_DIR/deploy.sh" \
     "$PROD_BACKEND_DIR/adopt-existing.sh" \
@@ -5951,6 +5961,9 @@ if profile_enabled production; then
     [[ -f "$role_dir/.env.production" ]] || continue
     python3 "$PLATFORM_ROOT/scripts/bundle/normalize-host-mappings.py" "$role_dir"
   done
+  if [[ "$DEPLOYMENT_TOPOLOGY" == single-vm ]]; then
+    node "$PLATFORM_ROOT/scripts/bundle/render-update-restart-policy.mjs" "$PRODUCTION_ROOT"
+  fi
   chmod 750 "$BUNDLE_ROOT" "$PRODUCTION_ROOT"
   find "$PRODUCTION_ROOT" -type d -exec chmod 750 {} +
   bash "$PLATFORM_ROOT/scripts/bundle/set-public-cms-modes.sh" "$PROD_CMS_DIR/www"

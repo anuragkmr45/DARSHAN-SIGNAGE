@@ -118,3 +118,12 @@ release publication, full Windows installer preservation/visible playback and
 post-migration recovery rehearsal remain outstanding. Reuse the existing Windows
 EXE only while its Player tree remains unchanged; supporting-tool commits do not
 relabel the compiled installer or establish compatibility with an unknown target.
+
+## Separate authorized staging fresh replacement
+
+The targeted fresh-database procedure is documented in
+`single-vm-replacement.md`. It is a distinct operation with explicit application
+data/cache-reset authorization, retained database identities and its own signed
+replacement contract. It does not enable general upgrades or bypass the upgrade
+restore-evidence verifier. Actual target replacement and rollback qualification
+remain NOT RUN until the complete candidate is exercised there.

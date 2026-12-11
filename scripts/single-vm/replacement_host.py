@@ -1,0 +1,652 @@
+#!/usr/bin/env python3
+"""Fixed staging host admission for signed same-site replacement packages.
+
+There is deliberately no public apply command here. The transaction controller
+owns lifecycle admission. Unsupported or missing proof is a refusal, never PASS.
+"""
+from contextlib import contextmanager
+import fcntl
+import datetime
+import hashlib
+import ipaddress
+import importlib.util
+import json
+import os
+from pathlib import Path
+import re
+import shlex
+import shutil
+import socket
+import stat
+import subprocess
+import sys
+import tarfile
+import uuid
+from urllib.parse import urlsplit, urlunsplit
+
+SITE = 'pxe-drdo-single'
+ADDRESS = '192.168.128.74'
+HOSTNAME = 'darshan-cms'
+OLD_RELEASE = '2026-12-02-3e8604b-single-vm'
+UNIT = 'darshan-single-vm-' + SITE + '.service'
+MANAGER = '/opt/darshan/single-vm/' + SITE + '/manage-single-vm.sh'
+FENCE = '/var/lib/darshan/single-vm/' + SITE + '/update-maintenance.json'
+UNIT_FILE = Path('/etc/systemd/system') / UNIT
+ROLES = ('data', 'valkey', 'backend', 'cms', 'media', 'observability')
+
+
+class HostRefused(Exception):
+    pass
+
+
+def require(value, reason):
+    if not value:
+        raise HostRefused(reason)
+
+
+def load(name, file):
+    spec = importlib.util.spec_from_file_location(name, Path(__file__).with_name(file))
+    module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
+    return module
+
+
+def read(path, *, private=False, owner=0, maximum=4 * 1024 * 1024):
+    path = Path(path).absolute()
+    for parent in (path, *path.parents):
+        require(not parent.is_symlink(), 'LINKED_HOST_INPUT')
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    try:
+        info = os.fstat(fd)
+        require(stat.S_ISREG(info.st_mode) and info.st_uid == owner and info.st_nlink == 1 and
+                not info.st_mode & (0o077 if private else 0o022) and info.st_size <= maximum,
+                'UNSAFE_HOST_INPUT')
+        with os.fdopen(os.dup(fd), 'rb') as stream:
+            value = stream.read(maximum + 1)
+        require(len(value) <= maximum, 'HOST_INPUT_TOO_LARGE')
+        return value
+    finally:
+        os.close(fd)
+
+
+def digest(value):
+    return hashlib.sha256(value).hexdigest()
+
+
+def write(path, value, mode=0o600):
+    path = Path(path)
+    path.parent.mkdir(parents=True, mode=0o700, exist_ok=True)
+    for directory in (path.parent, *path.parent.parents):
+        require(not directory.is_symlink(), 'LINKED_STATE_DIRECTORY')
+        info = directory.stat()
+        require(info.st_uid == 0 and not info.st_mode & 0o022, 'UNSAFE_STATE_DIRECTORY')
+    if path.exists() or path.is_symlink():
+        read(path)
+    temporary = path.with_name('.replacement-' + uuid.uuid4().hex)
+    fd = os.open(temporary, os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_NOFOLLOW, 0o600)
+    try:
+        view = memoryview(value)
+        while view:
+            count = os.write(fd, view); require(count > 0, 'STATE_SHORT_WRITE'); view = view[count:]
+        os.fchmod(fd, mode); os.fsync(fd)
+    finally:
+        os.close(fd)
+    os.replace(temporary, path)
+    fd = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try: os.fsync(fd)
+    finally: os.close(fd)
+
+
+def json_file(path, **kwargs):
+    value = json.loads(read(path, **kwargs))
+    require(isinstance(value, dict), 'OBJECT_RECORD_REQUIRED')
+    return value
+
+
+def staging_identity():
+    require(os.geteuid() == 0 and socket.gethostname() == HOSTNAME, 'FIXED_STAGING_ROOT_HOST_REQUIRED')
+    observed = subprocess.run(['ip', '-j', '-4', 'address'], capture_output=True, text=True, check=True)
+    values = json.loads(observed.stdout)
+    require(any(item.get('local') == ADDRESS for interface in values for item in interface.get('addr_info', [])),
+            'FIXED_STAGING_ADDRESS_REQUIRED')
+
+
+from replacement_actuation import ReplacementActuation
+
+
+class LinuxReplacementHost(ReplacementActuation):
+    """Real host primitives, with explicit unsupported boundaries below.
+
+    Preparing input material is useful independently of runtime retirement.
+    No method silently promotes a fresh-only candidate into a replacement.
+    """
+    def __init__(self, package, expected_manifest_sha256):
+        self.input_package = Path(package).absolute()
+        self.expected_manifest_sha256 = expected_manifest_sha256
+        self.package = None; self.contract = None; self.model = None
+        self.old = Path('/opt/darshan') / OLD_RELEASE
+        self.held = False
+
+    def command(self, args, *, stdin=None, env=None):
+        result = subprocess.run([str(arg) for arg in args], input=stdin, capture_output=True,
+                                env=env, timeout=600)
+        if hasattr(self,'state'):
+            record={'utc':datetime.datetime.now(datetime.timezone.utc).isoformat(),
+                    'argv':[str(x) for x in args], 'exit_code':result.returncode,
+                    'stdout_bytes':len(result.stdout),'stdout_sha256':digest(result.stdout),
+                    'stderr_bytes':len(result.stderr),'stderr_sha256':digest(result.stderr)}
+            path=self.state/'commands.jsonl'
+            fd=os.open(path,os.O_WRONLY|os.O_CREAT|os.O_APPEND|os.O_NOFOLLOW,0o600)
+            try:
+                info=os.fstat(fd)
+                require(info.st_uid==0 and stat.S_ISREG(info.st_mode) and info.st_nlink==1 and not info.st_mode&0o077,'UNSAFE_COMMAND_LOG')
+                raw=(json.dumps(record,sort_keys=True)+'\n').encode()
+                require(os.write(fd,raw)==len(raw),'COMMAND_LOG_SHORT_WRITE');os.fsync(fd)
+            finally:os.close(fd)
+        require(result.returncode == 0, 'HOST_COMMAND_FAILED:' + str(args[0]))
+        return result.stdout.decode('utf-8')
+
+    def verify_inputs(self):
+        staging_identity()
+        verifier = load('replacement_signature_verifier', 'single_vm_update.py')
+        verifier.verify_package(self.input_package, self.expected_manifest_sha256)
+        names = {line.split('  ', 1)[1] for line in
+                 (self.input_package / 'checksums/PACKAGE_SHA256SUMS.txt').read_text().splitlines()}
+        needed = {'SINGLE_VM.json', 'REPLACEMENT.json', 'activate-replacement-database.sh',
+                  'replacement_host.py', 'check-preserved-live-inputs.py',
+                  'replacement_admission.py', 'replacement_actuation.py', 'replacement_control.py', 'render-rollback-entry.py',
+                  'replacement_transaction.py', 'update_metadata.py', 'single_vm_update.py',
+                  'prepare-admin-input.sh', 'validate-admin-input.py',
+                  'reinitialize-application-database.sql', 'restore-retired-application-database.sql',
+                  'reset-application-valkey.py', 'manage-single-vm.sh', 'check-host.sh', 'transfer/install-signed-role.sh'}
+        require(needed.issubset(names), 'SIGNED_REPLACEMENT_COMPONENTS_REQUIRED')
+        model = json.loads((self.input_package / 'SINGLE_VM.json').read_bytes())
+        contract = json.loads((self.input_package / 'REPLACEMENT.json').read_bytes())
+        require(isinstance(model, dict) and isinstance(contract, dict), 'REPLACEMENT_MODELS_REQUIRED')
+        require(model.get('installation_scope') == 'fresh-replacement' and model.get('volume_provisioning_mode') == 'require-existing'
+                and model.get('site') == SITE and model.get('address') == ADDRESS and model.get('environment') == 'staging'
+                and model.get('from_release') == OLD_RELEASE, 'SIGNED_STAGING_REPLACEMENT_REQUIRED')
+        release = model.get('release'); tx = contract.get('transaction_id')
+        require(isinstance(release, str) and re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,127}', release)
+                and release != OLD_RELEASE and isinstance(tx, str)
+                and re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,100}', tx), 'NEW_RELEASE_TRANSACTION_REQUIRED')
+        self.state = Path('/var/lib/darshan/single-vm') / SITE / 'replacement-transactions' / tx
+        self.state.mkdir(parents=True, mode=0o700, exist_ok=True)
+        info = self.state.stat(); require(info.st_uid == 0 and not info.st_mode & 0o077 and not self.state.is_symlink(), 'PROTECTED_TRANSACTION_STATE_REQUIRED')
+        self.package = self.state / 'package'
+        if self.package.exists():
+            require(self.package.stat().st_uid == 0 and not self.package.is_symlink(), 'SEALED_PACKAGE_OWNER_REQUIRED')
+        else:
+            temporary = self.state / 'package.partial'
+            require(not temporary.exists(), 'PARTIAL_SEAL_REQUIRES_REVIEW')
+            shutil.copytree(self.input_package, temporary, symlinks=True)
+            for path in temporary.rglob('*'):
+                require(not path.is_symlink(), 'LINKED_PACKAGE_REFUSED')
+                path.chmod(0o700 if path.is_dir() else (0o750 if path.suffix == '.sh' else 0o600))
+            temporary.chmod(0o700); os.rename(temporary, self.package)
+        verifier.verify_package(self.package, self.expected_manifest_sha256)
+        require(json_file(self.package / 'SINGLE_VM.json') == model and
+                json_file(self.package / 'REPLACEMENT.json') == contract, 'PACKAGE_CHANGED_DURING_SEAL')
+        self.signed_names = names
+        self.model, self.contract = model, contract
+        self.new = Path('/opt/darshan') / release
+        self.command(['bash', self.package/'check-host.sh'])
+        self._verify_unit()
+        # Actual runtime and authority admission cannot be inferred from the
+        # signed saved console record. Obtain it through the controller's
+        # canonical collector and typed DB/witness admission before staging.
+        self._actual_admission()
+        self._stage()
+        return {'status': 'PASS', 'contract_sha256': digest(read(self.package / 'REPLACEMENT.json')),
+                'model': read(self.package / 'SINGLE_VM.json'), 'manager': read(self.package / 'manage-single-vm.sh'),
+                'release': (release + '\n').encode()}
+
+    def _verify_unit(self):
+        unit = read(UNIT_FILE)
+        required = ('Type=oneshot', 'RemainAfterExit=yes', 'ExecStart=' + MANAGER + ' start',
+                    'ExecStop=' + MANAGER + ' stop')
+        lines = set(unit.decode().splitlines())
+        require(all(line in lines for line in required), 'FIXED_CANONICAL_UNIT_REQUIRED')
+        props = self.command(['systemctl', 'show', UNIT, '-p', 'FragmentPath', '-p', 'Type', '-p', 'RemainAfterExit',
+                              '-p', 'ExecStart', '-p', 'ExecStop', '-p', 'DropInPaths']).strip()
+        properties = dict(line.split('=', 1) for line in props.splitlines() if '=' in line)
+        require('FragmentPath=' + str(UNIT_FILE) in props and 'Type=oneshot' in props and
+                'RemainAfterExit=yes' in props and MANAGER in props, 'ACTUAL_UNIT_IDENTITY_REQUIRED')
+        for field, action in (('ExecStart', 'start'), ('ExecStop', 'stop')):
+            value = properties.get(field, '')
+            require(value.count('path=') == 1 and 'path=' + MANAGER + ' ' in value and
+                    'argv[]=' + MANAGER + ' ' + action + ' ' in value, 'EFFECTIVE_MANAGER_COMMAND_CHANGED')
+        self.unit_dropins = {}
+        for filename in shlex.split(properties.get('DropInPaths', '')):
+            path = Path(filename)
+            require(path.is_absolute(), 'UNSAFE_UNIT_DROPIN_PATH')
+            self.unit_dropins[str(path)] = digest(read(path))
+        if self.contract.get('unit_fragment_sha256'):
+            require(digest(unit) == self.contract['unit_fragment_sha256'], 'UNIT_FRAGMENT_CHANGED')
+        else:
+            require(self.contract.get('unit_fragment_binding') == 'actual_protected_unit_at_prepare', 'UNIT_BINDING_REQUIRED')
+        backup = self.state / 'unit-before.service'
+        if backup.exists(): require(read(backup) == unit, 'UNIT_CHANGED_SINCE_PREPARE')
+        else: write(backup, unit)
+
+    def _actual_admission(self):
+        require(isinstance(self.contract, dict) and self.contract.get('site') == SITE and
+                self.contract.get('from_release') == OLD_RELEASE, 'FIXED_REPLACEMENT_CONTRACT_REQUIRED')
+        self.containers = self._docker_snapshot()
+        expected = self.contract.get('expected_containers')
+        require(isinstance(expected, list) and len(expected) == 24 and len(self.containers) == 24,
+                'EXACT_24_CONTAINER_COHORT_REQUIRED')
+        expected_by_name = {item['name']: item for item in expected}
+        require(len(expected_by_name) == 24 and {item['name'] for item in self.containers} == set(expected_by_name),
+                'ACTUAL_SITE_CONTAINER_SET_CHANGED')
+        for item in self.containers:
+            observed = expected_by_name[item['name']]
+            require(item['image_id'] == observed.get('image_id') and item['status'] == observed.get('status') and
+                    item['exit_code'] == observed.get('exit_code') and self._mount_identity(item['mounts']) ==
+                    self._mount_identity(observed.get('mounts')), 'ACTUAL_CONTAINER_IMAGE_STATE_OR_MOUNT_CHANGED')
+            role = item['role']
+            require(item['working_dir'] == str(self.old / role) and
+                    item['project'] == f'darshan-{SITE}-{role}', 'ACTUAL_COMPOSE_OWNERSHIP_CHANGED')
+        self.postgres_container_id = self._storage('data', 'postgres')['id']
+        model = json_file(Path('/opt/darshan/single-vm') / SITE / 'SINGLE_VM.json')
+        marker = read(Path('/var/lib/darshan/single-vm') / SITE / 'release').decode().strip()
+        self.installed_model_sha256 = digest(read(Path('/opt/darshan/single-vm') / SITE / 'SINGLE_VM.json'))
+        require(model.get('site') == SITE and model.get('release') == marker == OLD_RELEASE and
+                model.get('address') == ADDRESS, 'ACTUAL_INSTALLED_MODEL_AND_MARKER_REQUIRED')
+        self.volumes = model.get('volumes')
+        require(isinstance(self.volumes, list) and len(self.volumes) == 6 and len(set(self.volumes)) == 6,
+                'SIX_EXISTING_VOLUME_NAMES_REQUIRED')
+        volume_rows = json.loads(self.command(['docker', 'volume', 'inspect', *self.volumes]))
+        require(len(volume_rows) == 6, 'SIX_EXISTING_VOLUME_OBJECTS_REQUIRED')
+        volume_sources = {item['Name']: item['Mountpoint'] for item in volume_rows}
+        require(volume_sources == self.contract.get('expected_volume_sources'), 'ACTUAL_VOLUME_OBJECT_SOURCES_CHANGED')
+        self.ordinary_authority = self._ordinary_authority()
+        self.live_authority = self.contract.get('expected_live_authority')
+        require(isinstance(self.live_authority, dict), 'PINNED_LIVE_AUTHORITY_REQUIRED')
+        live_checker = self._sealed_module('replacement_live_checker', 'check-preserved-live-inputs.py')
+        live_checker.validate(SITE, self.live_authority['epoch_id'], self.live_authority['sha256'])
+        self.ended_proof = self._ended_barrier()
+        pg = self._pg_readonly('''SELECT json_build_object(
+          'application_oid',d.oid::bigint,'owner',pg_get_userbyid(d.datdba),
+          'application_database',d.datname,'version',current_setting('server_version'),
+          'encoding',pg_encoding_to_char(d.encoding),'collation',d.datcollate,'ctype',d.datctype,
+          'locale_provider',d.datlocprovider,'allow_connections',d.datallowconn,
+          'strict_tls_verified',s.ssl,'tls_version',s.version,
+          'other_databases',(SELECT json_agg(json_build_object('name',datname,'oid',oid::bigint) ORDER BY datname)
+                             FROM pg_database WHERE datname<>'darshan'))
+          FROM pg_database d JOIN pg_stat_ssl s ON s.pid=pg_backend_pid() WHERE d.datname='darshan';''', database='postgres')
+        require(type(pg.get('application_oid')) is int and pg['application_oid'] > 0 and
+                pg.get('allow_connections') is True and pg.get('locale_provider') == 'c',
+                'ACTUAL_ORIGINAL_DATABASE_OID_AND_LIBC_REQUIRED')
+        self.old_database_oid = pg['application_oid']
+        self.postgres_before = pg
+        self._bind_valkey_url()
+        expected_pki = self.contract.get('expected_pki_checks')
+        require(isinstance(expected_pki, dict) and len(expected_pki) == 24, 'EXACT_24_PKI_FILES_REQUIRED')
+        candidate_hashes = self._archive_hashes(expected_pki)
+        pki = {'all_match': True, 'checks': []}
+        for relative, expected_hash in expected_pki.items():
+            require(isinstance(relative, str) and not Path(relative).is_absolute() and '..' not in Path(relative).parts,
+                    'UNSAFE_PKI_PATH')
+            actual = digest(read(self.old / relative))
+            require(actual == expected_hash == candidate_hashes.get(relative), 'ACTUAL_OR_CANDIDATE_PKI_CHANGED')
+            pki['checks'].append({'path': relative, 'target_sha256': actual,
+                                 'candidate_sha256': candidate_hashes[relative], 'candidate_exists': True})
+        contract = dict(self.contract)
+        # The approved console snapshot pins names/images/mounts; where it did
+        # not expose full Docker IDs, bind those IDs from the just-validated
+        # actual cohort for this protected preparation record. A supplied ID
+        # remains immutable and is checked by the pure admission model.
+        actual_ids = {item['name']: item['id'] for item in self.containers}
+        contract['expected_containers'] = []
+        for item in self.contract['expected_containers']:
+            bound = dict(item)
+            if bound.get('id', bound.get('container_id')) is None:
+                bound['id'] = actual_ids[bound['name']]
+            contract['expected_containers'].append(bound)
+        if contract.get('expected_application_oid') is not None:
+            require(contract['expected_application_oid'] == self.old_database_oid, 'PINNED_DATABASE_OID_CHANGED')
+        contract['expected_application_oid'] = self.old_database_oid
+        if contract.get('approved_valkey_db_index') is not None:
+            require(contract['approved_valkey_db_index'] == self.valkey_db_index, 'PINNED_VALKEY_INDEX_CHANGED')
+        contract['approved_valkey_db_index'] = self.valkey_db_index
+        inventory = {'installed_model': model, 'release_record': marker, 'containers': self.containers,
+            'observed_named_volumes': self.volumes, 'ordinary_authority': self.ordinary_authority,
+            'live_authority': self.live_authority, 'ended_media': self.contract['expected_ended_media'],
+            'postgres': pg, 'valkey_application_db_index': self.valkey_db_index}
+        result = self._sealed_module('replacement_pure_admission', 'replacement_admission.py').validate_and_plan(
+            self.model, contract, inventory, self.ended_proof, pki)
+        require(result.get('status') == 'PASS' and not result.get('apply_admission_pending'),
+                'ACTUAL_REPLACEMENT_ADMISSION_REFUSED:' + ','.join(result.get('blockers', []) + result.get('apply_admission_pending', [])))
+        self.admission = result
+        write(self.state / 'actual-admission.json', (json.dumps(result, sort_keys=True, indent=2) + '\n').encode())
+
+    def _sealed_module(self, name, filename):
+        require(filename in self.signed_names, 'UNSIGNED_REPLACEMENT_MODULE')
+        path = self.package / filename
+        read(path)
+        spec = importlib.util.spec_from_file_location(name, path)
+        module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
+        return module
+
+    @staticmethod
+    def _mount_identity(mounts):
+        require(isinstance(mounts, list) and all(isinstance(item, dict) for item in mounts), 'ACTUAL_MOUNTS_REQUIRED')
+        fields = ('Type', 'Name', 'Source', 'Destination', 'RW', 'Mode', 'Propagation')
+        return sorted([{key: item.get(key) for key in fields} for item in mounts], key=lambda item: str(item['Destination']))
+
+    def _docker_snapshot(self):
+        ids = self.command(['docker', 'ps', '-aq', '--filter', 'label=com.docker.compose.project']).splitlines()
+        require(ids and all(re.fullmatch(r'[a-f0-9]{12,64}', item) for item in ids), 'DOCKER_CONTAINER_IDS_REQUIRED')
+        rows = json.loads(self.command(['docker', 'inspect', *ids]))
+        result, unrelated = [], []
+        for row in rows:
+            labels = row.get('Config', {}).get('Labels', {}) or {}
+            project = labels.get('com.docker.compose.project', '')
+            name = row.get('Name', '').lstrip('/')
+            if not project.startswith('darshan-' + SITE + '-'):
+                unrelated.append({'id': row['Id'], 'name': name, 'project': project, 'image_id': row['Image']})
+                continue
+            role = project[len('darshan-' + SITE + '-'):]
+            require(role in ROLES and row['Id'] and re.fullmatch(r'[a-f0-9]{64}', row['Id']), 'UNKNOWN_SITE_PROJECT')
+            service = labels.get('com.docker.compose.service')
+            require(name == f'darshan-{SITE}-{role}-{service}-1', 'UNEXPECTED_SITE_CONTAINER_NAME')
+            result.append({'id': row['Id'], 'name': name, 'role': role, 'service': service,
+                'image_id': row['Image'], 'image_ref': row.get('Config', {}).get('Image'),
+                'status': row['State']['Status'], 'exit_code': row['State']['ExitCode'],
+                'mounts': row.get('Mounts', []), 'project': project,
+                'working_dir': labels.get('com.docker.compose.project.working_dir'),
+                'config_files': labels.get('com.docker.compose.project.config_files'),
+                'restart_policy': row['HostConfig']['RestartPolicy']})
+        self.unrelated_containers = unrelated
+        return sorted(result, key=lambda item: item['name'])
+
+    def _storage(self, role, service):
+        selected = [item for item in self.containers if item['role'] == role and item['service'] == service]
+        require(len(selected) == 1 and selected[0]['status'] == 'running', 'EXACT_RUNNING_STORAGE_REQUIRED')
+        return selected[0]
+
+    def _pg_readonly(self, sql, database='darshan'):
+        require(database in ('postgres', 'darshan'), 'READONLY_DATABASE_SCOPE_REFUSED')
+        # No credential is passed in arguments or returned. The existing
+        # configured password file and strict TLS connection are used in situ.
+        script = ('set -eu; test -n "${POSTGRES_PASSWORD_FILE:-}"; '
+            'test -f "$POSTGRES_PASSWORD_FILE"; export PGPASSWORD="$(cat "$POSTGRES_PASSWORD_FILE")"; '
+            'export PGHOST=localhost PGHOSTADDR=127.0.0.1 PGUSER=postgres PGSSLMODE=verify-full '
+            'PGSSLROOTCERT=/run/darshan-tls/postgres-ca.crt; '
+            'exec psql -X -qAt -v ON_ERROR_STOP=1 --dbname "$1"')
+        response = self.command(['docker', 'exec', '-i', '--user', '0:0', self.postgres_container_id,
+                                 'sh', '-ec', script, 'readonly-replacement-probe', database],
+                                stdin=('BEGIN READ ONLY;\n' + sql + '\nCOMMIT;\n').encode()).strip()
+        value = json.loads(response)
+        require(isinstance(value, dict), 'READONLY_DATABASE_JSON_REQUIRED')
+        return value
+
+    def _ordinary_authority(self):
+        actual_path = Path('/etc/darshan/sites') / SITE / 'ordinary-authority/ordinary-witness.json'
+        actual = json_file(actual_path)
+        retained = json_file(Path('/var/lib/darshan/single-vm') / SITE / 'ordinary-authority.json', private=True)
+        require(actual == retained, 'ORDINARY_AUTHORITY_HOST_AND_RECORD_DIFFER')
+        expected = self.contract.get('expected_ordinary_authority')
+        require(isinstance(expected, dict) and all(actual.get(key) == expected.get(key)
+                for key in ('version', 'deployment_id', 'generation', 'epoch')) and
+                digest(read(actual_path)) == expected.get('witness_sha256'), 'PINNED_ORDINARY_AUTHORITY_CHANGED')
+        return {**actual, 'host_and_retained_record_agree': True, 'witness_sha256': digest(read(actual_path))}
+
+    def _ended_barrier(self):
+        expected = self.contract.get('expected_media_proof')
+        ended = self.contract.get('expected_ended_media')
+        require(isinstance(expected, dict) and isinstance(ended, dict), 'PINNED_ENDED_MEDIA_PROOF_REQUIRED')
+        for key in ('managed_instance_id', 'node_instance_id', 'authority_epoch', 'witness_id'):
+            uuid.UUID(expected[key])
+        selected = [item for item in self.containers if item['id'] == ended.get('container_id')]
+        require(len(selected) == 1 and selected[0]['role'] == 'media' and selected[0]['service'] == 'media'
+                and selected[0]['status'] == 'exited' and selected[0]['exit_code'] == 137
+                and selected[0]['image_id'] == ended.get('image_id'), 'EXACT_ENDED_MEDIA_CONTAINER_CHANGED')
+        outbox = Path('/etc/darshan/sites') / SITE / 'live/host/witness-outbox'
+        path = outbox / (expected['managed_instance_id'] + '.json')
+        raw = read(path, private=True, maximum=65536)
+        proof = json.loads(raw); ack = json_file(path.with_suffix('.ack'), private=True)
+        require(isinstance(proof, dict) and digest(raw) == expected.get('proof_body_sha256') and
+                ack == {'witness_id': expected['witness_id'], 'body_sha256': digest(raw)} and
+                all(proof.get(key) == expected[key] for key in
+                    ('managed_instance_id', 'node_instance_id', 'authority_epoch', 'witness_id')),
+                'RAW_MEDIA_PROOF_ACK_BINDING_FAILED')
+        node = expected['node_instance_id']; witness = expected['witness_id']
+        observed = self._pg_readonly(f'''SELECT json_build_object(
+          'node_instance_id',n.id::text,'managed_instance_id',n.managed_instance_id::text,
+          'authority_epoch',n.authority_epoch::text,'witness_id',w.id::text,
+          'proof_body_sha256',w.body_sha256,'observed_dead_at',n.observed_dead_at,
+          'accepting_new_runs',n.accepting_new_runs,
+          'pending_runs',(SELECT count(*) FROM live_runs r WHERE r.node_instance_id=n.id AND r.teardown_confirmed_at IS NULL),
+          'pending_admissions',(SELECT count(*) FROM live_admissions a JOIN live_runs r ON a.run_id=r.id
+                                WHERE r.node_instance_id=n.id AND a.teardown_confirmed_at IS NULL))
+          FROM live_media_nodes n JOIN live_media_death_witnesses w ON w.id=n.death_witness_id
+          WHERE n.id='{node}'::uuid AND w.id='{witness}'::uuid;''')
+        require(all(observed.get(key) == expected[key] for key in
+                ('node_instance_id', 'managed_instance_id', 'authority_epoch', 'witness_id', 'proof_body_sha256'))
+                and observed.get('observed_dead_at') and observed.get('accepting_new_runs') is False
+                and observed.get('pending_runs') == 0 and observed.get('pending_admissions') == 0,
+                'ACTUAL_DATABASE_MEDIA_DEATH_OR_PENDING_TEARDOWN_FAILED')
+        return dict(expected)
+
+    def _environment(self, role, root=None):
+        values = {}
+        for line in read((self.old if root is None else root) / role / '.env.production').decode().splitlines():
+            line = line.strip()
+            if not line or line.startswith('#'): continue
+            key, separator, raw = line.partition('=')
+            require(separator and re.fullmatch(r'[A-Z][A-Z0-9_]*', key), 'INVALID_ROLE_ENVIRONMENT')
+            parsed = shlex.split(raw, comments=True)
+            require(len(parsed) <= 1, 'UNSUPPORTED_ROLE_ENVIRONMENT_VALUE')
+            values[key] = parsed[0] if parsed else ''
+        return values
+
+    def _bind_valkey_url(self):
+        environment = self._environment('backend')
+        path = environment.get('VALKEY_URL_FILE', '')
+        require(path.startswith('/run/secrets/') and re.fullmatch(r'[a-z0-9_.-]+', Path(path).name), 'EXISTING_VALKEY_SECRET_SELECTOR_REQUIRED')
+        source = self.old / 'backend/secrets' / Path(path).name
+        raw = read(source, private=True).decode().strip()
+        parsed = urlsplit(raw)
+        require(parsed.scheme == 'rediss' and parsed.hostname and parsed.password and not parsed.query and not parsed.fragment,
+                'STRICT_EXISTING_VALKEY_URL_REQUIRED')
+        require(parsed.hostname in (ADDRESS, 'valkey.' + SITE), 'ACTUAL_VALKEY_HOST_OUTSIDE_SITE')
+        # Canonical valkey-resp-client.ts leaves SELECT unset for an empty path;
+        # the authenticated server's initial index is 0. Preserve explicit paths.
+        require(parsed.path in ('', '/') or re.fullmatch(r'/(0|[1-9][0-9]{0,2})', parsed.path), 'EXPLICIT_VALKEY_INDEX_INVALID')
+        self.valkey_db_index = 0 if parsed.path in ('', '/') else int(parsed.path[1:])
+        require(0 <= self.valkey_db_index <= 255 and parsed.port is not None, 'VALKEY_PORT_OR_INDEX_REQUIRED')
+        normalized = urlunsplit((parsed.scheme, parsed.netloc, '/' + str(self.valkey_db_index), '', ''))
+        self.valkey_url_file = self.state / 'valkey-url'
+        if self.valkey_url_file.exists(): require(read(self.valkey_url_file, private=True).decode() == normalized, 'CAPTURED_VALKEY_URL_CHANGED')
+        else: write(self.valkey_url_file, normalized.encode())
+        self.valkey_ca_file = self.old / 'valkey/tls/ca.crt'
+        self.valkey_ca_sha256 = digest(read(self.valkey_ca_file))
+        require(self.valkey_ca_sha256 == 'abb9f0fbc7e36277939e0218294a3bd99fd744fb807192f69261e95025470a27', 'SITE_VALKEY_CA_CHANGED')
+        self.valkey_host, self.valkey_port, self.valkey_ip = parsed.hostname, parsed.port, ADDRESS
+
+    def _archive_hashes(self, paths):
+        hashes = {}
+        for role in ROLES:
+            wanted = {path for path in paths if path.startswith(role + '/')}
+            if not wanted: continue
+            archive_path = self.package / 'transfer' / f'{SITE}-{self.model["release"]}-{role}.tgz'
+            with tarfile.open(archive_path, 'r:gz') as archive:
+                for member in archive:
+                    if member.name not in wanted: continue
+                    require(member.isfile() and 0 < member.size <= 65536 and member.name not in hashes, 'UNSAFE_CANDIDATE_PKI_MEMBER')
+                    stream = archive.extractfile(member)
+                    require(stream is not None, 'CANDIDATE_PKI_MEMBER_UNREADABLE')
+                    hashes[member.name] = digest(stream.read(65537))
+        require(set(hashes) == set(paths), 'CANDIDATE_PKI_FILE_MISSING')
+        return hashes
+
+    def _stage(self):
+        require(getattr(self, 'admission', {}).get('status') == 'PASS', 'STAGING_REQUIRES_LIVE_REPLACEMENT_ADMISSION')
+        environment = dict(os.environ, DARSHAN_UPDATE_RESTART_POLICY='no')
+        for role in ROLES:
+            archive = self.package / 'transfer' / f'{SITE}-{self.model["release"]}-{role}.tgz'
+            directory = self.new / role
+            if not directory.exists():
+                self.command(['bash', self.package / 'transfer/install-signed-role.sh', '--archive', archive,
+                              '--role', role, '--release-root', self.new], env=environment)
+            require(directory.is_dir() and not directory.is_symlink(), 'STAGED_ROLE_REQUIRED')
+            expected = self.command(['tar', '-xOzf', archive, '--occurrence=1', role + '/ROLE_MANIFEST.sha256']).encode()
+            require(digest(expected) == digest(read(directory / 'ROLE_MANIFEST.sha256')), 'EXISTING_STAGE_DIFFERS')
+            # Authenticate existing staged scripts before invoking verification.
+            self.command(['openssl', 'dgst', '-sha256', '-verify', '/etc/darshan/trust/release-signing.pem',
+                '-signature', directory / 'ROLE_MANIFEST.sig', directory / 'ROLE_MANIFEST.sha256'])
+            self.command(['bash', '-ec', 'cd "$1"; sha256sum -c ROLE_MANIFEST.sha256; ./verify-role.sh; ./load-images.sh',
+                          'signed-role-stage', directory], env=environment)
+        for relative, expected in self.contract['expected_pki_checks'].items():
+            require(digest(read(self.old / relative)) == digest(read(self.new / relative)) == expected,
+                    'STAGED_PKI_DIFFERS_FROM_PRESERVED_SITE')
+        # Credentials must match the actual old files; no templates or guessed
+        # credentials are substituted into a signed replacement.
+        for role in ROLES:
+            for folder in ('secrets', 'worker-secrets'):
+                old_root, new_root = self.old / role / folder, self.new / role / folder
+                if not old_root.exists() and not new_root.exists(): continue
+                old_files = {file.relative_to(old_root).as_posix(): digest(read(file))
+                             for file in old_root.rglob('*') if file.is_file()}
+                new_files = {file.relative_to(new_root).as_posix(): digest(read(file))
+                             for file in new_root.rglob('*') if file.is_file()}
+                require(old_files == new_files, 'STAGED_CREDENTIAL_FILES_CHANGED')
+            old_environment = self._environment(role)
+            new_environment = self._environment(role, self.new)
+            protected_suffixes = ('_VOLUME_NAME', '_PRIVATE_HOST', '_BIND_ADDRESS', '_HOST_PORT',
+                                  '_TLS_PORT', '_FILE', '_CA_CERT_PATH')
+            protected_names = {'SITE_NAME', 'COMPOSE_PROJECT_NAME', 'POSTGRES_USER', 'POSTGRES_DB',
+                               'MINIO_REGION', 'PRIVATE_ROOT', 'BACKEND_PRIVATE_ROOT'}
+            for key, value in old_environment.items():
+                if key in protected_names or key.endswith(protected_suffixes):
+                    require(new_environment.get(key) == value, 'STAGED_EXISTING_ROLE_SELECTOR_CHANGED:' + key)
+        for role, services in (('data', ('postgres', 'minio')), ('valkey', ('valkey',))):
+            expanded = json.loads(self.command(['docker', 'compose', '--env-file', self.new / role / '.env.production',
+                '-f', self.new / role / 'docker-compose.yml', 'config', '--format', 'json'], env=environment))
+            for service in services:
+                selected = self._storage(role, service)
+                actual_id = self.command(['docker', 'image', 'inspect', expanded['services'][service]['image'], '--format', '{{.Id}}']).strip()
+                require(actual_id == selected['image_id'], 'PERSISTENT_STORAGE_ENGINE_IMAGE_CHANGED')
+
+    def prepare_admin_input(self):
+        require(self.package is not None and self.new is not None, 'VERIFIED_PACKAGE_REQUIRED')
+        bootstrap = self.new / 'backend/bootstrap-secrets'
+        require(not bootstrap.is_symlink(), 'LINKED_BOOTSTRAP_DIRECTORY')
+        self.command(['install', '-d', '-m', '0770', '-o', 'root', '-g', 'docker', bootstrap])
+        script = ('set -euo pipefail; package_root=$1; release_root=$2; state=$3; password_file=""; '
+                  'source "$package_root/prepare-admin-input.sh"')
+        # Keep this terminal attached: all password entry remains local/hidden.
+        result = subprocess.run(['bash', '-c', script, 'replacement-admin', str(self.package), str(self.new), str(self.state)])
+        require(result.returncode == 0, 'LOCAL_ADMIN_INPUT_REJECTED')
+        return True
+
+    def capture_preservation(self):
+        require(getattr(self, 'admission', {}).get('status') == 'PASS', 'LIVE_PRESERVATION_ADMISSION_REQUIRED')
+        hashes = {}
+        for relative in self.contract['expected_pki_checks']:
+            path = self.old / relative; hashes[str(path)] = digest(read(path))
+        private_root = Path('/etc/darshan/sites') / SITE / 'live'
+        files = {'backend': ('authority.json', 'control-secret', 'witness-secret', 'site-ca.crt'),
+            'media': ('authority.json', 'control-secret', 'media.key', 'media.crt', 'site-ca.crt', 'signing.env', 'livekit.yaml'),
+            'host': ('witness-secret', 'site-ca.crt')}
+        for role, names in files.items():
+            for name in names:
+                path = private_root / role / name
+                hashes[str(path)] = digest(read(path, private=True, owner=0 if role == 'host' else 1000))
+        for path in (Path('/etc/darshan/sites') / SITE / 'ordinary-authority/ordinary-witness.json',
+                     Path('/var/lib/darshan/single-vm') / SITE / 'ordinary-authority.json',
+                     Path('/etc/darshan/trust/release-signing.pem'), UNIT_FILE):
+            hashes[str(path)] = digest(read(path))
+        for filename, expected in self.unit_dropins.items():
+            require(digest(read(filename)) == expected, 'EXISTING_UNIT_DROPIN_CHANGED')
+            hashes[filename] = expected
+        for role in ROLES:
+            path = self.old / role / '.env.production'
+            hashes[str(path)] = digest(read(path))
+            for folder in ('secrets', 'worker-secrets'):
+                for path in (self.old / role / folder).rglob('*'):
+                    if path.is_file(): hashes[str(path)] = digest(read(path))
+        fingerprint = digest(json.dumps(hashes, sort_keys=True, separators=(',', ':')).encode())
+        self.bindings = {'status': 'PASS', 'site': SITE, 'release': self.model['release'],
+            'from_release': OLD_RELEASE, 'transaction_id': self.contract['transaction_id'],
+            'old_release_root': str(self.old), 'new_release_root': str(self.new),
+            'containers': self.containers,
+            'old_database_oid': self.old_database_oid, 'valkey_db_index': self.valkey_db_index,
+            'old_media_instance': self.contract['expected_ended_media']['instance_id'],
+            'preservation_sha256': fingerprint, 'preservation_file_hashes': hashes,
+            'valkey_url_file': str(self.valkey_url_file), 'valkey_ca_file': str(self.valkey_ca_file),
+            'valkey_ca_sha256': self.valkey_ca_sha256, 'valkey_host': self.valkey_host,
+            'valkey_port': self.valkey_port, 'valkey_ip': self.valkey_ip,
+            'postgres_container_id': self.postgres_container_id,
+            'ordinary_authority': self.ordinary_authority, 'live_authority': self.live_authority,
+            'installed_model_sha256': self.installed_model_sha256,
+            'postgres_before': self.postgres_before, 'unrelated_containers': self.unrelated_containers}
+        # Hash-bound metadata records detect ownership/mode changes as well as
+        # byte changes when admission is repeated immediately before effects.
+        file_metadata = {}
+        for filename in hashes:
+            info = os.stat(filename, follow_symlinks=False)
+            require(stat.S_ISREG(info.st_mode) and info.st_nlink == 1, 'PRESERVED_FILE_METADATA_UNSAFE')
+            file_metadata[filename] = {'uid': info.st_uid, 'gid': info.st_gid,
+                                       'mode': stat.S_IMODE(info.st_mode), 'links': info.st_nlink}
+        self.bindings['preservation_file_metadata'] = file_metadata
+        self.bindings['preservation_sha256'] = digest(json.dumps({'hashes': hashes, 'metadata': file_metadata},
+            sort_keys=True, separators=(',', ':')).encode())
+        path = self.state / 'preservation.json'
+        value = (json.dumps(self.bindings, sort_keys=True, indent=2) + '\n').encode()
+        if path.exists(): require(read(path, private=True) == value, 'PRESERVATION_CHANGED_SINCE_PREPARE')
+        else: write(path, value)
+        return self.bindings
+
+    @contextmanager
+    def global_lock(self):
+        require(not self.held, 'GLOBAL_LOCK_ALREADY_HELD')
+        fd = os.open('/var/lock/darshan-single-vm-' + SITE + '.lock', os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+        try:
+            info = os.fstat(fd)
+            require(stat.S_ISREG(info.st_mode) and info.st_uid == 0 and info.st_nlink == 1, 'UNSAFE_GLOBAL_LOCK')
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB); self.held = True
+            yield
+        finally:
+            self.held = False; os.close(fd)
+
+    def install_persistent_unit_guard(self):
+        require(self.held, 'GLOBAL_LOCK_REQUIRED')
+        guard = ('[Service]\nExecStartPre=/usr/bin/test ! -e ' + FENCE +
+                 '\nExecStartPre=/usr/bin/test ! -L ' + FENCE + '\n').encode()
+        path = Path('/etc/systemd/system') / (UNIT + '.d') / '50-darshan-update-fence.conf'
+        if path.exists() or path.is_symlink(): require(read(path) == guard, 'EXISTING_UNIT_GUARD_DIFFERS')
+        else: write(path, guard, 0o644)
+        self.command(['systemctl', 'daemon-reload'])
+        properties = self.command(['systemctl', 'show', UNIT, '-p', 'DropInPaths', '-p', 'ExecStartPre'])
+        require(str(path) in properties and FENCE in properties and '! -e' in properties and '! -L' in properties,
+                'PERSISTENT_UNIT_GUARD_NOT_VERIFIED')
+        return {'verified': True, 'receipt_sha256': digest(guard)}
+
+    def guarded_manager_bytes(self): return read(self.package / 'manage-single-vm.sh')
+
+    _required = staticmethod(require)
+    _read_protected = staticmethod(read)
+    _save_protected = staticmethod(write)
+    def _load_module(self, name, filename):
+        return self._sealed_module(name, filename)
+
+
+def check_bootstrap_admission(state, package):
+    from replacement_control import validate_bootstrap_admission
+    return validate_bootstrap_admission(state, package)
+
+
+if __name__ == '__main__':
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('command', choices=['check-bootstrap-admission'])
+    parser.add_argument('--state', required=True); parser.add_argument('--package', required=True)
+    args = parser.parse_args()
+    try:
+        check_bootstrap_admission(Path(args.state), Path(args.package))
+    except Exception as error:
+        print(json.dumps({'status': 'BLOCKED', 'reason': str(error) if isinstance(error, HostRefused) else type(error).__name__,
+                          'target_activation_performed': False}))
+        raise SystemExit(2)

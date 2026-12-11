@@ -1,0 +1,330 @@
+"""Injected, journalled same-site replacement lifecycle; no real Host adapter.
+
+Only a trusted controller may construct this engine. Host methods implement
+canonical guards and typed logical database operations; they are not shell
+strings. No CLI/test-mode flags, target discovery or implicit downgrade exists.
+"""
+from contextlib import contextmanager
+import fcntl
+import datetime
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import stat
+import uuid
+
+
+class ReplacementTransactionRefused(Exception):
+    pass
+
+
+def require(value, reason):
+    if not value:
+        raise ReplacementTransactionRefused(reason)
+
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+class ReplacementTransaction:
+    def __init__(self, journal_path, identity, host, publisher):
+        require(isinstance(identity, dict) and set(identity) == {
+            'transaction_id', 'site', 'from_release', 'to_release', 'contract_sha256'}, 'IDENTITY_REQUIRED')
+        require(all(isinstance(value, str) and value for value in identity.values()) and
+                re.fullmatch(r'[a-f0-9]{64}', identity['contract_sha256']) and
+                identity['from_release'] != identity['to_release'], 'INVALID_IDENTITY')
+        self.path = Path(journal_path).absolute()
+        self.identity, self.host, self.publisher = dict(identity), host, publisher
+        self.site = identity['site']
+
+    def _protected_parent(self):
+        for path in (self.path.parent, *self.path.parent.parents):
+            require(not path.is_symlink(), 'LINKED_JOURNAL_PARENT')
+        info = self.path.parent.stat()
+        require(info.st_uid == os.geteuid() and stat.S_ISDIR(info.st_mode) and
+                not info.st_mode & 0o077, 'PROTECTED_JOURNAL_DIRECTORY_REQUIRED')
+
+    @contextmanager
+    def _locked(self):
+        self._protected_parent()
+        fd = os.open(self.path.with_suffix(self.path.suffix + '.lock'),
+                     os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+        try:
+            info = os.fstat(fd)
+            require(stat.S_ISREG(info.st_mode) and info.st_uid == os.geteuid() and
+                    info.st_nlink == 1 and not info.st_mode & 0o077, 'UNSAFE_JOURNAL_LOCK')
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            yield
+        finally:
+            os.close(fd)
+
+    def _load(self):
+        fd = os.open(self.path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        try:
+            info = os.fstat(fd)
+            require(stat.S_ISREG(info.st_mode) and info.st_uid == os.geteuid() and
+                    info.st_nlink == 1 and not info.st_mode & 0o077 and info.st_size <= 1048576,
+                    'UNSAFE_JOURNAL')
+            with os.fdopen(os.dup(fd), 'rb') as stream:
+                raw = stream.read(1048577)
+        finally:
+            os.close(fd)
+        try:
+            record = json.loads(raw)
+        except (ValueError, UnicodeError):
+            raise ReplacementTransactionRefused('CORRUPT_JOURNAL')
+        require(isinstance(record, dict) and record.get('identity') == self.identity, 'JOURNAL_IDENTITY_CHANGED')
+        checksum = record.pop('sha256', None)
+        require(sha(json.dumps(record, sort_keys=True, separators=(',', ':')).encode()) == checksum,
+                'CORRUPT_JOURNAL')
+        return record
+
+    def _save(self, record, phase):
+        require(not self.path.is_symlink(), 'LINKED_JOURNAL_REFUSED')
+        record['phase'] = phase
+        record['updated_utc'] = datetime.datetime.now(datetime.timezone.utc).isoformat()
+        record['sequence'] = record.get('sequence', -1) + 1
+        value = dict(record)
+        value['sha256'] = sha(json.dumps(record, sort_keys=True, separators=(',', ':')).encode())
+        raw = (json.dumps(value, sort_keys=True, indent=2) + '\n').encode()
+        require(len(raw) <= 1048576, 'JOURNAL_TOO_LARGE')
+        temporary = self.path.parent / ('.replacement-' + uuid.uuid4().hex)
+        fd = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+        try:
+            view = memoryview(raw)
+            while view:
+                count = os.write(fd, view)
+                require(count > 0, 'JOURNAL_SHORT_WRITE')
+                view = view[count:]
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+        os.replace(temporary, self.path)
+        directory = os.open(self.path.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        try:
+            os.fsync(directory)
+        finally:
+            os.close(directory)
+
+    def _effect(self, record, phase, callback):
+        record['last_effect'] = phase
+        self._save(record, phase + '_STARTED')
+        result = callback()
+        self._save(record, phase + '_DONE')
+        return result
+
+    def prepare(self):
+        """Complete verification/password/preservation capture before effects."""
+        with self._locked():
+            if self.path.exists() or self.path.is_symlink():
+                record = self._load()
+                require(record['phase'] == 'PREPARED', 'EXISTING_TRANSACTION_REQUIRES_STATUS_OR_RECOVERY')
+                return record
+            verified = self.host.verify_inputs()
+            require(isinstance(verified, dict) and verified.get('status') == 'PASS' and
+                    verified.get('contract_sha256') == self.identity['contract_sha256'], 'INPUT_ADMISSION_FAILED')
+            require(self.host.prepare_admin_input() is True, 'ADMIN_INPUT_NOT_PREPARED')
+            preservation = self.host.capture_preservation()
+            require(isinstance(preservation, dict) and preservation.get('status') == 'PASS' and
+                    type(preservation.get('old_database_oid')) is int and preservation['old_database_oid'] > 0 and
+                    type(preservation.get('valkey_db_index')) is int and preservation['valkey_db_index'] >= 0 and
+                    isinstance(preservation.get('old_media_instance'), str) and preservation['old_media_instance'] and
+                    re.fullmatch(r'[a-f0-9]{64}', str(preservation.get('preservation_sha256', ''))), 'PRESERVATION_CAPTURE_REQUIRED')
+            record = {'schema_version': 1, 'identity': self.identity,
+                      'preservation': {key: preservation[key] for key in (
+                          'old_database_oid', 'valkey_db_index', 'old_media_instance', 'preservation_sha256')},
+                      'database_mutation_started': False, 'database_split': None,
+                      'metadata_committed': False, 'error_class': None}
+            self._save(record, 'SNAPSHOTTING_METADATA')
+            metadata = self.publisher.prepare(self.site, verified['model'], verified['manager'], verified['release'])
+            require(metadata['to_release'] == self.identity['to_release'] and
+                    metadata['from_release'] == self.identity['from_release'], 'METADATA_RELEASE_BINDING_FAILED')
+            record['new_model_sha256'] = metadata['files']['model']['new_sha256']
+            self._save(record, 'PREPARED')
+            return record
+
+    def apply(self):
+        """Never retries uncertain destructive calls or automatically starts old roles."""
+        with self._locked():
+            record = self._load()
+            require(record['phase'] == 'PREPARED', 'UNCERTAIN_OR_COMPLETED_TRANSACTION_REQUIRES_REVIEW')
+            try:
+                with self.host.global_lock():
+                    require(self.host.revalidate_prepared() is True, 'PREPARED_HOST_BINDING_CHANGED')
+                    guard = self._effect(record, 'PERSISTENT_UNIT_GUARD', self.host.install_persistent_unit_guard)
+                    require(isinstance(guard, dict) and guard.get('verified') is True and
+                            re.fullmatch(r'[a-f0-9]{64}', str(guard.get('receipt_sha256', ''))), 'PERSISTENT_GUARD_REQUIRED')
+                    guarded_manager = self.host.guarded_manager_bytes()
+                    self._effect(record, 'ARM_MAINTENANCE_FENCE', lambda: self.publisher.arm_fence(
+                        self.site, guarded_manager, bootstrap_guard_verified=True,
+                        bootstrap_guard_receipt_sha256=guard['receipt_sha256']))
+                    restart = self._effect(record, 'DISABLE_OLD_RESTART_POLICIES', self.host.capture_and_disable_old_restart_policies)
+                    require(isinstance(restart, dict) and restart.get('all_exact_owned_restart_no') is True,
+                            'OLD_RESTART_POLICIES_NOT_FENCED')
+                    stopped = self._effect(record, 'STOP_OLD_NONSTORAGE', lambda: self.host.stop_owned_nonstorage(skip_ended_media=True))
+                    require(isinstance(stopped, dict) and stopped.get('ended_media_restarted') is False and
+                            stopped.get('all_old_nonstorage_stopped') is True, 'OLD_COHORT_NOT_QUIESCED')
+                    record['database_mutation_started'] = True
+                    split = self._effect(record, 'DATABASE_REINITIALIZATION', self.host.reinitialize_application_database)
+                    require(isinstance(split, dict) and split.get('old_oid') == record['preservation']['old_database_oid'] and
+                            type(split.get('new_oid')) is int and split['new_oid'] > 0 and split['new_oid'] != split['old_oid'],
+                            'DATABASE_SPLIT_IDENTITY_FAILED')
+                    record['database_split'] = {key: split[key] for key in ('old_oid', 'new_oid')}
+                    self._save(record, 'DATABASE_SPLIT_RECORDED')
+                    require(self.host.verify_database_split(record['database_split']) is True, 'FRESH_DATABASE_OR_RETIRED_OID_VERIFICATION_FAILED')
+                    self.publisher.bind_replacement_databases(self.site, {
+                        'status': 'PASS', 'old_oid': split['old_oid'], 'new_oid': split['new_oid'],
+                        'retired_database': split['retired_database'], 'new_database': split['new_database']})
+                    reset = self._effect(record, 'RESET_APPROVED_VALKEY', self.host.reset_approved_valkey)
+                    require(isinstance(reset, dict) and reset.get('database') == record['preservation']['valkey_db_index'] and
+                            reset.get('after_keys') == 0 and reset.get('other_database_indexes_reset') is False,
+                            'SCOPED_VALKEY_RESET_VERIFICATION_FAILED')
+                    self._effect(record, 'BOOTSTRAP_FRESH_ROLES', self.host.bootstrap_fresh_roles)
+                    health = self.host.verify_health_and_preservation()
+                    self._check_health(health, record)
+                    self._save(record, 'HEALTHY')
+                    self._effect(record, 'PUBLISH_METADATA', lambda: self.publisher.publish_after_health(self.site, {
+                        'status': 'PASS', 'transaction_id': self.identity['transaction_id'],
+                        'to_release': self.identity['to_release'], 'model_sha256': record['new_model_sha256']}))
+                    record['metadata_committed'] = True
+                    self._save(record, 'METADATA_COMMITTED')
+                    self._effect(record, 'RESTORE_NEW_RESTART_POLICIES', self.host.restore_new_restart_policies)
+                # This method may call systemd; never invoke under manager's FD8.
+                self._effect(record, 'FINALIZE_SERVICE', self.host.finalize_service_without_held_global_lock)
+                self._save(record, 'COMMITTED')
+                return record
+            except BaseException as error:
+                record['error_class'] = type(error).__name__
+                classification = 'POST_COMMIT_REVIEW_REQUIRED' if record['metadata_committed'] else (
+                    'RECOVERY_REQUIRED' if record['database_mutation_started'] else 'FAILED_PRE_DATABASE')
+                self._save(record, classification)
+                raise
+
+    def _check_health(self, health, record):
+        require(isinstance(health, dict) and health.get('status') == 'PASS' and
+                health.get('all_six_roles_healthy') is True and health.get('preserved_identities') is True and
+                health.get('media_objects_retained') is True and health.get('preservation_sha256') ==
+                record['preservation']['preservation_sha256'] and isinstance(health.get('managed_media_instance'), str) and
+                health['managed_media_instance'] and health['managed_media_instance'] != record['preservation']['old_media_instance'],
+                'COHERENT_HEALTH_AND_PRESERVATION_REQUIRED')
+
+    def rollback(self):
+        """Replacement-only recovery of retained original OID, never schema downgrade."""
+        with self._locked():
+            record = self._load()
+            require(record['phase'] in ('FAILED_PRE_DATABASE', 'RECOVERY_REQUIRED', 'POST_COMMIT_REVIEW_REQUIRED', 'COMMITTED', 'ORIGINAL_FINALIZATION_REQUIRED'),
+                    'TYPED_REPLACEMENT_RECOVERY_REVIEW_REQUIRED')
+            try:
+                if self.publisher.status(self.site)['phase'] in ('RESTORED','REPLACEMENT_RESTORED'):
+                    return self._finish_original_finalization(record)
+                with self.host.global_lock():
+                    metadata_phase = self.publisher.status(self.site)['phase']
+                    if metadata_phase in ('COMMITTED', 'REPLACEMENT_RECOVERY_ARMED'):
+                        guard = self.host.install_persistent_unit_guard()
+                        require(guard.get('verified') is True, 'PERSISTENT_GUARD_REQUIRED')
+                        self.publisher.arm_replacement_recovery(self.site, bootstrap_guard_verified=True,
+                                                                receipt_sha256=guard['receipt_sha256'])
+                    require(self.host.fence_new_cohort_for_recovery() is True, 'RECOVERY_COHORT_NOT_FENCED')
+                    if record['database_mutation_started']:
+                        require(isinstance(record['database_split'], dict), 'AMBIGUOUS_DATABASE_SPLIT_REQUIRES_MANUAL_REVIEW')
+                        receipt = record.get('database_recovery_receipt')
+                        if receipt is None:
+                            receipt = self._effect(record, 'RESTORE_ORIGINAL_DATABASE', lambda:
+                                self.host.restore_original_database(record['database_split']))
+                        else:
+                            require(self.host.verify_original_database_restoration(receipt) is True,
+                                    'RECOVERED_DATABASE_IDENTITIES_CHANGED')
+                        require(isinstance(receipt, dict) and receipt.get('scope') == 'REPLACEMENT_IDENTITY_RECOVERY_ONLY' and
+                                receipt.get('old_original_never_migrated') is True and receipt.get('schema_downgrade_performed') is False and
+                                receipt.get('restored_oid') == record['database_split']['old_oid'] and
+                                receipt.get('retained_failed_oid') == record['database_split']['new_oid'],
+                                'TYPED_REPLACEMENT_DATABASE_RECOVERY_REQUIRED')
+                        record['database_recovery_receipt'] = {key: receipt[key] for key in (
+                            'scope', 'old_original_never_migrated', 'schema_downgrade_performed',
+                            'restored_oid', 'retained_failed_oid', 'restoration_proof_sha256')}
+                        self._save(record, 'ORIGINAL_DATABASE_RESTORED')
+                    else:
+                        receipt = {'scope': 'PRE_DATABASE_REPLACEMENT_RECOVERY', 'restored_oid': record['preservation']['old_database_oid'],
+                                   'old_original_never_migrated': True, 'schema_downgrade_performed': False}
+                        require(self.host.verify_original_database_untouched(record['preservation']['old_database_oid']) is True,
+                                'ORIGINAL_DATABASE_UNCHANGED_PROOF_REQUIRED')
+                    self._effect(record, 'START_ORIGINAL_ROLES_FRESH_MEDIA', self.host.start_original_roles_fresh_media)
+                    health = self.host.verify_original_health_and_preservation()
+                    self._check_health(health, record)
+                    if record['database_mutation_started']:
+                        self._effect(record, 'RESTORE_ORIGINAL_METADATA', lambda:
+                            self.publisher.restore_after_replacement_recovery(self.site, {
+                                'kind': 'FRESH_REPLACEMENT_RECOVERY', 'transaction_id': self.identity['transaction_id'],
+                                'site': self.site, 'restored_release': self.identity['from_release'],
+                                'old_database_was_migrated': False, 'old_cohort_health': 'PASS',
+                                'original_database_oid': receipt['restored_oid'],
+                                'retained_failed_database_oid': receipt['retained_failed_oid'],
+                                'restoration_proof_sha256': receipt['restoration_proof_sha256']}))
+                    else:
+                        self._effect(record, 'RESTORE_ORIGINAL_METADATA', lambda:
+                            self.publisher.restore_before_migration(self.site, migration_started=False))
+                    self._effect(record, 'RESTORE_ORIGINAL_RESTART_POLICIES', self.host.restore_original_restart_policies)
+                self._effect(record, 'FINALIZE_ORIGINAL_SERVICE', self.host.finalize_service_without_held_global_lock)
+                self._save(record, 'ORIGINAL_RESTORED')
+                return record
+            except BaseException as error:
+                record['error_class'] = type(error).__name__
+                phase = self.publisher.status(self.site)['phase']
+                self._save(record, 'ORIGINAL_FINALIZATION_REQUIRED' if phase in ('RESTORED','REPLACEMENT_RESTORED') else 'RECOVERY_REQUIRED')
+                raise
+
+    def _finish_original_finalization(self, record):
+        # Old metadata is durably restored. Do not repeat inverse SQL, stops or
+        # starts after a late policy/systemd failure; re-prove and finish forward.
+        with self.host.global_lock():
+            state=self.publisher.status(self.site)
+            require(state['phase'] in ('RESTORED','REPLACEMENT_RESTORED') and
+                    all(state['actual_sha256'][key] == value['old_sha256'] for key,value in state['files'].items()),
+                    'RESTORED_METADATA_BYTES_CHANGED')
+            if record['database_mutation_started']:
+                receipt=record.get('database_recovery_receipt')
+                require(isinstance(receipt,dict) and self.host.verify_original_database_restoration(receipt) is True,
+                        'ORIGINAL_RECOVERY_IDENTITIES_CHANGED')
+            else:
+                require(self.host.verify_original_database_untouched(record['preservation']['old_database_oid']) is True,
+                        'ORIGINAL_DATABASE_IDENTITY_CHANGED')
+            self._check_health(self.host.verify_original_health_and_preservation(),record)
+            self._effect(record,'RESTORE_ORIGINAL_RESTART_POLICIES',self.host.restore_original_restart_policies)
+        self._effect(record,'FINALIZE_ORIGINAL_SERVICE',self.host.finalize_service_without_held_global_lock)
+        self._save(record,'ORIGINAL_RESTORED')
+        return record
+
+    def resume_publication_after_health(self):
+        """Forward-only recovery of a known healthy metadata/policy commit.
+
+        Never repeats database retirement, cache reset, migrations or role starts.
+        Partial database/activation phases must use explicit recovery instead.
+        """
+        with self._locked():
+            record = self._load()
+            require(record['last_effect'] in ('PUBLISH_METADATA', 'RESTORE_NEW_RESTART_POLICIES', 'FINALIZE_SERVICE'),
+                    'NOT_A_PUBLICATION_RECOVERY_PHASE')
+            require(isinstance(record.get('database_split'), dict), 'VERIFIED_DATABASE_SPLIT_REQUIRED')
+            with self.host.global_lock():
+                health = self.host.verify_health_and_preservation()
+                self._check_health(health, record)
+                self.publisher.publish_after_health(self.site, {'status': 'PASS',
+                    'transaction_id': self.identity['transaction_id'], 'to_release': self.identity['to_release'],
+                    'model_sha256': record['new_model_sha256']})
+                record['metadata_committed'] = True
+                self._save(record, 'METADATA_COMMITTED')
+                self._effect(record, 'RESTORE_NEW_RESTART_POLICIES', self.host.restore_new_restart_policies)
+            self._effect(record, 'FINALIZE_SERVICE', self.host.finalize_service_without_held_global_lock)
+            self._save(record, 'COMMITTED')
+            return record
+
+    def status(self):
+        with self._locked():
+            record = self._load()
+            return {'identity': record['identity'], 'phase': record['phase'],
+                    'database_mutation_started': record['database_mutation_started'],
+                    'database_split': record['database_split'], 'metadata_committed': record['metadata_committed'],
+                    'target_operations_claimed_by_engine': False, 'real_host_adapter_provided': False}
