@@ -14,6 +14,7 @@ class PublicCommand(unittest.TestCase):
     if 'tests' in p.parts:continue
     dest=self.package/'runtime/deployment'/directory/p.relative_to(ROOT/'deployment'/directory);dest.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(p,dest)
   shutil.copyfile(ROOT/'deployment/main.py',self.package/'runtime/deployment/main.py')
+  shutil.copyfile(ROOT/'deployment/capabilities.py',self.package/'runtime/deployment/capabilities.py')
   script=self.package/'runtime/scripts/single-vm/inspect-single-vm.py';script.parent.mkdir(parents=True);shutil.copyfile(ROOT/'scripts/single-vm/inspect-single-vm.py',script)
   (self.package/'site').mkdir();(self.package/'site/descriptor.json').write_text(json.dumps(descriptor()))
   (self.package/'fixture-run.json').write_text(json.dumps({'run':uuid.uuid4().hex,'scope':'isolated signed test fixture only'}))

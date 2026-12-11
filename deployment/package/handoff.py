@@ -1,0 +1,813 @@
+#!/usr/bin/env python3
+"""One fail-closed offline handoff generator; consumes canonical artifacts, never builds apps."""
+from __future__ import annotations
+import argparse
+import ctypes
+import errno
+import hashlib
+import json
+import os
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+
+sys.dont_write_bytecode = True
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / 'deployment/offline'))
+from deployment.contract.site import validate_site_descriptor, ContractError
+from deployment.capabilities import assess_runtime_capabilities
+from semantic_mapping import SemanticError, verify_mapping
+from prerequisites import ClosureError, digest, regular, safe_relative, validate_closure
+
+CAPABILITY_SOURCE = 'deployment/capabilities.py'
+TRUSTED_CAPABILITY_SHA256 = digest(ROOT / CAPABILITY_SOURCE)
+
+GATES = ('contract-v1', 'discovery-v1', 'preservation-v1', 'transaction-crash-v1',
+         'recovery-modes-v1', 'windows-helper-native-v1', 'windows-paired-update-v1',
+         'windows-playback-v1', 'offline-closure-v1', 'asset-parity-v1',
+         'lifecycle-final-commands-v1', 'package-integrity-v1')
+ROLES = ('data', 'valkey', 'backend', 'cms', 'observability', 'media', 'recovery')
+OPERATIONS = {'fresh', 'update', 'reset', 'legacy-cms', 'resume', 'recover', 'verify', 'status'}
+HASH = re.compile(r'[a-f0-9]{64}')
+
+
+class HandoffError(ValueError):
+    pass
+
+
+def require(condition, reason):
+    if not condition:
+        raise HandoffError(reason)
+
+
+def run(argv, *, cwd=None, env=None):
+    result = subprocess.run(list(map(str, argv)), cwd=cwd, env=env, capture_output=True)
+    require(result.returncode == 0, 'VERIFICATION_COMMAND_FAILED:' + pathlib.Path(str(argv[0])).name)
+    return result.stdout
+
+
+def read_json(path):
+    def unique(pairs):
+        result = {}
+        for key, value in pairs:
+            require(key not in result, 'DUPLICATE_JSON_KEY')
+            result[key] = value
+        return result
+    require(regular(path).stat().st_size <= 16 * 1024 * 1024, 'STRUCTURED_INPUT_SIZE_LIMIT')
+    def nonfinite(_):
+        raise HandoffError('NONFINITE_JSON_NUMBER')
+    value = json.loads(regular(path).read_text(), object_pairs_hook=unique, parse_constant=nonfinite)
+    require(isinstance(value, dict), 'JSON_OBJECT_REQUIRED')
+    return value
+
+
+def files(root):
+    root = pathlib.Path(root)
+    require(root.is_dir() and not root.is_symlink(), 'DIRECTORY_REQUIRED')
+    result = {}
+    for current, directories, names in os.walk(root, followlinks=False):
+        for name in directories + names:
+            candidate = pathlib.Path(current) / name
+            require(not candidate.is_symlink(), 'SYMLINK_FORBIDDEN')
+        for name in names:
+            p = regular(pathlib.Path(current) / name)
+            require(p.stat().st_nlink == 1, 'HARDLINK_FORBIDDEN')
+            relative = p.relative_to(root).as_posix()
+            safe_relative(relative)
+            result[relative] = p
+    require(len({name.casefold() for name in result}) == len(result), 'CASE_COLLIDING_PAYLOAD_PATH')
+    return dict(sorted(result.items()))
+
+
+def inventory(root):
+    return {name: digest(path) for name, path in files(root).items()}
+
+
+def public_fingerprint(key):
+    run(['openssl', 'rsa', '-pubin', '-in', regular(key), '-noout'])
+    der = run(['openssl', 'pkey', '-pubin', '-in', regular(key), '-outform', 'DER'])
+    return hashlib.sha256(der).hexdigest()
+
+
+def verify_signature(payload, signature, key):
+    run(['openssl', 'dgst', '-sha256', '-verify', regular(key), '-signature', regular(signature), regular(payload)])
+
+
+def checksum_manifest(root, name, signature, key, exclusions):
+    root = pathlib.Path(root)
+    verify_signature(root / name, root / signature, key)
+    expected = {}
+    for line in regular(root / name).read_text().splitlines():
+        match = re.fullmatch(r'([a-f0-9]{64})  (.+)', line)
+        require(match is not None, 'MALFORMED_CHECKSUM_MANIFEST')
+        relative = match[2].removeprefix('./')
+        safe_relative(relative)
+        require(relative not in expected and relative not in exclusions, 'DUPLICATE_OR_RESERVED_CHECKSUM_PATH')
+        expected[relative] = match[1]
+    actual = files(root)
+    require(set(expected) == set(actual) - set(exclusions), 'SIGNED_PAYLOAD_CLOSURE_MISMATCH')
+    for relative, value in expected.items():
+        require(digest(actual[relative]) == value, 'SIGNED_PAYLOAD_CHECKSUM_MISMATCH')
+    return expected
+
+
+def implementation_inventory(repo):
+    """Only committed/staged source paths; ignored local keys are never a payload.
+
+    Clean-tree validation below rejects staged/untracked changes before release.
+    The gate receipt binds these exact tracked implementation bytes.
+    """
+    prefixes = ('deployment', 'scripts/bundle', 'scripts/export', 'scripts/bootstrap',
+                'scripts/single-vm', 'scripts/site-time')
+    tracked = run(['git', '-C', repo, 'ls-files', '-z', '--', *prefixes]).decode().split('\0')
+    result = {}
+    for name in tracked:
+        if not name:
+            continue
+        safe_relative(name)
+        if '__pycache__' in pathlib.PurePosixPath(name).parts or name.endswith('.pyc'):
+            continue
+        path = regular(repo / name)
+        require(path.stat().st_nlink == 1, 'HARDLINK_FORBIDDEN')
+        result[name] = digest(path)
+    return dict(sorted(result.items()))
+
+
+RUNTIME_ENGINE_FILES = frozenset((
+    'authority-maintenance.sh', 'check-host.sh', 'check-preserved-live-inputs.py', 'database_fingerprint.py',
+    'inspect-single-vm.py', 'install-single-vm.sh', 'manage-single-vm.sh', 'prepare-admin-input.sh',
+    'preservation.py', 'recover-old-cms.sh', 'reinitialize-application-database.sql', 'render-rollback-entry.py',
+    'replacement_actuation.py', 'replacement_admission.py',
+    'replacement_control.py', 'replacement_host.py', 'replacement_transaction.py', 'reset-application-valkey.py',
+    'restore-retired-application-database.sql', 'single_vm_update.py', 'start-replacement.sh',
+    'update_metadata.py', 'validate-admin-input.py', 'verify-package.sh'))
+
+
+RUNTIME_LINUX_FILES = frozenset((
+    'deployment/__init__.py', 'deployment/main.py', CAPABILITY_SOURCE, 'deployment/contract/__init__.py', 'deployment/contract/site.py',
+    'deployment/contract/trust.py', 'deployment/discovery/__init__.py', 'deployment/discovery/inventory.py',
+    'deployment/discovery/admission.py', 'deployment/offline/prerequisites.py',
+    'deployment/recovery/__init__.py', 'deployment/recovery/crypto.py', 'deployment/recovery/evidence.py'))
+
+
+def runtime_inventory(implementation):
+    """Separate deliverable Linux runtime from full tested-source provenance."""
+    result = {}
+    for name, value in implementation.items():
+        path = pathlib.PurePosixPath(name)
+        engine = path.parent.as_posix() == 'scripts/single-vm' and path.name in RUNTIME_ENGINE_FILES
+        if name in RUNTIME_LINUX_FILES or engine:
+            result[name] = value
+    return dict(sorted(result.items()))
+
+
+def verified_runtime_capabilities(repo, implementation, operations):
+    """Use only this generator's trusted registry, bound to exact delivered source.
+
+    Signed policies and gate claims cannot register an unimplemented adapter.
+    No source from the supplied repository is imported or executed here.
+    """
+    require(implementation.get(CAPABILITY_SOURCE) == TRUSTED_CAPABILITY_SHA256 and
+            digest(regular(pathlib.Path(repo) / CAPABILITY_SOURCE)) == TRUSTED_CAPABILITY_SHA256 and
+            digest(regular(ROOT / CAPABILITY_SOURCE)) == TRUSTED_CAPABILITY_SHA256,
+            'MATCHING_GENERATOR_CAPABILITY_SOURCE_REQUIRED')
+    assessment = assess_runtime_capabilities(operations)
+    require(isinstance(assessment, dict) and set(assessment) == {'schema_version', 'status',
+            'supported_operations', 'unsupported_operations'} and type(assessment.get('schema_version')) is int and
+            assessment['schema_version'] == 1, 'RUNTIME_CAPABILITY_ASSESSMENT_INVALID')
+    require(assessment['status'] == 'PASS' and assessment['unsupported_operations'] == [] and
+            assessment['supported_operations'] == sorted(set(operations)),
+            'UNSUPPORTED_PUBLIC_RUNTIME_OPERATIONS')
+    return assessment
+
+
+def configured_path(base, value):
+    require(isinstance(value, str) and bool(value), 'INPUT_PATH_REQUIRED')
+    p = pathlib.Path(value)
+    p = p if p.is_absolute() else base / p
+    require(not any(part.is_symlink() for part in (p, *p.parents)), 'INPUT_SYMLINK_FORBIDDEN')
+    return p.absolute()
+
+
+def verified_artifacts(repo, paths, release, sources):
+    run(['node', repo / 'scripts/bundle/verify-package-provenance.mjs', '--release', release,
+         '--server', paths['server'], '--cms', paths['cms'], '--player', paths['player'], '--platforms', 'windows'])
+    run(['node', repo / 'scripts/export/artifact-manifest.mjs', 'verify', '--output', paths['media'],
+         '--release', release, '--component', 'media', '--platform', 'linux'])
+    manifests, hashes = {}, {}
+    for component, directory in paths.items():
+        current_files = files(directory)
+        found = []
+        for name, path in current_files.items():
+            if pathlib.PurePosixPath(name).name != 'ARTIFACT_MANIFEST.json':
+                continue
+            manifest = read_json(path)
+            if component == 'player' and manifest.get('platform') != 'windows':
+                continue
+            require(manifest.get('sourceCommit') == sources[component] and manifest.get('sourceTreeClean') is True,
+                    'COMPONENT_SOURCE_MISMATCH')
+            require(HASH.fullmatch(manifest.get('lockfileSha256') or '') is not None or component == 'media',
+                    'COMPONENT_LOCK_PROVENANCE_REQUIRED')
+            found.append(manifest)
+        require(len(found) == 1, 'EXACT_COMPONENT_MANIFEST_REQUIRED')
+        manifests[component] = found[0]
+        hashes[component] = {name: digest(path) for name, path in current_files.items()}
+    return manifests, hashes
+
+
+def canonical_verifier_bytes(repo):
+    source = regular(repo / 'scripts/bundle/assemble-runtime-bundle.sh').read_text()
+    marker = 'cat > "$BUNDLE_ROOT/verify-bundle.sh" <<\'EOF\'\n'
+    require(source.count(marker) == 1, 'CANONICAL_BUNDLE_VERIFIER_NOT_FOUND')
+    return source.split(marker, 1)[1].split('\nEOF\n', 1)[0].encode() + b'\n'
+
+
+def verify_bundle(repo, bundle, key, site, release, manifests):
+    checksum_manifest(bundle, 'SHA256SUMS.txt', 'BUNDLE_MANIFEST.sig', key,
+                      {'SHA256SUMS.txt', 'BUNDLE_MANIFEST.sig'})
+    configuration = read_json(bundle / 'CONFIGURATION_MANIFEST.json')
+    require(configuration.get('siteName') == site and configuration.get('releaseId') == release and
+            configuration.get('profile') == 'production', 'CANONICAL_BUNDLE_IDENTITY_MISMATCH')
+    provenance = configuration.get('componentProvenance', {})
+    require(provenance.get('server') == manifests['server'] and provenance.get('cms') == manifests['cms'] and
+            provenance.get('media') == manifests['media'] and manifests['player'] in provenance.get('players', []),
+            'CANONICAL_COMPONENT_PROVENANCE_MISMATCH')
+    require((bundle / 'verify-bundle.sh').read_bytes() == canonical_verifier_bytes(repo),
+            'CANONICAL_VERIFIER_BYTES_MISMATCH')
+    # Only after independent signature, exact closure and source verifier parity.
+    run(['bash', bundle / 'verify-bundle.sh'], cwd=bundle,
+        env={'PATH': os.environ.get('PATH', '/usr/bin:/bin'), 'DARSHAN_RELEASE_TRUST_KEY': str(key)})
+    for role in ROLES:
+        directory = bundle / 'production' / role
+        checksum_manifest(directory, 'ROLE_MANIFEST.sha256', 'ROLE_MANIFEST.sig', key,
+                          {'ROLE_MANIFEST.sha256', 'ROLE_MANIFEST.sig'})
+        if role in ROLES:
+            require((directory / 'images/IMAGE_MANIFEST.tsv').is_file(), 'RUNNABLE_ROLE_IMAGE_METADATA_REQUIRED')
+            rows = (directory / 'images/IMAGE_MANIFEST.tsv').read_text().splitlines()
+            require(bool(rows), 'EMPTY_ROLE_IMAGE_METADATA')
+            for row in rows:
+                fields = row.split('\t')
+                require(len(fields) == 6 and fields[4] == 'linux' and
+                        fields[3] in ('amd64', 'arm64') and re.fullmatch(r'sha256:[a-f0-9]{64}', fields[2]) and
+                        re.fullmatch(r'sha256:[a-f0-9]{64}', fields[5]), 'ROLE_IMAGE_PLATFORM_OR_IDENTITY_MISSING')
+                safe_relative(fields[0])
+                require((directory / 'images' / fields[0]).is_file(), 'ROLE_OFFLINE_IMAGE_MISSING')
+        require((directory / 'verify-role.sh').is_file(), 'ROLE_VERIFICATION_REQUIRED')
+    # Transfer files must be a byte-identical representation of the signed roles;
+    # neither nested links nor a hidden supplement may escape the outer closure.
+    transfer = bundle / 'transfer'
+    checksum_manifest(transfer, 'TRANSFER_MANIFEST.sha256', 'TRANSFER_MANIFEST.sig', key,
+                      {'TRANSFER_MANIFEST.sha256', 'TRANSFER_MANIFEST.sig'})
+    archives = list(transfer.glob('*.tgz'))
+    require(len(archives) == len(ROLES), 'ALL_ROLE_TRANSFER_ARCHIVES_REQUIRED')
+    seen = set()
+    for archive in archives:
+        with tarfile.open(archive, 'r:gz') as stream:
+            members = stream.getmembers()
+            require(all(m.isdir() or m.isfile() for m in members), 'UNSAFE_TRANSFER_ARCHIVE_MEMBER')
+            payload = {}
+            roots = set()
+            for member in members:
+                path = safe_relative(member.name.rstrip('/'))
+                roots.add(path.parts[0])
+                if member.isfile():
+                    require(member.name not in payload, 'DUPLICATE_TRANSFER_MEMBER')
+                    payload[member.name] = stream_digest(stream.extractfile(member))
+            require(len(roots) == 1 and next(iter(roots)) in ROLES, 'TRANSFER_ROLE_ROOT_MISMATCH')
+            role = next(iter(roots))
+            require(role not in seen, 'DUPLICATE_TRANSFER_ROLE')
+            seen.add(role)
+            require(payload == {f'{role}/{name}': value for name, value in inventory(bundle / 'production' / role).items()},
+                    'TRANSFER_ROLE_BYTES_MISMATCH')
+    return configuration
+
+
+def require_supported_recovery_mode(configuration, operations):
+    modes = [entry.get('value') for entry in configuration.get('configuration', [])
+             if isinstance(entry, dict) and entry.get('key') == 'BACKUP_MODE']
+    require(len(modes) == 1 and modes[0] in ('APPLICATION_OFFHOST', 'EXTERNAL_SIDECAR'),
+            'SIGNED_BACKUP_MODE_REQUIRED')
+    require(not (modes[0] == 'EXTERNAL_SIDECAR' and set(operations) & {'update', 'reset', 'recover', 'resume'}),
+            'EXTERNAL_SIDECAR_MODE_AWARE_ROLE_PREFLIGHT_NOT_IMPLEMENTED')
+
+
+def private_public_fingerprint(path):
+    output = run(['openssl', 'pkey', '-in', path, '-pubout', '-outform', 'DER'])
+    return hashlib.sha256(output).hexdigest()
+
+
+def certificate_public_fingerprint(path):
+    pem = run(['openssl', 'x509', '-in', path, '-pubkey', '-noout'])
+    output = subprocess.run(['openssl', 'pkey', '-pubin', '-outform', 'DER'], input=pem, capture_output=True)
+    require(output.returncode == 0, 'CERTIFICATE_PUBLIC_KEY_INVALID')
+    return hashlib.sha256(output.stdout).hexdigest()
+
+
+def sensitive_policy(bundle, policy, environment, key_pin):
+    require(policy.get('environment') == environment and policy.get('defaultSensitiveDistribution') == 'deny',
+            'SITE_SENSITIVE_POLICY_REQUIRED')
+    permitted = {}
+    for item in policy.get('sensitiveInputs', []):
+        relative = str(safe_relative(item.get('path')))
+        require(relative not in permitted and item.get('role') in (*ROLES, 'player'), 'INVALID_SENSITIVE_POLICY_SCOPE')
+        require(relative.startswith(f"production/{item['role'] if item['role'] != 'player' else 'electron'}/"),
+                'SENSITIVE_ROLE_PATH_MISMATCH')
+        require(HASH.fullmatch(item.get('sha256', '')) is not None and
+                item.get('classification') in ('leaf-key', 'runtime-secret', 'site-configuration', 'device-issuer-key'),
+                'SENSITIVE_POLICY_HASH_AND_CLASS_REQUIRED')
+        permitted[relative] = item
+    transport_certs = [p for name, p in files(bundle).items() if pathlib.PurePosixPath(name).name == 'transport-ca.crt']
+    transport_pins = {certificate_public_fingerprint(p) for p in transport_certs}
+    actual_sensitive = set()
+    for name, path in files(bundle).items():
+        # Transfer archives are checked byte for byte against these role trees.
+        is_sensitive = name.endswith('.key') or '/secrets/' in name or '/worker-secrets/' in name or name.endswith('/.env.production')
+        private_marker = False
+        if not name.startswith('transfer/') and path.suffix.lower() not in ('.tar', '.tgz', '.gz', '.exe', '.msi', '.deb'):
+            with path.open('rb') as stream:
+                tail = b''
+                for block in iter(lambda: stream.read(65536), b''):
+                    data = tail + block
+                    if re.search(rb'-----BEGIN (?:RSA |EC |ENCRYPTED )?PRIVATE KEY-----', data):
+                        private_marker = True
+                        break
+                    tail = data[-80:]
+        require(not name.lower().endswith(('transport-ca.key', '.pfx', '.p12')) and
+                'release-signing.key' not in name.lower(), 'TRANSPORT_CA_OR_RELEASE_PRIVATE_KEY_FORBIDDEN')
+        if name.endswith('.key'):
+            private_marker = True
+        if private_marker:
+            is_sensitive = True
+            pin = private_public_fingerprint(path)
+            require(pin != key_pin and pin not in transport_pins and 'transport-ca.key' not in name and
+                    'release-signing' not in name, 'TRANSPORT_CA_OR_RELEASE_PRIVATE_KEY_FORBIDDEN')
+        if not is_sensitive:
+            continue
+        require(name in permitted and digest(path) == permitted[name]['sha256'], 'UNAPPROVED_SENSITIVE_INPUT')
+        actual_sensitive.add(name)
+        item = permitted[name]
+        require(path.stat().st_mode & 0o007 == 0 and path.stat().st_mode & 0o020 == 0,
+                'SENSITIVE_INPUT_PERMISSIONS_UNSAFE')
+        if name.endswith('/device-ca.key') or item['classification'] == 'device-issuer-key':
+            exception = policy.get('deviceIssuerException', {})
+            require(environment == 'staging' and name == 'production/backend/certs/device-ca.key' and
+                    item['classification'] == 'device-issuer-key' and exception == {
+                        'environment': 'staging', 'role': 'backend', 'path': name, 'sha256': digest(path),
+                        'publicKeySha256': private_public_fingerprint(path), 'siteName': policy['siteName'],
+                        'releaseId': policy['releaseId']}, 'DEVICE_ISSUER_DISTRIBUTION_FORBIDDEN')
+        elif private_marker:
+            require(item['classification'] == 'leaf-key', 'PRIVATE_KEY_CLASSIFICATION_REQUIRED')
+            # A renamed CA key cannot use the leaf-key exception.
+            certs = [p for n, p in files(bundle).items() if n.endswith(('.crt', '.pem'))]
+            matches = [p for p in certs if certificate_public_fingerprint(p) == pin]
+            require(bool(matches), 'LEAF_KEY_CERTIFICATE_REQUIRED')
+            for certificate in matches:
+                require(b'CA:TRUE' not in run(['openssl', 'x509', '-in', certificate, '-noout', '-text']),
+                        'CA_PRIVATE_KEY_REQUIRES_DEVICE_EXCEPTION')
+    require(actual_sensitive == set(permitted), 'SITE_POLICY_STALE_SENSITIVE_INPUTS')
+
+
+def verified_windows_adapter(repo, base, config, descriptor, installer, installer_hash):
+    supplied = config.get('windowsDeployment', {})
+    path = regular(configured_path(base, supplied.get('path')))
+    adapter = read_json(path)
+    require(adapter.get('schema_version') == 1 and adapter.get('site_descriptor') == 'site/descriptor.json' and
+            all(adapter.get(key) == descriptor[key] for key in ('site', 'environment', 'release')),
+            'WINDOWS_DESCRIPTOR_IDENTITY_MISMATCH')
+    require(set(adapter) == {'schema_version', 'site_descriptor', 'site', 'environment', 'release',
+                            'profile', 'runtime', 'recovery_report'}, 'COMPLETE_WINDOWS_DESCRIPTOR_REQUIRED')
+    profile = adapter['profile']
+    require(isinstance(profile.get('schema'), str) and bool(profile['schema']) and
+            isinstance(profile.get('compatible_from_schemas'), list) and
+            bool(profile['compatible_from_schemas']), 'WINDOWS_PROFILE_COMPATIBILITY_REQUIRED')
+    runtime = adapter['runtime']
+    require(runtime.get('installer') == 'windows/' + installer.name, 'WINDOWS_INSTALLER_PATH_MISMATCH')
+    expected = runtime.get('files', {})
+    require(isinstance(expected, dict) and {'DARSHAN-Player.exe', 'resources/app.asar',
+            'resources/native/windows-cache-read-guard.exe'} <= set(expected), 'WINDOWS_RUNTIME_FILE_CLOSURE_REQUIRED')
+    seen = set()
+    for name, value in expected.items():
+        safe_relative(name)
+        require(name.casefold() not in seen and HASH.fullmatch(value) is not None, 'WINDOWS_RUNTIME_PATH_OR_HASH_INVALID')
+        seen.add(name.casefold())
+    assets = supplied.get('assets', {})
+    require(isinstance(assets, dict) and profile.get('config_template') in assets and
+            adapter['recovery_report'] in assets, 'WINDOWS_CONFIG_AND_RECOVERY_ASSETS_REQUIRED')
+    result = {'windows/deployment.json': path}
+    for name, source in assets.items():
+        safe_relative(name)
+        require(name.startswith('windows/') and name not in ('windows/deployment.json', 'windows/helper-manifest.json', 'windows/retained-artifact-manifest.json',
+                runtime['installer']), 'WINDOWS_ASSET_PATH_RESERVED')
+        require(name.casefold() not in {key.casefold() for key in result}, 'WINDOWS_ASSET_CASE_COLLISION')
+        result[name] = regular(configured_path(base, source))
+    template = read_json(result[profile['config_template']])
+    require(isinstance(template.get('player'), dict), 'WINDOWS_PLAYER_TEMPLATE_REQUIRED')
+    recovery = read_json(result[adapter['recovery_report']])
+    require(recovery.get('status') == 'QUALIFIED' and recovery.get('site') == descriptor['site'] and
+            recovery.get('environment') == descriptor['environment'] and recovery.get('to_release') == descriptor['release'] and
+            recovery.get('profile_schema') == profile['schema'] and
+            recovery.get('profile_compatibility') == 'PRESERVE_WITHOUT_MIGRATION' and
+            recovery.get('registration_restore') == 'EXACT_HKCU_AND_SHORTCUTS' and
+            recovery.get('recovery_test') == 'PASSED_ON_THIS_TARGET', 'WINDOWS_EXACT_RECOVERY_NOT_QUALIFIED')
+    retained = recovery.get('retained_installer')
+    require(retained in result and retained.lower().endswith('.exe') and file_prefix(result[retained]) == b'MZ' and
+            digest(result[retained]) != installer_hash, 'WINDOWS_MATCHING_RETAINED_INSTALLER_REQUIRED')
+    retained_artifact = supplied.get('retainedArtifact', {})
+    retained_root = configured_path(base, retained_artifact.get('path'))
+    retained_manifest = read_json(retained_root / 'ARTIFACT_MANIFEST.json')
+    require(retained_manifest.get('sourceCommit') == retained_artifact.get('sourceCommit') and
+            retained_manifest.get('releaseId') == retained_artifact.get('releaseId'),
+            'RETAINED_INSTALLER_PROVENANCE_MISMATCH')
+    run(['node', repo / 'scripts/export/artifact-manifest.mjs', 'verify', '--output', retained_root,
+         '--release', retained_artifact.get('releaseId'), '--component', 'electron', '--platform', 'windows'])
+    require(any(digest(path) == digest(result[retained]) for name, path in files(retained_root).items()
+                if name.lower().endswith('.exe')), 'RETAINED_INSTALLER_NOT_IN_VERIFIED_ARTIFACT')
+    result['windows/retained-artifact-manifest.json'] = retained_root / 'ARTIFACT_MANIFEST.json'
+    require(isinstance(recovery.get('runtime_files'), dict) and bool(recovery['runtime_files']) and
+            all(HASH.fullmatch(value) is not None for value in recovery['runtime_files'].values()),
+            'WINDOWS_RETAINED_RUNTIME_CLOSURE_REQUIRED')
+    return result
+
+
+def scan_public_evidence(path):
+    require(path.stat().st_size <= 16 * 1024 * 1024, 'SCOPED_EVIDENCE_SIZE_LIMIT')
+    data = path.read_bytes()
+    require(re.search(rb'-----BEGIN (?:RSA |EC |ENCRYPTED )?PRIVATE KEY-----', data) is None,
+            'PRIVATE_KEY_IN_PUBLIC_EVIDENCE')
+    if path.suffix.lower() == '.json':
+        value = read_json(path)
+        def visit(node):
+            if isinstance(node, dict):
+                for key, entry in node.items():
+                    if re.search(r'(?i)(?:^|_)(?:password|secret|access_token|refresh_token|private_key)$', key):
+                        require(entry in (None, '', '[redacted]', '[REDACTED]'), 'SECRET_IN_PUBLIC_EVIDENCE')
+                    visit(entry)
+            elif isinstance(node, list):
+                for entry in node:
+                    visit(entry)
+        visit(value)
+
+
+def validate(config_path, release_key, release_pin, gate_key, gate_pin, repo=ROOT):
+    repo = pathlib.Path(repo).absolute()
+    config_path = regular(config_path).absolute()
+    base = config_path.parent
+    config = read_json(config_path)
+    require(config.get('schemaVersion') == 1 and config.get('contractVersion') == 1 and
+            config.get('branch') == 'release-01', 'HANDOFF_CONTRACT_UNSUPPORTED')
+    require(public_fingerprint(release_key) == release_pin and public_fingerprint(gate_key) == gate_pin,
+            'INDEPENDENT_TRUST_PIN_MISMATCH')
+    require(release_pin != gate_pin, 'INDEPENDENT_GATE_AUTHORITY_REQUIRED')
+    source = config.get('sourceCommit', '')
+    require(re.fullmatch(r'[a-f0-9]{40}', source) is not None and
+            run(['git', '-C', repo, 'rev-parse', 'HEAD']).decode().strip() == source, 'SOURCE_COMMIT_MISMATCH')
+    site, release = config.get('siteName', ''), config.get('releaseId', '')
+    require(all(re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,127}', value) for value in (site, release)),
+            'SITE_OR_RELEASE_INVALID')
+    scenario = config.get('scenario', {})
+    require(set(scenario) == {'topology', 'environment', 'operations'} and scenario['topology'] in ('single-vm', 'split-vm') and
+            scenario['environment'] in ('staging', 'production') and isinstance(scenario['operations'], list) and
+            set(scenario['operations']) == OPERATIONS and len(scenario['operations']) == len(OPERATIONS),
+            'COMPLETE_EXPLICIT_SCENARIO_REQUIRED')
+    implementation = implementation_inventory(repo)
+    runtime_capabilities = verified_runtime_capabilities(repo, implementation, scenario['operations'])
+    bundle = configured_path(base, config.get('bundleRoot'))
+    component_paths = config.get('components', {})
+    require(set(component_paths) == {'server', 'cms', 'media', 'player'}, 'ALL_COMPONENT_INPUTS_REQUIRED')
+    paths = {name: configured_path(base, value) for name, value in component_paths.items()}
+    component_sources = config.get('componentSourceCommits', {})
+    require(set(component_sources) == set(paths) and all(isinstance(value, str) and
+            re.fullmatch(r'[a-f0-9]{40}', value) for value in component_sources.values()),
+            'EXPLICIT_COMPONENT_SOURCE_COMMITS_REQUIRED')
+    manifests, hashes = verified_artifacts(repo, paths, release, component_sources)
+    configuration = verify_bundle(repo, bundle, release_key, site, release, manifests)
+    require_supported_recovery_mode(configuration, scenario['operations'])
+    policy_path = configured_path(base, config.get('sitePolicy'))
+    verify_signature(policy_path, pathlib.Path(str(policy_path) + '.sig'), release_key)
+    policy = read_json(policy_path)
+    require(policy.get('schemaVersion') == 1 and policy.get('siteName') == site and policy.get('releaseId') == release,
+            'SITE_POLICY_IDENTITY_MISMATCH')
+    sensitive_policy(bundle, policy, scenario['environment'], release_pin)
+    require(policy.get('descriptor', {}).get('path') == 'descriptor.json' and
+            policy.get('descriptor', {}).get('signaturePath') == 'descriptor.json.sig',
+            'DELIVERABLE_DESCRIPTOR_PATHS_REQUIRED')
+    descriptor_path = configured_path(policy_path.parent, policy.get('descriptor', {}).get('path'))
+    descriptor_signature = configured_path(policy_path.parent, policy.get('descriptor', {}).get('signaturePath'))
+    require(digest(regular(descriptor_path)) == policy['descriptor'].get('sha256'), 'DESCRIPTOR_HASH_MISMATCH')
+    verify_signature(descriptor_path, descriptor_signature, release_key)
+    descriptor = validate_site_descriptor(read_json(descriptor_path))
+    require(descriptor['site'] == site and descriptor['release'] == release and
+            descriptor['environment'] == scenario['environment'] and
+            set(descriptor['policy']['allowed_actions']) == set(scenario['operations']),
+            'DESCRIPTOR_IDENTITY_OR_OPERATION_MISMATCH')
+    helper_config = config.get('nativeHelper', {})
+    helper = regular(configured_path(base, helper_config.get('path')))
+    helper_manifest_path = regular(configured_path(base, helper_config.get('manifestPath')))
+    helper_manifest = read_json(helper_manifest_path)
+    installer_config = config.get('windowsInstaller', {})
+    installer = regular(configured_path(base, installer_config.get('path')))
+    require(helper.name == 'Deploy-Player.exe' and file_prefix(helper) == b'MZ' and
+            file_prefix(installer) == b'MZ', 'NATIVE_WINDOWS_EXECUTABLE_REQUIRED')
+    helper_hash, installer_hash = digest(helper), digest(installer)
+    require(helper_manifest.get('contractSchemaVersion') == 1 and helper_manifest.get('sourceCommit') == source and
+            helper_manifest.get('releaseId') == release and helper_manifest.get('architecture') == 'x64' and
+            helper_manifest.get('targetFramework') == '.NETFramework,Version=v4.6.2' and
+            helper_manifest.get('executableSha256') == helper_hash and
+            helper_manifest.get('installerSha256') == installer_hash and
+            helper_manifest.get('embeddedReleasePublicKeySha256') == release_pin, 'NATIVE_HELPER_PROVENANCE_MISMATCH')
+    require(installer_config.get('kind') == 'full-nsis' and installer_config.get('sha256') == installer_hash,
+            'MATCHING_FULL_WINDOWS_INSTALLER_REQUIRED')
+    require(any(value == installer_hash and name.lower().endswith('.exe') for name, value in hashes['player'].items()),
+            'INSTALLER_NOT_IN_VERIFIED_PLAYER_ARTIFACT')
+    require(any(digest(path) == installer_hash for name, path in files(bundle / 'production/electron').items()
+                if name.lower().endswith('.exe')), 'CANONICAL_BUNDLE_WINDOWS_INSTALLER_MISMATCH')
+    windows_assets = verified_windows_adapter(repo, base, config, descriptor, installer, installer_hash)
+    adapter = read_json(windows_assets['windows/deployment.json'])
+    semantic_mapping = verify_mapping(bundle, configuration, descriptor, read_json, digest,
+        read_json(windows_assets[adapter['profile']['config_template']]))
+    entrypoint = regular(repo / 'deployment/deploy.sh')
+    prerequisite_path = regular(configured_path(base, config.get('prerequisites')))
+    prerequisite_manifest = read_json(prerequisite_path)
+    required_sources = ('deployment/contract/__init__.py', 'deployment/discovery/__init__.py',
+        CAPABILITY_SOURCE,
+        'deployment/package/handoff.py', 'deployment/package/semantic_mapping.py',
+        'deployment/offline/prerequisites.py', 'deployment/windows/src/DeployPlayer.cs',
+        'deployment/windows/src/DeploymentCore.cs', 'deployment/windows/src/OwnedFreshNsis.cs', 'deployment/main.py', 'deployment/contract/site.py', 'deployment/contract/trust.py',
+        'deployment/discovery/inventory.py', 'deployment/discovery/admission.py',
+        'scripts/single-vm/replacement_transaction.py', 'scripts/single-vm/replacement_host.py',
+        'scripts/single-vm/replacement_actuation.py', 'scripts/single-vm/update_metadata.py',
+        'scripts/single-vm/preservation.py')
+    require(all(name in implementation for name in required_sources), 'CANONICAL_CONTROLLER_ENGINE_CLOSURE_REQUIRED')
+    runtime_files = runtime_inventory(implementation)
+    require(RUNTIME_LINUX_FILES <= set(runtime_files), 'LINUX_MODULE_DEPENDENCY_CLOSURE_REQUIRED')
+    require(all('scripts/single-vm/' + name in runtime_files for name in RUNTIME_ENGINE_FILES),
+            'CANONICAL_ENGINE_DEPENDENCY_CLOSURE_REQUIRED')
+    require(all(name in runtime_files for name in required_sources if not name.startswith(('deployment/package/', 'deployment/windows/'))),
+            'DELIVERABLE_LINUX_RUNTIME_CLOSURE_REQUIRED')
+    bindings = {'sourceCommit': source, 'implementationFiles': implementation, 'runtimeFiles': runtime_files,
+                'runtimeCapabilities': runtime_capabilities, 'componentFiles': hashes,
+                'bundleManifestSha256': digest(bundle / 'SHA256SUMS.txt'), 'sitePolicySha256': digest(policy_path),
+                'prerequisitesSha256': digest(prerequisite_path), 'nativeHelperSha256': helper_hash,
+                'nativeHelperManifestSha256': digest(helper_manifest_path), 'windowsInstallerSha256': installer_hash,
+                'linuxEntrypointSha256': digest(entrypoint), 'semanticMapping': semantic_mapping,
+                'windowsAssets': {name: digest(path) for name, path in windows_assets.items()}}
+    receipt_path = regular(configured_path(base, config.get('gateReceipt')))
+    verify_signature(receipt_path, pathlib.Path(str(receipt_path) + '.sig'), gate_key)
+    receipt = read_json(receipt_path)
+    require(receipt.get('schemaVersion') == 1 and receipt.get('kind') == 'darshan.handoff-gates.v1' and
+            receipt.get('siteName') == site and receipt.get('releaseId') == release and
+            receipt.get('scenario') == scenario and receipt.get('bindings') == bindings,
+            'GATE_RECEIPT_BINDINGS_MISMATCH')
+    require(receipt.get('syntheticOnly') is False, 'SYNTHETIC_EVIDENCE_CANNOT_AUTHORIZE_HANDOFF')
+    qualified = receipt.get('qualifiedTargets', {})
+    require(isinstance(qualified, dict) and bool(qualified), 'QUALIFIED_TARGETS_REQUIRED')
+    windows_targets = {tid for tid, target in qualified.items() if target.get('platform', {}).get('os') == 'windows'}
+    linux_targets = set(qualified) - windows_targets
+    require(bool(windows_targets) and bool(linux_targets), 'LINUX_AND_WINDOWS_TARGETS_REQUIRED')
+    runtime_gates = {'transaction-crash-v1', 'recovery-modes-v1', 'windows-helper-native-v1',
+                     'windows-paired-update-v1', 'windows-playback-v1', 'offline-closure-v1',
+                     'lifecycle-final-commands-v1'}
+    gate_map, evidence = {}, {}
+    for gate in receipt.get('gates', []):
+        gid = gate.get('id')
+        require(gid in GATES and gid not in gate_map, 'UNKNOWN_OR_DUPLICATE_GATE')
+        require(gate.get('status') == 'PASS' and gate.get('evidenceClass') == 'actual' and
+                gate.get('scenario') == scenario, 'REQUIRED_GATE_NOT_ACTUALLY_PASSED:' + gid)
+        if gid in runtime_gates:
+            expected_targets = windows_targets if gid.startswith('windows-') else (set(qualified) if gid == 'offline-closure-v1' else linux_targets)
+            require(gate.get('executionScope') == 'qualified-target' and
+                    isinstance(gate.get('targetIds'), list) and set(gate['targetIds']) == expected_targets and
+                    len(gate['targetIds']) == len(expected_targets), 'ACTUAL_TARGET_GATE_REQUIRED:' + gid)
+        inputs = gate.get('inputs')
+        require(isinstance(inputs, list) and bool(inputs), 'GATE_INPUT_EVIDENCE_REQUIRED:' + gid)
+        for item in inputs:
+            relative = str(safe_relative(item.get('path')))
+            path = regular(receipt_path.parent / relative)
+            require(digest(path) == item.get('sha256'), 'GATE_EVIDENCE_CHECKSUM_MISMATCH')
+            require(item.get('classification') == 'public-scoped-evidence', 'PRIVATE_GATE_EVIDENCE_REFUSED')
+            scan_public_evidence(path)
+            evidence[relative] = path
+        gate_map[gid] = gate
+    require(set(gate_map) == set(GATES), 'REQUIRED_IMPLEMENTATION_OR_TEST_GATE_MISSING')
+    payloads = validate_closure(prerequisite_manifest, prerequisite_path.parent, qualified)
+    descriptor_hosts = {host['id']: host for host in descriptor['hosts']}
+    require(set(descriptor_hosts) == set(qualified), 'DESCRIPTOR_TARGET_SET_MISMATCH')
+    linux_assignment = {}
+    for target in prerequisite_manifest['targets']:
+        host = descriptor_hosts[target['id']]
+        expected_platform = 'windows' if target['platform']['os'] == 'windows' else 'linux'
+        require(host['platform'] == expected_platform, 'DESCRIPTOR_TARGET_PLATFORM_MISMATCH')
+        observed = read_json(prerequisite_path.parent / safe_relative(target['inventoryPath']))
+        require(observed.get('targetId') == target['id'] and observed.get('addresses') == host['addresses'],
+                'TARGET_INVENTORY_HOST_IDENTITY_MISMATCH')
+        if expected_platform == 'linux':
+            for role in target['roles']:
+                require(role not in linux_assignment, 'AMBIGUOUS_LINUX_ROLE_TARGET')
+                linux_assignment[role] = target['platform']['architecture']
+                metadata = (bundle / 'production' / role / 'images/IMAGE_MANIFEST.tsv').read_text()
+                require(all(row.split('\t')[3] == target['platform']['architecture'] for row in metadata.splitlines()),
+                        'ROLE_IMAGE_TARGET_ARCHITECTURE_MISMATCH')
+        else:
+            adapter = read_json(windows_assets['windows/deployment.json'])
+            recovery = read_json(windows_assets[adapter['recovery_report']])
+            require(recovery.get('target_machine') == observed.get('machine') and bool(observed.get('machine')) and
+                    recovery.get('sid') == observed.get('sid') and bool(observed.get('sid')) and
+                    recovery.get('os_version') == target['platform']['version'],
+                    'WINDOWS_RECOVERY_TARGET_IDENTITY_MISMATCH')
+    require((len(linux_targets) == 1 if scenario['topology'] == 'single-vm' else len(linux_targets) >= 6),
+            'QUALIFIED_TARGET_TOPOLOGY_MISMATCH')
+    # Immutable source provenance cannot be claimed for modified implementation bytes.
+    dirty = run(['git', '-C', repo, 'status', '--porcelain', '--untracked-files=all', '--',
+                 'deployment', 'scripts/bundle', 'scripts/export', 'scripts/bootstrap', 'scripts/single-vm', 'scripts/site-time'])
+    require(not dirty.strip(), 'IMPLEMENTATION_MUST_BE_COMMITTED_AND_CLEAN')
+    return {'config': config, 'bindings': bindings, 'bundle': bundle, 'paths': paths, 'manifests': manifests,
+            'policy': policy_path, 'descriptor': descriptor_path, 'descriptorSignature': descriptor_signature,
+            'helper': helper, 'helperManifest': helper_manifest_path, 'installer': installer,
+            'entrypoint': entrypoint, 'prerequisites': prerequisite_path, 'payloads': payloads,
+            'receipt': receipt_path, 'evidence': evidence, 'repo': repo, 'releaseKey': pathlib.Path(release_key),
+            'gateKey': pathlib.Path(gate_key), 'releasePin': release_pin, 'gatePin': gate_pin,
+            'configuration': configuration, 'windowsAssets': windows_assets, 'bundleFiles': inventory(bundle),
+            'copyInputHashes': {str(path): digest(path) for path in
+                (policy_path, pathlib.Path(str(policy_path) + '.sig'), descriptor_path, descriptor_signature,
+                 helper, helper_manifest_path, installer, prerequisite_path, receipt_path,
+                 pathlib.Path(str(receipt_path) + '.sig'), pathlib.Path(release_key), pathlib.Path(gate_key),
+                 *evidence.values(), *windows_assets.values(), *(item['path'] for item in payloads))}}
+
+
+def stream_digest(stream):
+    result = hashlib.sha256()
+    for block in iter(lambda: stream.read(1024 * 1024), b''):
+        result.update(block)
+    return result.hexdigest()
+
+
+def file_prefix(path):
+    with regular(path).open('rb') as stream:
+        return stream.read(2)
+
+
+def publish_noreplace(source, destination):
+    # POSIX rename may replace an existing empty directory. A handoff must never
+    # overwrite even one created after the initial existence check.
+    if sys.platform == 'linux':
+        libc = ctypes.CDLL(None, use_errno=True)
+        rename = getattr(libc, 'renameat2', None)
+        require(rename is not None, 'ATOMIC_NO_REPLACE_PUBLISH_UNAVAILABLE')
+        rename.argtypes = [ctypes.c_int, ctypes.c_char_p, ctypes.c_int, ctypes.c_char_p, ctypes.c_uint]
+        rename.restype = ctypes.c_int
+        result = rename(-100, os.fsencode(source), -100, os.fsencode(destination), 1)
+        if result != 0:
+            code = ctypes.get_errno()
+            require(code != errno.EEXIST, 'OUTPUT_ALREADY_EXISTS')
+            raise OSError(code, 'Atomic publication failed')
+    elif sys.platform == 'win32':
+        os.rename(source, destination)  # Windows rename refuses an existing destination.
+    else:
+        raise HandoffError('ATOMIC_NO_REPLACE_PUBLISH_UNAVAILABLE')
+
+
+def write_json(path, value):
+    path.write_text(json.dumps(value, indent=2, sort_keys=True) + '\n')
+    path.chmod(0o600)
+
+
+def copy_file(source, destination):
+    destination.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    shutil.copy2(regular(source), destination)
+    require(digest(source) == digest(destination), 'COPY_CHECKSUM_MISMATCH')
+
+
+def generate(validated, destination, signing_key):
+    """Assemble only; no application build, installer execution, target action or network."""
+    destination = pathlib.Path(destination).absolute()
+    require(not destination.exists() and not destination.is_symlink(), 'OUTPUT_ALREADY_EXISTS')
+    require(not any(p.is_symlink() for p in destination.parents), 'OUTPUT_SYMLINK_FORBIDDEN')
+    repo = validated['repo']
+    require(destination != repo and repo not in destination.parents, 'HANDOFF_OUTPUT_MUST_BE_OUTSIDE_SOURCE')
+    require(private_public_fingerprint(regular(signing_key)) == validated['releasePin'], 'HANDOFF_SIGNER_PIN_MISMATCH')
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    temporary = pathlib.Path(tempfile.mkdtemp(prefix='.darshan-handoff-', dir=destination.parent))
+    try:
+        for name, path in files(validated['bundle']).items():
+            copy_file(path, temporary / 'runtime/bundle' / name)
+        require(inventory(temporary / 'runtime/bundle') == validated['bundleFiles'], 'BUNDLE_CHANGED_DURING_ASSEMBLY')
+        # Preserve the canonical layout required by existing adapters; no second engine.
+        for name in validated['bindings']['runtimeFiles']:
+            copy_file(repo / name, temporary / 'runtime' / name)
+        copy_file(validated['entrypoint'], temporary / 'deploy.sh')
+        copy_file(validated['helper'], temporary / 'Deploy-Player.exe')
+        copy_file(validated['helperManifest'], temporary / 'windows/helper-manifest.json')
+        copy_file(validated['installer'], temporary / 'windows' / validated['installer'].name)
+        for name, path in validated['windowsAssets'].items():
+            copy_file(path, temporary / name)
+        for source, name in ((validated['policy'], 'site/policy.json'),
+                             (pathlib.Path(str(validated['policy']) + '.sig'), 'site/policy.json.sig'),
+                             (validated['descriptor'], 'site/descriptor.json'),
+                             (validated['descriptorSignature'], 'site/descriptor.json.sig'),
+                             (validated['prerequisites'], 'offline/prerequisites.json'),
+                             (validated['receipt'], 'evidence/gates.json'),
+                             (pathlib.Path(str(validated['receipt']) + '.sig'), 'evidence/gates.json.sig'),
+                             (validated['releaseKey'], 'trust/release-signing.pem'),
+                             (validated['gateKey'], 'trust/qualification-public.pem')):
+            copy_file(source, temporary / name)
+        for relative, source in validated['evidence'].items():
+            require(relative not in ('gates.json', 'gates.json.sig'), 'EVIDENCE_RESERVED_PATH')
+            copy_file(source, temporary / 'evidence' / relative)
+        for item in validated['payloads']:
+            require(item['relative'] != 'prerequisites.json', 'OFFLINE_RESERVED_PATH')
+            # Preserve signed relative closure paths; reject reserved-name collisions.
+            copy_file(item['path'], temporary / 'offline' / safe_relative(item['relative']))
+        write_json(temporary / 'IMPLEMENTATION_PROVENANCE.json', validated['bindings'])
+        write_json(temporary / 'HANDOFF.json', {
+            'schemaVersion': 1, 'contractVersion': 1, 'branch': 'release-01',
+            'siteName': validated['config']['siteName'], 'releaseId': validated['config']['releaseId'],
+            'scenario': validated['config']['scenario'], 'sourceCommit': validated['config']['sourceCommit'],
+            'state': 'ASSEMBLED_REQUIRES_INDEPENDENT_BOOTSTRAP_VERIFICATION',
+            'releasePublicKeySha256': validated['releasePin'], 'qualificationPublicKeySha256': validated['gatePin'],
+            'bootstrapFiles': {'deploy.sh': digest(temporary / 'deploy.sh'),
+                               'Deploy-Player.exe': digest(temporary / 'Deploy-Player.exe')},
+            'runtimeBundlePath': 'runtime/bundle',
+            'runtimeFiles': {'runtime/' + name: value for name, value in validated['bindings']['runtimeFiles'].items()},
+            'runtimeCapabilities': validated['bindings']['runtimeCapabilities'],
+            'semanticMapping': validated['bindings']['semanticMapping'],
+            'artifactMapping': {'canonicalBundle': 'runtime/bundle', 'controller': 'runtime/deployment/main.py',
+                                'engine': 'runtime/scripts/single-vm', 'siteDescriptor': 'site/descriptor.json',
+                                'windowsDescriptor': 'windows/deployment.json'},
+            'runtimeBundleManifestSha256': validated['bindings']['bundleManifestSha256'],
+            'requiredGates': list(GATES), 'targetNetworkPolicy': 'deny', 'automaticDowngrade': False,
+            'offlinePayloads': [{'target': p['target'], 'requirement': p['requirement'], 'sha256': p['sha256'],
+                                 'path': 'offline/' + p['relative']}
+                                for p in validated['payloads']],
+        })
+        copy_file(repo / 'deployment/package/RECOVERY.md', temporary / 'RECOVERY.md')
+        (temporary / 'checksums').mkdir(mode=0o700)
+        sums = temporary / 'checksums/PACKAGE_SHA256SUMS.txt'
+        sums.write_text(''.join(value + '  ' + name + '\n' for name, value in inventory(temporary).items()))
+        signature = temporary / 'checksums/PACKAGE_SHA256SUMS.sig'
+        run(['openssl', 'dgst', '-sha256', '-sign', signing_key, '-out', signature, sums])
+        checksum_manifest(temporary, 'checksums/PACKAGE_SHA256SUMS.txt', 'checksums/PACKAGE_SHA256SUMS.sig',
+                          validated['releaseKey'], {'checksums/PACKAGE_SHA256SUMS.txt', 'checksums/PACKAGE_SHA256SUMS.sig'})
+        # This receipt is deliberately OUTSIDE the payload and must be delivered through
+        # the already approved independent channel; its contents do not approve themselves.
+        bootstrap = {'schemaVersion': 1, 'kind': 'darshan.independent-bootstrap-receipt.v1',
+                     'siteName': validated['config']['siteName'], 'releaseId': validated['config']['releaseId'],
+                     'packageManifestSha256': digest(sums),
+                     'bootstrapFiles': {'deploy.sh': digest(temporary / 'deploy.sh'),
+                                        'Deploy-Player.exe': digest(temporary / 'Deploy-Player.exe')},
+                     'releasePublicKeySha256': validated['releasePin'],
+                     'qualificationPublicKeySha256': validated['gatePin'],
+                     'deliveryRequirement': 'Verify via independent approved channel BEFORE executing any delivered byte.'}
+        for source, value in validated['copyInputHashes'].items():
+            require(digest(regular(source)) == value, 'INPUT_CHANGED_DURING_ASSEMBLY')
+        for name in validated['bindings']['implementationFiles']:
+            if name in validated['bindings']['runtimeFiles']:
+                require(digest(temporary / 'runtime' / name) == validated['bindings']['runtimeFiles'][name], 'COPIED_SOURCE_PROVENANCE_MISMATCH')
+            require(digest(repo / name) == validated['bindings']['implementationFiles'][name], 'SOURCE_CHANGED_DURING_ASSEMBLY')
+        require(digest(validated['bundle'] / 'SHA256SUMS.txt') == validated['bindings']['bundleManifestSha256'],
+                'BUNDLE_CHANGED_DURING_ASSEMBLY')
+        publish_noreplace(temporary, destination)
+        return {'status': 'ASSEMBLED', 'output': str(destination), 'independentBootstrapReceipt': bootstrap}
+    except BaseException:
+        shutil.rmtree(temporary)
+        raise
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('command', choices=('plan', 'validate', 'generate'))
+    parser.add_argument('--config', required=True, type=pathlib.Path)
+    parser.add_argument('--release-trust-key', required=True, type=pathlib.Path)
+    parser.add_argument('--release-trust-sha256', required=True)
+    parser.add_argument('--gate-trust-key', required=True, type=pathlib.Path)
+    parser.add_argument('--gate-trust-sha256', required=True)
+    parser.add_argument('--output', type=pathlib.Path)
+    parser.add_argument('--signing-key', type=pathlib.Path)
+    args = parser.parse_args()
+    try:
+        v = validate(args.config, args.release_trust_key, args.release_trust_sha256,
+                     args.gate_trust_key, args.gate_trust_sha256)
+        if args.command == 'generate':
+            require(args.output is not None and args.signing_key is not None, 'OUTPUT_AND_EXTERNAL_SIGNER_REQUIRED')
+            result = generate(v, args.output, args.signing_key)
+        else:
+            result = {'status': 'READY', 'command': args.command, 'siteName': v['config']['siteName'],
+                      'releaseId': v['config']['releaseId'], 'requiredGates': list(GATES),
+                      'operations': sorted(OPERATIONS), 'targetActions': False, 'downloads': False,
+                      'offlinePayloadCount': len(v['payloads'])}
+        print(json.dumps(result, indent=2))
+        return 0
+    except (HandoffError, ClosureError, SemanticError, ContractError, OSError, ValueError, KeyError, TypeError, AttributeError, IndexError, subprocess.SubprocessError, tarfile.TarError) as error:
+        # Do not echo private paths, subprocess outputs, argv, source content or credentials.
+        reason = str(error) if isinstance(error, (HandoffError, ClosureError, SemanticError, ContractError)) else type(error).__name__
+        print(json.dumps({'status': 'BLOCKED', 'command': args.command, 'reason': reason,
+                          'handoffWritten': False, 'targetActions': False, 'downloads': False}))
+        return 2
+
+
+if __name__ == '__main__':
+    sys.exit(main())

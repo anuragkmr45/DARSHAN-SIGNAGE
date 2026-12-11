@@ -14,7 +14,17 @@ failure, a missing marker, stale pairing or a copied directory. Update preserves
 data by default; reset authorization names exact database/cache scope and site.
 
 A signed descriptor binds schema version, site, environment, release, host/address,
-HTTPS/WSS/service ports, transport trust, volumes and compatibility. Operation
+HTTPS/WSS/service ports, transport trust, volumes and compatibility.
+`tls.ca_sha256` means SHA-256 of the raw canonical
+`production/backend/certs/transport-ca.crt` file bytes, not an X509 or SPKI
+fingerprint. The canonical direct API family binds cms to
+CMS_PUBLIC_HOST/CMS_HTTPS_PORT, api to BACKEND_PRIVATE_HOST/API_HOST_PORT, media to
+MEDIA_PRIVATE_HOST/MEDIA_CONTROL_PORT, object_store to
+DATA_PRIVATE_HOST/MINIO_HOST_PORT, and optional live WSS to
+MEDIA_PRIVATE_HOST/MEDIA_SIGNAL_PORT. Handoff verification compares these with
+actual rendered ports, bind addresses, TLS configuration, CA copies and leaf
+certificate SAN/issuer/key identity. A CMS-proxy API or a different device alias
+requires an implemented explicit mapping; it is currently BLOCKED. Operation
 intent is separate; a resume/recover intent must bind the original transaction.
 QA uses existing isolated qa runtime. Staging and production use production
 runtime with distinct site/environment policy. Approval/waivers never propagate
@@ -130,7 +140,7 @@ Actual visible candidate playback and login/reboot are distinct qualification.
 
 ## 6. Canonical source and complete offline handoff
 
-Canonical new layout is deployment/{contract,discovery,assets,offline,windows,package}.
+Canonical new layout is deployment/{contract,discovery,recovery,assets,offline,windows,package}.
 Existing tested engine/role sources remain single-owned under scripts/single-vm
 and scripts/bundle during staged migration. Move asset dependencies by byte-identical
 copy with provenance and rendered-behavior tests; keep deploy/production until the

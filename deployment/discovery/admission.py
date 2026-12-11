@@ -3,6 +3,7 @@ import datetime
 
 from deployment.contract.site import (ContractError, SHA256, canonical_sha256, runtime_environment,
                                       validate_operation_intent, validate_site_descriptor)
+from deployment.capabilities import assess_runtime_capabilities
 
 
 def plan_operation(intent, descriptor, inventory, trust_receipt=None, now=None):
@@ -106,7 +107,10 @@ def plan_operation(intent, descriptor, inventory, trust_receipt=None, now=None):
             blockers.append('FRESH_LIVE_DISCOVERY_REQUIRED')
     result['plan_status'] = 'BLOCKED' if blockers else 'READY'
     if action not in ('verify', 'status'):
-        blockers.append('QUALIFIED_' + action.upper().replace('-', '_') + '_RUNTIME_ADAPTER_NOT_IMPLEMENTED')
+        coverage = assess_runtime_capabilities([action])
+        result['implementation_capability'] = coverage
+        if coverage['status'] != 'PASS':
+            blockers.append('QUALIFIED_' + action.upper().replace('-', '_') + '_RUNTIME_ADAPTER_NOT_IMPLEMENTED')
         if action == 'reset':
             blockers.append('EXISTING_RESET_ENGINE_IS_FIXED_STAGING_ONLY')
         result['required_gates'] = ['preservation-v1', 'transaction-crash-v1', 'recovery-modes-v1', 'lifecycle-final-commands-v1']

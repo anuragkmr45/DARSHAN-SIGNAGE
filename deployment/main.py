@@ -8,6 +8,7 @@ from pathlib import Path
 sys.dont_write_bytecode=True
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from deployment.contract import ACTIONS, ContractError, verify_inputs, validate_operation_intent
+from deployment.capabilities import READ_ONLY_OPERATIONS, get_runtime_adapter
 from deployment.discovery.inventory import collect_inventory
 from deployment.discovery.admission import plan_operation
 
@@ -29,6 +30,12 @@ def main():
   result['public_command']='deploy.sh';result['discovered_state']=inventory.get('state',inventory.get('classification'))
   result['installation_acceptance']='NOT RUN';result['desktop_playback']='NOT RUN'
   # Never route an unsupported action to the older fresh/replacement commands.
+  # Future registrations must use the same source-bound registry checked by the
+  # generator. No policy field or signed gate claim can create an implementation.
+  if result['status']=='PASS' and a.operation not in READ_ONLY_OPERATIONS:
+   adapter=get_runtime_adapter(a.operation)
+   result=adapter(package_path=a.package,intent=intent,descriptor=descriptor,
+                  inventory=inventory,trust_receipt=trust)
   print(json.dumps(result,indent=2));return 0 if result['status']=='PASS' else 2
  except OSError as error:
   print(json.dumps({'status':'BLOCKED','reason':'DISCOVERY_ACCESS_OR_TOOL_FAILURE','error_class':type(error).__name__,'runtime_actions_enabled':False}));return 2
