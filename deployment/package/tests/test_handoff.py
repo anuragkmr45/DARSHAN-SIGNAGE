@@ -177,6 +177,17 @@ class Fixture:
             'cache_snapshot_bounds': {'max_keys': 100, 'max_payload_bytes': 100000},
             'database_compatibility': None, 'legacy': None})
         sign(self.execution_path, self.key)
+        self.forward_path = write(self.root / 'update-forward.json', {
+            'schema_version':1, 'strategy':'COMPLETE_VERIFIED_NEW_RELEASE',
+            'site':self.site, 'environment':'staging', 'transaction_id':'fixture-update',
+            'from_release':'fixture-old-release', 'to_release':self.release,
+            'descriptor_sha256':h.canonical_sha256(h.read_json(descriptor)),
+            'execution_sha256':h.digest(self.execution_path),
+            'migration_manifest_sha256':'1'*64, 'schema_fingerprint_sha256':'2'*64,
+            'complete_schema_sha256':'3'*64,
+            'probe_deadline_ms':10000,
+            'object_bounds':{'max_buckets':20,'max_objects':100,'max_payload_bytes':100000}})
+        sign(self.forward_path, self.key)
         self.policy = write(self.root / 'site-policy.json', {'schemaVersion': 1, 'siteName': self.site,
             'releaseId': self.release, 'environment': 'staging', 'defaultSensitiveDistribution': 'deny',
             'sensitiveInputs': [{'role': name.split('/')[1], 'path': name, 'sha256': h.digest(path),
@@ -200,14 +211,16 @@ class Fixture:
             'windows/config.template.json': write(self.root / 'template.json', self.player_config),
             'windows/candidate-uninstaller.exe': write(self.root / 'candidate-uninstaller.exe', 'MZ SYNTHETIC UNINSTALLER ONLY'),
             'windows/retained-setup.exe': write(self.root / 'old-setup.exe', 'MZ SYNTHETIC RETAINED INSTALLER ONLY'),
-            'windows/recovery.json': write(self.root / 'recovery.json', {'schema_version': 2,
-                'driver': 'owned-user-nsis-v1', 'operation': 'update', 'site': self.site,
+            'windows/recovery.json': write(self.root / 'recovery.json', {'schema_version': 3,
+                'driver': 'owned-user-nsis-v2', 'operation': 'update', 'site': self.site,
                 'environment': 'staging', 'to_release': self.release, 'profile_schema': 'fixture-v1',
                 'profile_compatibility': 'PRESERVE_WITHOUT_MIGRATION', 'retained_installer': 'windows/retained-setup.exe',
                 'from_release': 'fixture-old-release', 'candidate_installer_sha256': h.digest(self.installer),
                 'candidate_uninstaller': 'windows/candidate-uninstaller.exe',
                 'original_cached_installer_sha256': 'a' * 64, 'original_uninstaller_sha256': 'b' * 64,
-                'installed_record_sha256': 'c' * 64, 'preserved_tasks': [],
+                'installed_record_sha256': 'c' * 64, 'preserved_tasks': [], 'managed_tasks': [],
+                'profile_preservation':'RETAIN_ORIGINAL_NATIVE_PROFILE',
+                'transport_expectations':{'server_release_id':'fixture-server','compatibility_generation':1,'maximum_age_seconds':60},
                 'program_root': 'C:\\Users\\Synthetic\\AppData\\Local\\Programs\\darshan-player',
                 'profile_root': 'C:\\Users\\Synthetic\\AppData\\Local\\DARSHAN\\Sites\\' + self.site,
                 'runtime_files': self.windows_files, 'target_machine': 'SYNTHETIC-WINDOWS',
@@ -238,7 +251,9 @@ class Fixture:
             'nativeHelperManifestSha256': h.digest(self.helper_manifest), 'windowsInstallerSha256': h.digest(self.installer),
             'linuxEntrypointSha256': h.digest(self.repo / 'deployment/deploy.sh'),
             'siteInputs': {'site/execution.json': h.digest(self.execution_path),
-                           'site/execution.json.sig': h.digest(Path(str(self.execution_path) + '.sig'))},
+                           'site/execution.json.sig': h.digest(Path(str(self.execution_path) + '.sig')),
+                           'site/update-forward-recovery.json':h.digest(self.forward_path),
+                           'site/update-forward-recovery.json.sig':h.digest(Path(str(self.forward_path)+'.sig'))},
             'semanticMapping': h.verify_mapping(self.bundle, h.read_json(self.bundle / 'CONFIGURATION_MANIFEST.json'),
                 h.read_json(descriptor), h.read_json, h.digest, self.player_config),
             'windowsAssets': {**{name: h.digest(path) for name, path in self.windows_assets.items()},
@@ -266,6 +281,7 @@ class Fixture:
             'windowsInstaller': {'path': str(self.installer), 'sha256': h.digest(self.installer), 'kind': 'full-nsis'},
             'prerequisites': str(self.prerequisite_path), 'gateReceipt': str(self.receipt_path),
             'linuxExecution': {'path': str(self.execution_path), 'assets': {}},
+            'updateForwardRecovery': {'path':str(self.forward_path)},
             'windowsDeployment': {'path': str(self.windows_descriptor),
                                   'retainedArtifact': {'path': str(self.retained_dir), 'sourceCommit': self.commit,
                                                        'releaseId': 'fixture-old-release'},
@@ -323,7 +339,8 @@ class Fixture:
             write(directory / 'docker-compose.yml', {'services':{service:{'image':'synthetic:never-run',
                 'env_file':['.env.production'], 'ports':ports, 'volumes':volumes, **extra}}})
         self.player_config = {'player':{'runtime':{'root':'@PROFILE@'}, 'backend':{'baseUrl':self.semantic_endpoints['api'],
-            'socketIoUrl':'wss://192.0.2.10:3000'}, 'transportTls':{'enabled':True,'strictCertificateValidation':True}}}
+            'socketIoUrl':'wss://192.0.2.10:3000'}, 'transportTls':{'enabled':True,'strictCertificateValidation':True},
+            'realtime':{'enabled':True,'signedAuthEnabled':True,'deviceNamespace':'/device'}}}
         write(self.bundle / 'production/electron/config.windows.json', self.player_config)
         write(self.bundle / 'production/cms/www/config/app-config.json', {'cms':{
             'api':{'baseUrl':self.semantic_endpoints['cms']}, 'realtime':{'socketBaseUrl':self.semantic_endpoints['cms']}}})
@@ -468,15 +485,17 @@ class Handoff(unittest.TestCase):
             with self.assertRaisesRegex(h.HandoffError, 'UNSUPPORTED_PUBLIC_RUNTIME_OPERATIONS'):
                 h.validate(fixture.config_path, fixture.pub, fixture.pin, fixture.gate_pub, fixture.gate_pin, fixture.repo)
 
-    def test_current_incomplete_lifecycle_blocks_authentic_signed_actual_gate_claims(self):
+    def test_incomplete_source_case_blocks_authentic_signed_actual_gate_claims(self):
         f = self.fixture
         self.assertEqual(h.assess_runtime_capabilities(h.OPERATIONS)['status'], 'PASS')
-        self.assertEqual(h.assess_complete_lifecycle()['status'], 'BLOCKED')
-        self.assertTrue(h.assess_complete_lifecycle()['unsupported_cases'])
         self.assertTrue(all(g['status'] == 'PASS' and g['evidenceClass'] == 'actual' for g in f.receipt['gates']))
         h.verify_signature(f.receipt_path, Path(str(f.receipt_path) + '.sig'), f.gate_pub)
-        with self.assertRaisesRegex(h.HandoffError, 'INCOMPLETE_SOURCE_LIFECYCLE_CASES'):
-            h.validate(f.config_path, f.pub, f.pin, f.gate_pub, f.gate_pin, f.repo)
+        # Model an unavailable source case explicitly. No signed operator claim
+        # may override it, whether other source adapters have since completed.
+        with patch('deployment.capabilities.INCOMPLETE_LIFECYCLE_CASES', ('fixture-unimplemented-case',)):
+            self.assertEqual(h.assess_complete_lifecycle()['status'], 'BLOCKED')
+            with self.assertRaisesRegex(h.HandoffError, 'INCOMPLETE_SOURCE_LIFECYCLE_CASES'):
+                h.validate(f.config_path, f.pub, f.pin, f.gate_pub, f.gate_pin, f.repo)
 
     def test_signed_complete_fixture_validates_and_assembles_once(self):
         fixture = self.fixture
@@ -625,7 +644,8 @@ class Handoff(unittest.TestCase):
         def validate(scenario=None, config=None):
             return h.verified_site_inputs(f.root, config or f.config, descriptor,
                 scenario or f.scenario, f.bundle, f.repo, f.pub, configuration)
-        self.assertEqual(set(validate()), {'site/execution.json', 'site/execution.json.sig'})
+        self.assertEqual(set(validate()), {'site/execution.json', 'site/execution.json.sig',
+            'site/update-forward-recovery.json', 'site/update-forward-recovery.json.sig'})
         mutations = [lambda x: x.update(schema_version=1), lambda x: x.update(descriptor_sha256='f' * 64),
             lambda x: x.update(manager='scripts/alternate-engine.sh'),
             lambda x: x['archives'].update(backend='runtime/bundle/transfer/cms.tgz'),
@@ -648,7 +668,7 @@ class Handoff(unittest.TestCase):
         finally:
             f.execution_path.write_bytes(original); sign(f.execution_path, f.key)
 
-    def test_native_plan_v2_rejects_labels_and_wrong_pins_or_roots(self):
+    def test_native_plan_v3_rejects_labels_and_wrong_pins_or_roots(self):
         f = self.fixture
         path = f.windows_assets['windows/recovery.json']
         original = path.read_bytes()
@@ -672,6 +692,70 @@ class Handoff(unittest.TestCase):
                                            f.installer, h.digest(f.installer))
         finally:
             path.write_bytes(original)
+
+    def test_forward_recovery_requires_signed_exact_context_and_complete_handoff_input(self):
+        f=self.fixture; original=f.forward_path.read_bytes(); saved_config=f.config_path.read_bytes()
+        descriptor=h.read_json(f.descriptor_path); configuration=h.read_json(f.bundle/'CONFIGURATION_MANIFEST.json')
+        def validate(config=None):
+            return h.verified_site_inputs(f.root,config or f.config,descriptor,f.scenario,f.bundle,f.repo,f.pub,configuration)
+        try:
+            self.assertIn('site/update-forward-recovery.json',validate())
+            for mutate in (lambda x:x.update(environment='production'),lambda x:x.update(execution_sha256='f'*64),
+                           lambda x:x.update(to_release='different'),lambda x:x.update(strategy='ROLLBACK_WITHOUT_RESTORE'),
+                           lambda x:x['object_bounds'].update(max_objects=True),lambda x:x.update(extra='unapproved')):
+                value=json.loads(original);mutate(value);write(f.forward_path,value);sign(f.forward_path,f.key)
+                with self.subTest(mutation=mutate),self.assertRaises(h.HandoffError):validate()
+            f.forward_path.write_bytes(original);sign(f.forward_path,f.key)
+            f.forward_path.write_bytes(original+b' ')
+            with self.assertRaisesRegex(h.HandoffError,'VERIFICATION_COMMAND_FAILED'):validate()
+            f.forward_path.write_bytes(original);sign(f.forward_path,f.key)
+            changed=copy.deepcopy(f.config);changed.pop('updateForwardRecovery');write(f.config_path,changed)
+            with self.assertRaisesRegex(h.HandoffError,'COMPLETE_HANDOFF_UPDATE_RECOVERY_STRATEGY_REQUIRED'):f.validate()
+        finally:
+            f.forward_path.write_bytes(original);sign(f.forward_path,f.key);f.config_path.write_bytes(saved_config)
+
+    def test_ordinary_adoption_consumes_exact_native_identity_report(self):
+        f=self.fixture;path=f.windows_assets['windows/recovery.json'];original=path.read_bytes()
+        config=copy.deepcopy(f.config);recovery=json.loads(original)
+        recovery.pop('installed_record_sha256');recovery['adoption_report']='windows/adoption.json'
+        report={'schema_version':1,'mode':'EXPLICIT_NATIVE_DISCOVERY',
+            'binding':{k:recovery[k] for k in ('sid','site','environment','program_root','profile_root','profile_schema')},
+            'full_installer_sha256':h.digest(f.windows_assets['windows/retained-setup.exe']),
+            'native_discovery_sha256':'b'*64,
+            'identity':{k:'c'*64 for k in ('auth_serial_sha256','device_id_sha256','certificate_der_sha256',
+                'private_key_sha256','identity_ca_sha256','credential_sha256','device_state_sha256','cert_meta_sha256')}}
+        report['binding']['release']=recovery['from_release']
+        asset=f.root/'adoption-native-shape.json'
+        config['windowsDeployment']['assets']['windows/adoption.json']=str(asset)
+        def validate():
+            return h.verified_windows_adapter(f.repo,f.root,config,h.read_json(f.descriptor_path),f.installer,h.digest(f.installer))
+        try:
+            write(path,recovery);write(asset,report);validate()
+            missing=copy.deepcopy(report);missing['identity'].pop('auth_serial_sha256');write(asset,missing)
+            with self.assertRaisesRegex(h.HandoffError,'WINDOWS_NATIVE_IDENTITY_BINDINGS_REQUIRED'):validate()
+        finally:path.write_bytes(original)
+
+    def test_managed_launch_policy_binds_only_verified_runtimes_and_transaction_manifests(self):
+        f=self.fixture; recovery=h.read_json(f.windows_assets['windows/recovery.json'])
+        runtime=h.read_json(f.windows_descriptor)['runtime']; descriptor=h.read_json(f.descriptor_path)
+        task='\\DARSHAN-fixture';recovery['managed_tasks']=[{'name':task}]
+        retained=h.digest(f.windows_assets['windows/retained-setup.exe'])
+        policy={'schema_version':1,**{k:recovery[k] for k in ('sid','site','environment','program_root','profile_root')},
+            'managed_task':task,'runtime_sets':[
+                {'release':f.release,'full_installer_sha256':h.digest(f.installer),'uninstaller_sha256':runtime['uninstaller_sha256'],'files':runtime['files']},
+                {'release':recovery['from_release'],'full_installer_sha256':retained,'uninstaller_sha256':recovery['original_uninstaller_sha256'],'files':recovery['runtime_files']}],
+            'transactions':[{'schema_version':1,'transaction_id':'fixture-update','site':f.site,'environment':'staging',
+                'sid':recovery['sid'],'release':f.release,'manifest_sha256':'@CURRENT_MANIFEST@','adopt_profile':True}]}
+        path=f.root/'managed-launch-fixture.json'
+        def validate():h.verified_managed_launch(path,recovery,runtime,h.digest(f.installer),descriptor,retained)
+        write(path,policy);validate()
+        for mutate in (lambda x:x.update(status='QUALIFIED'),lambda x:x.update(managed_task='\\Unknown'),
+                       lambda x:x['runtime_sets'][0]['files'].update({'resources/app.asar':'0'*64}),
+                       lambda x:x['transactions'][0].update(release=recovery['from_release']),
+                       lambda x:x['transactions'][0].update(adopt_profile=False),
+                       lambda x:x['transactions'][0].update(manifest_sha256='unsigned')):
+            changed=copy.deepcopy(policy);mutate(changed);write(path,changed)
+            with self.subTest(mutation=mutate),self.assertRaises(h.HandoffError):validate()
 
     def test_signed_continuation_assets_have_exact_context_and_independent_import_pin(self):
         f = self.fixture
@@ -703,6 +787,7 @@ class Handoff(unittest.TestCase):
         config = {**f.config, 'continuation':{'path':str(path), 'assets':{
             'site/import-policy.json':str(policy), 'site/import-policy.sig':str(policy) + '.sig',
             'site/import-authority.pem':str(f.gate_pub)}}}
+        config.pop('updateForwardRecovery',None) # Exact R2 bridge has its own signed historical recovery policy.
         def validate():
             return h.verified_site_inputs(f.root, config, descriptor, f.scenario, f.bundle, f.repo, f.pub,
                                          h.read_json(f.bundle / 'CONFIGURATION_MANIFEST.json'))
@@ -835,7 +920,9 @@ class SemanticMapping(unittest.TestCase):
     def test_resigned_descriptor_cannot_turn_direct_api_into_cms_proxy(self):
         fixture = self.fixture
         paths = [fixture.root / 'descriptor.json', fixture.root / 'descriptor.json.sig', fixture.policy,
-                 Path(str(fixture.policy) + '.sig')]
+                 Path(str(fixture.policy) + '.sig'), fixture.execution_path,
+                 Path(str(fixture.execution_path) + '.sig'), fixture.forward_path,
+                 Path(str(fixture.forward_path) + '.sig')]
         original = {path:path.read_bytes() for path in paths}
         try:
             descriptor = h.read_json(paths[0])
@@ -847,6 +934,17 @@ class SemanticMapping(unittest.TestCase):
             policy['descriptor']['sha256'] = h.digest(paths[0])
             write(fixture.policy, policy)
             sign(fixture.policy, fixture.key)
+            # Keep the other signed authorities coherent so this case reaches
+            # the endpoint-family verifier rather than an earlier binding gate.
+            execution = h.read_json(fixture.execution_path)
+            execution['descriptor_sha256'] = h.canonical_sha256(descriptor)
+            write(fixture.execution_path, execution)
+            sign(fixture.execution_path, fixture.key)
+            strategy = h.read_json(fixture.forward_path)
+            strategy.update(descriptor_sha256=h.canonical_sha256(descriptor),
+                            execution_sha256=h.digest(fixture.execution_path))
+            write(fixture.forward_path, strategy)
+            sign(fixture.forward_path, fixture.key)
             with self.assertRaisesRegex(h.SemanticError, 'API_FAMILY_MAPPING_UNSUPPORTED'):
                 fixture.validate()
         finally:

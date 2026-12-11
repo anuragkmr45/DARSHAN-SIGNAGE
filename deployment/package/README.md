@@ -68,6 +68,7 @@ input paths. Required input fields are:
 | `componentSourceCommits` | Explicit original clean artifact source commits for those four components; these may precede the deployment implementation commit |
 | `sitePolicy` | Signed JSON, with sibling `.sig`, binding exact sensitive input policy and descriptor |
 | `linuxExecution` | `path` to signed execution v2 JSON (sibling `.sig`), `assets: {}`; static payloads use canonical paths already in the closure |
+| `updateForwardRecovery` | Signed `path` (sibling `.sig`) to exact forward strategy v1; required for a complete handoff with update support. Binds transaction, original/new release, descriptor/execution hashes, canonical new migration/schema fingerprints, explicit probe deadline and object bounds. Independent recovery evidence is still required |
 | `continuation` | Optional signed R2 continuation v1 JSON `path` (sibling `.sig`) and exact explicitly referenced `site/...` import-policy/signature/public-key `assets` |
 | `nativeHelper` | `path` to actual `Deploy-Player.exe` and `manifestPath` |
 | `windowsInstaller` | `path`, exact `sha256`, `kind: "full-nsis"`; must occur in verified Player export and canonical bundle |
@@ -79,16 +80,16 @@ The matching native helper manifest requires `contractSchemaVersion: 1`,
 `sourceCommit`, `releaseId`, `architecture: "x64"`, `targetFramework:
 ".NETFramework,Version=v4.6.2"`, `executableSha256`, `installerSha256` and
 `embeddedReleasePublicKeySha256`. The helper source and actual native tests are
-also bound by the gate receipt. `build.cmd` and all seven compiled C# source files
+also bound by the gate receipt. `build.cmd` and all ten compiled C# source files
 are mandatory provenance, while only the compiled helper ships. An MZ prefix is only a file-shape check; actual
 native qualification is mandatory and cannot be replaced by it.
 
 The [Windows adapter descriptor](../windows/README.md) must reference
 `site/descriptor.json`, the exact full installer at `windows/<filename>`, complete
 installed runtime hashes (EXE, ASAR and native cache guard included), a compatible
-profile config template and a version-2 native effect plan at `recovery_report`.
+profile config template and a version-3 native effect plan at `recovery_report`.
 The Windows descriptor remains schema 1. The plan requires driver
-`owned-user-nsis-v1`, explicit fresh/update operation, exact site/environment/
+`owned-user-nsis-v2`, explicit fresh/update operation, exact site/environment/
 release, target machine/OS/SID, derived user program/profile roots, compatible
 profile schema, candidate full-installer pin, manifested candidate uninstaller
 matching `runtime.uninstaller_sha256`, original cached installer pin (or ABSENT
@@ -98,8 +99,13 @@ must be supplied in `windowsDeployment.assets`; its keys must exactly match the
 plan/template's referenced assets, so unreferenced supplements are refused.
 Update additionally requires the
 original release, complete original runtime file map, original uninstaller and
-protected installed-record hashes, retained full installer and non-ABSENT cache
-pin. `windowsDeployment.retainedArtifact` must provide
+either a protected installed-record hash or explicit native-discovery adoption
+report, retained full installer and non-ABSENT cache pin. Exactly one installed
+record/adoption path is permitted. The signed plan also declares complete managed
+and preserved task scopes, same-volume original-profile retention and actual
+authenticated transport expectations. Unsupported custom or administrator-owned
+tasks remain blocked. A complete handoff pins the expected Backend release;
+transport compatibility does not require rebuilding unchanged Backend code. `windowsDeployment.retainedArtifact` must provide
 the old verified Player export's `path`, `releaseId` and `sourceCommit`; the
 retained installer must be present in its valid canonical artifact manifest,
 which is copied as signed provenance. The generator does not manufacture recovery reports,
@@ -195,7 +201,7 @@ private files are never copied. Source must be committed and clean.
 `deployment/main.py`, shared `deployment/capabilities.py`, Linux execution and
 continuation modules, direct
 contract/discovery/offline Python modules, recovery `__init__.py`/`crypto.py`/
-`evidence.py`/`preflight.py` verifiers, and the required non-test Linux
+`evidence.py`/`preflight.py`/`forward.py` verifiers, and the required non-test Linux
 single-vm engine Python/shell/SQL files. Only this map is copied beneath `runtime/`.
 Windows C# sources, build scripts, test/fixture code (including local SID/QA
 paths), generator/build/export tooling, recovery producer/signing tooling and duplicate
@@ -258,3 +264,17 @@ refuse signed `PASS` / `actual` gate claims.
 The positive fixture also patches complete-lifecycle assessment with an explicit
 SIMULATED binding. A separate test leaves the current case assessment unmocked
 and requires refusal despite authentic signed PASS/actual gate labels.
+
+## Optional native managed launch
+
+A schema-3 Windows effect plan may reference a manifested `managed_launch` policy.
+It binds the exact SID/site/environment, effective program/profile roots, one
+owned limited-user task, the complete verified candidate/retained runtime maps
+and exact transaction bindings. The current transaction may use the literal
+`@CURRENT_MANIFEST@`, resolved only to the independently verified enclosing
+manifest hash; historical transactions require exact digests. This avoids a
+self-referential manifest without creating a trust override. The task's fixed
+manifest-digest file remains private user-owned input. No policy can authorize an
+unknown executable, runtime set or transaction. Managed launch and native task
+preservation require actual current-helper acceptance, independently of generator
+fixture validation.

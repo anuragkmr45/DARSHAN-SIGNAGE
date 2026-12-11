@@ -21,6 +21,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'deployment/offline'))
 from deployment.contract.site import validate_site_descriptor, canonical_sha256, ContractError
+from deployment.recovery.forward import validate_strategy as validate_forward_strategy
 from deployment.capabilities import assess_runtime_capabilities, assess_complete_lifecycle
 from semantic_mapping import SemanticError, verify_mapping
 from prerequisites import ClosureError, digest, regular, safe_relative, validate_closure
@@ -155,12 +156,13 @@ RUNTIME_LINUX_FILES = frozenset((
     'deployment/contract/trust.py', 'deployment/discovery/__init__.py', 'deployment/discovery/inventory.py',
     'deployment/discovery/admission.py', 'deployment/offline/prerequisites.py',
     'deployment/recovery/__init__.py', 'deployment/recovery/crypto.py', 'deployment/recovery/evidence.py',
-    'deployment/recovery/preflight.py'))
+    'deployment/recovery/preflight.py', 'deployment/recovery/forward.py'))
 
 WINDOWS_BUILD_FILES = frozenset('deployment/windows/' + name for name in (
     'build.cmd', 'src/DeploymentCore.cs', 'src/DeployPlayer.cs', 'src/OwnedFreshNsis.cs',
     'src/PreservationAdmission.cs', 'src/NativePreservation.cs', 'src/OwnedPairedNsis.cs',
-    'src/NativeDoctorAcceptance.cs'))
+    'src/NativeDoctorAcceptance.cs', 'src/NativeProfileAdoption.cs',
+    'src/ProfileCheckpoint.cs', 'src/ManagedTaskLease.cs'))
 BACKEND_RECOVERY_FILES = frozenset(('deployment/__init__.py', 'deployment/recovery/__init__.py',
     'deployment/recovery/crypto.py', 'deployment/recovery/evidence.py', 'deployment/recovery/preflight.py',
     'scripts/single-vm/database_fingerprint.py'))
@@ -415,6 +417,27 @@ def verified_site_inputs(base, config, descriptor, scenario, bundle, repo, relea
             bool(legacy['containers']) and isinstance(legacy['files'], dict) and bool(legacy['files']),
             'EXECUTION_LEGACY_SCOPE_INVALID')
     result = {'site/execution.json': path, 'site/execution.json.sig': signature}
+    forward = config.get('updateForwardRecovery')
+    if forward is not None:
+        require(isinstance(forward, dict) and set(forward) == {'path'},
+                'EXPLICIT_UPDATE_FORWARD_RECOVERY_INPUT_REQUIRED')
+        forward_path = regular(configured_path(base, forward['path']))
+        forward_signature = regular(pathlib.Path(str(forward_path) + '.sig'))
+        verify_signature(forward_path, forward_signature, release_key)
+        strategy = read_json(forward_path)
+        tx, previous = strategy.get('transaction_id'), strategy.get('from_release')
+        require(isinstance(tx, str) and re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,100}', tx) and
+                isinstance(previous, str) and re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,127}', previous) and
+                previous != descriptor['release'], 'FORWARD_RECOVERY_ORIGINAL_TRANSACTION_REQUIRED')
+        try:
+            validate_forward_strategy(strategy, descriptor=descriptor, transaction_id=tx,
+                                      from_release=previous, execution_sha256=digest(path))
+        except ContractError as error:
+            raise HandoffError(str(error)) from None
+        if compatibility is not None:
+            require(previous == compatibility['from_release'], 'FORWARD_ORIGINAL_RELEASE_COMPATIBILITY_MISMATCH')
+        result.update({'site/update-forward-recovery.json': forward_path,
+                       'site/update-forward-recovery.json.sig': forward_signature})
     continuation = config.get('continuation')
     if continuation is not None:
         require(isinstance(continuation, dict) and set(continuation) == {'path', 'assets'},
@@ -609,11 +632,14 @@ def verified_windows_adapter(repo, base, config, descriptor, installer, installe
     recovery = read_json(result[adapter['recovery_report']])
     fields = {'schema_version', 'driver', 'operation', 'sid', 'site', 'environment', 'target_machine', 'os_version',
               'to_release', 'profile_schema', 'profile_compatibility', 'program_root', 'profile_root',
-              'candidate_installer_sha256', 'candidate_uninstaller', 'original_cached_installer_sha256', 'preserved_tasks'}
-    paired = {'from_release', 'retained_installer', 'runtime_files', 'original_uninstaller_sha256', 'installed_record_sha256'}
-    require(fields <= set(recovery) and set(recovery) <= fields | paired and
-            type(recovery.get('schema_version')) is int and recovery['schema_version'] == 2 and
-            recovery.get('driver') == 'owned-user-nsis-v1' and recovery.get('operation') in ('fresh', 'update'),
+              'candidate_installer_sha256', 'candidate_uninstaller', 'original_cached_installer_sha256', 'preserved_tasks', 'managed_tasks'}
+    paired = {'from_release', 'retained_installer', 'runtime_files', 'original_uninstaller_sha256',
+              'profile_preservation', 'transport_expectations'}
+    adoption = {'installed_record_sha256', 'adoption_report'}
+    launch = {'managed_launch'}
+    require(fields <= set(recovery) and set(recovery) <= fields | paired | adoption | launch and
+            type(recovery.get('schema_version')) is int and recovery['schema_version'] == 3 and
+            recovery.get('driver') == 'owned-user-nsis-v2' and recovery.get('operation') in ('fresh', 'update'),
             'WINDOWS_NATIVE_EFFECT_PLAN_REQUIRED')
     require(recovery.get('site') == descriptor['site'] and
             recovery.get('environment') == descriptor['environment'] and recovery.get('to_release') == descriptor['release'] and
@@ -644,26 +670,81 @@ def verified_windows_adapter(repo, base, config, descriptor, installer, installe
             not any(ord(c) < 32 for c in t) for t in tasks) and
             len({t.casefold() for t in tasks}) == len(tasks), 'WINDOWS_PRESERVED_TASK_SCOPE_INVALID')
     referenced = {profile['config_template'], adapter['recovery_report'], recovery['candidate_uninstaller']}
+    managed = recovery['managed_tasks']
+    require(isinstance(managed, list), 'WINDOWS_EXPLICIT_MANAGED_TASK_SCOPE_REQUIRED')
+    names=set()
+    for task in managed:
+        require(isinstance(task,dict) and set(task)=={'name','xml_sha256','security_sha256','action_asset','arguments_sha256'} and
+                task['name'] in tasks and task['name'].casefold() not in names and
+                all(isinstance(task[k],str) and HASH.fullmatch(task[k]) for k in ('xml_sha256','security_sha256','arguments_sha256')),
+                'WINDOWS_MANAGED_TASK_BINDINGS_INVALID')
+        names.add(task['name'].casefold());asset=task['action_asset']
+        if asset=='Deploy-Player.exe':
+            require(file_prefix(regular(configured_path(base,config['nativeHelper']['path'])))==b'MZ',
+                    'WINDOWS_MANAGED_BOOTSTRAP_IMAGE_REQUIRED')
+        else:
+            require(asset in result and asset.lower().endswith('.exe') and file_prefix(result[asset])==b'MZ',
+                    'WINDOWS_MANAGED_NATIVE_ACTION_ASSET_REQUIRED')
+            referenced.add(asset)
     if 'transport_ca_asset' in profile:
         referenced.add(profile['transport_ca_asset'])
     if recovery['operation'] == 'update':
         referenced.add(recovery.get('retained_installer'))
+        if 'adoption_report' in recovery:referenced.add(recovery['adoption_report'])
+    if 'managed_launch' in recovery:referenced.add(recovery['managed_launch'])
     require(set(assets) == referenced, 'WINDOWS_UNREFERENCED_ASSET')
     for name in (profile['config_template'], adapter['recovery_report']):
         scan_public_evidence(result[name])
     if recovery['operation'] == 'fresh':
-        require(set(recovery) == fields and not supplied.get('retainedArtifact'), 'FRESH_PLAN_HAS_PAIRED_STATE')
+        require(set(recovery) == fields | (launch & set(recovery)) and not supplied.get('retainedArtifact'), 'FRESH_PLAN_HAS_PAIRED_STATE')
+        if 'managed_launch' in recovery:
+            verified_managed_launch(result[recovery['managed_launch']], recovery, runtime, installer_hash,
+                                    descriptor, None)
         return result
-    require(set(recovery) == fields | paired and cached != 'ABSENT' and
+    require(fields | paired <= set(recovery) and len(set(recovery)&adoption)==1 and cached != 'ABSENT' and
             recovery['from_release'] != descriptor['release'] and
             isinstance(recovery['from_release'], str) and
             re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,127}', recovery['from_release']) and
             all(isinstance(recovery[k], str) and HASH.fullmatch(recovery[k])
-                for k in ('original_uninstaller_sha256', 'installed_record_sha256')),
+                for k in ('original_uninstaller_sha256',)) and
+            recovery['profile_preservation']=='RETAIN_ORIGINAL_NATIVE_PROFILE',
             'WINDOWS_PAIRED_EFFECT_PLAN_BINDINGS_REQUIRED')
+    expectation=recovery['transport_expectations']
+    require(isinstance(expectation,dict) and set(expectation)=={'server_release_id','compatibility_generation','maximum_age_seconds'} and
+            isinstance(expectation['server_release_id'],str) and 0<len(expectation['server_release_id'])<=128 and
+            type(expectation['compatibility_generation']) is int and expectation['compatibility_generation']>=1 and
+            type(expectation['maximum_age_seconds']) is int and 1<=expectation['maximum_age_seconds']<=120,
+            'WINDOWS_SIGNED_PAIRED_TRANSPORT_EXPECTATIONS_REQUIRED')
+    realtime=template['player'].get('realtime')
+    require(isinstance(realtime,dict) and realtime.get('enabled') is True and realtime.get('signedAuthEnabled') is True and
+            realtime.get('deviceNamespace')=='/device','WINDOWS_SIGNED_DEVICE_PROTOCOL_REQUIRED')
+    if 'installed_record_sha256' in recovery:
+        require(isinstance(recovery['installed_record_sha256'],str) and HASH.fullmatch(recovery['installed_record_sha256']),
+                'WINDOWS_INSTALLED_RECORD_PIN_REQUIRED')
+    else:
+        report=read_json(result[recovery['adoption_report']])
+        require(set(report)=={'schema_version','mode','binding','full_installer_sha256','native_discovery_sha256','identity'} and
+                type(report['schema_version']) is int and report['schema_version']==1 and report['mode']=='EXPLICIT_NATIVE_DISCOVERY' and
+                isinstance(report['native_discovery_sha256'],str) and HASH.fullmatch(report['native_discovery_sha256']),
+                'WINDOWS_SIGNED_NATIVE_ADOPTION_REPORT_REQUIRED')
+        binding=report['binding']
+        require(isinstance(binding,dict) and set(binding)=={'sid','site','environment','release','program_root','profile_root','profile_schema'} and
+                all(binding[k]==recovery[k] for k in ('sid','site','environment','program_root','profile_root','profile_schema')) and
+                binding['release']==recovery['from_release'],'WINDOWS_ADOPTION_CONTEXT_MISMATCH')
+        identity=report['identity']
+        require(isinstance(identity,dict) and set(identity)=={'auth_serial_sha256','device_id_sha256','certificate_der_sha256','private_key_sha256',
+                'identity_ca_sha256','credential_sha256','device_state_sha256','cert_meta_sha256'} and
+                all(isinstance(v,str) and (HASH.fullmatch(v) or (k in ('credential_sha256','cert_meta_sha256') and v=='ABSENT')) for k,v in identity.items()),
+                'WINDOWS_NATIVE_IDENTITY_BINDINGS_REQUIRED')
+        scan_public_evidence(result[recovery['adoption_report']])
     retained = recovery.get('retained_installer')
     require(retained in result and retained.lower().endswith('.exe') and file_prefix(result[retained]) == b'MZ' and
             digest(result[retained]) != installer_hash, 'WINDOWS_MATCHING_RETAINED_INSTALLER_REQUIRED')
+    if 'adoption_report' in recovery:
+        require(report['full_installer_sha256']==digest(result[retained]),'WINDOWS_ADOPTION_INSTALLER_PIN_MISMATCH')
+    if 'managed_launch' in recovery:
+        verified_managed_launch(result[recovery['managed_launch']], recovery, runtime, installer_hash,
+                                descriptor, digest(result[retained]))
     retained_artifact = supplied.get('retainedArtifact', {})
     retained_root = configured_path(base, retained_artifact.get('path'))
     retained_manifest = read_json(retained_root / 'ARTIFACT_MANIFEST.json')
@@ -684,6 +765,42 @@ def verified_windows_adapter(repo, base, config, descriptor, installer, installe
     require(len({n.casefold() for n in recovery['runtime_files']}) == len(recovery['runtime_files']),
             'WINDOWS_RETAINED_RUNTIME_PATH_COLLISION')
     return result
+
+
+def verified_managed_launch(path, recovery, runtime, installer_hash, descriptor, retained_hash):
+    """Validate signed native launch scope; no task or process is operated here."""
+    value=read_json(path)
+    require(set(value)=={'schema_version','sid','site','environment','program_root','profile_root','managed_task',
+                         'runtime_sets','transactions'} and type(value['schema_version']) is int and value['schema_version']==1,
+            'WINDOWS_MANAGED_LAUNCH_POLICY_REQUIRED')
+    require(all(value[k]==recovery[k] for k in ('sid','site','environment','program_root','profile_root')) and
+            value['managed_task'] in [task['name'] for task in recovery['managed_tasks']],
+            'WINDOWS_MANAGED_LAUNCH_CONTEXT_MISMATCH')
+    expected={descriptor['release']:{'release':descriptor['release'],'full_installer_sha256':installer_hash,
+              'uninstaller_sha256':runtime['uninstaller_sha256'],'files':runtime['files']}}
+    if retained_hash is not None:
+        previous=recovery['from_release'];expected[previous]={'release':previous,'full_installer_sha256':retained_hash,
+            'uninstaller_sha256':recovery['original_uninstaller_sha256'],'files':recovery['runtime_files']}
+    sets=value['runtime_sets']
+    require(isinstance(sets,list) and len(sets)==len(expected) and all(isinstance(item,dict) and
+            set(item)=={'release','full_installer_sha256','uninstaller_sha256','files'} for item in sets) and
+            len({item['release'] for item in sets})==len(sets) and
+            {item['release']:item for item in sets}==expected,'WINDOWS_MANAGED_LAUNCH_RUNTIME_MISMATCH')
+    transactions=value['transactions'];seen=set()
+    require(isinstance(transactions,list) and bool(transactions),'WINDOWS_MANAGED_LAUNCH_TRANSACTIONS_REQUIRED')
+    for binding in transactions:
+        require(isinstance(binding,dict) and {'schema_version','transaction_id','site','environment','release','manifest_sha256','sid'}<=set(binding) and
+                set(binding)<={'schema_version','transaction_id','site','environment','release','manifest_sha256','sid','adopt_profile'} and
+                type(binding['schema_version']) is int and binding['schema_version']==1 and
+                all(binding[k]==value[k] for k in ('site','environment','sid')) and binding['release'] in expected and
+                isinstance(binding['transaction_id'],str) and re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,127}',binding['transaction_id']) and
+                binding['transaction_id'] not in seen and ('adopt_profile' not in binding or binding['adopt_profile'] is True) and
+                isinstance(binding['manifest_sha256'],str) and
+                (HASH.fullmatch(binding['manifest_sha256']) or
+                 (binding['manifest_sha256']=='@CURRENT_MANIFEST@' and binding['release']==descriptor['release'])),
+                'WINDOWS_MANAGED_LAUNCH_TRANSACTION_BINDING_INVALID')
+        seen.add(binding['transaction_id'])
+    scan_public_evidence(path)
 
 
 def scan_public_evidence(path):
@@ -759,6 +876,8 @@ def validate(config_path, release_key, release_pin, gate_key, gate_pin, repo=ROO
             set(descriptor['policy']['allowed_actions']) == set(scenario['operations']),
             'DESCRIPTOR_IDENTITY_OR_OPERATION_MISMATCH')
     site_inputs = verified_site_inputs(base, config, descriptor, scenario, bundle, repo, release_key, configuration)
+    require('update' not in scenario['operations'] or 'site/update-forward-recovery.json' in site_inputs,
+            'COMPLETE_HANDOFF_UPDATE_RECOVERY_STRATEGY_REQUIRED')
     helper_config = config.get('nativeHelper', {})
     helper = regular(configured_path(base, helper_config.get('path')))
     helper_manifest_path = regular(configured_path(base, helper_config.get('manifestPath')))
