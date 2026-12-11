@@ -9,6 +9,8 @@ The public source driver is implemented; qualified public release remains **BLOC
 | Historical native fresh/paired effects | Passed older bounded cohorts; immutable records do not qualify current source |
 | Ordinary canonical paired adoption | Explicit signed native discovery + old runtime/registration/identity admission; no prior synthetic ownership marker |
 | Paired profile recovery | Same-volume original native hold + private copy; unchanged credentials/durable work required before inverse effects |
+| Cached installer / declared shortcut hold v2 | Explicit protected-Access pre/post native receipts; exact held entry before effects; exact original Access/creation/native restoration |
+| New fresh program root cleanup | Terminal-install-bound exact root ID/security/attributes/streams; pinned empty-only removal after terminal uninstall; final ABSENT required |
 | Enabled normal-user task with fixed native helper | Actual disposable suspend/restore twice passed, exact original XML/security; startup separately measured |
 | Canonical Electron Windows login item | Full typed Run/StartupApproved preservation; no ambient selector or login item written |
 | Signed managed profile launch | Same helper validates task/policy/runtime/profile/terminal receipts and serializes Player lifetime; explicit opt-in can resolve a signed same-scope successor retained under actual terminal journals |
@@ -74,3 +76,7 @@ Doctor attempt seal. A recovered adopted original uses its signed Inspect
 candidate's new file IDs. Missing security authority and key/CA/credential/auth
 serial/config drift block before Electron. Older reports without the required
 projection do not authorize this new path.
+
+File-hold v2 uses explicit recorded temporary Access-DACL protection and exact native pre/post/restore receipts; later security drift is not a permitted rename normalization. Recovery requires the original complete native file identity, including original security and creation time. Known empty fresh program roots are removed nonrecursively through their recorded native identity after terminal uninstall; unknown content, root streams, swapped directories and receipt gaps block deletion. A paired pre-install interruption restores admitted holds without running the retained installer.
+
+The actual helper from commit37a3add installed the current payload but failed its PE version check; its first public inverse also refused changed held metadata. That historical cohort was reconciled with separately recorded QA effects and public readback, and does not qualify a public inverse. The corrected source has 84 core, 27 native collector and 32 native hold/empty-root fixtures; actual current-source public effects remain a separate required matrix. Actual37 security-change causality remains unresolved.

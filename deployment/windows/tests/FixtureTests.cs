@@ -85,6 +85,9 @@ internal static class FixtureTests {
         if (args.Length == 2 && args[0] == "--native-child") { Thread.Sleep(Int32.Parse(args[1])); return 0; }
         if (args.Length != 1) return 2; root = Path.GetFullPath(args[0]); Directory.CreateDirectory(root);
         try {
+            Test("measured retained and current PE version pair accepted", () => OwnedPairedNsis.RequireMeasuredPeVersions("1.0.0.0", "1.0.0"));
+            Test("unmeasured PE product version refused", () => { Refused("NSIS_GENERATED_REGISTRATION_VERSION_UNSUPPORTED", () => OwnedPairedNsis.RequireMeasuredPeVersions("1.0.0", "1.0.0")); Refused("NSIS_GENERATED_REGISTRATION_VERSION_UNSUPPORTED", () => OwnedPairedNsis.RequireMeasuredPeVersions("1.0.1.0", "1.0.0")); });
+            Test("unmeasured PE file version refused", () => { Refused("NSIS_GENERATED_REGISTRATION_VERSION_UNSUPPORTED", () => OwnedPairedNsis.RequireMeasuredPeVersions("1.0.0.0", "1.0.0.0")); Refused("NSIS_GENERATED_REGISTRATION_VERSION_UNSUPPORTED", () => OwnedPairedNsis.RequireMeasuredPeVersions("1.0.0.0", "1.0.1")); });
             Test("read-only inspection rejects activation arguments before package or profile access", () => { Equal(20, NativeProfileInspection.Run(new[] { "--execute" })); Equal(20, NativeProfileInspection.Run(new[] { "--operation", "update" })); });
             Test("inspection evidence cannot mutate an observed native root", () => {
                 string owned = Fresh("inspect-overlap"); File.WriteAllText(Path.Combine(owned, "sentinel"), "retain"); string before = CanonicalValue.Hash(NativePreservation.NormalizedTree(owned));

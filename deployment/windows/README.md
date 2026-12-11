@@ -336,14 +336,31 @@ installer, exact old runtime file manifest, proven profile compatibility and
 actual registry/shortcut restoration. The public driver implements this narrow
 signed scope; its actual source/build/runtime cohort must be identified
 separately. Bounded fresh effects use native uninstall only when original
-registrations/shortcuts were absent. A same-volume hold retains the original
-cached installer file ID, ACL, streams and timestamps; recovery accepts only
-known pinned cache bytes before replacing them with the held original. The
+registrations/shortcuts were absent. File-hold v2 records the complete original
+native entry, deliberately protects its Access inheritance while preserving all
+ACE permissions and owner/group, and records the exact protected entry before
+and after the same-volume move. Every later effect requires the complete held
+entry to match. Recovery restores only the recorded Access descriptor and any
+creation-time change caused by returning the original inode to its old name;
+the complete original native entry must then match exactly. Missing protection
+or move receipts and changed bytes, streams, links, IDs, ACLs or other metadata
+block rather than authorize a metadata repair. Existing legacy receipts remain
+unchanged; an already exact restored original can be verified read-only, while
+a legacy held file without the new phase evidence remains blocked. The
 paired adapter retains exact owned shortcut identities, invokes the pinned old
 full installer once, restores held shortcuts and compares recursive typed
 registration, profile and launch state. It never imports registry snapshots or
 blindly replays terminal or uncertain installer effects. Unknown registration,
 profile compatibility, credentials or durable work remain explicit refusals.
+
+New fresh installs also record the installed program root's native identity,
+security, attributes and streams against the actual terminal install receipt.
+After a known terminal uninstall, recovery can remove only that same empty root
+through a pinned native delete handle. A swapped root, unknown child or stream,
+missing ownership receipt or uncertain child is preserved and blocks recovery.
+The final new fresh baseline requires the program root to be absent. Native
+file-hold and empty-directory fixtures exercise these guards without NSIS or a
+real profile; current public install/recovery qualification is a separate gate.
 
 The final public acceptance record must distinguish the unchanged ordinary
 portable baseline, a disposable ordinary NSIS seed with an approved paired

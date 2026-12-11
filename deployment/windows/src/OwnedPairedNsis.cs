@@ -32,6 +32,7 @@ namespace Darshan.Deployment {
             NativeWindowsActions.RequirePrivateOwner(program, WindowsIdentity.GetCurrent().User.Value); NativePreservation.RequireNoHardLinks(new[] { program }); var observed = new OwnedPairedNsis(new OwnedPairedNsisSpec { ProgramRoot = program }); observed.RequireOwnedRegistration(); observed.VerifyRuntime(files, uninstaller); observed.RequireStandardRegistration(files);
         }
         internal static void ValidateStandardCandidateRegistration(string program, Dictionary<string, object> files) { var observed = new OwnedPairedNsis(new OwnedPairedNsisSpec { ProgramRoot = program }); observed.RequireOwnedRegistration(); observed.RequireStandardRegistration(files); }
+        internal static void RequireMeasuredPeVersions(string productVersion, string fileVersion) { Check.That(productVersion == "1.0.0.0" && fileVersion == "1.0.0", "NSIS_GENERATED_REGISTRATION_VERSION_UNSUPPORTED"); }
         public void Preflight() {
             string sid = WindowsIdentity.GetCurrent().User.Value;
             Check.That(!new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator), "UNELEVATED_NORMAL_USER_REQUIRED");
@@ -67,7 +68,7 @@ namespace Darshan.Deployment {
         }
         private void RequireStandardRegistration(Dictionary<string, object> files) {
             long bytes = files.Keys.Sum(x => new FileInfo(SafePath.Relative(spec.ProgramRoot, x)).Length); int kilobytes = checked((int)((bytes + 1023) / 1024));
-            Check.That(FileVersionInfo.GetVersionInfo(Path.Combine(spec.ProgramRoot, "DARSHAN-Player.exe")).ProductVersion == "1.0.0", "NSIS_GENERATED_REGISTRATION_VERSION_UNSUPPORTED");
+            var version = FileVersionInfo.GetVersionInfo(Path.Combine(spec.ProgramRoot, "DARSHAN-Player.exe")); RequireMeasuredPeVersions(version.ProductVersion, version.FileVersion);
             const string guid = "c20b989b-ef2d-54a9-92a4-1e90b8a6cdad"; string uninstall = "\"" + Path.Combine(spec.ProgramRoot, "Uninstall DARSHAN-Player.exe") + "\" /currentuser";
             var app = new Dictionary<string, object> { { "InstallLocation", spec.ProgramRoot }, { "KeepShortcuts", "true" }, { "ShortcutName", "DARSHAN-Player" } };
             var removal = new Dictionary<string, object> { { "DisplayIcon", Path.Combine(spec.ProgramRoot, "DARSHAN-Player.exe") + ",0" }, { "DisplayName", "DARSHAN-Player 1.0.0" }, { "DisplayVersion", "1.0.0" }, { "EstimatedSize", kilobytes }, { "NoModify", 1 }, { "NoRepair", 1 }, { "Publisher", "DARSHAN" }, { "QuietUninstallString", uninstall + " /S" }, { "UninstallString", uninstall } };
@@ -91,11 +92,12 @@ namespace Darshan.Deployment {
                 string name = "paired-record-" + (index++).ToString("D6") + ".canonical"; byte[] data = Encoding.UTF8.GetBytes(CanonicalValue.Text(record.Value)); NativeWindowsActions.WriteNew(Path.Combine(spec.State, name), data);
                 records.Add(record.Key, new Dictionary<string, object> { { "file", name }, { "sha256", Check.Hash(data) } });
             }
-            NativeWindowsActions.WriteNew(Baseline, Json.Bytes(new { schema_version = 1, sid = WindowsIdentity.GetCurrent().User.Value, program_root = spec.ProgramRoot, from_release = spec.FromRelease, to_release = spec.ToRelease, retained_installer_sha256 = spec.RetainedInstallerSha256, candidate_installer_sha256 = spec.CandidateInstallerSha256, protected_owned_record_sha256 = Check.HashFile(spec.ProtectedOwnedRecord), binding_sha256 = CanonicalValue.Hash(snapshot.Binding), records = records }));
+            var shortcutPresence = new Dictionary<string, object>(); foreach (string path in spec.Preservation.ShortcutPaths) shortcutPresence.Add(path, Object.Equals(Check.Object(snapshot.Records[PreservationSnapshot.Key("shortcuts", path)], "details")["exists"], true));
+            NativeWindowsActions.WriteNew(Baseline, Json.Bytes(new { schema_version = 2, shortcut_baseline_exists = shortcutPresence, sid = WindowsIdentity.GetCurrent().User.Value, program_root = spec.ProgramRoot, from_release = spec.FromRelease, to_release = spec.ToRelease, retained_installer_sha256 = spec.RetainedInstallerSha256, candidate_installer_sha256 = spec.CandidateInstallerSha256, protected_owned_record_sha256 = Check.HashFile(spec.ProtectedOwnedRecord), binding_sha256 = CanonicalValue.Hash(snapshot.Binding), records = records }));
             if (spec.PreserveCachedInstaller) {
                 string cache = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"darshan-player-updater\installer.exe"); string held = Path.Combine(spec.State, "paired-original-cache-held.exe");
                 Check.That(Check.HashFile(cache) == spec.OriginalCachedInstallerSha256, "PAIRED_ORIGINAL_CACHE_PIN_MISMATCH"); var directory = new DirectoryInfo(Path.GetDirectoryName(cache));
-                NativeWindowsActions.WriteNew(Path.Combine(spec.State, "paired-cache-hold-intent.json"), Json.Bytes(new { sid = WindowsIdentity.GetCurrent().User.Value, original = cache, held = held, sha256 = spec.OriginalCachedInstallerSha256, native_identity_sha256 = CanonicalValue.Hash(NativePreservation.EntryIdentity(cache)), creation_ticks = directory.CreationTimeUtc.Ticks.ToString(), write_ticks = directory.LastWriteTimeUtc.Ticks.ToString(), attributes = (int)directory.Attributes })); File.Move(cache, held);
+                NativeFileHold.Hold(cache, held, Path.Combine(spec.State, "paired-cache-hold"), spec.OriginalCachedInstallerSha256, new Dictionary<string, object> { { "sid", WindowsIdentity.GetCurrent().User.Value }, { "creation_ticks", directory.CreationTimeUtc.Ticks.ToString() }, { "write_ticks", directory.LastWriteTimeUtc.Ticks.ToString() }, { "attributes", (int)directory.Attributes } });
             }
             // Preserve exact shortcut identity before NSIS replaces it. Only declared,
             // independently observed shortcuts pointing to this owned program qualify.
@@ -104,18 +106,23 @@ namespace Darshan.Deployment {
                 var link = Check.Object(NativePreservation.Shortcut(path), "link"); Check.That(Check.Text(link, "target").StartsWith(spec.ProgramRoot + "\\", StringComparison.OrdinalIgnoreCase), "UNRELATED_SHORTCUT_PRESERVED");
                 string held = Path.Combine(spec.State, "paired-original-shortcut-" + i + ".lnk");
                 Check.That(Path.GetPathRoot(path).Equals(Path.GetPathRoot(held), StringComparison.OrdinalIgnoreCase), "SHORTCUT_SAME_VOLUME_HOLD_REQUIRED");
-                NativeWindowsActions.WriteNew(Path.Combine(spec.State, "shortcut-hold-" + i + "-intent.json"), Json.Bytes(new { original = path, held = held, sha256 = Check.HashFile(path), native_identity_sha256 = CanonicalValue.Hash(NativePreservation.EntryIdentity(path)) })); File.Move(path, held);
+                NativeFileHold.Hold(path, held, Path.Combine(spec.State, "shortcut-hold-" + i), Check.HashFile(path));
             }
         }
         public void InstallCandidate() { Check.That(File.Exists(Baseline), "PAIR_DURABLE_BASELINE_REQUIRED"); ValidateRecoveryInputs(false); DurableNativeEffect.Run(spec.State, "install", spec.CandidateInstaller, "/currentuser /S /D=\"" + spec.ProgramRoot + "\"", 180000, spec.CandidateInstallerSha256); }
         public void VerifyCandidateWithoutElectron() { RequireOwnedRegistration(); VerifyRuntime(spec.CandidateFiles, spec.CandidateUninstallerSha256); RequireStandardRegistration(spec.CandidateFiles); }
         public RuntimeObservation Observe() { try { VerifyCandidateWithoutElectron(); return RuntimeObservation.Candidate; } catch (Blocked) { } try { VerifyRuntime(spec.OriginalFiles, spec.OriginalUninstallerSha256); return RuntimeObservation.Original; } catch (Blocked) { return RuntimeObservation.PartialOrUnknown; } }
         public void Doctor() { throw new Blocked("OWNED_PAIR_RUNTIME_ACCEPTANCE_NOT_REQUESTED"); }
+        internal static bool RecoveryRequiresInstaller(string state) { return File.Exists(Path.Combine(state, "install-process-start-intent.json")) || File.Exists(Path.Combine(state, "rollback-process-start-intent.json")); }
         public void RecoverOriginal() {
             Preflight(); Check.That(File.Exists(Baseline), "PAIR_DURABLE_BASELINE_REQUIRED");
-            var baseline = Json.Read(File.ReadAllBytes(Baseline)); RequireBaseline(baseline); ValidateRecoveryInputs(true);
+            var baseline = Json.Read(File.ReadAllBytes(Baseline)); RequireBaseline(baseline);
+            bool reinstall = RecoveryRequiresInstaller(spec.State);
+            if (!reinstall && spec.PreserveCachedInstaller && !File.Exists(Path.Combine(spec.State, "paired-cache-hold-intent.json"))) { VerifyOriginalAndRegistration(); return; }
+            ValidateRecoveryInputs(true);
             Dictionary<string, object> actualRuntime = null; try { VerifyRuntime(spec.OriginalFiles, spec.OriginalUninstallerSha256); actualRuntime = spec.OriginalFiles; } catch (Blocked) { } if (actualRuntime == null) { try { VerifyRuntime(spec.CandidateFiles, spec.CandidateUninstallerSha256); actualRuntime = spec.CandidateFiles; } catch (Blocked) { } } Check.That(actualRuntime != null, "PARTIAL_PAIRED_REGISTRATION_REQUIRES_EXPLICIT_REVIEW"); RequireStandardRegistration(actualRuntime);
-            if (File.Exists(Path.Combine(spec.State, "rollback-process-start-intent.json"))) {
+            if (!reinstall) { VerifyRuntime(spec.OriginalFiles, spec.OriginalUninstallerSha256); RequireStandardRegistration(spec.OriginalFiles); }
+            else if (File.Exists(Path.Combine(spec.State, "rollback-process-start-intent.json"))) {
                 // A known terminal rollback is reconciled by inspecting its complete
                 // result. It is never launched again after coordinator loss.
                 DurableNativeEffect.RequireAllTerminalOrUnstarted(spec.State);
@@ -125,32 +132,32 @@ namespace Darshan.Deployment {
             if (spec.PreserveCachedInstaller) {
                 var hold = Json.Read(File.ReadAllBytes(Path.Combine(spec.State, "paired-cache-hold-intent.json"))); string cache = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"darshan-player-updater\installer.exe"), held = Path.Combine(spec.State, "paired-original-cache-held.exe");
                 Check.That(Check.Text(hold, "sid") == WindowsIdentity.GetCurrent().User.Value && Check.Text(hold, "original") == cache && Check.Text(hold, "held") == held && Check.Text(hold, "sha256") == spec.OriginalCachedInstallerSha256, "PAIRED_CACHE_HOLD_BINDING_MISMATCH");
-                if (File.Exists(held)) { Check.That(Check.HashFile(held) == spec.OriginalCachedInstallerSha256 && Check.HashFile(cache) == spec.RetainedInstallerSha256, "PAIRED_CACHE_RECOVERY_UNCERTAIN"); File.Delete(cache); File.Move(held, cache); }
-                else Check.That(Check.HashFile(cache) == spec.OriginalCachedInstallerSha256, "PAIRED_CACHE_RECOVERY_UNCERTAIN");
+                if (File.Exists(held) && File.Exists(cache)) { Check.That(Check.HashFile(cache) == spec.RetainedInstallerSha256, "PAIRED_CACHE_RECOVERY_UNCERTAIN"); File.Delete(cache); } NativeFileHold.Restore(cache, held, Path.Combine(spec.State, "paired-cache-hold"), spec.OriginalCachedInstallerSha256);
                 string directory = Path.GetDirectoryName(cache); Directory.SetCreationTimeUtc(directory, new DateTime(Int64.Parse(Check.Text(hold, "creation_ticks"), System.Globalization.CultureInfo.InvariantCulture), DateTimeKind.Utc)); Directory.SetLastWriteTimeUtc(directory, new DateTime(Int64.Parse(Check.Text(hold, "write_ticks"), System.Globalization.CultureInfo.InvariantCulture), DateTimeKind.Utc)); File.SetAttributes(directory, (FileAttributes)Convert.ToInt32(hold["attributes"], System.Globalization.CultureInfo.InvariantCulture));
             }
             for (int i = 0; i < spec.Preservation.ShortcutPaths.Length; i++) {
                 string path = spec.Preservation.ShortcutPaths[i], held = Path.Combine(spec.State, "paired-original-shortcut-" + i + ".lnk");
-                if (!File.Exists(held)) continue;
-                var intent = Json.Read(File.ReadAllBytes(Path.Combine(spec.State, "shortcut-hold-" + i + "-intent.json")));
-                Check.That(Check.HashFile(held) == Check.Text(intent, "sha256") && Check.Text(intent, "original") == path && Check.Text(intent, "held") == held, "RETAINED_SHORTCUT_CHANGED");
-                if (File.Exists(path)) { var link = Check.Object(NativePreservation.Shortcut(path), "link"); Check.That(Check.Text(link, "target").StartsWith(spec.ProgramRoot + "\\", StringComparison.OrdinalIgnoreCase), "UNRELATED_RECOVERY_SHORTCUT_PRESERVED"); File.Delete(path); }
-                File.Move(held, path);
+                string prefix = Path.Combine(spec.State, "shortcut-hold-" + i); if (!File.Exists(prefix + "-intent.json")) { Check.That(!File.Exists(held), "ORPHANED_SHORTCUT_HOLD"); continue; }
+                var intent = Json.Read(File.ReadAllBytes(prefix + "-intent.json"));
+                NativeFileHold.Validate(path, held, prefix, Check.Text(intent, "sha256"), true);
+                if (File.Exists(held) && File.Exists(path)) { var link = Check.Object(NativePreservation.Shortcut(path), "link"); Check.That(Check.Text(link, "target").StartsWith(spec.ProgramRoot + "\\", StringComparison.OrdinalIgnoreCase), "UNRELATED_RECOVERY_SHORTCUT_PRESERVED"); File.Delete(path); }
+                NativeFileHold.Restore(path, held, prefix, Check.Text(intent, "sha256"));
             }
         }
         private void ValidateRecoveryInputs(bool recovery) {
             var baseline = Json.Read(File.ReadAllBytes(Baseline)); RequireBaseline(baseline);
+            Check.That(baseline.ContainsKey("schema_version") && Object.Equals(baseline["schema_version"], 2) && new HashSet<string>(Check.Object(baseline, "shortcut_baseline_exists").Keys, StringComparer.OrdinalIgnoreCase).SetEquals(spec.Preservation.ShortcutPaths), "PAIRED_V2_SHORTCUT_BASELINE_REQUIRED");
             foreach (var saved in Check.Object(baseline, "records").Values.Cast<Dictionary<string, object>>()) Check.That(Check.HashFile(SafePath.Relative(spec.State, Check.Text(saved, "file"))) == Check.Text(saved, "sha256"), "PAIR_NATIVE_BASELINE_CHANGED_BEFORE_EFFECT");
             string cache = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"darshan-player-updater\installer.exe");
             if (File.Exists(cache)) { string hash = Check.HashFile(cache); Check.That(hash == spec.CandidateInstallerSha256 || hash == spec.RetainedInstallerSha256 || (recovery && spec.PreserveCachedInstaller && hash == spec.OriginalCachedInstallerSha256 && !File.Exists(Path.Combine(spec.State, "paired-original-cache-held.exe"))), "UNRECOGNIZED_CACHED_INSTALLER_PRESERVED_BEFORE_PAIR_EFFECT"); }
             if (spec.PreserveCachedInstaller) {
                 var hold = Json.Read(File.ReadAllBytes(Path.Combine(spec.State, "paired-cache-hold-intent.json"))); string held = Path.Combine(spec.State, "paired-original-cache-held.exe");
                 Check.That(Check.Text(hold, "sid") == WindowsIdentity.GetCurrent().User.Value && Check.Text(hold, "original") == cache && Check.Text(hold, "held") == held && Check.Text(hold, "sha256") == spec.OriginalCachedInstallerSha256, "PAIRED_CACHE_HOLD_BINDING_MISMATCH");
-                if (File.Exists(held)) Check.That(Check.HashFile(held) == spec.OriginalCachedInstallerSha256 && Check.Text(hold, "native_identity_sha256") == CanonicalValue.Hash(NativePreservation.EntryIdentity(held)), "PAIRED_CACHE_HOLD_IDENTITY_CHANGED");
-                else { Check.That(recovery && File.Exists(cache) && Check.HashFile(cache) == spec.OriginalCachedInstallerSha256 && CanonicalValue.Hash(NativePreservation.EntryIdentity(cache)) == Check.Text(hold, "native_identity_sha256"), "PAIRED_CACHE_HOLD_MISSING_BEFORE_EFFECT"); VerifyRuntime(spec.OriginalFiles, spec.OriginalUninstallerSha256); }
+                NativeFileHold.Validate(cache, held, Path.Combine(spec.State, "paired-cache-hold"), spec.OriginalCachedInstallerSha256, recovery);
+                if (!File.Exists(held)) VerifyRuntime(spec.OriginalFiles, spec.OriginalUninstallerSha256);
                 if (!recovery) Check.That(!File.Exists(cache), "UNRECOGNIZED_CACHED_INSTALLER_PRESERVED_BEFORE_PAIR_EFFECT");
             }
-            for (int i = 0; i < spec.Preservation.ShortcutPaths.Length; i++) { string held = Path.Combine(spec.State, "paired-original-shortcut-" + i + ".lnk"); if (!File.Exists(held)) continue; var hold = Json.Read(File.ReadAllBytes(Path.Combine(spec.State, "shortcut-hold-" + i + "-intent.json"))); Check.That(Check.Text(hold, "held") == held && Check.Text(hold, "original") == spec.Preservation.ShortcutPaths[i] && Check.HashFile(held) == Check.Text(hold, "sha256") && CanonicalValue.Hash(NativePreservation.EntryIdentity(held)) == Check.Text(hold, "native_identity_sha256"), "PAIRED_SHORTCUT_HOLD_IDENTITY_CHANGED"); }
+            for (int i = 0; i < spec.Preservation.ShortcutPaths.Length; i++) { string held = Path.Combine(spec.State, "paired-original-shortcut-" + i + ".lnk"), prefix = Path.Combine(spec.State, "shortcut-hold-" + i); if (!File.Exists(prefix + "-intent.json")) { bool originallyPresent = Object.Equals(Check.Object(baseline, "shortcut_baseline_exists")[spec.Preservation.ShortcutPaths[i]], true); Check.That(!File.Exists(held) && (!originallyPresent || (recovery && !RecoveryRequiresInstaller(spec.State))) && (recovery || !File.Exists(spec.Preservation.ShortcutPaths[i])), "ORIGINAL_SHORTCUT_NOT_DURABLY_HELD_BEFORE_EFFECT"); continue; } var hold = Json.Read(File.ReadAllBytes(prefix + "-intent.json")); NativeFileHold.Validate(spec.Preservation.ShortcutPaths[i], held, prefix, Check.Text(hold, "sha256"), recovery); }
         }
         private void RequireBaseline(Dictionary<string, object> baseline) {
             Check.That(Check.Text(baseline, "sid") == WindowsIdentity.GetCurrent().User.Value && Check.Text(baseline, "program_root") == spec.ProgramRoot && Check.Text(baseline, "from_release") == spec.FromRelease && Check.Text(baseline, "to_release") == spec.ToRelease && Check.Text(baseline, "retained_installer_sha256") == spec.RetainedInstallerSha256 && Check.Text(baseline, "candidate_installer_sha256") == spec.CandidateInstallerSha256 && Check.Text(baseline, "protected_owned_record_sha256") == Check.HashFile(spec.ProtectedOwnedRecord), "PAIRED_RECOVERY_BASELINE_BINDING_MISMATCH");
