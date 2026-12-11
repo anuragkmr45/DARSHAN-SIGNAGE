@@ -8,7 +8,7 @@ returned `ManagedLaunchSelection` alive through launch admission. Its selected
 package, installed-record bytes, observation receipts and all actual journals
 remain held read-only.
 
-The old task's signed launch policy must explicitly include:
+To permit successor selection, the old task's signed launch policy must include:
 
 ```json
 "package_resolution": {
@@ -18,9 +18,13 @@ The old task's signed launch policy must explicitly include:
 ```
 
 The optional `retained_installed_record_sha256` is an independent exact-byte old
-record approval and is valid only with that opt-in. The normal no-opt-in path
-returns the original fixed package; the caller's existing full admission remains
-required. No mutable pointer or package path becomes authority.
+record approval and is valid only with that opt-in. Without opt-in, selection is
+restricted to the exact task package manifest and site/windows descriptors, with
+the same mandatory observation/security admission. An update may use that exact
+fixed package if it already signs the target runtime. A different successor must
+be rejected before effects unless the actual task's old bootstrap policy opts in;
+an opt-in appearing only in the new package is insufficient. No mutable pointer
+or package path becomes authority.
 
 A current observed record includes `manifest_sha256`, `launch_transaction_id`,
 `launch_site_descriptor` and `launch_windows_descriptor`. The resolver derives
@@ -63,11 +67,50 @@ unknown, torn, nonterminal, incomplete-recovery and uncertain native-child
 evidence blocks launch. Normal mutable application data is not compared with an
 old whole-profile baseline during later launch.
 
-`ManagedLaunchResolverTests.cs` contains 23 pure method regressions for scope,
+The returned selection carries exactly one verified launch security authority.
+For a current or historical manifested record, its held Doctor acceptance names
+the exact security closure in the held original transaction's security seal. That
+expected closure remains attached to historical-record recovery. For an original
+adopted record without a manifest, the signed discovery report and exact record
+carry `launch_security_sha256`; scope, discovery and critical identity must agree.
+A later non-adopt update may independently sign the complete old record hash,
+which transitively approves its embedded projection. Conflicting or absent pins,
+missing legacy projection and dual/missing launch authorities block. No original
+or candidate physical file-ID substitution is used to satisfy this check.
+
+`NativeLaunchSecurity.Projection` is a versioned read-only SHA256 over canonical
+security configuration and auth inputs. It retains owner/group/DACL, attributes,
+type and all alternate-stream digests. Runtime configuration's default stream
+uses the known security-key projection; device-state's default stream uses
+effective device ID/auth serial. Mutable heartbeat/queue fields are excluded.
+Selected site configuration is bound in full, and certificate metadata is
+conservatively bound as full bytes. Every actual selected/runtime path, file,
+directory or root reference stays inside the private profile. Referenced
+directories bind their own security and streams rather than mutable children.
+Referenced files bind their bytes; unsupported mutable file references therefore
+fail closed on drift. Physical root spelling is normalized, while file IDs,
+volume IDs and timestamps do not enter the hash. Private ownership, no reparse or
+hard links, and actual paired certificate validity remain separate mandatory
+admission checks. The caller verifies the selected authority immediately before
+starting Electron.
+
+The isolated `NativeLaunchSecurityTests.cs` contains 19 cases using explicitly
+fake auth bytes, including stable copy/heartbeat handling and key/CA/credential,
+serial, config, ACL/attributes, file/directory ADS and hardlink drift. These do not
+provide X509, signature or paired-target qualification.
+
+Before update effects, `RequireSuccessorBootstrap` also checks that the candidate
+signs the exact old and new runtime maps from its verified descriptor/effect plan,
+that the site descriptor path agrees with the fixed task, and that all actual
+other terminal contexts plus the exact current transaction/adopt flag are covered.
+The old opted-in bootstrap may sign only its old runtime; it does not approve a
+future runtime by itself. Unknown transaction names fail before NSIS.
+
+`ManagedLaunchResolverTests.cs` contains 40 pure method regressions for scope,
 independent record pins, exact inventory binding versus missing later cycles,
 and distinct QA instance eligibility versus malformed envelopes/mixed roots.
 They exercise the actual resolver methods and provide no fake signature or native
-launch authority. Compile with all eleven native source files and select
+launch authority. Compile with all twelve native source files and select
 `/main:ManagedLaunchResolverTests`; zero arguments or the existing transport's
 unused single fixture path are accepted. Native compilation, signed-package
 integration, task launch, desktop use and target acceptance are separately

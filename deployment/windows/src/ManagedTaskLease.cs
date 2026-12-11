@@ -48,6 +48,23 @@ namespace Darshan.Deployment {
                 else RequireObservedState(plan, task, Json.Read(File.ReadAllBytes(Record(i))));
             }
         }
+        internal static Dictionary<string, string> CanonicalLaunchArguments(string arguments) {
+            Check.That(arguments != null && !arguments.Any(c => c == '\0' || c == '\r' || c == '\n' || c == '%'), "MANAGED_TASK_CANONICAL_LAUNCH_ARGUMENTS_REQUIRED");
+            var match = Regex.Match(arguments, @"^--managed-launch --package (?<package>""[^""]+""|[^\s""]+) --manifest-sha256-file (?<digest>""[^""]+""|[^\s""]+) --site-descriptor (?<site>[^\s""]+) --windows-descriptor (?<windows>[^\s""]+)$");
+            Check.That(match.Success, "MANAGED_TASK_CANONICAL_LAUNCH_ARGUMENTS_REQUIRED"); var result = new Dictionary<string, string>();
+            foreach (string name in new[] { "package", "digest", "site", "windows" }) { string value = match.Groups[name].Value; result.Add(name, value.StartsWith("\"", StringComparison.Ordinal) ? value.Substring(1, value.Length - 2) : value); } return result;
+        }
+        internal void RequireSuccessorResolution(string siteFile, string windowsFile, string site, string environment, string program, string profile, Dictionary<string, object> expectedBinding) {
+            Preflight();
+            foreach (var plan in plans) {
+                string name = Check.Text(plan, "name"); dynamic task = Task(name); RequireTaskAuthority(plan, task); var options = CanonicalLaunchArguments((string)task.Definition.Actions.Item(1).Arguments);
+                string digestPath = SafePath.Full(options["digest"]); SafePath.FileRequired(digestPath); NativeWindowsActions.RequirePrivateOwner(Path.GetDirectoryName(digestPath), sid); NativePreservation.RequireNoHardLinks(new[] { digestPath });
+                using (var held = new FileStream(digestPath, FileMode.Open, FileAccess.Read, FileShare.Read)) { Check.That(held.Length > 0 && held.Length <= 128, "MANAGED_TASK_BOOTSTRAP_DIGEST_SIZE_UNSUPPORTED");
+                    string digest; using (var memory = new MemoryStream()) { held.CopyTo(memory); digest = Check.Digest(new UTF8Encoding(false, true).GetString(memory.ToArray()).Trim()); }
+                    using (var bootstrap = new SignedPackage(options["package"], digest)) ManagedLaunchResolver.RequireSuccessorBootstrap(bootstrap, options["site"], options["windows"], package, siteFile, windowsFile, sid, site, environment, program, profile, name, package.Files[Check.Text(plan, "action_asset")], expectedBinding);
+                }
+            }
+        }
         internal void RequireLaunchAllowed(string name) {
             var plan = plans.SingleOrDefault(x => Check.Text(x, "name").Equals(name, StringComparison.OrdinalIgnoreCase)); Check.That(plan != null, "MANAGED_LAUNCH_TASK_NOT_SIGNED"); dynamic task = Task(name); RequireTaskAuthority(plan, task); Check.That((bool)task.Enabled && TextHash((string)task.Xml) == Check.Text(plan, "xml_sha256"), "MANAGED_LAUNCH_TASK_NOT_ORIGINAL_ENABLED");
         }

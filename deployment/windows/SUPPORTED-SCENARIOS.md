@@ -67,3 +67,10 @@ installed-observation receipts select the active release; a recovered older
 record needs a unique signed exact-record pin. No arbitrary pointer or implicit
 legacy selection is accepted. Actual old-package-to-new-release task startup is
 a separate runtime acceptance result, not established by pure resolver tests.
+
+Managed launch additionally verifies present security inputs against the accepted
+Doctor attempt seal. A recovered adopted original uses its signed Inspect
+`launch_security_sha256` content/security projection; it never substitutes a
+candidate's new file IDs. Missing security authority and key/CA/credential/auth
+serial/config drift block before Electron. Older reports without the required
+projection do not authorize this new path.

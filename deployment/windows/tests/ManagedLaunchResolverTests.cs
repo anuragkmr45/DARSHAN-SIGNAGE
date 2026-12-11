@@ -21,6 +21,12 @@ internal static class ManagedLaunchResolverTests {
         for (int i = 0; i < ids.Length; i++) { var value = New("Context"); Set(value, "Id", ids[i]); Set(value, "Binding", Binding(ids[i])); values.SetValue(value, i); } return values;
     }
     private static Dictionary<string, object> Policy(params Dictionary<string, object>[] bindings) { return new Dictionary<string, object> { { "sid", "fixture-sid" }, { "site", "fixture" }, { "environment", "qa" }, { "transactions", bindings } }; }
+    private static Tuple<Dictionary<string, object>, Dictionary<string, object>, Dictionary<string, object>> Runtimes() {
+        var next = new Dictionary<string, object> { { "new.exe", Hash } }; var prior = new Dictionary<string, object> { { "old.exe", Other } };
+        var runtime = new Dictionary<string, object> { { "uninstaller_sha256", Hash }, { "files", next } }; var effects = new Dictionary<string, object> { { "operation", "update" }, { "from_release", "old" }, { "original_uninstaller_sha256", Other }, { "runtime_files", prior } };
+        var policy = new Dictionary<string, object> { { "runtime_sets", new object[] { new Dictionary<string, object> { { "release", "new" }, { "full_installer_sha256", Hash }, { "uninstaller_sha256", Hash }, { "files", new Dictionary<string, object>(next) } }, new Dictionary<string, object> { { "release", "old" }, { "full_installer_sha256", Other }, { "uninstaller_sha256", Other }, { "files", new Dictionary<string, object>(prior) } } } } }; return Tuple.Create(policy, effects, runtime);
+    }
+    private static void CheckRuntimes(Tuple<Dictionary<string, object>, Dictionary<string, object>, Dictionary<string, object>> value) { Call("UpdateRuntimeSets", value.Item1, value.Item2, value.Item3, "new", Hash, Other); }
     public static int Main(string[] args) {
         try {
             // Existing limited fixture transports pass one path; it is unused.
@@ -56,6 +62,24 @@ internal static class ManagedLaunchResolverTests {
             Denied("other QA instance cannot change journal release", "MANAGED_RESOLVER_RECOVERED_ENVELOPE_BINDING_MISMATCH", () => Call("RecoveredScopeEligible", site, descriptor, freshEffects, "site/descriptor.json", "fixture-sid", "fixture", "qa", "other", pairedProgram, pairedProfile));
             var foreignRoot = new Dictionary<string, object>(freshEffects); foreignRoot["profile_root"] = pairedProfile;
             Denied("noncanonical mixed QA roots are not ineligible", "MANAGED_RESOLVER_RECOVERED_ROOT_MISMATCH", () => Call("RecoveredScopeEligible", site, descriptor, foreignRoot, "site/descriptor.json", "fixture-sid", "fixture", "qa", "new", pairedProgram, pairedProfile));
+            Pass("no opt-in exact fixed package selection", () => Call("FixedPackageSelection", false, Hash, "site/descriptor.json", "windows/adapter.json", Hash, "site/descriptor.json", "windows/adapter.json"));
+            Denied("no opt-in cannot select another manifest", "MANAGED_RESOLVER_FIXED_PACKAGE_ONLY_WITHOUT_OPT_IN", () => Call("FixedPackageSelection", false, Hash, "site/descriptor.json", "windows/adapter.json", Other, "site/descriptor.json", "windows/adapter.json"));
+            Denied("no opt-in cannot select another site descriptor", "MANAGED_RESOLVER_FIXED_PACKAGE_ONLY_WITHOUT_OPT_IN", () => Call("FixedPackageSelection", false, Hash, "site/descriptor.json", "windows/adapter.json", Hash, "site/other.json", "windows/adapter.json"));
+            Denied("no opt-in cannot select another windows descriptor", "MANAGED_RESOLVER_FIXED_PACKAGE_ONLY_WITHOUT_OPT_IN", () => Call("FixedPackageSelection", false, Hash, "site/descriptor.json", "windows/adapter.json", Hash, "site/descriptor.json", "windows/adapter-visible.json"));
+            Denied("missing security authority never selects a package", "MANAGED_RESOLVER_EXACT_SECURITY_AUTHORITY_REQUIRED", () => Call("Select", new ManagedLaunchSelection(), Candidate(new Dictionary<string, object>(), new Dictionary<string, object>()), "PURE_FIXTURE_NO_PACKAGE_AUTHORITY"));
+            Denied("ambiguous dual security authority refused", "MANAGED_RESOLVER_EXACT_SECURITY_AUTHORITY_REQUIRED", () => Call("Select", new ManagedLaunchSelection { AcceptedSecurityClosureSha256 = Hash, OriginalSecurityProjectionSha256 = Hash }, Candidate(new Dictionary<string, object>(), new Dictionary<string, object>()), "PURE_FIXTURE_NO_PACKAGE_AUTHORITY"));
+            Pass("same site descriptor remains supported", () => Call("SiteDescriptorScope", "site/descriptor.json", "site/descriptor.json"));
+            Denied("site descriptor relocation refused before update", "MANAGED_UPDATE_SITE_DESCRIPTOR_RELOCATION_UNSUPPORTED", () => Call("SiteDescriptorScope", "site/descriptor.json", "site/other.json"));
+            Pass("candidate signs exact forward and recovery runtime maps", () => CheckRuntimes(Runtimes()));
+            Pass("runtime set order is immaterial", () => { var value = Runtimes(); var sets = (object[])value.Item1["runtime_sets"]; value.Item1["runtime_sets"] = new object[] { sets[1], sets[0] }; CheckRuntimes(value); });
+            Denied("candidate old-only runtime policy refused", "MANAGED_UPDATE_BOTH_RUNTIME_SETS_REQUIRED", () => { var value = Runtimes(); value.Item1["runtime_sets"] = new object[] { ((object[])value.Item1["runtime_sets"])[1] }; CheckRuntimes(value); });
+            Denied("candidate new-only runtime policy refused", "MANAGED_UPDATE_BOTH_RUNTIME_SETS_REQUIRED", () => { var value = Runtimes(); value.Item1["runtime_sets"] = new object[] { ((object[])value.Item1["runtime_sets"])[0] }; CheckRuntimes(value); });
+            Denied("changed retained installer pin refused", "MANAGED_UPDATE_SIGNED_RUNTIME_SETS_MISMATCH", () => { var value = Runtimes(); ((Dictionary<string, object>)((object[])value.Item1["runtime_sets"])[1])["full_installer_sha256"] = Hash; CheckRuntimes(value); });
+            Denied("changed new runtime file map refused", "MANAGED_UPDATE_SIGNED_RUNTIME_SETS_MISMATCH", () => { var value = Runtimes(); ((Dictionary<string, object>)((Dictionary<string, object>)((object[])value.Item1["runtime_sets"])[0])["files"])["new.exe"] = Other; CheckRuntimes(value); });
+            Denied("duplicate runtime release refused", "MANAGED_UPDATE_DUPLICATE_RUNTIME_SET", () => { var value = Runtimes(); ((Dictionary<string, object>)((object[])value.Item1["runtime_sets"])[1])["release"] = "new"; CheckRuntimes(value); });
+            Pass("current transaction typo is missing signed coverage", () => { var missing = (string[])Call("MissingInventory", Candidate(Policy(Binding("approved")), new Dictionary<string, object>()), Contexts("typo")); Check.That(missing.Length == 1 && missing[0] == "typo", "UNSIGNED_CURRENT_TRANSACTION_ACCEPTED"); });
+            var adoptedCurrent = Binding("approved"); adoptedCurrent.Add("adopt_profile", true); var adoptedContexts = Contexts("approved"); Set(adoptedContexts.GetValue(0), "Binding", adoptedCurrent);
+            Denied("current adopt flag must match signed transaction", "MANAGED_RESOLVER_ACTUAL_TRANSACTION_BINDING_CHANGED", () => Call("MissingInventory", Candidate(Policy(Binding("approved")), new Dictionary<string, object>()), adoptedContexts));
             Console.WriteLine(Json.String(new { status = "PASS", scope = "PURE_RESOLVER_METHODS_NOT_SIGNATURE_OR_TARGET_QUALIFICATION", tests = count, native_effects = "NONE" })); return 0;
         } catch (Exception error) { Console.Error.WriteLine(error); return 20; }
     }

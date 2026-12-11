@@ -91,8 +91,15 @@ Deploy-Player.exe --operation update --package C:\ApprovedMedia\release ^
   --site-descriptor site/descriptor.json ^
   --windows-descriptor windows/deployment.json ^
   --authorization-ref staging/update-approval --from-release installed-release-id ^
-  --transaction-id operator-chosen-unique-id
+  --transaction-id preapproved-transaction-id
 ```
+
+With managed launch, choose the transaction ID before signing: its full binding,
+including the adoption flag and current manifest substitution, must already be
+in the signed policy. Forward update/resume checks the actual task bootstrap
+package, policy capability, current binding, complete history and old/new runtime
+sets before creating a new journal or starting an installer. A different package
+requires explicit opt-in in that actual bootstrap policy.
 
 Without `--execute`, a successful preparation still reports `BLOCKED` with
 `PREPARED_EXECUTION_NOT_REQUESTED`; it grants no activation authority. `--execute` requests signed native effect-plan admission. Valid supported inputs may run the full installer and the non-UI Doctor command; missing plan, adoption, ownership or actual transport evidence blocks at its specific gate. Exit 20 means BLOCKED. Fresh installation with an actual strict API/config Doctor result and no paired identity reports `INSTALLED_AWAITING_PAIRING` with exit 10; authenticated WSS admission and playback remain NOT RUN. Authenticated paired readiness reports PASS/exit0 with scope EFFECTIVE_CONFIG_AND_AUTHENTICATED_TRANSPORT_VERIFIED after joined proof and current runtime/registration readback. Fresh unpaired remains exit10. Exit 0 from `verify` means installed bytes only. None of these results means visible playback,
@@ -103,6 +110,36 @@ the complete installed runtime file set, including EXE, ASAR and native guard.
 It does not stage files, create a transaction journal or start Electron.
 `resume` and `recover` require an existing SID/site/environment/release/manifest
 bound journal; they cannot silently create an interrupted transaction.
+
+## Read-only native adoption report
+
+A prepared, fixed-key signed discovery input can omit `recovery_report` and
+reference a manifested `inspection_plan`. Run the same EXE as the normal user:
+
+```bat
+Deploy-Player.exe --inspect-profile --package C:\ApprovedMedia\discovery ^
+  --manifest-sha256 INDEPENDENTLY_APPROVED_64_HEX_SHA256 ^
+  --site-descriptor site/descriptor.json --windows-descriptor windows/adapter.json
+```
+
+The schema1 inspection plan has exactly `schema_version`, `sid`, `site`,
+`environment`, `target_machine`, `os_version`, `from_release`, `profile_schema`,
+`program_root`, `profile_root`, `retained_installer`, `runtime_files`,
+`original_uninstaller_sha256` and `preserved_tasks`. These are signed facts;
+`os_version` is the helper's .NET-reported comparison value, not a Windows release
+qualification. Normal ownership, strict config/path checks, complete ordinary
+runtime/registration, actual task discovery and quiescence are mandatory.
+
+This command never dispatches lifecycle effects or starts Electron. It writes a
+new private evidence directory under `%LOCALAPPDATA%\DARSHAN\Inspections`,
+containing the native canonical snapshot and unsigned `adoption-report.json`.
+Keep the canonical snapshot private: registry/environment observations may
+contain unrelated secrets. The report contains hashes, including required
+`launch_security_sha256`; it is discovery input requiring independent review
+and signing into the later update package. It does not approve its own update.
+Existing managed markers, active Players, unsigned scope, unavailable queries or
+unknown ordinary installation state block export. No profile, identity,
+configuration or task is changed.
 
 ## Signed Windows adapter schema v1
 
@@ -216,7 +253,12 @@ bindings use fixed digests. The task pins a manifested current or retained helpe
 asset; a future bootstrap update cannot silently change its launcher. Before
 Electron the launcher checks exact enabled task XML/security/action, private
 paired installed identity, complete runtime/registration/effective paths and
-terminal journal/native child receipts. It holds the user coordinator for the
+terminal journal/native child receipts. Immediately before process start it also
+requires current security inputs to equal the genuine accepted Doctor seal.
+Recovered adopted originals instead require the signed discovery report
+`launch_security_sha256` projection of config/auth bytes, streams, owner and ACL,
+without candidate file IDs or mutable heartbeat/work. Missing original security
+authority and any security drift block launch. It holds the user coordinator for the
 Player lifetime. Launch receipts measure an attempt, not playback/login.
 
 An old immutable launch package can explicitly opt in with
