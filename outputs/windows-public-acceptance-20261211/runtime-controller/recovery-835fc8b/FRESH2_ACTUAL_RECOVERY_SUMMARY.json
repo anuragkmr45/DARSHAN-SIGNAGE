@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "status": "RECOVERED_VERIFIED_WITH_VERSIONED_HELPER_CONTINUATION",
+  "scope": "OWNED_WINDOWS_QA_FRESH2_ONLY_NOT_HANDOFF",
+  "transaction": "public-fresh-current-2",
+  "input_manifest_sha256": "d3169cecea3bc65ec5c876de7a9b843367f32f7591226d49ee915eb1f06c1f3b",
+  "install_and_fresh_doctor": {
+    "source_commit": "0f72ad8a35e6c71f95e395784dccefd46d0fa38b",
+    "helper_sha256": "748a400094262b5731c37bd65e8c676235119c85670b155c9adcd10a3942aba6",
+    "installer_sha256": "ce7105e4415d4b0fe9b060ac044d9845d57eec92934a739d4a61b61196777e35",
+    "public_exit": 10,
+    "readiness": "INSTALLED_AWAITING_PAIRING",
+    "authenticated_transport": "NOT_RUN"
+  },
+  "original_recovery_attempt": {
+    "helper": "0f/748",
+    "native_uninstaller_terminal_exit": 0,
+    "final_readback": "NATIVE_HOLD_FINAL_ORIGINAL_IDENTITY_NOT_EXACT",
+    "reason": "Managed Access setter added AutoInherited; all other native fields and DACL bytes matched"
+  },
+  "final_recovery": {
+    "source_commit": "835fc8b7a7840ef95bde09d6bd873a2584c3b1db",
+    "helper_sha256": "6f5e8d9635a952bf9ab1ed13123357e2995ce67eb8eb0135b115b9fcb6ce1d2f",
+    "public_exit": 0,
+    "scope": "RECOVERED_VERIFIED",
+    "nsis_replayed": false,
+    "qa_workaround": false,
+    "original_cache_full_native_exact": true,
+    "program_root_absent": true,
+    "new_profile_retained": true
+  },
+  "original": {
+    "profile_native_sha256": "29a5b7173dd539e49003996dfaf042837c5a8bffce871f0d2713502833be6928",
+    "profile_exact": true,
+    "task4_retired_before_restore": true,
+    "restore_exit": 0,
+    "approved_renderer_observed": true
+  },
+  "raw_current_binary_whole_fresh_gate": "NOT_RUN_UNCHANGED_INSTALL_AND_DOCTOR_PASS_REUSED_IN_ORIGINAL_SCOPE",
+  "current_paired_update": "NOT_RUN",
+  "current_authenticated_transport": "NOT_RUN",
+  "candidate_visible_desktop": "NOT_RUN",
+  "recorded_utc": "2026-12-11T19:20:44.278673+00:00",
+  "evidence_sha256": {
+    "RESULT.json": "21c612487da2775a1dfe676f84381b2f440d7a8dc5fa6f063e9fb6f5136d912c",
+    "public.stdout": "b186fdeee6d4bf373aa12017ca55aa6ef7fa28fbfb8be6994fb1d705926298e8",
+    "fresh2-journal-recovered-835.jsonl": "773f83adb3cf844ae6318d2840a073de3954af4f8f63ea538061f9415e752329",
+    "ORIGINAL-FULL-NATIVE-VERIFICATION.json": "4318a26c93d18f0f5d5acf8ebbb81a164669ba260c47d4f45fc2ea6d9999a160",
+    "ORIGINAL-RESTORE-RESULT.json": "eb8d72bf674a2e51003ff42d4f02b496e3cff5511a13bf1707117c21de61dfe4",
+    "ORIGINAL-RESTORED-RENDERER.json": "9c0a7315b101c1a114a7be27e7b53ca2d57cf90ddc3babe0e81f2b1fee4c52a4"
+  }
+}

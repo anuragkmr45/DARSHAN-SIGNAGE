@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "status": "PASS",
+  "scope": "COMMITTED_NATIVE_HELPER_BUILD_ONLY",
+  "source_commit": "835fc8b7a7840ef95bde09d6bd873a2584c3b1db",
+  "helper_sha256": "6f5e8d9635a952bf9ab1ed13123357e2995ce67eb8eb0135b115b9fcb6ce1d2f",
+  "sources": {
+    "DeployPlayer.cs": "475566ac74b9c5b926d186b8010ea8c68828b014bb1aa9cb55a8a0fef11336c0",
+    "DeploymentCore.cs": "3632acbf7d1a500f23d81f6d81828de664a0cbf54fce6b6cbe6aea8f6f087ccf",
+    "ManagedLaunchResolver.cs": "f70033c6bb14e77648bfc8c253713890969413b2e649f3e89822f8544754bb46",
+    "ManagedTaskLease.cs": "8f6ebf7ca18c1f9fc2ebed246f15ceb424bf0a48b32da56f299771cc88a6d583",
+    "NativeDoctorAcceptance.cs": "88a732a204374213da3b573f8ef88f89db961da11f603db7a1e904fffa882329",
+    "NativeLaunchSecurity.cs": "6e32f73a3d47b9d2e8eab64ed707e7d649eccf3b12e7120b02e0dcc32e32e9f1",
+    "NativePreservation.cs": "d692252fc50e964a0fe0d03a1c544c1f3d2ba9b9d80f1b0bca917f97165ce324",
+    "NativeProfileAdoption.cs": "6555c252d8b4448e2d5df718d48f7aae369ca03477ebe11e3a3714a18b555973",
+    "OwnedFreshNsis.cs": "58390d185c6f6840db9b3effc7e79064d5af403dd38ed5e7ed5cb0b7e07bb4b3",
+    "OwnedPairedNsis.cs": "6efd52374f688081ffdb6147c6911ca8b5229bb81f512ce4492a71d99bcacb5f",
+    "PreservationAdmission.cs": "bda18d20e7552db321a7d7acd102ea84a31574649ed66a67eb5f5d6204023810",
+    "ProfileCheckpoint.cs": "61649ce3d0bfcdd6c804fa27cd3d425a5f7a28be5d2c96a6fc65b952eb0640f0"
+  },
+  "build_cmd_sha256": "f4d21319418ad102eca1d1342e2cb79ba6de9ee645f9f258f32d37fbf9cab0c9",
+  "source_fixture_cohort": "native-file-hold-access-source-1",
+  "fixture_counts": {
+    "native_file_hold_and_empty_directory": 42
+  },
+  "public_effect_acceptance": "NOT_RUN",
+  "public_inspection_target_acceptance": "NOT_RUN",
+  "full_signed_resolver_target_acceptance": "NOT_RUN",
+  "app_commit": "b0fe53bf7a67d61a1cfefec8ea98358c3aced323",
+  "app_installer_sha256": "ce7105e4415d4b0fe9b060ac044d9845d57eec92934a739d4a61b61196777e35",
+  "source_fixture_result_sha256": "91009d69b0ca8ffbf15c63bd1ef0f87b7e7de93c30917b68604e8ae965eeb8b4",
+  "prior_unaffected_method_fixtures": {
+    "native_core": 84,
+    "native_disposable_records": 27,
+    "pure_resolver": 40,
+    "security_projection": 19,
+    "reuse_basis": "Restore-only Raw Access setter and strictly bound pending AI-bit phase; other implementation sources unchanged. Original cohorts retained."
+  }
+}

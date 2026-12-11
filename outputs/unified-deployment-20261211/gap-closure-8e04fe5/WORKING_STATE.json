@@ -1,0 +1,104 @@
+{
+  "schema_version": 2,
+  "updated_utc": "2026-12-11T19:48:49.635585+00:00",
+  "branch": "release-01",
+  "source_commit": "835fc8b7a7840ef95bde09d6bd873a2584c3b1db",
+  "component_source_commits": {
+    "windows": "835fc8b7a7840ef95bde09d6bd873a2584c3b1db",
+    "player": "b0fe53bf7a67d61a1cfefec8ea98358c3aced323",
+    "linux": "f496a3488c22efd6106d45698e38a3a585063c57",
+    "generator": "368359694e7e48fd6a495a6d4818f3009fe6c877"
+  },
+  "decision": "NO-GO",
+  "decision_scope": "Complete unified handoff; scoped actual fresh/recovery PASS does not close paired or target gates",
+  "current_phase": "BLOCKED_WINDOWS_LOCAL_AUTH_RESTORE_ORIGINAL_FIRST",
+  "coordinator": "finish_windows_execution; sole Windows runtime owner",
+  "windows_original_runtime": "QUIESCED; current baseline PASS; restore pending local authentication",
+  "original_restore_context": "outputs/windows-public-acceptance-20261211/runtime-controller/build-final-835fc8b/ORIGINAL-RESTORE-CONTEXT.json",
+  "windows_remote_owned_state": "LocalTemp\\darshan-native-nsis-public-paired-835-20261211",
+  "active_child_latest": "No NSIS or refresh started; failed SSH exit255 before remote execution",
+  "own_task": "Task5 enabled; bootstrap absent; exact retirement prepared before Original restore",
+  "next_action": "Renew existing strict-host-key SSH locally; sole coordinator compare baseline, retire exactTask5 and restore Original FIRST. Then bounded paired continuation using retained B; no blind setup repetition.",
+  "windows_helper": {
+    "source_commit": "835fc8b7a7840ef95bde09d6bd873a2584c3b1db",
+    "path": "outputs/windows-public-acceptance-20261211/native-final-835fc8b/Deploy-Player.exe",
+    "sha256": "6f5e8d9635a952bf9ab1ed13123357e2995ce67eb8eb0135b115b9fcb6ce1d2f"
+  },
+  "current_compiled_source_sha256": {
+    "deployment/windows/src/DeployPlayer.cs": "475566ac74b9c5b926d186b8010ea8c68828b014bb1aa9cb55a8a0fef11336c0",
+    "deployment/windows/src/DeploymentCore.cs": "3632acbf7d1a500f23d81f6d81828de664a0cbf54fce6b6cbe6aea8f6f087ccf",
+    "deployment/windows/src/ManagedLaunchResolver.cs": "f70033c6bb14e77648bfc8c253713890969413b2e649f3e89822f8544754bb46",
+    "deployment/windows/src/ManagedTaskLease.cs": "8f6ebf7ca18c1f9fc2ebed246f15ceb424bf0a48b32da56f299771cc88a6d583",
+    "deployment/windows/src/NativeDoctorAcceptance.cs": "88a732a204374213da3b573f8ef88f89db961da11f603db7a1e904fffa882329",
+    "deployment/windows/src/NativeLaunchSecurity.cs": "6e32f73a3d47b9d2e8eab64ed707e7d649eccf3b12e7120b02e0dcc32e32e9f1",
+    "deployment/windows/src/NativePreservation.cs": "d692252fc50e964a0fe0d03a1c544c1f3d2ba9b9d80f1b0bca917f97165ce324",
+    "deployment/windows/src/NativeProfileAdoption.cs": "6555c252d8b4448e2d5df718d48f7aae369ca03477ebe11e3a3714a18b555973",
+    "deployment/windows/src/OwnedFreshNsis.cs": "58390d185c6f6840db9b3effc7e79064d5af403dd38ed5e7ed5cb0b7e07bb4b3",
+    "deployment/windows/src/OwnedPairedNsis.cs": "6efd52374f688081ffdb6147c6911ca8b5229bb81f512ce4492a71d99bcacb5f",
+    "deployment/windows/src/PreservationAdmission.cs": "bda18d20e7552db321a7d7acd102ea84a31574649ed66a67eb5f5d6204023810",
+    "deployment/windows/src/ProfileCheckpoint.cs": "61649ce3d0bfcdd6c804fa27cd3d425a5f7a28be5d2c96a6fc65b952eb0640f0"
+  },
+  "actual_fresh": {
+    "status": "PASS",
+    "source": "0f72ad8",
+    "scope": "Full NSIS+fresh Doctor exit10 INSTALLED_AWAITING_PAIRING; no authenticated/UI claim",
+    "current835_whole_fresh": "NOT RUN; unchanged install/Doctor evidence reused original scope"
+  },
+  "actual_current_recovery": {
+    "status": "PASS",
+    "source": "835fc8b",
+    "scope": "Current public recover immutable actualFresh2; noNSISreplay/noQAworkaround; full originalcache exact/programabsent/profileretained",
+    "summary": "outputs/windows-public-acceptance-20261211/runtime-controller/recovery-835fc8b/FRESH2_ACTUAL_RECOVERY_SUMMARY.json"
+  },
+  "pending_local_acceptance": [
+    "actual current public paired inspection/update/adoption",
+    "enabled old-task resolution",
+    "authenticated signed Player transport",
+    "candidate visible default and close/reopen"
+  ],
+  "ubuntu_reused_scope": {
+    "status": "PASS",
+    "source_match_files": 29,
+    "index": "outputs/unified-deployment-20261211/gap-closure-8e04fe5/FINAL_UNCHANGED_LINUX_R2_SCOPE.json",
+    "actual": "PG15/S3 verified forward recovery and115checks; isolatedDB/object/cache earlier scopes retained",
+    "whole_site": "NOT RUN; injected hosteffects SIMULATED"
+  },
+  "remaining_code_boundaries": [
+    "Unknown/partial SQL effects BLOCKED; approved fully verified forward recovery only",
+    "Windows general after-use durable-state merge unsupported; retain both profiles and refuse drift",
+    "Custom/admin task adoption unsupported",
+    "Earlier37 held-cache descriptor writer remains unidentified; separate QA reconciliation is not public inverse qualification"
+  ],
+  "target_only_acceptance": [
+    "fresh/update/reset/legacy final public command on approved isolatedVM",
+    "actual originalR2 locked import/readmission with protected rawrecords",
+    "whole-site migration/recovery/authority/job restoration",
+    "fleet/soak/wired/audio/Windows10 qualification"
+  ],
+  "staging_prerequisites": [
+    "reachable approved isolatedtarget plus current read-only inventory/mounts/authority",
+    "independently pinned signed complete inputs/site operation authorization",
+    "approved mode-bound restore evidence and protected credentials",
+    "offline prerequisites/resources/endpoints/TLS closure",
+    "original R2 protectedjournal/snapshot and independently signed importpolicy if testing R2"
+  ],
+  "historical_previous_record": {
+    "path": "outputs/unified-deployment-20261211/gap-closure-8e04fe5/WORKING_STATE.historical-before-current-reconciliation-20261211T194849Z.json",
+    "sha256": "0656bf8cfb770d3bb99572c74b406d116a5c4d40b3f629a1be246a8cd873c474",
+    "scope": "HISTORICAL_ONLY; superseded stale current fields retained here"
+  },
+  "build_provenance_note": "Historical COMMITTED_BUILD aggregate91009 predates latercbd558 aggregate additions; raw42/source pins independently verified, no buildrecord rewrite",
+  "independent_review": {
+    "path": "outputs/windows-public-acceptance-20261211/independent-835fc8b-committed-and-fresh2-recovery-review.json",
+    "sha256": "2c3867e30326f011a414dcafb8776d3c01799db77c0ebbeb85c14e7595bbd35e"
+  },
+  "status_document": "deployment/IMPLEMENTATION_STATUS.md",
+  "evidence_report": "outputs/cms-issues-20261205-r2/DARSHAN-FIX-EVIDENCE.html",
+  "evidence_report_sha256": "6ef041decbb45c276f48de71451df4eddb239e442fde26a168b5b4d2117b2462",
+  "constraints": [
+    "No staging/production effects",
+    "No push/ZIP/handoff bypass",
+    "Original R2/endedMedia untouched",
+    "HistoricalLive issue separate unresolved"
+  ]
+}

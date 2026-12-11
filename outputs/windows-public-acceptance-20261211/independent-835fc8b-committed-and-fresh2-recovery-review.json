@@ -1,0 +1,187 @@
+{
+  "schema_version": 1,
+  "created_at_utc": "2026-12-11T19:47:57.898944+00:00",
+  "status": "PASS_BOUNDED_SOURCE_BUILD_AND_RECORDED_QA_RECOVERY_WITH_PROVENANCE_NOTE",
+  "source_commit": "835fc8b7a7840ef95bde09d6bd873a2584c3b1db",
+  "base_commit": "0f72ad8a35e6c71f95e395784dccefd46d0fa38b",
+  "scope": "Only committed NoAI Access-restore delta, current native helper/source/native42 closure, recorded actual existing Fresh2 recovery continuation and original restoration scope. No duplicated paired acceptance or runtime.",
+  "product_change": "Commit changes only OwnedFreshNsis.cs, NativeFileHoldTests.cs and matching README. Product source equals previously reviewed58390d, test68e08. Other11 implementation sources unchanged.",
+  "helper": {
+    "sha256": "6f5e8d9635a952bf9ab1ed13123357e2995ce67eb8eb0135b115b9fcb6ce1d2f",
+    "copied_binary_hash_verified": true,
+    "canonical_build_exit": 0,
+    "all12_current_snapshot_commit_pins_match": true,
+    "sources": [
+      {
+        "path": "deployment/windows/src/DeployPlayer.cs",
+        "sha256": "475566ac74b9c5b926d186b8010ea8c68828b014bb1aa9cb55a8a0fef11336c0"
+      },
+      {
+        "path": "deployment/windows/src/DeploymentCore.cs",
+        "sha256": "3632acbf7d1a500f23d81f6d81828de664a0cbf54fce6b6cbe6aea8f6f087ccf"
+      },
+      {
+        "path": "deployment/windows/src/ManagedLaunchResolver.cs",
+        "sha256": "f70033c6bb14e77648bfc8c253713890969413b2e649f3e89822f8544754bb46"
+      },
+      {
+        "path": "deployment/windows/src/ManagedTaskLease.cs",
+        "sha256": "8f6ebf7ca18c1f9fc2ebed246f15ceb424bf0a48b32da56f299771cc88a6d583"
+      },
+      {
+        "path": "deployment/windows/src/NativeDoctorAcceptance.cs",
+        "sha256": "88a732a204374213da3b573f8ef88f89db961da11f603db7a1e904fffa882329"
+      },
+      {
+        "path": "deployment/windows/src/NativeLaunchSecurity.cs",
+        "sha256": "6e32f73a3d47b9d2e8eab64ed707e7d649eccf3b12e7120b02e0dcc32e32e9f1"
+      },
+      {
+        "path": "deployment/windows/src/NativePreservation.cs",
+        "sha256": "d692252fc50e964a0fe0d03a1c544c1f3d2ba9b9d80f1b0bca917f97165ce324"
+      },
+      {
+        "path": "deployment/windows/src/NativeProfileAdoption.cs",
+        "sha256": "6555c252d8b4448e2d5df718d48f7aae369ca03477ebe11e3a3714a18b555973"
+      },
+      {
+        "path": "deployment/windows/src/OwnedFreshNsis.cs",
+        "sha256": "58390d185c6f6840db9b3effc7e79064d5af403dd38ed5e7ed5cb0b7e07bb4b3"
+      },
+      {
+        "path": "deployment/windows/src/OwnedPairedNsis.cs",
+        "sha256": "6efd52374f688081ffdb6147c6911ca8b5229bb81f512ce4492a71d99bcacb5f"
+      },
+      {
+        "path": "deployment/windows/src/PreservationAdmission.cs",
+        "sha256": "bda18d20e7552db321a7d7acd102ea84a31574649ed66a67eb5f5d6204023810"
+      },
+      {
+        "path": "deployment/windows/src/ProfileCheckpoint.cs",
+        "sha256": "61649ce3d0bfcdd6c804fa27cd3d425a5f7a28be5d2c96a6fc65b952eb0640f0"
+      }
+    ]
+  },
+  "native_fixture_scope": {
+    "status": "PASS",
+    "count": 42,
+    "raw_receipts_verified": true,
+    "scope": "Owned normal-LUA native hold/empty-root fixtures. Simulated terminal hash inputs exercise actual directory guard only; no NSIS/Player/original profile effects.",
+    "unaffected_fixture_reuse": "84core/27collector/40pureResolver/19securityProjection referenced in committed build are reused in their original cohorts; no claim they were rerun against new helper."
+  },
+  "actual_fresh2_recovery": {
+    "status": "PASS_RECORDED_QA_EXISTING_TRANSACTION_CONTINUATION",
+    "transaction": "public-fresh-current-2",
+    "original_manifest": "d3169cecea3bc65ec5c876de7a9b843367f32f7591226d49ee915eb1f06c1f3b",
+    "public_helper_sha256": "6f5e8d9635a952bf9ab1ed13123357e2995ce67eb8eb0135b115b9fcb6ce1d2f",
+    "public_exit": 0,
+    "public_scope": "RECOVERED_VERIFIED",
+    "journal_records": 14,
+    "journal_chain_verified": true,
+    "journal_terminal": "recovered",
+    "history": "Original0f helper applied NSIS and Doctor as INSTALLED_AWAITING_PAIRING(exit10); old recover failed(exit20) after terminal uninstall. Current835 helper completed narrowly bound original metadata restoration and full original proof, without reinterpreting the old failed attempt.",
+    "nsis_replay": "Owner summary saysfalse; reviewed source refuses replay when old uninstall intent is present and requires its terminal receipt. Portable raw private native process files are not exported; reviewer verifies public output, hash-only history packet and journal plus code path, not a new remote native observation.",
+    "native_original_cache_proof": "Public RECOVERED_VERIFIED entails unchanged complete NativeFileHold.OriginalExact and full fresh baseline verifier. Full raw private canonical snapshots remain on owned Windows state, not exported here.",
+    "fresh_program_root": "Recorded absent",
+    "new_profile": "Recorded retained",
+    "original_profile_native_sha256": "29a5b7173dd539e49003996dfaf042837c5a8bffce871f0d2713502833be6928",
+    "original_full_native_comparison": "PASS_RECORDED_EXPLICIT_BASELINE",
+    "task4_retirement": "Owner limited-session receipt exit0 recorded before original restore; no generic task cleanup qualification.",
+    "original_renderer": "Recorded expected approved target URL/title only; playback NOTCLAIMED."
+  },
+  "evidence_provenance_note": {
+    "kind": "STALE_AGGREGATE_REFERENCE_NOT_SOURCE_OR_RAW_RESULT_MISMATCH",
+    "committed_build_preserved": "outputs/windows-public-acceptance-20261211/native-final-835fc8b/COMMITTED_BUILD.json",
+    "recorded_source_fixture_result_sha256": "91009d69b0ca8ffbf15c63bd1ef0f87b7e7de93c30917b68604e8ae965eeb8b4",
+    "current_aggregate_path": "outputs/windows-public-acceptance-20261211/NATIVE-FILE-HOLD-NO-AI-SOURCE-v2.json",
+    "current_aggregate_sha256": "cbd5585df2fe9abe572050b90cd0c4b60a8e928702b747a633994993954cdd58",
+    "resolution": "Root confirmed aggregate was amended with actual recovery fields after committed build record. Do not overwrite historical build. Exact12source pins and raw native42 receipts verified directly; this additive note pins current aggregate.",
+    "blocking_product_finding": false
+  },
+  "source_findings": [],
+  "evidence": [
+    {
+      "path": "outputs/windows-public-acceptance-20261211/runtime-controller/recovery-835fc8b/RESULT.json",
+      "sha256": "21c612487da2775a1dfe676f84381b2f440d7a8dc5fa6f063e9fb6f5136d912c"
+    },
+    {
+      "path": "outputs/windows-public-acceptance-20261211/runtime-controller/recovery-835fc8b/public.stdout",
+      "sha256": "b186fdeee6d4bf373aa12017ca55aa6ef7fa28fbfb8be6994fb1d705926298e8"
+    },
+    {
+      "path": "outputs/windows-public-acceptance-20261211/runtime-controller/recovery-835fc8b/fresh2-journal-recovered-835.jsonl",
+      "sha256": "773f83adb3cf844ae6318d2840a073de3954af4f8f63ea538061f9415e752329"
+    },
+    {
+      "path": "outputs/windows-public-acceptance-20261211/runtime-controller/recovery-835fc8b/ORIGINAL-FULL-NATIVE-VERIFICATION.json",
+      "sha256": "4318a26c93d18f0f5d5acf8ebbb81a164669ba260c47d4f45fc2ea6d9999a160"
+    },
+    {
+      "path": "outputs/windows-public-acceptance-20261211/runtime-controller/recovery-835fc8b/ORIGINAL-RESTORE-RESULT.json",
+      "sha256": "eb8d72bf674a2e51003ff42d4f02b496e3cff5511a13bf1707117c21de61dfe4"
+    },
+    {
+      "path": "outputs/windows-public-acceptance-20261211/runtime-controller/recovery-835fc8b/ORIGINAL-RESTORED-RENDERER.json",
+      "sha256": "9c0a7315b101c1a114a7be27e7b53ca2d57cf90ddc3babe0e81f2b1fee4c52a4"
+    },
+    {
+      "path": "outputs/windows-public-acceptance-20261211/native-final-835fc8b/COMMITTED_BUILD.json",
+      "sha256": "2750831ffa47e7631a9aaf04948a4738d1a6fcd26ec049f5cdf03442bdac44bb"
+    },
+    {
+      "path": "outputs/windows-public-acceptance-20261211/native-final-835fc8b/BUILD.json",
+      "sha256": "60dabb3d38b2b37731520c598eb63e524804c8fe4be18ec2549a899905b12b93"
+    },
+    {
+      "path": "outputs/windows-public-acceptance-20261211/runtime-controller/recovery-835fc8b/FRESH2_ACTUAL_RECOVERY_SUMMARY.json",
+      "sha256": "134dfb6bbb64a09f7786227a154db28f023c4e0595af05fa51aea3cfe7a8b0d9"
+    },
+    {
+      "path": "outputs/windows-public-acceptance-20261211/runtime-controller/recovery-835fc8b/request.json",
+      "sha256": "56f38dfc38bcdfada735b1f94e16c1039de2ffd4462141786eb8435f171848c3"
+    },
+    {
+      "path": "outputs/windows-public-acceptance-20261211/runtime-controller/recovery-835fc8b/FRESH2-PUBLIC-COHORT-PINS.json",
+      "sha256": "ef0e59de307145046b5e920d1ebc9c0c0185384a5c4e808538c89c73cfa6b6b6"
+    },
+    {
+      "path": "outputs/windows-public-acceptance-20261211/NATIVE-FILE-HOLD-NO-AI-SOURCE-v2.json",
+      "sha256": "cbd5585df2fe9abe572050b90cd0c4b60a8e928702b747a633994993954cdd58"
+    },
+    {
+      "path": "outputs/windows-public-acceptance-20261211/independent-no-ai-restore-native42-addendum.json",
+      "sha256": "def64e257549b5883bda79fc5ad153e4f2c5229de373362020c153ee042317eb"
+    },
+    {
+      "path": "outputs/windows-public-acceptance-20261211/native-file-hold-access-source-1/BUILD.json",
+      "sha256": "92bcdd4184fe10521f47a44376fd2fd706bc31cd3d38395cc987a1d3cd606728"
+    },
+    {
+      "path": "outputs/windows-public-acceptance-20261211/native-file-hold-access-source-1/holds-BUILD.json",
+      "sha256": "5fa96b86de6cf10dcdb450af3ee17afdf7430e4fae038bc255137e89a1937407"
+    },
+    {
+      "path": "outputs/windows-public-acceptance-20261211/native-file-hold-access-source-1/holds-RESULT.json",
+      "sha256": "d842e32b5d65d6d50d988fd5332fedf5c89a608233326bd6b3a10fbdf5de1ea1"
+    },
+    {
+      "path": "outputs/windows-public-acceptance-20261211/runtime-controller/build-final-0f72ad8-r2/TASK4-RETIRE-BEFORE-ORIGINAL-RESTORE.json",
+      "sha256": "5217562aee9eca0ed58410c62e1ea78e04a0b61f238b067ffe02fbf3ee13a545"
+    },
+    {
+      "path": "outputs/windows-public-acceptance-20261211/runtime-controller/build-final-0f72ad8-r2/matrix-0f-public-fresh2-recover-RESULT.json",
+      "sha256": "144f212cf006cd02369fc9b38cfdb2cb7d4aa8d2213fc75ad19c4a7d54ad5a5b"
+    },
+    {
+      "path": "outputs/windows-public-acceptance-20261211/runtime-controller/build-final-0f72ad8-r2/FRESH2-RECOVERY-NATIVE-DIFF.json",
+      "sha256": "1d8ebe24e9b6326fcbd90f2f72c6f652c570f81350bed0bb1a2a29d28ab014c8"
+    }
+  ],
+  "remaining_limits": [
+    "Current helper full fresh install+Doctor gate was not rerun; prior successful unchanged install/Doctor is reused only in original0f scope.",
+    "Paired update/authenticated transport/visible candidate desktop currently NOTRUN in this reviewed cohort; owned by Windows runtime agent.",
+    "No broad custom-task, after-use paired rollback, startup/login/reboot/power-loss/staging/fleet/production/handoff acceptance inferred.",
+    "Actual37 original SD-drift cause remainsUNRESOLVED; chosen file-specific correction does not retroactively qualify that failed path."
+  ],
+  "actions": "Only read source and small existing evidence, recomputed hashes/journal chain, wrote this additive JSON. No Windows/SSH/process/NSIS/cache/profile/task/registry/signing/packaging/runtime effect."
+}

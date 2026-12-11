@@ -1,0 +1,58 @@
+{
+  "status": "PASS",
+  "scope": "EXACT_COMMITTED_HELPER_BUILD_EQUALITY_ONLY",
+  "source_commit": "835fc8b7a7840ef95bde09d6bd873a2584c3b1db",
+  "helper_sha256": "6f5e8d9635a952bf9ab1ed13123357e2995ce67eb8eb0135b115b9fcb6ce1d2f",
+  "sources": [
+    {
+      "file": "deployment/windows/src/DeployPlayer.cs",
+      "sha256": "475566ac74b9c5b926d186b8010ea8c68828b014bb1aa9cb55a8a0fef11336c0"
+    },
+    {
+      "file": "deployment/windows/src/DeploymentCore.cs",
+      "sha256": "3632acbf7d1a500f23d81f6d81828de664a0cbf54fce6b6cbe6aea8f6f087ccf"
+    },
+    {
+      "file": "deployment/windows/src/ManagedLaunchResolver.cs",
+      "sha256": "f70033c6bb14e77648bfc8c253713890969413b2e649f3e89822f8544754bb46"
+    },
+    {
+      "file": "deployment/windows/src/ManagedTaskLease.cs",
+      "sha256": "8f6ebf7ca18c1f9fc2ebed246f15ceb424bf0a48b32da56f299771cc88a6d583"
+    },
+    {
+      "file": "deployment/windows/src/NativeDoctorAcceptance.cs",
+      "sha256": "88a732a204374213da3b573f8ef88f89db961da11f603db7a1e904fffa882329"
+    },
+    {
+      "file": "deployment/windows/src/NativeLaunchSecurity.cs",
+      "sha256": "6e32f73a3d47b9d2e8eab64ed707e7d649eccf3b12e7120b02e0dcc32e32e9f1"
+    },
+    {
+      "file": "deployment/windows/src/NativePreservation.cs",
+      "sha256": "d692252fc50e964a0fe0d03a1c544c1f3d2ba9b9d80f1b0bca917f97165ce324"
+    },
+    {
+      "file": "deployment/windows/src/NativeProfileAdoption.cs",
+      "sha256": "6555c252d8b4448e2d5df718d48f7aae369ca03477ebe11e3a3714a18b555973"
+    },
+    {
+      "file": "deployment/windows/src/OwnedFreshNsis.cs",
+      "sha256": "58390d185c6f6840db9b3effc7e79064d5af403dd38ed5e7ed5cb0b7e07bb4b3"
+    },
+    {
+      "file": "deployment/windows/src/OwnedPairedNsis.cs",
+      "sha256": "6efd52374f688081ffdb6147c6911ca8b5229bb81f512ce4492a71d99bcacb5f"
+    },
+    {
+      "file": "deployment/windows/src/PreservationAdmission.cs",
+      "sha256": "bda18d20e7552db321a7d7acd102ea84a31574649ed66a67eb5f5d6204023810"
+    },
+    {
+      "file": "deployment/windows/src/ProfileCheckpoint.cs",
+      "sha256": "61649ce3d0bfcdd6c804fa27cd3d425a5f7a28be5d2c96a6fc65b952eb0640f0"
+    }
+  ],
+  "actual_acceptance": "SEE_SEPARATE_RECEIPTS",
+  "recorded_utc": "2026-12-11T19:46:18.209778+00:00"
+}

@@ -1,0 +1,183 @@
+{
+  "schema_version": 3,
+  "utc": "2026-12-11T15:02:03.739715+00:00",
+  "branch": "release-01",
+  "baseline_commit": "8e04fe54330096a7da5e6580ee5f8a864501e786",
+  "source_commit": "835fc8b7a7840ef95bde09d6bd873a2584c3b1db",
+  "component_source_commits": {
+    "player": "b0fe53bf7a67d61a1cfefec8ea98358c3aced323",
+    "linux": "f496a3488c22efd6106d45698e38a3a585063c57",
+    "windows": "37a3add36f2f0fc60cbfa502ee42266dce06d012",
+    "generator": "368359694e7e48fd6a495a6d4818f3009fe6c877"
+  },
+  "implementation_state": "COMMITTED_BOUNDED_CODE_AND_NATIVE_GATES_PUBLIC_WINDOWS_PENDING",
+  "decision": "NO-GO",
+  "decision_scope": "Complete unified handoff; recovered fresh scoped case PASS",
+  "historical_record": "outputs/unified-deployment-20261211/gap-closure-8e04fe5/CURRENT_STATE.before-gap-closure.json",
+  "checkpoint": "outputs/unified-deployment-20261211/gap-closure-8e04fe5/WORKING_STATE.json",
+  "source_evidence": "outputs/unified-deployment-20261211/gap-closure-8e04fe5/SOURCE_SCOPE_SUMMARY.json",
+  "source_hash_scope": "Current committed execution code; status/evidence is a working progress update, not a signed qualification receipt",
+  "source_sha256": {
+    "deployment/linux.py": "11a7d368a4af2fa8f5ee9dd632d63b5b7cf4a3b739d6a5bf2211aabd12afadca",
+    "deployment/recovery/forward.py": "30d2ab07322f0a1dd384695e91046a147e47939dacfed173504bd80ac8f39e0b",
+    "scripts/single-vm/database_fingerprint.py": "8423b96c7c3cef9769292799d12e7ff6b9b71fa21ac6b7fffb9045846643bb81",
+    "scripts/single-vm/replacement_transaction.py": "850b924cbb41153b169cb226b337dde89206ce38d5e9517bc21c079abf418e75",
+    "deployment/package/handoff.py": "fa8d1fdc25c2dd0a5236af38945b9b085f1f2ca14cdb3353a3e587dbae956a67",
+    "deployment/windows/src/DeployPlayer.cs": "475566ac74b9c5b926d186b8010ea8c68828b014bb1aa9cb55a8a0fef11336c0",
+    "deployment/IMPLEMENTATION_STATUS.md": "73947a2f6ce5aaddfcd562601afc60cdfb2585d9a308bbabd5ba2e1d1873b48a",
+    "deployment/windows/src/DeploymentCore.cs": "3632acbf7d1a500f23d81f6d81828de664a0cbf54fce6b6cbe6aea8f6f087ccf",
+    "deployment/windows/src/ManagedLaunchResolver.cs": "f70033c6bb14e77648bfc8c253713890969413b2e649f3e89822f8544754bb46",
+    "deployment/windows/src/ManagedTaskLease.cs": "8f6ebf7ca18c1f9fc2ebed246f15ceb424bf0a48b32da56f299771cc88a6d583",
+    "deployment/windows/src/NativeDoctorAcceptance.cs": "88a732a204374213da3b573f8ef88f89db961da11f603db7a1e904fffa882329",
+    "deployment/windows/src/NativeLaunchSecurity.cs": "6e32f73a3d47b9d2e8eab64ed707e7d649eccf3b12e7120b02e0dcc32e32e9f1",
+    "deployment/windows/src/NativePreservation.cs": "d692252fc50e964a0fe0d03a1c544c1f3d2ba9b9d80f1b0bca917f97165ce324",
+    "deployment/windows/src/NativeProfileAdoption.cs": "6555c252d8b4448e2d5df718d48f7aae369ca03477ebe11e3a3714a18b555973",
+    "deployment/windows/src/OwnedFreshNsis.cs": "1af65d52882d60c6473369ff835ed3cb275bdac44b5f2899242469ec26d96975",
+    "deployment/windows/src/OwnedPairedNsis.cs": "d8b307cc5dad84741fb9ac138dd394965a9e65f8a7cc527f593be1f645e48c08",
+    "deployment/windows/src/PreservationAdmission.cs": "bda18d20e7552db321a7d7acd102ea84a31574649ed66a67eb5f5d6204023810",
+    "deployment/windows/src/ProfileCheckpoint.cs": "61649ce3d0bfcdd6c804fa27cd3d425a5f7a28be5d2c96a6fc65b952eb0640f0"
+  },
+  "checks": [
+    {
+      "check": "Post-SQL forward recovery",
+      "status": "PASS",
+      "scope": "Actual isolated PG15/S3 and115 focused checks; whole-site NOT RUN, injected host effects SIMULATED."
+    },
+    {
+      "check": "Final Windows source6 native gates",
+      "status": "PASS",
+      "scope": "81 core;27 native collector/copy;40 resolver methods;19 projection. Twelve committed source hashes and result hashes verified."
+    },
+    {
+      "check": "Measured NTFS security-copy fix",
+      "status": "PASS",
+      "scope": "Inherited/protected PAI/atomic P files, protected directories, ADS, exact restoration. Full comparisons retained; failed attempts preserved."
+    },
+    {
+      "check": "Full Player b0fe53b installer build",
+      "status": "PASS",
+      "scope": "Exact source/payload provenance; does not qualify installation or desktop."
+    },
+    {
+      "check": "Current public Windows matrix",
+      "status": "NOT RUN",
+      "scope": "Inspection/fresh/paired full NSIS/authenticated transport/immutable-task resolution/current visible default pending."
+    },
+    {
+      "check": "Generator contracts",
+      "status": "PASS",
+      "scope": "Applicable earlier37 regressions plus current affected signed-input tests; no actual handoff."
+    },
+    {
+      "check": "Staging final-command lifecycle",
+      "status": "NOT RUN",
+      "scope": "Target unreachable; R2 unchanged, ended Media not restarted."
+    },
+    {
+      "check": "Complete unified handoff",
+      "status": "BLOCKED",
+      "scope": "Required actual public and target qualification missing."
+    }
+  ],
+  "remaining_implementation_gaps": [
+    "General Windows after-use durable-state rollback/merge is unsupported; strict inverse refuses changed identity/authority/command/queue/cache-work or device-state bytes and preserves both profiles",
+    "Partial/unknown SQL or arbitrary database/object repair is unsupported; implemented alternative completes only the exactly verified new release"
+  ],
+  "pending_local_acceptance": [
+    "current public paired inspection/update/adoption",
+    "enabled old-task resolution",
+    "authenticated signed transport",
+    "candidate visible default and close/reopen"
+  ],
+  "target_only_acceptance": [
+    "Actual Ubuntu six-role final-command fresh/update/reset/legacy/crash/recovery",
+    "Original R2 raw-evidence readmission and lifecycle on approved reachable target",
+    "Actual restored jobs, fleet/soak/audio/wired/Windows10/production"
+  ],
+  "windows_helper": {
+    "source_commit": "835fc8b7a7840ef95bde09d6bd873a2584c3b1db",
+    "sha256": "6f5e8d9635a952bf9ab1ed13123357e2995ce67eb8eb0135b115b9fcb6ce1d2f",
+    "local": "/home/hexmon/Desktop/DARSHAN-SIGNAGE/outputs/windows-public-acceptance-20261211/native-final-835fc8b/Deploy-Player.exe"
+  },
+  "constraints": {
+    "application_rebuilt": "Only changed Player main + matching full installer; unchanged renderer/native guard reused",
+    "original_r2_modified": false,
+    "ended_media_restarted": false,
+    "route_or_network_changed": false,
+    "handoff_created": false,
+    "production_activation": false,
+    "push": false,
+    "zip": false
+  },
+  "status_document": "deployment/IMPLEMENTATION_STATUS.md",
+  "evidence_report": "/home/hexmon/Desktop/DARSHAN-SIGNAGE/outputs/cms-issues-20261205-r2/DARSHAN-FIX-EVIDENCE.html",
+  "evidence_report_sha256": "6ef041decbb45c276f48de71451df4eddb239e442fde26a168b5b4d2117b2462",
+  "next_action": "Renew existing strict-host-key SSH locally; sole Windows coordinator retire Task5 and restore Original FIRST, then bounded paired acceptance from retained B. No repeat baseline/setup blindly.",
+  "updated_utc": "2026-12-11T19:47:47.914284+00:00",
+  "pending_confirmed_findings": [
+    "Measured PE version correction source88746fdd reviewed; exact ProductVersion1.0.0.0 andFileVersion1.0.0, same strict registry1.0.0; native actual retest pending.",
+    "Canonical fresh+paired cache hold/restore needs versioned typed metadata handling for owned-rename SD transition and NTFScreation tunneling; no metadata comparison waiver. R2 source owner; Windows owner sole runtime."
+  ],
+  "windows_original_runtime": "RUNNING_RESTORED; fullnativebaseline29a5b717...PASS; ownedtaskretiredBEFOREreturn",
+  "windows_clone3": {
+    "status": "PASS",
+    "scope": "Actual private normal-owned copy, real paired identity, single-link candidate; complete original native baseline equality; no public installer qualification",
+    "private_raw_baselines": "RETAINED_ON_WINDOWS_NOT_PUBLISHED",
+    "original_native_equality_sha256": "8daac8bc878be8bb39de9dd66368d09ab1e6a1c9910ba93f55c685ac6e5054c1"
+  },
+  "windows_original_restore": {
+    "status": "PASS",
+    "scope": "Recorded coordinator restoration only; not candidate acceptance",
+    "source": "outputs/windows-public-acceptance-20261211/runtime-controller/build-final-4efcf8f/clone-before-effects-3-summary.json",
+    "raw_canonical": "PRIVATE_WINDOWS_ONLY"
+  },
+  "prior_windows_helper": {
+    "source_commit": "4efcf8f8a7295c7fa23ecaa19321fe04adc43b55",
+    "local": "/home/hexmon/Desktop/DARSHAN-SIGNAGE/outputs/windows-public-acceptance-20261211/qa-fixture-inputs/fresh-final-4efcf8f/Deploy-Player.exe",
+    "sha256": "a669333bb12a44e940c7eb7d27db37da45e70147a86789e9eaa6aa117be93f4a",
+    "actual_public_acceptance": "NOT RUN",
+    "purpose": "QA_ONLY_NOT_HANDOFF"
+  },
+  "windows_public": "CANONICAL_RECOVERY_PASS; ORIGINAL_RESTORED; preparingfinalpairedacceptance",
+  "matrix_phase": "outputs/windows-public-acceptance-20261211/runtime-controller/build-final-37a3add/MATRIX-PHASE.json",
+  "original_restore_context": "outputs/windows-public-acceptance-20261211/runtime-controller/build-final-835fc8b/ORIGINAL-RESTORE-CONTEXT.json",
+  "windows_remote_owned_state": "LocalTemp\\darshan-native-nsis-public-paired-835-20261211",
+  "actual_matrix_latest": {
+    "fresh": "FAIL on9c: full NSIS completed, readback compared PE ProductVersion1.0.0.0 toNSIS DisplayVersion1.0.0; Doctor NOT RUN",
+    "recover_initial": "BLOCKED readonly wrong authorization reference; no effect",
+    "recover_inverse": "BLOCKED before uninstall: original heldcache same ID/data/allotherfields except security_descriptor changed under private transaction parent",
+    "qa_reconciliation": "PASS scoped typed QA uninstall+retainedcandidatecache+sameinode originalcache restore; explicit original creation time for measured NTFSname tunneling, fullcacheequality",
+    "recover_after_qa": "PASS public original readback/terminal recovery after QA reconciliation; NOT public inverse qualification",
+    "original_full_native_before_restart": "PASS90e878d7fa8e656208db1cb45a7a1c2388b5a9685325b89dbcaec5650924836a",
+    "paired_inspection_update_transport_task_ui": "NOT RUN",
+    "summary": "outputs/windows-public-acceptance-20261211/runtime-controller/build-final-37a3add/FAILED_CURRENT_PUBLIC_COHORT_SUMMARY.json"
+  },
+  "windows_source_commit": "835fc8b7a7840ef95bde09d6bd873a2584c3b1db",
+  "next_matrix": {
+    "remote_owned_state": "LocalTemp\\darshan-native-nsis-public-matrix-0f-20261211",
+    "local_outputs": "outputs/windows-public-acceptance-20261211/runtime-controller/build-final-0f72ad8",
+    "fresh_transaction": "public-fresh-current-2",
+    "fresh_qa_instance": "fresh-current-2",
+    "manifest_sha256": "d3169cecea3bc65ec5c876de7a9b843367f32f7591226d49ee915eb1f06c1f3b",
+    "inspection_manifest_sha256": "6347f7aa03ce1ce34e2b858dee3eb651cf68fd14a5b572802c2b05a19dc8e206",
+    "required": "actualpublicfresh+realcanonicalinverse; thenrealpublicInspect/paired/transport/task/default; noQAworkaroundclaim"
+  },
+  "actual0f_fresh": {
+    "status": "PASS",
+    "scope": "Current public fullNSIS+freshDoctorcontract; INSTALLED_AWAITING_PAIRING exit10; notauth/desktop",
+    "helper_sha256": "748a400094262b5731c37bd65e8c676235119c85670b155c9adcd10a3942aba6",
+    "manifest_sha256": "d3169cecea3bc65ec5c876de7a9b843367f32f7591226d49ee915eb1f06c1f3b",
+    "result": "outputs/windows-public-acceptance-20261211/runtime-controller/build-final-0f72ad8-r2/matrix-0f-public-fresh2-RESULT.json",
+    "transaction": "public-fresh-current-2",
+    "recovery": "RUNNING canonical public command; no QA workaround this cohort"
+  },
+  "actual835_recovery": {
+    "status": "PASS",
+    "scope": "Current835 public recover ofactualFresh2 immutable0f transaction; noNSISreplay/noQAworkaround; fullrawcacheidentity, ABSENTprogram, retainedprofile",
+    "result": "outputs/windows-public-acceptance-20261211/runtime-controller/recovery-835fc8b/RESULT.json",
+    "original_full_native_sha256": "29a5b7173dd539e49003996dfaf042837c5a8bffce871f0d2713502833be6928",
+    "paired_transport_task_desktop": "NOT RUN"
+  },
+  "current_phase": "BLOCKED_WINDOWS_LOCAL_AUTH_RESTORE_ORIGINAL_FIRST",
+  "original_state_latest": "QUIESCED; full baseline PASS; authentication expired before refresh/NSIS. Restoration pending access."
+}

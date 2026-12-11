@@ -1,0 +1,28 @@
+{
+  "observed_at": "2026-12-11T19:47:14.040863+00:00",
+  "phase": "PAIRED_SETUP_BEFORE_EFFECTS",
+  "helper_sha256": "6f5e8d9635a952bf9ab1ed13123357e2995ce67eb8eb0135b115b9fcb6ce1d2f",
+  "helper_source_commit": "835fc8b7a7840ef95bde09d6bd873a2584c3b1db",
+  "original": "QUIESCED",
+  "original_baseline": "PASS",
+  "restore_context": "ORIGINAL-RESTORE-CONTEXT.json",
+  "clone_comparison": "READONLY_DIFFERENT",
+  "changed_file_paths": [
+    "device-state.json semantic"
+  ],
+  "changed_device_state_top_fields": [
+    "duplicateIdentity",
+    "lastDesiredStateAt",
+    "lastPairingValidatedAt"
+  ],
+  "identity_ca_credential_queues_spool": "UNCHANGED_IN_READONLY_COMPARISON",
+  "refresh": "NOT_STARTED_SSH_AUTH_FAILED_BEFORE_REMOTE_EXECUTION",
+  "old_seed": "NOT_RUN",
+  "current_public_inspection": "NOT_RUN",
+  "paired_public_update": "NOT_RUN",
+  "actual_authenticated_transport": "NOT_RUN",
+  "managed_desktop": "NOT_RUN",
+  "own_task": "TASK5_ENABLED_BUT_BOOTSTRAP_PACKAGE_ABSENT",
+  "planned_on_access": "RETIRE_TASK5_AND_RESTORE_ORIGINAL_FIRST_DUE_PROLONGED_AUTH_WAIT",
+  "raw_original_profile_or_registry_exported": false
+}

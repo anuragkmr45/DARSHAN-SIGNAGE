@@ -1,0 +1,154 @@
+{
+  "status": "PASS",
+  "scope": "READ_ONLY_UNCHANGED_LINUX_R2_SOURCE_MATCH; NOT_NEW_EXECUTION",
+  "source_head": "835fc8b7a7840ef95bde09d6bd873a2584c3b1db",
+  "reused_index": "outputs/unified-deployment-20261211/update-forward/SOURCE_SCOPE_SUMMARY-linux-r2-3b286485.json",
+  "components": [
+    {
+      "path": "deployment/LINUX_EXECUTION.md",
+      "sha256": "34833be8a18634945442743666401eaef2403c57dd26a36a81781712e47324d0",
+      "matches_reused_scope": true
+    },
+    {
+      "path": "deployment/linux.py",
+      "sha256": "11a7d368a4af2fa8f5ee9dd632d63b5b7cf4a3b739d6a5bf2211aabd12afadca",
+      "matches_reused_scope": true
+    },
+    {
+      "path": "deployment/recovery/FORWARD.md",
+      "sha256": "37bcc22f56cadeaa7cc8d8400c5b3f8e39525e92213641e5fb574853ace87da0",
+      "matches_reused_scope": true
+    },
+    {
+      "path": "deployment/recovery/forward.py",
+      "sha256": "30d2ab07322f0a1dd384695e91046a147e47939dacfed173504bd80ac8f39e0b",
+      "matches_reused_scope": true
+    },
+    {
+      "path": "deployment/recovery/tests/native_forward.py",
+      "sha256": "6df5779a62885eef7024b2d935e8d0c77b89b6c9fbc43babd690f1b7c630dbe1",
+      "matches_reused_scope": true
+    },
+    {
+      "path": "deployment/tests/test_linux_effects.py",
+      "sha256": "4d84bf7c9b73213bd3fc540f2f1f3c7b09930a9cbe343bf2a5410d28dbc00a5d",
+      "matches_reused_scope": true
+    },
+    {
+      "path": "deployment/tests/test_update_forward.py",
+      "sha256": "c12eb30b017ae17028bf6e389be1b732c89b4cd16fc2b0a14a4047c94355769b",
+      "matches_reused_scope": true
+    },
+    {
+      "path": "scripts/single-vm/database_fingerprint.py",
+      "sha256": "8423b96c7c3cef9769292799d12e7ff6b9b71fa21ac6b7fffb9045846643bb81",
+      "matches_reused_scope": true
+    },
+    {
+      "path": "scripts/single-vm/replacement_transaction.py",
+      "sha256": "850b924cbb41153b169cb226b337dde89206ce38d5e9517bc21c079abf418e75",
+      "matches_reused_scope": true
+    },
+    {
+      "path": "scripts/single-vm/update_metadata.py",
+      "sha256": "9ed2ab1352cea1b180d69a715313a189fbc2ab83aab25e4d23baa71db35e1c50",
+      "matches_reused_scope": true
+    },
+    {
+      "path": "deployment/continuation.py",
+      "sha256": "f958eab9c3fdf047e2c497331809a44601fc73ab5062f7cd369c0b00e16137b8",
+      "matches_reused_scope": true
+    },
+    {
+      "path": "deployment/contract/site.py",
+      "sha256": "327abfadbe585ffd20064a8d614d5c3baafa7d8f5a3ecfffc58a6df680b85352",
+      "matches_reused_scope": true
+    },
+    {
+      "path": "deployment/discovery/admission.py",
+      "sha256": "b4c0d83719b51bc7ce919177ed28b0761e2e098dcc300944cf6f925e9707f54c",
+      "matches_reused_scope": true
+    },
+    {
+      "path": "deployment/discovery/inventory.py",
+      "sha256": "ef66f47783750d3a36b71d0955d31857d53ef3b7518411356488c8368637ad00",
+      "matches_reused_scope": true
+    },
+    {
+      "path": "deployment/image_archive.py",
+      "sha256": "8dfd939fc7051caed0cd7ae1563c054a6456c38817f03415fcaf5c59490edd22",
+      "matches_reused_scope": true
+    },
+    {
+      "path": "deployment/main.py",
+      "sha256": "1d503483bcb69b961063975c8ca9732919111044315ab41b023d6346744bd63f",
+      "matches_reused_scope": true
+    },
+    {
+      "path": "deployment/recovery/preflight.py",
+      "sha256": "e13f3a3af725d35913db76a37fc2a7bb48d2fda0ebf2ce9a131328894b6fa778",
+      "matches_reused_scope": true
+    },
+    {
+      "path": "deployment/tests/test_continuation.py",
+      "sha256": "44643b8d7103c4dca75ba609fc9abed927b32744259005ff6e1558f8f901189e",
+      "matches_reused_scope": true
+    },
+    {
+      "path": "scripts/single-vm/legacy_import.py",
+      "sha256": "d2445d860e360aa5205b2b0eee78a2da4d414a620650524cbddffa85de98c681",
+      "matches_reused_scope": true
+    },
+    {
+      "path": "scripts/single-vm/legacy-import.test.py",
+      "sha256": "714d613a25949132362c85c10233683cbc36e76da9de4d40d4d5f91d32f155a0",
+      "matches_reused_scope": true
+    },
+    {
+      "path": "scripts/single-vm/legacy-continuation.test.py",
+      "sha256": "f9b937c55284678433a5137827bcedb186669ccadf30e1924105f71ba38b2a79",
+      "matches_reused_scope": true
+    },
+    {
+      "path": "scripts/single-vm/replacement_actuation.py",
+      "sha256": "d70e310137a6827cc04627adc6712244dfa66fbd20d780f5b717b996fc3514b5",
+      "matches_reused_scope": true
+    },
+    {
+      "path": "scripts/single-vm/replacement_control.py",
+      "sha256": "fd80356e5c69efaba422c21587ac3b562d1f12880b3c032b40c39439a00d79b1",
+      "matches_reused_scope": true
+    },
+    {
+      "path": "scripts/single-vm/replacement_host.py",
+      "sha256": "e76d296d4be169b4d825acc7db14db5f73f5cdf1c7029554be50ad8eab1874e5",
+      "matches_reused_scope": true
+    },
+    {
+      "path": "scripts/single-vm/preservation.py",
+      "sha256": "68e58cd0983876c60a8b0907465bf2fb3c2bcae1354823bbbe925dfb8d0ad954",
+      "matches_reused_scope": true
+    },
+    {
+      "path": "scripts/single-vm/reset-application-valkey.py",
+      "sha256": "1bab22234da0e79e97b7ccbe405eae0d9215087286482d039ef787c18cabe147",
+      "matches_reused_scope": true
+    },
+    {
+      "path": "scripts/single-vm/start-replacement.sh",
+      "sha256": "827542808d09d5598dea61cd24dc53667bf3b3e1d1b602acab2fcb53428a78e2",
+      "matches_reused_scope": true
+    },
+    {
+      "path": "scripts/single-vm/check-host.sh",
+      "sha256": "5f8027763c2dfe424ad19d65027facbee68d5b0143d1d386ed68cb9b68db1d87",
+      "matches_reused_scope": true
+    },
+    {
+      "path": "scripts/bundle/assemble-runtime-bundle.sh",
+      "sha256": "2b9a77c1be56f98c71f524bc39a094b06f21eae003863b04bc7d45bf257c34c7",
+      "matches_reused_scope": true
+    }
+  ],
+  "recorded_utc": "2026-12-11T19:47:19.969371+00:00"
+}

@@ -1,0 +1,23 @@
+{
+  "recorded_at": "2026-12-11T19:48:31.327028+00:00",
+  "scope": "OWNED_QA_CONTINUATION_NOT_ACCEPTANCE",
+  "first": "READ_PRIVATE_RECEIPTS_AND_CONFIRM_NO_ACTIVE_CHILD",
+  "order": [
+    "verify-original against records\\matrix-835-original-baseline with final current worker",
+    "run compiled exact Task5 retirement utility using retire-task5-auth-expiry-request.json",
+    "restore-original using ORIGINAL-RESTORE-CONTEXT.json exactly",
+    "observe restored original approved renderer without modifying profile",
+    "resume paired preparation only in a new bounded quiescence"
+  ],
+  "current_child": "NONE_STARTED_AFTER_COMPLETED_CLONE_CHECK",
+  "failed_refresh": "LOCAL_SSH_AUTH_FAILURE_255_NO_REMOTE_EXECUTION",
+  "source_profile_mutations": "NONE",
+  "unused_clone_mutations": "NONE_THIS_CYCLE",
+  "ordinary_seed": "NOT_RUN",
+  "current_public_inspect": "NOT_RUN",
+  "authenticated_public_update": "NOT_RUN",
+  "resume_helper_sha256": "6f5e8d9635a952bf9ab1ed13123357e2995ce67eb8eb0135b115b9fcb6ce1d2f",
+  "final_worker_source_sha256": "d5a559fc64c6d0baaaf23a516a2113cee8e4b7bc518508125c27c9bdbbae765c",
+  "retirement_request": "retire-task5-auth-expiry-request.json",
+  "raw_private_data_must_remain_windows": true
+}

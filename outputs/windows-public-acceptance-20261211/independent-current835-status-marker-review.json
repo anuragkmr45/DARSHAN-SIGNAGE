@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "created_at_utc": "2026-12-11T19:49:47.076925+00:00",
+  "status": "PASS_READ_ONLY_CURRENT_STATUS_CLOSURE",
+  "scope": "Only reconciled current state/working state and current unified-gap-closure HTML marker, checked against committed835/native42/actualFresh2 review. No broad history audit or runtime.",
+  "pins": [
+    {
+      "path": "outputs/unified-deployment-20261211/CURRENT_STATE.json",
+      "sha256": "fc5a9fcf7e101014f2457426de21e4b410afba3288a2f25bf8c73c910dc4fcfd"
+    },
+    {
+      "path": "outputs/unified-deployment-20261211/gap-closure-8e04fe5/WORKING_STATE.json",
+      "sha256": "0b3c87a43aaeba9b38ba1df307a4d0859534bf2367ae51215450af2d1836e9f9"
+    },
+    {
+      "path": "outputs/cms-issues-20261205-r2/DARSHAN-FIX-EVIDENCE.html",
+      "sha256": "6ef041decbb45c276f48de71451df4eddb239e442fde26a168b5b4d2117b2462"
+    },
+    {
+      "path": "outputs/unified-deployment-20261211/gap-closure-8e04fe5/CURRENT_STATE.historical-before-current-reconciliation-20261211T194849Z.json",
+      "sha256": "f997ffe62de557d3bba74adf6ab1e474680da68e61642c8a39756306dee6673f"
+    },
+    {
+      "path": "outputs/unified-deployment-20261211/gap-closure-8e04fe5/WORKING_STATE.historical-before-current-reconciliation-20261211T194849Z.json",
+      "sha256": "0656bf8cfb770d3bb99572c74b406d116a5c4d40b3f629a1be246a8cd873c474"
+    },
+    {
+      "path": "outputs/windows-public-acceptance-20261211/independent-835fc8b-committed-and-fresh2-recovery-review.json",
+      "sha256": "2c3867e30326f011a414dcafb8776d3c01799db77c0ebbeb85c14e7595bbd35e"
+    }
+  ],
+  "checks": {
+    "source835_current12_and_helper6f_match": true,
+    "superseded_state_archives_exact_hash": true,
+    "stale_current_source_and_runtime_fields_removed": true,
+    "runtime_status": "OriginalQUIESCED/accesspending; no NSIS or refresh claimedstarted. Historical recorded29a5restoration is not current RUNNING state.",
+    "actual_fresh_scope": "Old0f fullNSIS+Doctor awaitingpair10; current835wholefreshNOTRUN explicitly.",
+    "actual_recovery_scope": "Recorded current835 versioned continuation of immutable oldFresh2 transaction PASS; no rerun wholefresh or paired inference.",
+    "paired_auth_task_desktop": "CurrentBLOCKED/NOTRUN appropriately; no candidate playback from earlierOriginalrenderer.",
+    "unknown_effects_and_after_use_boundaries_retained": true,
+    "handoff": "NO-GO; mandatory target/public gates open.",
+    "stale_build_aggregate": "91009 historical reference preserved; latercbd558 aggregate explicitly noted, raw42+source receipts independently verified."
+  },
+  "current_marker_id": "unified-gap-closure-8e04fe5",
+  "current_marker_text_sha256": "eb6b6bd7cd957c41752512fca1de9d479231ec7dc7bcc6dfdf199b708f257a8a",
+  "remaining_material_marker_findings": [],
+  "review_limit": "Current remote runtime state is reported by sole coordinator; reviewer performed no new remote inventory. Status is working evidence, not independently signed acceptance.",
+  "actions": "Read existing local files/hash source/helper/archives; wrote only this additive review. No sharedstatus/HTML changes or Windows/runtime operations."
+}
