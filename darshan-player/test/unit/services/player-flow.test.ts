@@ -73,10 +73,13 @@ describe('Player Flow', () => {
     assertFixturePath(require('../../../src/main/services/device-state-store').getDeviceStateStore().statePath)
   })
 
-  afterEach(() => {
+  afterEach(async () => {
     try {
       ownedFlow?.stop()
       sandbox.restore()
+      const cache = require('../../../src/main/services/cache/cache-manager').getCacheManager()
+      assertFixturePath(cache.cacheDir)
+      await cache.clear(true)
       cleanupTempDir(tempDir)
       Object.keys(require.cache).forEach((key) => {
         if (normalizeModulePath(key).includes('src/main/services') || normalizeModulePath(key).includes('src/common')) {

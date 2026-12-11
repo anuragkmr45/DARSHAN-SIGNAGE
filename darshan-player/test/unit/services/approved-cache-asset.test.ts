@@ -84,6 +84,15 @@ describe('Approved immutable cache assets', () => {
       snapshots.updateDiscoveredLiveOccurrences(occurrence)
       expect((await snapshots.prepareLiveFallback(occurrence, { download: false })).ready).to.equal(true)
       expect(snapshots.getPreparedLiveFallback(occurrence).ready).to.equal(true)
+      if (damage !== 'purged' && process.platform === 'win32') {
+        // Native Windows pins exclude writes/deletes before hashing and for
+        // the receipt lifetime. Do not remove that protection to force damage.
+        expect(() => damage === 'deleted' ? fs.unlinkSync(file) : fs.writeFileSync(file, Buffer.alloc(fixture.bytes.length, 'x'))).to.throw()
+        expect(fs.readFileSync(file)).to.deep.equal(fixture.bytes)
+        expect(snapshots.getPreparedLiveFallback(occurrence).ready).to.equal(true)
+        snapshots.liveCache.release(occurrence)
+        await manager.drainReadGuardReleases()
+      }
       if (damage === 'deleted') fs.unlinkSync(file)
       else if (damage === 'same-size-corrupt') fs.writeFileSync(file, Buffer.alloc(fixture.bytes.length, 'x'))
       else {
@@ -143,10 +152,16 @@ describe('Approved immutable cache assets', () => {
     const rechecking = manager.pinPublishedOccurrence(claim, assets)
     try {
       expect(manager.isPublishedOccurrenceReady(claim)).to.equal(true)
-      fs.writeFileSync(file, Buffer.alloc(asset.size, 'x'))
-      expect(manager.isPublishedOccurrenceReady(claim)).to.equal(false)
+      if (process.platform === 'win32') {
+        expect(() => fs.writeFileSync(file, Buffer.alloc(asset.size, 'x'))).to.throw()
+        expect(fs.readFileSync(file)).to.deep.equal(Buffer.from('owned stable fallback'))
+        expect(manager.isPublishedOccurrenceReady(claim)).to.equal(true)
+      } else {
+        fs.writeFileSync(file, Buffer.alloc(asset.size, 'x'))
+        expect(manager.isPublishedOccurrenceReady(claim)).to.equal(false)
+      }
     } finally { release(); await rechecking }
-    expect(manager.isPublishedOccurrenceReady(claim)).to.equal(false)
+    expect(manager.isPublishedOccurrenceReady(claim)).to.equal(process.platform === 'win32')
   })
   it('does not bless a same-size post-hash rewrite whose original modification time was restored', async () => {
     const { asset, file } = await seed(Buffer.from('owned post-hash fallback'))
@@ -167,11 +182,16 @@ describe('Approved immutable cache assets', () => {
     const pin = manager.pinPublishedOccurrence(claim, [{ cacheKey: asset.cache_key, sha256: asset.sha256, size: asset.size }])
     try {
       await read
-      fs.writeFileSync(file, Buffer.alloc(asset.size, 'x'))
-      fs.utimesSync(file, fixedTime, fixedTime)
+      if (process.platform === 'win32') {
+        expect(() => fs.writeFileSync(file, Buffer.alloc(asset.size, 'x'))).to.throw()
+        expect(fs.readFileSync(file)).to.deep.equal(Buffer.from('owned post-hash fallback'))
+      } else {
+        fs.writeFileSync(file, Buffer.alloc(asset.size, 'x'))
+        fs.utimesSync(file, fixedTime, fixedTime)
+      }
       expect(fs.lstatSync(file).mtimeMs).to.equal(before.mtimeMs)
     } finally { release() }
-    expect((await pin).ready, 'the checksum preceded the rewrite; changed ctime must reject its receipt').to.equal(false)
+    expect((await pin).ready, 'Windows prevents the rewrite; other platforms must reject changed bytes').to.equal(process.platform === 'win32')
   })
 
   function abandonedStage(overrides: Record<string, unknown> = {}) {
@@ -192,6 +212,12 @@ describe('Approved immutable cache assets', () => {
     const { asset, file } = await seed(body)
     const first = owner()
     await manager.pinPublishedOccurrence(first, [{ cacheKey: asset.cache_key, sha256: asset.sha256 }])
+    if (process.platform === 'win32') {
+      expect(() => fs.writeFileSync(file, Buffer.from('corrupt!'))).to.throw()
+      expect(fs.readFileSync(file)).to.deep.equal(body)
+      manager.releasePublishedOccurrence(first)
+      await manager.drainReadGuardReleases()
+    }
     fs.writeFileSync(file, Buffer.from('corrupt!'))
     expect((await manager.pinPublishedOccurrence(first, [{ cacheKey: asset.cache_key, sha256: asset.sha256 }])).assets[0].status).to.equal('CORRUPT')
     expect(manager.entries.get(asset.cache_key).sha256).to.equal(asset.sha256)

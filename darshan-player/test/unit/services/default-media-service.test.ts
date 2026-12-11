@@ -49,8 +49,15 @@ describe('Default Media Service', () => {
     })
   })
 
-  afterEach(() => {
+  afterEach(async () => {
     sandbox.restore()
+    const loaded = require.cache[require.resolve('../../../src/main/services/cache/cache-manager')]
+    if (loaded) {
+      const cache = loaded.exports.getCacheManager()
+      const relative = path.relative(tempDir, cache.cacheDir)
+      if (!relative || relative.startsWith('..') || path.isAbsolute(relative)) throw new Error('Refusing cleanup outside owned default fixture')
+      await cache.clear(true)
+    }
     cleanupTempDir(tempDir)
     delete process.env.HEXMON_CONFIG_PATH
 

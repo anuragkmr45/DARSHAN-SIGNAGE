@@ -82,6 +82,16 @@ describe('Normal LIVE snapshot/cache/authority ownership integration', function 
       const request = sender.webContents.send.lastCall.args[1]
       expect(owner.acknowledge(501, request)).to.equal(true)
       await until(() => view.activate.called)
+      if (process.platform === 'win32') {
+        // Normal writes cannot corrupt an actively pinned Windows fallback.
+        // Fault only this fixture's broker, prove readiness revocation, then
+        // challenge fresh verification with corrupted, now-unlocked bytes.
+        expect(() => fs.writeFileSync(readiness.items[0].localPath, Buffer.alloc(fixture.bytes.length, 'x'))).to.throw()
+        const broker = cache.readGuard.child
+        const exited = new Promise<void>(resolve => broker.once('exit', resolve))
+        broker.kill(); await exited
+        expect(manager.getPreparedLiveFallback(occurrence).ready).to.equal(false)
+      }
       fs.writeFileSync(readiness.items[0].localPath, Buffer.alloc(fixture.bytes.length, 'x'))
       occurrence.downloads = []
       receiver.report({ kind: 'disconnected', view_epoch: 'current' })

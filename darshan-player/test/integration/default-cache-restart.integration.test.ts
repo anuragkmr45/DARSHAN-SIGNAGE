@@ -26,6 +26,22 @@ describe('Authorized default cache across normal Player restart', () => {
     const s = fs.statSync(file)
     return { dev: s.dev, ino: s.ino, size: s.size, mtimeMs: s.mtimeMs, ctimeMs: s.ctimeMs, sha256: calculateHash(fs.readFileSync(file)) }
   }
+  const endNativeParentScope = async () => {
+    if (process.platform !== 'win32' || !cache) return
+    owned(cache.cacheDir)
+    // Module eviction is only a simulated restart: the Node parent still
+    // exists. Reproduce its native-pipe EOF and join actual helper exit before
+    // dropping the old graph; do not purge the warm file to hide a locked FD.
+    for (const broker of cache.readGuardBrokers) {
+      const child = broker.child
+      if (child?.pid && child.exitCode === null && child.signalCode === null) {
+        const exited = new Promise<void>(resolve => child.once('exit', resolve))
+        child.stdin.end()
+        await exited
+      }
+      await broker.close()
+    }
+  }
 
   beforeEach(function () {
     this.timeout(20000)
@@ -58,18 +74,21 @@ describe('Authorized default cache across normal Player restart', () => {
   })
 
   afterEach(async () => {
-    flow?.stop()
-    snapshots?.stop()
-    guard?.reset()
-    require('../../src/main/services/network/request-queue').getRequestQueue().stopPeriodicFlush()
-    await cache?.clear(true)
-    for (const socket of sockets) socket.destroy()
-    if (server) await new Promise(resolve => server.close(resolve))
-    server = undefined
-    sandbox.restore()
-    clearModules()
-    for (const key of Object.keys(process.env)) if (isPlayerEnvironment(key)) delete process.env[key]
-    Object.assign(process.env, saved)
+    try {
+      flow?.stop()
+      snapshots?.stop()
+      guard?.reset()
+      require('../../src/main/services/network/request-queue').getRequestQueue().stopPeriodicFlush()
+      await cache?.clear(true)
+    } finally {
+      for (const socket of sockets) socket.destroy()
+      if (server) await new Promise(resolve => server.close(resolve))
+      server = undefined
+      sandbox.restore()
+      clearModules()
+      for (const key of Object.keys(process.env)) if (isPlayerEnvironment(key)) delete process.env[key]
+      Object.assign(process.env, saved)
+    }
     cleanupTempDir(folder)
   })
 
@@ -317,6 +336,7 @@ describe('Authorized default cache across normal Player restart', () => {
 
     snapshots.stop(); guard.reset()
     await state.update({}) // Join the real persisted authority-watermark write before rebuilding the service graph.
+    await endNativeParentScope()
     clearModules()
     cache = require('../../src/main/services/cache/cache-manager').getCacheManager()
     guard = require('../../src/main/services/secure-playback-guard').getSecurePlaybackGuard()

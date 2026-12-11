@@ -17,6 +17,9 @@ describe('Cache Manager', () => {
 
   beforeEach(() => {
     sandbox = sinon.createSandbox()
+    // This service captures getCacheManager at import. It must not retain the
+    // prior fixture's singleton while cache-manager is evicted below.
+    delete require.cache[require.resolve('../../../src/main/services/settings/default-media-service')]
     originalDarshanPlayerConfigFile = process.env.DARSHAN_PLAYER_CONFIG_FILE
     originalSignhexPlayerConfigFile = process.env.SIGNHEX_PLAYER_CONFIG_FILE
     delete process.env.DARSHAN_PLAYER_CONFIG_FILE
@@ -50,8 +53,12 @@ describe('Cache Manager', () => {
     require('../../../src/common/config').resetConfigManager()
   })
 
-  afterEach(() => {
+  afterEach(async () => {
     sandbox.restore()
+    const manager = require('../../../src/main/services/cache/cache-manager').getCacheManager()
+    const relative = path.relative(tempDir, manager.cacheDir)
+    if (!relative || relative.startsWith('..') || path.isAbsolute(relative)) throw new Error('Refusing cleanup outside owned cache fixture')
+    await manager.clear(true)
     cleanupTempDir(tempDir)
     delete process.env.HEXMON_CONFIG_PATH
 

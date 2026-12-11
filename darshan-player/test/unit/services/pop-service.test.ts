@@ -336,7 +336,9 @@ describe('Proof-of-Play Service', () => {
   })
 
   describe('Buffer Management', () => {
-    it('should limit buffer size', () => {
+    it('should limit buffer size', function () {
+      //150 real durable spool operations on native Windows; no runtime deadline changes.
+      this.timeout(15000)
       const { getProofOfPlayService } = require('../../../src/main/services/pop-service')
       const popService = getProofOfPlayService()
       const flushStub = sandbox.stub(popService, 'flushEvents').resolves()

@@ -134,9 +134,13 @@ describe('Realtime Service', () => {
     require('../../../src/main/services/realtime-service')
   })
 
-  afterEach(() => {
+  afterEach(async () => {
     try {
       sandbox.restore()
+      const cache = require('../../../src/main/services/cache/cache-manager').getCacheManager()
+      const relative = path.relative(tempDir, cache.cacheDir)
+      if (!relative || relative.startsWith('..') || path.isAbsolute(relative)) throw new Error('Refusing cleanup outside owned realtime fixture')
+      await cache.clear(true)
       cleanupTempDir(tempDir)
       Object.keys(require.cache).forEach((key) => {
         if (normalizeModulePath(key).includes('src/main/services') || normalizeModulePath(key).includes('src/common')) {

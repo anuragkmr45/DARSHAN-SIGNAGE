@@ -11,6 +11,7 @@ import { CacheEntry, CacheStats, CacheError } from '../../../common/types'
 import { atomicWrite, calculateBufferHash, ensureDir, sanitizeFilename } from '../../../common/utils'
 import { reportMediaCacheFailure, type MediaCacheReportSource } from '../media-cache-reporter'
 import { createTransportHttpsAgent } from '../network/transport-tls'
+import { WindowsCacheReadGuard, type CacheReadLease } from './windows-cache-read-guard'
 
 const logger = getLogger('cache-manager')
 
@@ -77,7 +78,7 @@ type CachePinOwnerState = {
   pending?: Promise<CachePinReadiness>
   retainMissing?: boolean
   protection?: Set<string>
-  verified?: Map<string, { path: string; dev: number; ino: number; size: number; mtimeMs: number; ctimeMs: number }>
+  verified?: Map<string, { path: string; dev: number; ino: number; size: number; mtimeMs: number; ctimeMs: number; guard?: CacheReadLease }>
 }
 // Internal leak guard, not a presentation/asset limit. The live coordinator
 // needs only the current and next published occurrence and must release owners.
@@ -104,6 +105,9 @@ export class CacheManager {
   private entries = new Map<string, CacheEntry>()
   private nowPlaying = new Set<string>()
   private publishedPins = new Map<string, CachePinOwnerState>()
+  private readGuard?: WindowsCacheReadGuard
+  private readGuardBrokers = new Set<WindowsCacheReadGuard>()
+  private readGuardReleases = new Set<Promise<void>>()
   private inFlight = new Map<string, Promise<void>>()
   private approvedOwners = new Map<string, ApprovedCacheOwner>()
   private approvedReservedBytes = 0
@@ -334,7 +338,10 @@ export class CacheManager {
   /** Serialize publication/renames for one key, including legacy writers. */
   private async mutateKey<T>(cacheKey: string, work: () => Promise<T>): Promise<T> {
     const previous = this.inFlight.get(cacheKey)
-    const operation = previous ? previous.then(work, work) : work()
+    // Preserve synchronous admission/start when no native close is outstanding;
+    // introducing a no-op await here can move a writer across the purge fence.
+    const guardedWork = (): Promise<T> => this.readGuardReleases.size ? this.drainReadGuardReleases().then(work) : work()
+    const operation = previous ? previous.then(guardedWork, guardedWork) : guardedWork()
     const barrier = operation.then(() => undefined, () => undefined)
     this.inFlight.set(cacheKey, barrier)
     try { return await operation }
@@ -1016,7 +1023,7 @@ export class CacheManager {
 
   invalidatePendingWrites(): void {
     this.writeGeneration += 1
-    for (const owner of this.publishedPins.values()) owner.verified?.clear()
+    for (const owner of this.publishedPins.values()) this.releaseVerified(owner)
     for (const listener of this.invalidationListeners) {
       try { listener() } catch { logger.warn('Cache invalidation observer failed') }
     }
@@ -1292,6 +1299,7 @@ export class CacheManager {
 
   private prunePinKey(cacheKey: string): void {
     for (const [key, owner] of this.publishedPins) {
+      this.releaseVerified(owner, cacheKey)
       owner.protectedKeys.delete(cacheKey)
       if (!owner.retainMissing && !owner.pending && owner.protectedKeys.size === 0) this.publishedPins.delete(key)
     }
@@ -1318,6 +1326,7 @@ export class CacheManager {
     if (previous && options.protectKeys) {
       previous.protection = new Set(options.protectKeys)
       previous.protectedKeys = new Set([...previous.protectedKeys].filter(key => previous.protection!.has(key)))
+      for (const cacheKey of previous.verified?.keys() ?? []) if (!previous.protection.has(cacheKey)) this.releaseVerified(previous, cacheKey)
     }
     if (previous?.pending) return previous.pending
     this.assertOwnerCapacity(key)
@@ -1343,6 +1352,8 @@ export class CacheManager {
 
   releasePublishedOccurrence(owner: PublishedCachePinOwner): void {
     const key = this.pinOwnerKey(owner)
+    const state = this.publishedPins.get(key)
+    if (state) this.releaseVerified(state)
     this.publishedPins.delete(key)
     const approved = this.approvedOwners.get(key)
     this.approvedOwners.delete(key)
@@ -1350,7 +1361,9 @@ export class CacheManager {
   }
 
   /** A readiness receipt remains valid only while its verified files and pin
-   * ownership are unchanged. Hashing stays in the bounded async pin verifier. */
+   * ownership are unchanged. Windows additionally holds a write-excluding OS
+   * handle; timestamps can remain identical across different bytes there.
+   * Hashing stays in the bounded async pin verifier, never the watchdog. */
   isPublishedOccurrenceReady(owner: PublishedCachePinOwner): boolean {
     if (this.activePurges > 0) return false
     const state = this.publishedPins.get(this.pinOwnerKey(owner))
@@ -1359,6 +1372,7 @@ export class CacheManager {
       return state.assets.every(asset => {
         const verified = state.verified!.get(asset.cacheKey)
         if (!verified || !state.protectedKeys.has(asset.cacheKey) || this.entries.get(asset.cacheKey)?.localPath !== verified.path) return false
+        if (process.platform === 'win32' && (!verified.guard?.held() || !verified.guard.matches(fs.lstatSync(verified.path, { bigint: true })))) return false
         const current = fs.lstatSync(verified.path)
         return current.isFile() && !current.isSymbolicLink() && current.dev === verified.dev && current.ino === verified.ino &&
           current.size === verified.size && current.mtimeMs === verified.mtimeMs && current.ctimeMs === verified.ctimeMs
@@ -1366,8 +1380,39 @@ export class CacheManager {
     } catch { return false }
   }
 
+  private windowsReadGuard(): WindowsCacheReadGuard {
+    if (!this.readGuard || this.readGuard.failed) {
+      const old = this.readGuard
+      if (old) void old.close().finally(() => this.readGuardBrokers.delete(old)).catch(() => undefined)
+      this.readGuard = new WindowsCacheReadGuard(this.cacheDir)
+      this.readGuardBrokers.add(this.readGuard)
+    }
+    return this.readGuard
+  }
+
+  private releaseReadGuard(guard?: CacheReadLease): void {
+    if (!guard) return
+    const release = guard.release()
+    this.readGuardReleases.add(release)
+    void release.finally(() => this.readGuardReleases.delete(release)).catch(() => undefined)
+  }
+
+  private releaseVerified(owner: CachePinOwnerState, cacheKey?: string): void {
+    if (cacheKey !== undefined) {
+      this.releaseReadGuard(owner.verified?.get(cacheKey)?.guard)
+      owner.verified?.delete(cacheKey)
+    } else {
+      for (const verified of owner.verified?.values() ?? []) this.releaseReadGuard(verified.guard)
+      owner.verified?.clear()
+    }
+  }
+
+  private async drainReadGuardReleases(): Promise<void> {
+    await Promise.allSettled([...this.readGuardReleases])
+  }
+
   private async verifyPinOwner(key: string, state: CachePinOwnerState): Promise<CachePinReadiness> {
-    const verified = (state.verified ??= new Map())
+    state.verified ??= new Map()
     const assets: CachePinAssetReadiness[] = new Array(state.assets.length)
     let index = 0
     const worker = async (): Promise<void> => {
@@ -1378,7 +1423,7 @@ export class CacheManager {
         assets[current] = this.publishedPins.get(key) === state
           ? await this.verifyPinAsset(key, state, asset)
           : { cacheKey: asset.cacheKey, status: 'CANCELLED' }
-        if (assets[current]!.status !== 'READY') verified.delete(asset.cacheKey)
+        if (assets[current]!.status !== 'READY') this.releaseVerified(state, asset.cacheKey)
       }
     }
     // Follow the existing prefetch concurrency policy; never impose a smaller
@@ -1398,18 +1443,36 @@ export class CacheManager {
     const result = (status: CachePinAssetReadiness['status']): CachePinAssetReadiness => ({ cacheKey: asset.cacheKey, status })
     const entry = this.entries.get(asset.cacheKey)
     if (!entry) return result('MISSING')
+    let guard: CacheReadLease | undefined
     try {
+      if (process.platform === 'win32') {
+        // Preliminary lookup preserves missing/link classification; it is NOT
+        // a readiness proof. Hashing and native identity checks occur only
+        // after the write-excluding handle is acquired.
+        const candidate = await fs.promises.lstat(entry.localPath)
+        if (!candidate.isFile() || candidate.isSymbolicLink()) return result('UNREADABLE')
+        if (this.publishedPins.get(key) !== owner || generation !== this.writeGeneration) return result('CANCELLED')
+        guard = await this.windowsReadGuard().acquire(entry.localPath)
+      }
       const before = await fs.promises.lstat(entry.localPath)
+      if (guard && !guard.matches(await fs.promises.lstat(entry.localPath, { bigint: true }))) return result('CHANGED')
       const relative = path.relative(await fs.promises.realpath(this.cacheDir), await fs.promises.realpath(entry.localPath))
       if (!before.isFile() || before.isSymbolicLink() || !relative || relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) return result('UNREADABLE')
       if (asset.size !== undefined && before.size !== asset.size) return result('CORRUPT')
+      if (this.publishedPins.get(key) !== owner || generation !== this.writeGeneration) return result('CANCELLED')
       const checksum = await this.hashClosedCacheFile(entry.localPath)
       const after = await fs.promises.lstat(entry.localPath)
       if (this.publishedPins.get(key) !== owner || generation !== this.writeGeneration) return result('CANCELLED')
       if (this.entries.get(asset.cacheKey) !== entry || before.dev !== after.dev || before.ino !== after.ino ||
           before.size !== after.size || before.mtimeMs !== after.mtimeMs || before.ctimeMs !== after.ctimeMs || after.isSymbolicLink()) return result('CHANGED')
       if (checksum !== asset.sha256) { this.prunePinKey(asset.cacheKey); return result('CORRUPT') }
-      owner.verified?.set(asset.cacheKey, { path: entry.localPath, dev: after.dev, ino: after.ino, size: after.size, mtimeMs: after.mtimeMs, ctimeMs: after.ctimeMs })
+      if (guard && !guard.matches(await fs.promises.lstat(entry.localPath, { bigint: true }))) return result('CHANGED')
+      // The additional native identity check above awaits IO. Fence again before
+      // publishing; release/purge must never acquire a late readiness receipt.
+      if (this.publishedPins.get(key) !== owner || generation !== this.writeGeneration || this.entries.get(asset.cacheKey) !== entry) return result('CANCELLED')
+      this.releaseVerified(owner, asset.cacheKey)
+      owner.verified?.set(asset.cacheKey, { path: entry.localPath, dev: after.dev, ino: after.ino, size: after.size, mtimeMs: after.mtimeMs, ctimeMs: after.ctimeMs, ...(guard ? { guard } : {}) })
+      guard = undefined // Ownership transferred to this exact published receipt.
       entry.lastUsedAt = Date.now()
       return { cacheKey: asset.cacheKey, status: 'READY', localPath: entry.localPath }
     } catch (error) {
@@ -1419,7 +1482,7 @@ export class CacheManager {
         this.prunePinKey(asset.cacheKey)
       }
       return result((error as NodeJS.ErrnoException).code === 'ENOENT' ? 'MISSING' : 'UNREADABLE')
-    }
+    } finally { if (guard) await guard.release() }
   }
 
   async clear(force: boolean = false, offlineDefault?: CachePinAsset): Promise<void> {
@@ -1459,6 +1522,11 @@ export class CacheManager {
         // and approved streams have their own cleanup. Join complete mutations
         // that existed at the fence, not merely HTTP/pipeline promises.
         await Promise.allSettled([...this.inFlight.values(), ...verifications])
+        await this.drainReadGuardReleases()
+        // Actual broker exit/handle close, not just a sent release command,
+        // precedes deletion. Parent EOF also closes every handle on crash/quit.
+        await Promise.all([...this.readGuardBrokers].map(broker => broker.close()))
+        this.readGuardBrokers.clear(); this.readGuard = undefined
         if (retained) {
           try {
             const now = fs.lstatSync(retained.entry.localPath), before = retained.stat
@@ -1502,6 +1570,8 @@ export class CacheManager {
       if (failed) throw failed.reason
       return
     }
+
+    await this.drainReadGuardReleases()
 
     for (const [mediaId, entry] of this.entries) {
       if (this.isProtected(mediaId)) {
