@@ -62,12 +62,17 @@ namespace Darshan.Deployment {
         internal void VerifyBeforeDoctor() {
             var record = ReadBinding(); RequireOriginal(Held, record); string complete = Path.Combine(Root, "candidate-copy-result.json"); Check.That(File.Exists(complete), "CANDIDATE_PROFILE_COPY_RECEIPT_REQUIRED"); var copied = Json.Read(File.ReadAllBytes(complete)); Check.That(Check.Text(copied, "binding_sha256") == Check.HashFile(Binding) && Check.Text(copied, "candidate_identity_sha256") == CanonicalValue.Hash(NativePreservation.DirectoryIdentity(profile)) && LogicalFingerprint(NativePreservation.FileTree(profile)) == Check.Text(record, "logical_sha256"), "CANDIDATE_PROFILE_CHANGED_BEFORE_DOCTOR");
         }
-        internal void RequireRecoveryIdentity() {
+        internal void RequireRecoveryIdentity(bool laterJournalEvidence = false) {
             var binding = ReadBinding(); if (!Directory.Exists(Held)) { RequireOriginal(profile, binding); return; } RequireOriginal(Held, binding);
             // A torn copy has no completed identity authority and is retained whole.
             // After a complete copy, no rotation/revocation/missing credential may be
             // undone by restoring the retained original credentials.
-            if (!File.Exists(Path.Combine(Root, "candidate-copy-result.json"))) return;
+            if (!File.Exists(Path.Combine(Root, "candidate-copy-result.json"))) {
+                bool later = laterJournalEvidence || new[] { "install-process-start-intent.json", "install-process.json", "install-process-result.json", "doctor-process-start-intent.json", "doctor-process.json", "doctor-process-result.json", "doctor-security-context.json", "installed-observation-intent.json", "installed-observation-result.json" }.Any(name => File.Exists(Path.Combine(state, name))) || DoctorAttempts.Declared(state).Length > 0;
+                string currentRecord = Path.Combine(profile, ".deployment-installed.json"), oldRecord = Path.Combine(Held, ".deployment-installed.json");
+                if (File.Exists(currentRecord) && File.Exists(oldRecord)) { try { var observed = Json.Read(File.ReadAllBytes(currentRecord)); var originalRecord = Json.Read(File.ReadAllBytes(oldRecord)); object readiness; if (observed.TryGetValue("readiness", out readiness) && Object.Equals(readiness, "EFFECTIVE_CONFIG_AND_AUTHENTICATED_TRANSPORT_VERIFIED") && Check.Text(observed, "release") != Check.Text(originalRecord, "release")) later = true; } catch (Blocked) { /* a true interrupted File.Copy may contain partial JSON */ } }
+                Check.That(!later, "MISSING_COPY_RECEIPT_AFTER_LATER_EFFECT"); return;
+            }
             string current = Directory.Exists(profile) ? profile : Candidate; Check.That(Directory.Exists(current), "COMPLETE_CANDIDATE_IDENTITY_MISSING_RECOVERY_REFUSED"); var original = PairedProfileIdentity.Read(Held); var candidate = PairedProfileIdentity.Read(current);
             foreach (string field in new[] { "device_id_sha256", "certificate_der_sha256", "private_key_sha256", "identity_ca_sha256", "credential_sha256", "auth_serial_sha256" }) Check.That(Check.Text(original, field) == Check.Text(candidate, field), "CANDIDATE_CREDENTIAL_CHANGED_RECOVERY_REFUSED");
             Check.That(RecoveryStateFingerprint(Held) == RecoveryStateFingerprint(current), "CANDIDATE_DURABLE_STATE_CHANGED_RECOVERY_REFUSED");

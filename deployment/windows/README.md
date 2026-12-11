@@ -219,6 +219,21 @@ paired installed identity, complete runtime/registration/effective paths and
 terminal journal/native child receipts. It holds the user coordinator for the
 Player lifetime. Launch receipts measure an attempt, not playback/login.
 
+An old immutable launch package can explicitly opt in with
+`package_resolution: {schema_version: 1, strategy: JOURNAL_BOUND_SAME_SCOPE_V1}`.
+The read-only resolver selects only a fixed-key verified package retained under
+an actual private same-site/environment journal. It holds the original task
+package, selected package, installed record and journal handles through launch.
+The original task XML/security/action/helper hash and SID/site/environment/
+program/profile scope remain exact; the original site's validity policy still
+applies. Current records bind their transaction and signed descriptor assets to
+completed installed-observation and Doctor receipts. A recovered old record
+requires a unique complete recovered context independently pinning its exact
+bytes (`retained_installed_record_sha256` or the signed original-record pin).
+Every actual transaction must remain covered by exact bindings. Missing,
+ambiguous, nonterminal or changed authority blocks; the resolver never writes a
+pointer or edits signed folders. See [the exact resolution contract](MANAGED-LAUNCH-RESOLUTION.md).
+
 Fresh claims an initially absent private profile atomically and records its file
 identity before writing configuration. Recovery retains the entire new profile
 under private transaction state, including unexpected files; it does not delete
@@ -248,6 +263,15 @@ remain separate measurements.
 ## Durable boundary and remaining qualification
 
 A SID-restricted named coordinator serializes operations across Windows sessions.
+Before a new transaction can stage or create its journal, read-only admission
+enumerates the actual private same-site/environment transaction directories.
+Every other context must have a complete matching journal chain, terminal
+candidate-ready/recovered direction and bound terminal native children. Unknown,
+incomplete or busy contexts block without creating a new transaction. Managed
+launch additionally requires the actual directory set to be covered by exact
+signed transaction bindings; absent declared future IDs are allowed. Read-only
+journal parsing never appends a missing binding.
+
 The journal lives outside replaceable program files under
 `%LOCALAPPDATA%\DARSHAN\Deployment\<site>\<environment>\<transaction>` in a
 SID-owned private directory. A transaction file lock excludes concurrent writers.
@@ -267,14 +291,33 @@ Candidate bytes allow continued verification; original bytes cannot claim a
 candidate success; a partial/unknown install requires explicit `recover`.
 Reconciliation never blindly reruns NSIS. Recovery requires a retained full
 installer, exact old runtime file manifest, proven profile compatibility and
-actual registry/shortcut restoration. The public adapter refuses to claim this
-proof today. Bounded fresh effects use native uninstall only when original registrations/shortcuts were absent. A same-volume hold retains the original cached installer file ID, ACL, streams and timestamps; recovery accepts only the pinned candidate cache before replacing it with that held original. Native directory metadata is restored and the complete canonical observations are compared. The internal disposable paired adapter retains exact owned shortcut identities, invokes the pinned old full installer once, restores those held shortcuts and compares recursive typed registration, profile and launch state. It never imports registry snapshots or blindly replays a terminal or uncertain installer effect. That proof does not extend to an arbitrary pre-existing installation or unknown profile. Core fixtures test the protocol independently of release gates.
+actual registry/shortcut restoration. The public driver implements this narrow
+signed scope; its actual source/build/runtime cohort must be identified
+separately. Bounded fresh effects use native uninstall only when original
+registrations/shortcuts were absent. A same-volume hold retains the original
+cached installer file ID, ACL, streams and timestamps; recovery accepts only
+known pinned cache bytes before replacing them with the held original. The
+paired adapter retains exact owned shortcut identities, invokes the pinned old
+full installer once, restores held shortcuts and compares recursive typed
+registration, profile and launch state. It never imports registry snapshots or
+blindly replays terminal or uncertain installer effects. Unknown registration,
+profile compatibility, credentials or durable work remain explicit refusals.
 
-Still required before a qualified release: adoption and preservation of an ordinary existing installed/profile baseline, signed compatible recovery-plan integration and scoped normal-user launch authority; fresh failure cleanup; reset's explicit retained-profile recovery;
-effective doctor JSON/path/config acceptance; before/after-effect process loss;
-actual partial-install and retained-installer recovery; concurrent sessions;
-long/unusual names; active helper handles; power loss; logged-in fullscreen,
-LIVE, offline playback, native login, reboot, and preservation of the existing
-ordinary Player/profile. No installed-release publication is implemented by
-this slice. The existing signed packages, R2 evidence and Player runtime remain
-unchanged.
+The final public acceptance record must distinguish the unchanged ordinary
+portable baseline, a disposable ordinary NSIS seed with an approved paired
+clone, and each current public helper effect. Older effect cohorts do not
+qualify changed source. Logged-in desktop behavior, LIVE, offline playback,
+native login, reboot, power loss, unusual names and concurrent sessions remain
+separate measurements. Reset/migration and recovery after durable candidate
+state changes are unsupported. Installed observations are published only after
+current runtime/registration readback and accepted effective configuration and
+authenticated transport; they do not grant release GO or playback acceptance.
+
+Explicit recover may inspect configuration/ownership from the full native-proven
+retained original when an active copy is torn; fresh quarantine requires the
+durable created-directory ID receipt. Resume and launch never use this recovery
+exception. Missing copy completion is treated as a true pre-effect copy gap only
+when no later native, Doctor, installed-observation or lifecycle evidence exists;
+later evidence makes a lost receipt an explicit refusal. Known durable-state
+drift is rejected before choosing recovery direction, then rechecked before
+each inverse effect.

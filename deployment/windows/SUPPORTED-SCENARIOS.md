@@ -11,7 +11,7 @@ The public source driver is implemented; qualified public release remains **BLOC
 | Paired profile recovery | Same-volume original native hold + private copy; unchanged credentials/durable work required before inverse effects |
 | Enabled normal-user task with fixed native helper | Actual disposable suspend/restore twice passed, exact original XML/security; startup separately measured |
 | Canonical Electron Windows login item | Full typed Run/StartupApproved preservation; no ambient selector or login item written |
-| Signed managed profile launch | Same helper validates task/policy/runtime/profile/terminal receipts and serializes Player lifetime |
+| Signed managed profile launch | Same helper validates task/policy/runtime/profile/terminal receipts and serializes Player lifetime; explicit opt-in can resolve a signed same-scope successor retained under actual terminal journals |
 | New authenticated Doctor | Fresh signed HELLO/PONG and joined-close source implemented; actual final QA proof linked separately |
 | Fresh unpaired | Strict API/TLS/path result can await pairing; authenticated transport/playback NOT RUN |
 | Direct Player tasks with changing binary, script/custom/admin writes | Unsupported, explicit denial |
@@ -52,3 +52,18 @@ See [historical evidence](../../outputs/unified-deployment-20261211/continuation
 and [new public evidence](../../outputs/windows-public-acceptance-20261211/).
 
 Review fixes additionally deny delete-child-only ACLs, writable profile hardlinks, same-name registry drift, unknown cache bytes/changed held metadata before NSIS, and stale Doctor config/CA/working-directory context. Fresh-profile recovery retains data and reconciles its move rather than deleting by intent. These source fixes have separate fixtures; they do not retroactively change the exact earlier native-effect cohort.
+
+Same-site/environment transaction discovery is complete before new state staging
+and native effects. Other actual contexts require private paths, matching full
+journal chains, terminal direction and process receipts. Managed launch also
+requires every actual directory ID in the signed binding set. Undeclared or
+nonterminal contexts block; no new journal is created to strand recovery.
+
+The launch resolver preserves the original fixed task and immutable bootstrap
+package. Opt-in, fixed release-key trust, held journal/record/package context,
+complete actual transaction coverage and exact scope/action/helper clamps are
+required. The original site-policy validity window remains enforced. Current
+installed-observation receipts select the active release; a recovered older
+record needs a unique signed exact-record pin. No arbitrary pointer or implicit
+legacy selection is accepted. Actual old-package-to-new-release task startup is
+a separate runtime acceptance result, not established by pure resolver tests.

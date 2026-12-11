@@ -305,13 +305,33 @@ namespace Darshan.Deployment {
         }
     }
 
+    // A per-user coordinator outlives no detached child. Before a new effect,
+    // independently reconcile the complete actual same-site/environment inventory.
+    internal static class TransactionInventory {
+        internal static string Root(string site, string environment) { return SafePath.Full(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"DARSHAN\Deployment", site, environment)); }
+        internal static string[] Discover(string root, string sid) {
+            root = SafePath.Full(root); if (!Directory.Exists(root)) { Check.That(!File.Exists(root), "TRANSACTION_INVENTORY_NOT_DIRECTORY"); return new string[0]; }
+            Check.That(Directory.GetFiles(root).Length == 0, "UNKNOWN_TRANSACTION_INVENTORY_FILE"); var directories = Directory.GetDirectories(root);
+            Check.That(directories.Length <= 256, "TRANSACTION_INVENTORY_TOO_LARGE"); foreach (string directory in directories) { SafePath.Full(directory); NativeWindowsActions.RequirePrivateOwner(directory, sid); Check.That(Regex.IsMatch(Path.GetFileName(directory), "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"), "TRANSACTION_DIRECTORY_ID_INVALID"); } return directories;
+        }
+        internal static void RequireDeclared(string root, string sid, IEnumerable<string> declared) {
+            var names = declared.ToArray(); Check.That(names.Distinct(StringComparer.OrdinalIgnoreCase).Count() == names.Length, "DUPLICATE_DECLARED_TRANSACTION"); var allowed = new HashSet<string>(names, StringComparer.OrdinalIgnoreCase);
+            foreach (string directory in Discover(root, sid)) Check.That(allowed.Contains(Path.GetFileName(directory)), "UNDECLARED_SITE_TRANSACTION_REQUIRES_RECONCILIATION");
+        }
+        internal static void RequireOtherTerminal(string root, string current, string sid, string site, string environment) {
+            foreach (string directory in Discover(root, sid)) { if (directory.Equals(current, StringComparison.OrdinalIgnoreCase)) continue; string path = Path.Combine(directory, "journal.jsonl"); SafePath.FileRequired(path); byte[] bytes = File.ReadAllBytes(path); Check.That(bytes.Length > 0 && bytes.Length <= 4 * 1024 * 1024 && bytes[bytes.Length - 1] == 10, "OTHER_TRANSACTION_JOURNAL_EMPTY_OR_TORN"); string first = new UTF8Encoding(false, true).GetString(bytes).Split('\n')[0]; var entry = Json.Read(Encoding.UTF8.GetBytes(Check.Text(Json.Read(Encoding.UTF8.GetBytes(first)), "payload"))); Check.That(Check.Text(entry, "kind") == "binding", "OTHER_TRANSACTION_FIRST_BINDING_REQUIRED"); var binding = Check.Object(entry, "data");
+                Check.Fields(binding, "schema_version transaction_id site environment release manifest_sha256 sid", "adopt_profile", "OTHER_TRANSACTION_CONTEXT_FIELDS_UNSUPPORTED"); Check.That(Object.Equals(binding["schema_version"], 1) && Check.Text(binding, "transaction_id") == Path.GetFileName(directory) && Check.Text(binding, "sid") == sid && Check.Text(binding, "site") == site && Check.Text(binding, "environment") == environment && Regex.IsMatch(Check.Text(binding, "release"), "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"), "OTHER_TRANSACTION_CONTEXT_MISMATCH"); Check.Digest(Check.Text(binding, "manifest_sha256")); if (binding.ContainsKey("adopt_profile")) Check.That(Object.Equals(binding["adopt_profile"], true), "OTHER_TRANSACTION_ADOPTION_CONTEXT_INVALID");
+                using (var journal = new Journal(path, binding, true)) { Check.That(journal.LastKind == "candidate-ready" || journal.LastKind == "recovered", "OTHER_SITE_TRANSACTION_NOT_TERMINAL"); int recovery = journal.Events.FindLastIndex(e => Check.Text(e, "kind") == "recovery-intent"); Check.That(recovery < 0 || journal.Events.FindLastIndex(e => Check.Text(e, "kind") == "recovered") > recovery, "OTHER_SITE_TRANSACTION_RECOVERY_INCOMPLETE"); DurableNativeEffect.RequireAllTerminalOrUnstarted(directory); }
+            }
+        }
+    }
     // Single writer, write-through append journal; the last durable intent is never a result.
     public sealed class Journal : IDisposable {
-        private FileStream stream; private string previous = new string('0', 64); private int sequence;
+        private FileStream stream; private readonly bool readOnly; private string previous = new string('0', 64); private int sequence;
         public readonly List<Dictionary<string, object>> Events = new List<Dictionary<string, object>>();
-        public Journal(string path, Dictionary<string, object> binding) {
-            SafePath.Full(path); Directory.CreateDirectory(Path.GetDirectoryName(path));
-            stream = new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, 4096, FileOptions.WriteThrough);
+        public Journal(string path, Dictionary<string, object> binding, bool readOnly = false) {
+            this.readOnly = readOnly; SafePath.Full(path); if (readOnly) SafePath.FileRequired(path); else Directory.CreateDirectory(Path.GetDirectoryName(path));
+            stream = new FileStream(path, readOnly ? FileMode.Open : FileMode.OpenOrCreate, readOnly ? FileAccess.Read : FileAccess.ReadWrite, readOnly ? FileShare.Read : FileShare.None, 4096, FileOptions.WriteThrough);
             try {
                 Check.That(stream.Length <= 4 * 1024 * 1024, "JOURNAL_TOO_LARGE");
                 using (var memory = new MemoryStream()) { stream.CopyTo(memory); byte[] raw = memory.ToArray();
@@ -323,12 +343,12 @@ namespace Darshan.Deployment {
                         Events.Add(Json.Read(Encoding.UTF8.GetBytes(payload))); previous = digest; sequence++;
                     }
                 }
-                if (Events.Count == 0) Append("binding", binding);
+                if (Events.Count == 0) { Check.That(!readOnly, "READ_ONLY_JOURNAL_EMPTY"); Append("binding", binding); }
                 else Check.That(Json.String(Check.Object(Events[0], "data")) == Json.String(binding), "TRANSACTION_BINDING_MISMATCH");
             } catch { Dispose(); throw; }
         }
         public void Append(string kind, object data) {
-            string payload = Json.String(new { kind = kind, utc = DateTime.UtcNow.ToString("o"), data = data });
+            Check.That(!readOnly, "READ_ONLY_JOURNAL_CANNOT_APPEND"); string payload = Json.String(new { kind = kind, utc = DateTime.UtcNow.ToString("o"), data = data });
             string digest = Check.Hash(Encoding.UTF8.GetBytes(previous + "\n" + sequence.ToString(CultureInfo.InvariantCulture) + "\n" + payload));
             byte[] line = Encoding.UTF8.GetBytes(Json.String(new { sequence = sequence, previous = previous, payload = payload, sha256 = digest }) + "\n");
             stream.Position = stream.Length; stream.Write(line, 0, line.Length); stream.Flush(true);

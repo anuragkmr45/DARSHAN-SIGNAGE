@@ -8,5 +8,5 @@ if "%~1"=="" (
   exit /b 2
 )
 if not exist "%~1" mkdir "%~1"
-"%DARSHAN_CSC%" /nologo /optimize+ /warnaserror+ /target:exe /platform:anycpu /main:Darshan.Deployment.DeployPlayer /reference:System.Web.Extensions.dll /reference:Microsoft.CSharp.dll /out:"%~1\Deploy-Player.exe" "%~dp0src\DeploymentCore.cs" "%~dp0src\DeployPlayer.cs" "%~dp0src\OwnedFreshNsis.cs" "%~dp0src\PreservationAdmission.cs" "%~dp0src\NativePreservation.cs" "%~dp0src\OwnedPairedNsis.cs" "%~dp0src\NativeDoctorAcceptance.cs" "%~dp0src\ManagedTaskLease.cs" "%~dp0src\ProfileCheckpoint.cs" "%~dp0src\NativeProfileAdoption.cs"
+"%DARSHAN_CSC%" /nologo /optimize+ /warnaserror+ /target:exe /platform:anycpu /main:Darshan.Deployment.DeployPlayer /reference:System.Web.Extensions.dll /reference:Microsoft.CSharp.dll /out:"%~1\Deploy-Player.exe" "%~dp0src\DeploymentCore.cs" "%~dp0src\DeployPlayer.cs" "%~dp0src\OwnedFreshNsis.cs" "%~dp0src\PreservationAdmission.cs" "%~dp0src\NativePreservation.cs" "%~dp0src\OwnedPairedNsis.cs" "%~dp0src\NativeDoctorAcceptance.cs" "%~dp0src\ManagedTaskLease.cs" "%~dp0src\ProfileCheckpoint.cs" "%~dp0src\NativeProfileAdoption.cs" "%~dp0src\ManagedLaunchResolver.cs"
 exit /b %errorlevel%
