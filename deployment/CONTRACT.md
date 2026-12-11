@@ -1,0 +1,161 @@
+# Unified DARSHAN deployment contract v1
+
+Status: IMPLEMENTATION IN STAGES; no release qualification or target activation.
+Canonical branch: release-01. Original signed artifacts, evidence and R2 state are
+immutable inputs, not files this implementation may rewrite.
+
+## 1. Explicit operation, verified site and independent trust
+
+Public commands are `sudo bash ./deploy.sh` and `./Deploy-Player.exe` on Windows.
+Both require an explicit operation: fresh, update, reset, legacy-cms, resume,
+recover, verify or status. They may prompt locally for omitted choices; unattended
+execution with a missing choice is BLOCKED. Never infer reset or adoption from a
+failure, a missing marker, stale pairing or a copied directory. Update preserves
+data by default; reset authorization names exact database/cache scope and site.
+
+A signed descriptor binds schema version, site, environment, release, host/address,
+HTTPS/WSS/service ports, transport trust, volumes and compatibility. Operation
+intent is separate; a resume/recover intent must bind the original transaction.
+QA uses existing isolated qa runtime. Staging and production use production
+runtime with distinct site/environment policy. Approval/waivers never propagate
+from staging to production. One ordinary stage/prod Player per Windows account
+is supported initially. QA's profile/session/autostart isolation remains intact.
+
+Independent first-use trust is a prerequisite, not obtained from the package's
+own key/checksums. The operator verifies bootstrap bytes using a separately
+approved bootstrap SHA-256 or allowed publisher through a trusted OS tool BEFORE
+executing them. The controller requires an independently supplied expected package
+manifest SHA-256 and an external protected release-public-key anchor/fingerprint
+(or built-in independently provisioned key pin). It verifies the signature and
+complete payload closure before importing delivered modules or executing role
+helpers. A supplied key cannot approve itself. Existing protected site trust
+must agree; disagreement blocks rather than replaces it. No signing private key
+is provisioned to the target by trust bootstrap. Rotation needs its own approved
+cross-signed trust transition; no arbitrary replacement switch is provided.
+
+## 2. One existing lifecycle, not a second engine
+
+Extend scripts/single-vm/replacement_transaction.py, replacement_host.py,
+replacement_actuation.py and update_metadata.py. Pure discovery/contract modules
+may precede them; they must not introduce another destructive journal/controller.
+Canonical role INSTALL/UPGRADE/ADOPT, migration ledger, compatibility, authority,
+TLS, witness, watchdog and teardown gates remain the underlying effects. Existing
+fresh/legacy wrappers are adapters during migration, never an update bypass.
+Unsupported host/operation adapters are explicitly BLOCKED. A passing pure plan
+is not permission for runtime effects.
+
+Lifecycle: DISCOVERED -> VERIFIED -> PLANNED -> STAGED -> RECOVERY_READY -> FENCED
+-> QUIESCED -> DATA_READY -> ACTIVATED -> ACCEPTED -> METADATA_PUBLISHED ->
+FINALIZING -> COMPLETE. Every persisted state/STARTED/DONE effect has a read-only
+reconciliation decision; correctness never depends on except/finally executing.
+Reconcile proves NOT_STARTED, COMPLETED or AMBIGUOUS per effect from independent
+actual state and durable receipts. AMBIGUOUS mutation is BLOCKED pending approved
+recovery. Do not replay uncertain SQL, cache resets, migrations or Media starts.
+
+Effect intent and verified results are fsynced with parent-directory durability.
+Global/transaction/role locks keep one coordinator. Do not call systemd while
+holding a lock acquired by its manager. Metadata restoration and owned fence
+removal are separate durable obligations. An already RESTORED publisher must
+still run idempotent finalization. Installed release publication follows accepted
+cohort state; INITIALIZING/resource receipts do not claim an installed release.
+
+## 3. Complete stable preservation and R2 import
+
+Version the canonical snapshot schema. Sort all unordered containers/mounts/
+files/volumes/databases/drop-ins; preserve complete typed fields including mount
+Mode/Propagation/driver/options, full Compose ownership/config files, object IDs,
+file sets/hash/uid/gid/mode/link count, selectors, credentials, PKI, ordinary/Live
+authority, schema/ledger, unit/drop-in and launch policy. Reject duplicate identity
+keys. Separate volatile observations from preserved identity. Compare every field
+of the defined baseline, not only the current file-hash preservation digest.
+Authorized mutations are explicit phase-specific expected deltas.
+
+The original R2 preservation/journal/package bytes remain unchanged. An import or
+continuation record binds their original hashes, original signed package, source,
+site, exact transaction and canonical comparison version. Revalidation may derive
+a canonical view of an old snapshot; never overwrite/rebaseline it. FAILED_PRE_DATABASE
+alone is not no-effects proof. A pre-fence continuation needs actual absent fence,
+no persistent guard changes, original metadata/DB identity/cohort/policies intact,
+no started activation effect and complete baseline equality. It records a new
+continuation obligation, not a journal reset to PREPARED. No live R2 mutation is
+authorized in development tests.
+
+## 4. Data/recovery modes
+
+Fresh proves no conflicting prior data/authority or proves resources were created
+by this transaction. Keep-data update requires compatible original schema/ledger
+and mode-appropriate independently signed isolated restore evidence. Sidecar
+restore attestation must not pretend off-host protection. If policy requires
+off-host recovery, local evidence remains insufficient. Restore admission precedes
+service interruption; the final consistent recovery point must satisfy policy
+before mutation. Preserve existing engine-image compatibility.
+
+Reset is separate authorization: retain original unmigrated DB identity; create
+and bind new DB identity; scope Valkey reset to the approved index/keys. Retained
+DB identity is not disaster backup. Full recovery also requires cache/job restore
+or qualified reconstruction, object consistency and fresh guarded Media. Never
+restart an ended instance or resurrect revoked admissions/identities. After a
+keep-data migration begins, old binaries/metadata are not schema rollback: require
+proven compatibility, forward repair or approved DB/object restoration.
+
+Legacy CMS discovery pins its exact cohort/config/mounts/images/ports and remote
+Backend relationship. Retiring CMS grants no implicit database adoption/reset.
+
+## 5. Concrete Windows helper and recovery
+
+Implement a native C# .NET Framework 4.6.2 Deploy-Player.exe bootstrapper, compiled
+by the existing approved Windows toolchain. It must NOT load blocked PowerShell
+scripts indirectly, set Bypass or alter execution policy. .NET is an explicit
+offline prerequisite; if absent/unapproved the helper is BLOCKED. Bootstrap bytes
+still need independent first-use trust. Reuse the existing full NSIS payload and
+native cache guard; no app rebuild unless its own code changed.
+
+Normal-player SID owns the per-user operation. Preflight every canonical/legacy
+path selector, profile and Chromium/session path BEFORE Electron constructors,
+then verify actual doctor paths again. Preserve protected identity/certificates,
+cache, pending queues, profile, installer state, exact environment values, owned
+shortcuts and autostart/Run/task registrations. Acquire a per-user lock and durable
+transaction outside replaceable program files. Stage without changing active
+selectors. NSIS fixed application registration means a second install directory
+is not assumed atomic. Qualified update/recovery must include installer registry,
+cached installer and shortcuts as well as runtime bytes. Missing recovery assets
+or incompatible candidate-written profile state block rollback.
+
+Record intent/results before/after each registry/trust/runtime/selector effect.
+On failure restore only the transaction's changed selectors/trust/owned launch
+registration and compatible runtime via the supported installer repair path;
+never overwrite live profile data or restore revoked credentials from backup.
+No reset pairing or cache erasure is inferred from fresh Backend records.
+Actual visible candidate playback and login/reboot are distinct qualification.
+
+## 6. Canonical source and complete offline handoff
+
+Canonical new layout is deployment/{contract,discovery,assets,offline,windows,package}.
+Existing tested engine/role sources remain single-owned under scripts/single-vm
+and scripts/bundle during staged migration. Move asset dependencies by byte-identical
+copy with provenance and rendered-behavior tests; keep deploy/production until the
+entire required builder closure is migrated and tested. Historical docs/compatibility
+entry points can remain but may not create a competing lifecycle engine.
+
+One generator reuses canonical signed role bundles and matching Windows installer.
+It emits a complete immutable folder with six roles + recovery, controllers,
+Windows payload, verified site descriptor, public trust, independent bootstrap
+receipt, host prerequisite closures, manifests/signatures, FDE/recovery manual and
+scoped evidence. No incident-specific supplements, final ZIP or target downloads.
+Host closures bind OS/version/architecture/dependency hashes and must not silently
+downgrade compatible Docker/image stores. Transport-CA and release signing private
+keys are excluded. Device issuer key distribution defaults to denied; only an
+explicit signed staging Backend-only exception with exact path/fingerprint may
+reuse the operator's staging approval. Such an exception never enables production.
+
+Required gate IDs: contract-v1, discovery-v1, preservation-v1, transaction-crash-v1,
+recovery-modes-v1, windows-helper-native-v1, windows-paired-update-v1,
+windows-playback-v1, offline-closure-v1, asset-parity-v1,
+lifecycle-final-commands-v1, package-integrity-v1. Gate receipts bind source/component
+hashes, scenario/environment, inputs and evidence; only applicable PASS may close
+a required gate. SIMULATED cannot substitute for actual runtime/desktop evidence.
+Unsupported scenarios remain BLOCKED and cannot be advertised as supported.
+
+Preserve existing application fixes; do not restore SSO or removed site-time
+admission. Deployment changes do not resolve the historical Live reply-drop issue.
+No production activation, push, ZIP, signed-artifact deletion or staging mutation.

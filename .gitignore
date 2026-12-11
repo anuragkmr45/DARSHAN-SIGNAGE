@@ -115,3 +115,7 @@ Thumbs.db
 deploy.txt
 server.txt
 *.secrets.txt
+
+# Deployment tests/imports never belong in source or signed handoff closure.
+__pycache__/
+*.pyc
