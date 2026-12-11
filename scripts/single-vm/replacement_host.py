@@ -23,6 +23,8 @@ import sys
 import tarfile
 import uuid
 from urllib.parse import urlsplit, urlunsplit
+from preservation import VERSION as PRESERVATION_VERSION, canonical_preservation, require_same, PreservationRefused, volume_identity
+from database_fingerprint import SQL as DATABASE_FINGERPRINT_SQL, validate_and_fingerprint
 
 SITE = 'pxe-drdo-single'
 ADDRESS = '192.168.128.74'
@@ -166,7 +168,7 @@ class LinuxReplacementHost(ReplacementActuation):
                  (self.input_package / 'checksums/PACKAGE_SHA256SUMS.txt').read_text().splitlines()}
         needed = {'SINGLE_VM.json', 'REPLACEMENT.json', 'activate-replacement-database.sh',
                   'replacement_host.py', 'check-preserved-live-inputs.py',
-                  'replacement_admission.py', 'replacement_actuation.py', 'replacement_control.py', 'render-rollback-entry.py',
+                  'replacement_admission.py', 'replacement_actuation.py', 'replacement_control.py', 'render-rollback-entry.py', 'preservation.py', 'database_fingerprint.py',
                   'replacement_transaction.py', 'update_metadata.py', 'single_vm_update.py',
                   'prepare-admin-input.sh', 'validate-admin-input.py',
                   'reinitialize-application-database.sql', 'restore-retired-application-database.sql',
@@ -268,10 +270,7 @@ class LinuxReplacementHost(ReplacementActuation):
         self.volumes = model.get('volumes')
         require(isinstance(self.volumes, list) and len(self.volumes) == 6 and len(set(self.volumes)) == 6,
                 'SIX_EXISTING_VOLUME_NAMES_REQUIRED')
-        volume_rows = json.loads(self.command(['docker', 'volume', 'inspect', *self.volumes]))
-        require(len(volume_rows) == 6, 'SIX_EXISTING_VOLUME_OBJECTS_REQUIRED')
-        volume_sources = {item['Name']: item['Mountpoint'] for item in volume_rows}
-        require(volume_sources == self.contract.get('expected_volume_sources'), 'ACTUAL_VOLUME_OBJECT_SOURCES_CHANGED')
+        self._observe_volumes()
         self.ordinary_authority = self._ordinary_authority()
         self.live_authority = self.contract.get('expected_live_authority')
         require(isinstance(self.live_authority, dict), 'PINNED_LIVE_AUTHORITY_REQUIRED')
@@ -292,6 +291,11 @@ class LinuxReplacementHost(ReplacementActuation):
                 'ACTUAL_ORIGINAL_DATABASE_OID_AND_LIBC_REQUIRED')
         self.old_database_oid = pg['application_oid']
         self.postgres_before = pg
+        self.database_fingerprint = validate_and_fingerprint(
+            self._pg_readonly(DATABASE_FINGERPRINT_SQL, database='darshan'),
+            expected_database='darshan', expected_owner=self.contract['expected_database_owner'], expected_oid=self.old_database_oid)
+        require(self.database_fingerprint['status'] == 'PASS',
+                'DATABASE_SCHEMA_LEDGER_UNVERIFIED:' + self.database_fingerprint.get('reason', 'UNKNOWN'))
         self._bind_valkey_url()
         expected_pki = self.contract.get('expected_pki_checks')
         require(isinstance(expected_pki, dict) and len(expected_pki) == 24, 'EXACT_24_PKI_FILES_REQUIRED')
@@ -344,8 +348,8 @@ class LinuxReplacementHost(ReplacementActuation):
     @staticmethod
     def _mount_identity(mounts):
         require(isinstance(mounts, list) and all(isinstance(item, dict) for item in mounts), 'ACTUAL_MOUNTS_REQUIRED')
-        fields = ('Type', 'Name', 'Source', 'Destination', 'RW', 'Mode', 'Propagation')
-        return sorted([{key: item.get(key) for key in fields} for item in mounts], key=lambda item: str(item['Destination']))
+        return canonical_preservation({'mounts': mounts})['mounts']
+
 
     def _docker_snapshot(self):
         ids = self.command(['docker', 'ps', '-aq', '--filter', 'label=com.docker.compose.project']).splitlines()
@@ -373,6 +377,17 @@ class LinuxReplacementHost(ReplacementActuation):
         self.unrelated_containers = unrelated
         return sorted(result, key=lambda item: item['name'])
 
+    def _observe_volumes(self, baseline=None):
+        rows = json.loads(self.command(['docker', 'volume', 'inspect', *self.volumes]))
+        require(len(rows) == 6 and {row.get('Name') for row in rows} == set(self.volumes),
+                'SIX_EXISTING_VOLUME_OBJECTS_REQUIRED')
+        observed = volume_identity(rows)
+        require({row['Name']: row['Mountpoint'] for row in observed} == self.contract.get('expected_volume_sources'),
+                'ACTUAL_VOLUME_OBJECT_SOURCES_CHANGED')
+        if baseline is not None: require_same({'volume_objects': baseline}, {'volume_objects': observed})
+        self.volume_objects = observed
+        return observed
+
     def _storage(self, role, service):
         selected = [item for item in self.containers if item['role'] == role and item['service'] == service]
         require(len(selected) == 1 and selected[0]['status'] == 'running', 'EXACT_RUNNING_STORAGE_REQUIRED')
@@ -389,7 +404,7 @@ class LinuxReplacementHost(ReplacementActuation):
             'exec psql -X -qAt -v ON_ERROR_STOP=1 --dbname "$1"')
         response = self.command(['docker', 'exec', '-i', '--user', '0:0', self.postgres_container_id,
                                  'sh', '-ec', script, 'readonly-replacement-probe', database],
-                                stdin=('BEGIN READ ONLY;\n' + sql + '\nCOMMIT;\n').encode()).strip()
+                                stdin=("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;\nSET LOCAL search_path=pg_catalog;\nSET LOCAL TIME ZONE 'UTC';\nSET LOCAL statement_timeout='5s';\nSET LOCAL lock_timeout='1s';\n" + sql + '\nCOMMIT;\n').encode()).strip()
         value = json.loads(response)
         require(isinstance(value, dict), 'READONLY_DATABASE_JSON_REQUIRED')
         return value
@@ -430,10 +445,10 @@ class LinuxReplacementHost(ReplacementActuation):
           'authority_epoch',n.authority_epoch::text,'witness_id',w.id::text,
           'proof_body_sha256',w.body_sha256,'observed_dead_at',n.observed_dead_at,
           'accepting_new_runs',n.accepting_new_runs,
-          'pending_runs',(SELECT count(*) FROM live_runs r WHERE r.node_instance_id=n.id AND r.teardown_confirmed_at IS NULL),
-          'pending_admissions',(SELECT count(*) FROM live_admissions a JOIN live_runs r ON a.run_id=r.id
+          'pending_runs',(SELECT count(*) FROM public.live_runs r WHERE r.node_instance_id=n.id AND r.teardown_confirmed_at IS NULL),
+          'pending_admissions',(SELECT count(*) FROM public.live_admissions a JOIN public.live_runs r ON a.run_id=r.id
                                 WHERE r.node_instance_id=n.id AND a.teardown_confirmed_at IS NULL))
-          FROM live_media_nodes n JOIN live_media_death_witnesses w ON w.id=n.death_witness_id
+          FROM public.live_media_nodes n JOIN public.live_media_death_witnesses w ON w.id=n.death_witness_id
           WHERE n.id='{node}'::uuid AND w.id='{witness}'::uuid;''')
         require(all(observed.get(key) == expected[key] for key in
                 ('node_instance_id', 'managed_instance_id', 'authority_epoch', 'witness_id', 'proof_body_sha256'))
@@ -581,7 +596,7 @@ class LinuxReplacementHost(ReplacementActuation):
                 for path in (self.old / role / folder).rglob('*'):
                     if path.is_file(): hashes[str(path)] = digest(read(path))
         fingerprint = digest(json.dumps(hashes, sort_keys=True, separators=(',', ':')).encode())
-        self.bindings = {'status': 'PASS', 'site': SITE, 'release': self.model['release'],
+        self.bindings = {'status': 'PASS', 'preservation_schema_version': PRESERVATION_VERSION, 'site': SITE, 'release': self.model['release'],
             'from_release': OLD_RELEASE, 'transaction_id': self.contract['transaction_id'],
             'old_release_root': str(self.old), 'new_release_root': str(self.new),
             'containers': self.containers,
@@ -594,7 +609,8 @@ class LinuxReplacementHost(ReplacementActuation):
             'postgres_container_id': self.postgres_container_id,
             'ordinary_authority': self.ordinary_authority, 'live_authority': self.live_authority,
             'installed_model_sha256': self.installed_model_sha256,
-            'postgres_before': self.postgres_before, 'unrelated_containers': self.unrelated_containers}
+            'postgres_before': self.postgres_before, 'unrelated_containers': self.unrelated_containers,
+            'volume_objects': self.volume_objects, 'database_fingerprint': self.database_fingerprint}
         # Hash-bound metadata records detect ownership/mode changes as well as
         # byte changes when admission is repeated immediately before effects.
         file_metadata = {}
@@ -607,9 +623,18 @@ class LinuxReplacementHost(ReplacementActuation):
         self.bindings['preservation_sha256'] = digest(json.dumps({'hashes': hashes, 'metadata': file_metadata},
             sort_keys=True, separators=(',', ':')).encode())
         path = self.state / 'preservation.json'
-        value = (json.dumps(self.bindings, sort_keys=True, indent=2) + '\n').encode()
-        if path.exists(): require(read(path, private=True) == value, 'PRESERVATION_CHANGED_SINCE_PREPARE')
-        else: write(path, value)
+        if path.exists():
+            baseline = json.loads(read(path, private=True))
+            require('volume_objects' in baseline and baseline.get('preservation_schema_version') == PRESERVATION_VERSION and 'database_fingerprint' in baseline, 'LEGACY_COMPLETE_BASELINE_REQUIRES_APPROVED_IMPORT')
+            try: require_same(baseline, self.bindings)
+            except PreservationRefused as error:
+                raise HostRefused(str(error)) from None
+            # Preserve both the exact original bytes and its recorded identity.
+            # A normalized view is comparison-only, never a rebaseline.
+            self.bindings = baseline
+        else:
+            self.bindings = canonical_preservation(self.bindings)
+            write(path, (json.dumps(self.bindings, sort_keys=True, indent=2) + '\n').encode())
         return self.bindings
 
     @contextmanager

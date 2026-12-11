@@ -109,10 +109,40 @@ class ReplacementTransaction:
         finally:
             os.close(directory)
 
+    def _continuation_file(self):
+        return self.path.with_name(self.path.name + '.continuation.json')
+
+    def _read_continuation(self, path):
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        try:
+            info = os.fstat(fd)
+            require(stat.S_ISREG(info.st_mode) and info.st_uid == os.geteuid() and info.st_nlink == 1 and
+                    not info.st_mode & 0o077 and info.st_size <= 65536, 'UNSAFE_CONTINUATION_AUTHORITY')
+            with os.fdopen(os.dup(fd), 'rb') as f: value = json.loads(f.read(65537))
+        finally: os.close(fd)
+        require(value.get('identity') == self.identity, 'CONTINUATION_AUTHORITY_IDENTITY_CHANGED')
+        return value
+
+    def _require_effect_authority(self, record):
+        # A retained parent journal is evidence only after a continuation exists.
+        marker = self._continuation_file()
+        require(not marker.exists() and not marker.is_symlink(), 'TRANSACTION_SUPERSEDED_BY_CONTINUATION')
+        parent = record.get('continuation_parent')
+        if parent:
+            original_path = Path(parent['path'])
+            authority = self._read_continuation(original_path.with_name(original_path.name + '.continuation.json'))
+            require(authority.get('child_path') == str(self.path) and authority.get('parent_sha256') == parent['sha256'],
+                    'CHILD_CONTINUATION_NOT_ACTIVE')
+            require(sha(original_path.read_bytes()) == parent['sha256'], 'CONTINUATION_PARENT_CHANGED')
+
     def _effect(self, record, phase, callback):
+        self._require_effect_authority(record)
         record['last_effect'] = phase
         self._save(record, phase + '_STARTED')
         result = callback()
+        # Retain typed outcomes for crash reconciliation before later bindings.
+        json.dumps(result, allow_nan=False)
+        record.setdefault('effect_receipts', {})[phase] = result
         self._save(record, phase + '_DONE')
         return result
 
@@ -150,7 +180,13 @@ class ReplacementTransaction:
         """Never retries uncertain destructive calls or automatically starts old roles."""
         with self._locked():
             record = self._load()
-            require(record['phase'] == 'PREPARED', 'UNCERTAIN_OR_COMPLETED_TRANSACTION_REQUIRES_REVIEW')
+            self._require_effect_authority(record)
+            require(record['phase'] in ('PREPARED', 'PRE_FENCE_CONTINUATION_ADMITTED'), 'UNCERTAIN_OR_COMPLETED_TRANSACTION_REQUIRES_REVIEW')
+            parent = record.get('continuation_parent')
+            if parent:
+                original = ReplacementTransaction(parent['path'], self.identity, self.host, self.publisher)
+                require(sha(Path(parent['path']).read_bytes()) == parent['sha256'] and
+                        original._load()['phase'] == parent['phase'], 'CONTINUATION_PARENT_CHANGED')
             try:
                 with self.host.global_lock():
                     require(self.host.revalidate_prepared() is True, 'PREPARED_HOST_BINDING_CHANGED')
@@ -215,8 +251,26 @@ class ReplacementTransaction:
         """Replacement-only recovery of retained original OID, never schema downgrade."""
         with self._locked():
             record = self._load()
-            require(record['phase'] in ('FAILED_PRE_DATABASE', 'RECOVERY_REQUIRED', 'POST_COMMIT_REVIEW_REQUIRED', 'COMMITTED', 'ORIGINAL_FINALIZATION_REQUIRED'),
+            self._require_effect_authority(record)
+            pre_data_crash = record.get('database_mutation_started') is False and record['phase'] in (
+                'PERSISTENT_UNIT_GUARD_STARTED', 'PERSISTENT_UNIT_GUARD_DONE',
+                'ARM_MAINTENANCE_FENCE_STARTED', 'ARM_MAINTENANCE_FENCE_DONE',
+                'DISABLE_OLD_RESTART_POLICIES_STARTED', 'DISABLE_OLD_RESTART_POLICIES_DONE',
+                'STOP_OLD_NONSTORAGE_STARTED', 'STOP_OLD_NONSTORAGE_DONE')
+            recovery_crash = record['phase'] in (
+                'FENCE_RECOVERY_COHORT_STARTED', 'FENCE_RECOVERY_COHORT_DONE',
+                'RESTORE_ORIGINAL_DATABASE_STARTED', 'RESTORE_ORIGINAL_DATABASE_DONE',
+                'ORIGINAL_DATABASE_RESTORED', 'START_ORIGINAL_ROLES_FRESH_MEDIA_DONE',
+                'RESTORE_ORIGINAL_METADATA_STARTED', 'RESTORE_ORIGINAL_METADATA_DONE',
+                'RESTORE_ORIGINAL_RESTART_POLICIES_STARTED', 'RESTORE_ORIGINAL_RESTART_POLICIES_DONE',
+                'FINALIZE_ORIGINAL_SERVICE_STARTED', 'FINALIZE_ORIGINAL_SERVICE_DONE')
+            require(pre_data_crash or recovery_crash or record['phase'] in ('FAILED_PRE_DATABASE', 'RECOVERY_REQUIRED', 'POST_COMMIT_REVIEW_REQUIRED', 'COMMITTED', 'ORIGINAL_FINALIZATION_REQUIRED'),
                     'TYPED_REPLACEMENT_RECOVERY_REVIEW_REQUIRED')
+            if record.get('last_effect') == 'RESTORE_ORIGINAL_DATABASE' and not (
+                    record.get('database_recovery_receipt') or record.get('effect_receipts', {}).get('RESTORE_ORIGINAL_DATABASE')):
+                raise ReplacementTransactionRefused('DATABASE_RESTORATION_OUTCOME_UNKNOWN_NO_SQL_REPLAY')
+            if record.get('last_effect') == 'START_ORIGINAL_ROLES_FRESH_MEDIA' and 'START_ORIGINAL_ROLES_FRESH_MEDIA' not in record.get('effect_receipts', {}):
+                raise ReplacementTransactionRefused('ORIGINAL_START_OUTCOME_UNKNOWN_NO_REPLAY')
             try:
                 if self.publisher.status(self.site)['phase'] in ('RESTORED','REPLACEMENT_RESTORED'):
                     return self._finish_original_finalization(record)
@@ -227,11 +281,14 @@ class ReplacementTransaction:
                         require(guard.get('verified') is True, 'PERSISTENT_GUARD_REQUIRED')
                         self.publisher.arm_replacement_recovery(self.site, bootstrap_guard_verified=True,
                                                                 receipt_sha256=guard['receipt_sha256'])
-                    require(self.host.fence_new_cohort_for_recovery() is True, 'RECOVERY_COHORT_NOT_FENCED')
+                    original_started = 'START_ORIGINAL_ROLES_FRESH_MEDIA' in record.get('effect_receipts', {})
+                    if not original_started:
+                        require(self._effect(record, 'FENCE_RECOVERY_COHORT', self.host.fence_new_cohort_for_recovery) is True, 'RECOVERY_COHORT_NOT_FENCED')
                     if record['database_mutation_started']:
                         require(isinstance(record['database_split'], dict), 'AMBIGUOUS_DATABASE_SPLIT_REQUIRES_MANUAL_REVIEW')
-                        receipt = record.get('database_recovery_receipt')
+                        receipt = record.get('database_recovery_receipt') or record.get('effect_receipts', {}).get('RESTORE_ORIGINAL_DATABASE')
                         if receipt is None:
+                            require(record.get('last_effect') != 'RESTORE_ORIGINAL_DATABASE', 'DATABASE_RESTORATION_OUTCOME_UNKNOWN_NO_SQL_REPLAY')
                             receipt = self._effect(record, 'RESTORE_ORIGINAL_DATABASE', lambda:
                                 self.host.restore_original_database(record['database_split']))
                         else:
@@ -251,7 +308,9 @@ class ReplacementTransaction:
                                    'old_original_never_migrated': True, 'schema_downgrade_performed': False}
                         require(self.host.verify_original_database_untouched(record['preservation']['old_database_oid']) is True,
                                 'ORIGINAL_DATABASE_UNCHANGED_PROOF_REQUIRED')
-                    self._effect(record, 'START_ORIGINAL_ROLES_FRESH_MEDIA', self.host.start_original_roles_fresh_media)
+                    if not original_started:
+                        require(record.get('last_effect') != 'START_ORIGINAL_ROLES_FRESH_MEDIA', 'ORIGINAL_START_OUTCOME_UNKNOWN_NO_REPLAY')
+                        self._effect(record, 'START_ORIGINAL_ROLES_FRESH_MEDIA', self.host.start_original_roles_fresh_media)
                     health = self.host.verify_original_health_and_preservation()
                     self._check_health(health, record)
                     if record['database_mutation_started']:
@@ -292,6 +351,7 @@ class ReplacementTransaction:
                 require(self.host.verify_original_database_untouched(record['preservation']['old_database_oid']) is True,
                         'ORIGINAL_DATABASE_IDENTITY_CHANGED')
             self._check_health(self.host.verify_original_health_and_preservation(),record)
+            self.publisher.finalize_restoration(self.site)
             self._effect(record,'RESTORE_ORIGINAL_RESTART_POLICIES',self.host.restore_original_restart_policies)
         self._effect(record,'FINALIZE_ORIGINAL_SERVICE',self.host.finalize_service_without_held_global_lock)
         self._save(record,'ORIGINAL_RESTORED')
@@ -305,6 +365,7 @@ class ReplacementTransaction:
         """
         with self._locked():
             record = self._load()
+            self._require_effect_authority(record)
             require(record['last_effect'] in ('PUBLISH_METADATA', 'RESTORE_NEW_RESTART_POLICIES', 'FINALIZE_SERVICE'),
                     'NOT_A_PUBLICATION_RECOVERY_PHASE')
             require(isinstance(record.get('database_split'), dict), 'VERIFIED_DATABASE_SPLIT_REQUIRED')
@@ -320,6 +381,113 @@ class ReplacementTransaction:
             self._effect(record, 'FINALIZE_SERVICE', self.host.finalize_service_without_held_global_lock)
             self._save(record, 'COMMITTED')
             return record
+
+    def resume_preparation(self):
+        """Complete a captured metadata intent; never discard original snapshots."""
+        with self._locked():
+            record = self._load()
+            self._require_effect_authority(record)
+            require(record['phase'] == 'SNAPSHOTTING_METADATA' and not record.get('last_effect') and
+                    record.get('database_mutation_started') is False, 'NOT_A_METADATA_PREPARATION_INTERRUPTION')
+            verified = self.host.verify_inputs()
+            require(verified.get('status') == 'PASS' and verified.get('contract_sha256') == self.identity['contract_sha256'],
+                    'INPUT_ADMISSION_FAILED')
+            current = self.host.capture_preservation()
+            require(all(current.get(key) == value for key, value in record['preservation'].items()),
+                    'ORIGINAL_PRESERVATION_BINDING_CHANGED')
+            metadata = self.publisher.prepare(self.site, verified['model'], verified['manager'], verified['release'])
+            require(metadata['phase'] == 'PREPARED', 'METADATA_PREPARATION_NOT_COMPLETE')
+            record['new_model_sha256'] = metadata['files']['model']['new_sha256']
+            self._save(record, 'PREPARED')
+            return record
+
+    def reconcile(self):
+        """Classify durable state without changing the original journal/effects.
+
+        Read-only classification is deliberately not an activation receipt. The
+        next explicit command must re-prove its own live admission under lock.
+        """
+        with self._locked():
+            record = self._load()
+            phase, last = record['phase'], record.get('last_effect')
+            metadata = self.publisher.status(self.site)
+            action, reason = 'BLOCKED', 'AMBIGUOUS_EFFECT_REQUIRES_TYPED_RECOVERY'
+            if self._continuation_file().exists():
+                action, reason = 'status', 'READ_ONLY_PARENT_SUPERSEDED_BY_CONTINUATION'
+            elif phase in ('COMMITTED', 'ORIGINAL_RESTORED') and not metadata.get('fenced'):
+                action, reason = 'verify', 'VERIFY_FINAL_STATE_NO_EFFECT_REPLAY'
+            elif last == 'RESTORE_ORIGINAL_DATABASE' and not (record.get('database_recovery_receipt') or record.get('effect_receipts', {}).get('RESTORE_ORIGINAL_DATABASE')):
+                action, reason = 'BLOCKED', 'DATABASE_RESTORATION_OUTCOME_UNKNOWN_NO_SQL_REPLAY'
+            elif last == 'START_ORIGINAL_ROLES_FRESH_MEDIA' and 'START_ORIGINAL_ROLES_FRESH_MEDIA' not in record.get('effect_receipts', {}):
+                action, reason = 'BLOCKED', 'ORIGINAL_START_OUTCOME_UNKNOWN_NO_REPLAY'
+            elif phase == 'PREPARED':
+                action, reason = 'apply', 'PREPARED_REQUIRES_LIVE_READMISSION'
+            elif (phase == 'FAILED_PRE_DATABASE' and not last and
+                  record.get('database_mutation_started') is False and
+                  record.get('database_split') is None and record.get('metadata_committed') is False and
+                  metadata['phase'] == 'PREPARED' and not metadata.get('fenced') and
+                  all(metadata['actual_sha256'][key] == item['old_sha256'] for key, item in metadata['files'].items())):
+                action, reason = 'fork-pre-fence-continuation', 'NO_RECORDED_EFFECT_REQUIRES_ACTUAL_NO_EFFECTS_PROOF'
+            elif metadata['phase'] in ('RESTORED', 'REPLACEMENT_RESTORED'):
+                action, reason = 'recover', 'FINISH_RESTORATION_AND_FENCE_CLEANUP'
+            elif last in ('PUBLISH_METADATA', 'RESTORE_NEW_RESTART_POLICIES', 'FINALIZE_SERVICE') and record.get('database_split'):
+                action, reason = 'resume-publication', 'VERIFY_CURRENT_COHORT_THEN_FINISH_FORWARD'
+            elif phase == 'SNAPSHOTTING_METADATA':
+                action, reason = 'resume-preparation', 'VERIFY_COMPLETE_METADATA_SNAPSHOT_OR_BLOCK'
+            elif record.get('database_mutation_started') is False and metadata.get('fenced'):
+                action, reason = 'recover', 'FENCED_PRE_DATABASE_RECOVERY'
+            elif record.get('database_mutation_started') is True and record.get('database_split'):
+                action, reason = 'recover', 'TYPED_DATABASE_RECOVERY_REQUIRED'
+            return {'status': 'BLOCKED' if action == 'BLOCKED' else 'PASS',
+                    'phase': phase, 'last_effect': last, 'next_action': action,
+                    'reason': reason, 'runtime_actions_enabled': False,
+                    'identity': dict(self.identity)}
+
+    def fork_pre_fence_continuation(self, journal_path):
+        """Create a new engine journal, preserving original R2 bytes unchanged.
+
+        This admits only a failed initial revalidation with no STARTED effect.
+        The same host, locks, publisher, identity and apply engine are reused.
+        No state reset, marker deletion, SQL or service operation is performed.
+        """
+        destination = Path(journal_path).absolute()
+        require(destination != self.path, 'ORIGINAL_JOURNAL_MUST_BE_PRESERVED')
+        with self._locked():
+            record = self._load()
+            self._require_effect_authority(record)
+            require(record['phase'] == 'FAILED_PRE_DATABASE' and not record.get('last_effect') and
+                    record.get('database_mutation_started') is False and
+                    record.get('database_split') is None and record.get('metadata_committed') is False,
+                    'NOT_A_PROVEN_PRE_FENCE_FAILURE')
+            parent_bytes = self.path.read_bytes()
+            with self.host.global_lock():
+                metadata = self.publisher.status(self.site)
+                require(metadata['phase'] == 'PREPARED' and not metadata.get('fenced') and
+                        all(metadata['actual_sha256'][key] == item['old_sha256'] for key, item in metadata['files'].items()),
+                        'PRE_FENCE_METADATA_OR_FENCE_CHANGED')
+                require(self.host.verify_pre_fence_no_effects() is True, 'ACTUAL_PRE_FENCE_NO_EFFECTS_PROOF_REQUIRED')
+                child = ReplacementTransaction(destination, self.identity, self.host, self.publisher)
+                with child._locked():
+                    require(not destination.exists() and not destination.is_symlink(), 'CONTINUATION_EXISTS_REVIEW_REQUIRED')
+                    value = dict(record)
+                    value['continuation_parent'] = {'path': str(self.path), 'sha256': sha(parent_bytes),
+                        'phase': record['phase'], 'identity': dict(self.identity), 'canonical_preservation_version': 1}
+                    child._save(value, 'PRE_FENCE_CONTINUATION_ADMITTED')
+                authority = {'schema_version': 1, 'identity': dict(self.identity),
+                    'parent_sha256': sha(parent_bytes), 'child_path': str(destination)}
+                raw = (json.dumps(authority, sort_keys=True) + '\n').encode()
+                fd = os.open(self._continuation_file(), os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+                try:
+                    view = memoryview(raw)
+                    while view:
+                        count = os.write(fd, view); require(count > 0, 'CONTINUATION_AUTHORITY_SHORT_WRITE'); view = view[count:]
+                    os.fchmod(fd, 0o600); os.fsync(fd)
+                finally: os.close(fd)
+                directory = os.open(self.path.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+                try: os.fsync(directory)
+                finally: os.close(directory)
+                require(self.path.read_bytes() == parent_bytes, 'ORIGINAL_JOURNAL_CHANGED')
+                return child
 
     def status(self):
         with self._locked():

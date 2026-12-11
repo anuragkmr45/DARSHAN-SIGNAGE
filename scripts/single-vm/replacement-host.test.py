@@ -29,7 +29,7 @@ class GuardBoundaries(unittest.TestCase):
                      'restore-retired-application-database.sql', 'reset-application-valkey.py',
                      'manage-single-vm.sh', 'transfer/install-signed-role.sh', 'replacement_admission.py',
                      'replacement_actuation.py', 'replacement_control.py', 'replacement_transaction.py',
-                     'update_metadata.py', 'single_vm_update.py', 'check-host.sh', 'render-rollback-entry.py']
+                     'update_metadata.py', 'single_vm_update.py', 'check-host.sh', 'render-rollback-entry.py', 'preservation.py', 'database_fingerprint.py']
             (package / 'checksums/PACKAGE_SHA256SUMS.txt').write_text(''.join('a'*64+'  '+name+'\n' for name in names))
             (package / 'SINGLE_VM.json').write_text(json.dumps({'installation_scope': 'fresh-install-only',
                 'site': host.SITE, 'address': host.ADDRESS, 'environment': 'staging'}))
@@ -90,8 +90,12 @@ class GuardBoundaries(unittest.TestCase):
             if kind == 'epoch': observed['authority_epoch'] = 'different'
             def read(path, **kwargs):
                 return json.dumps(ack).encode() if str(path).endswith('.ack') else raw
+            def query(sql):
+                for relation in ('live_runs', 'live_admissions', 'live_media_nodes', 'live_media_death_witnesses'):
+                    self.assertRegex(sql, r'(?:FROM|JOIN) public\.' + relation + r'\b')
+                return observed
             with patch.object(host, 'read', side_effect=read), \
-                 patch.object(adapter, '_pg_readonly', return_value=observed):
+                 patch.object(adapter, '_pg_readonly', side_effect=query):
                 if kind == 'good': self.assertEqual(adapter._ended_barrier(), expected)
                 else:
                     with self.assertRaises(host.HostRefused): adapter._ended_barrier()
@@ -109,7 +113,8 @@ class GuardBoundaries(unittest.TestCase):
         args, kwargs = observed[0]
         self.assertIn('PGSSLMODE=verify-full', args[8])
         self.assertIn('POSTGRES_PASSWORD_FILE', args[8])
-        self.assertTrue(kwargs['stdin'].startswith(b'BEGIN READ ONLY;'))
+        self.assertTrue(kwargs['stdin'].startswith(b'BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;'))
+        self.assertIn(b'SET LOCAL search_path=pg_catalog;', kwargs['stdin'])
 
     def test_staging_never_prepares_shared_supervision_or_starts_roles(self):
         with tempfile.TemporaryDirectory() as dirname:

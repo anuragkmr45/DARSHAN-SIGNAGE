@@ -184,21 +184,48 @@ class StatePublisher:
                 record = self._load()
                 require(all(digest(proposed[key]) == record['files'][key]['new_sha256'] for key in proposed), 'NEW_BYTES_CHANGED')
                 return record
-            # A crash during preparation leaves an incomplete immutable snapshot.
-            # It cannot be silently reused or authorize publication.
-            require(not self.tx.exists(), 'INCOMPLETE_PREPARATION_REQUIRES_REVIEW')
-            old_model = self._json(self.targets['model'])
-            old_release = self._read(self.targets['release'])[0].decode().strip()
-            require(old_model.get('site') == site and old_model.get('release') == old_release and old_release != release, 'OLD_MODEL_RELEASE_MISMATCH')
-            self._mkdir(self.tx)
-            record = {'schema_version': 1, 'site': site, 'transaction_id': self.transaction_id, 'phase': 'PREPARED', 'from_release': old_release, 'to_release': release, 'files': {}}
+            # Intent lives outside the snapshot directory and is durable before
+            # that directory exists. A hard kill can therefore resume preparation
+            # without replacing any original snapshot bytes.
+            intent_path = self.updates / (self.transaction_id + '.preparation.json')
+            if intent_path.exists():
+                intent = self._json(intent_path)
+                require(intent.get('site') == site and intent.get('transaction_id') == self.transaction_id and
+                        intent.get('to_release') == release and set(intent.get('files', {})) == set(self.targets),
+                        'PREPARATION_INTENT_BINDING_CHANGED')
+                require(all(digest(proposed[key]) == intent['files'][key]['new_sha256'] for key in proposed),
+                        'NEW_BYTES_CHANGED')
+            else:
+                # Legacy partial snapshots without prior intent cannot prove what
+                # was originally captured. Retain them for explicit recovery.
+                require(not self.tx.exists(), 'INCOMPLETE_PREPARATION_REQUIRES_REVIEW')
+                old_model = self._json(self.targets['model'])
+                old_release = self._read(self.targets['release'])[0].decode().strip()
+                require(old_model.get('site') == site and old_model.get('release') == old_release and old_release != release, 'OLD_MODEL_RELEASE_MISMATCH')
+                intent = {'schema_version': 1, 'site': site, 'transaction_id': self.transaction_id,
+                          'phase': 'PREPARED', 'from_release': old_release, 'to_release': release, 'files': {}}
+                for key, target in self.targets.items():
+                    old, old_mode = self._read(target)
+                    intent['files'][key] = {'old_sha256': digest(old), 'new_sha256': digest(proposed[key]),
+                        'old_mode': old_mode, 'new_mode': 0o750 if key == 'manager' else 0o640}
+                self._replace(intent_path, (json.dumps(intent, sort_keys=True, indent=2) + '\n').encode(), 0o600)
+            originals = {}
             for key, target in self.targets.items():
-                old, old_mode = self._read(target)
-                self._replace(self.tx / (key + '.old'), old, 0o600)
-                self._replace(self.tx / (key + '.new'), proposed[key], 0o600)
-                record['files'][key] = {'old_sha256': digest(old), 'new_sha256': digest(proposed[key]), 'old_mode': old_mode, 'new_mode': 0o750 if key == 'manager' else 0o640}
-            self._save(record)
-            return record
+                originals[key], mode = self._read(target)
+                require(digest(originals[key]) == intent['files'][key]['old_sha256'] and
+                        mode == intent['files'][key]['old_mode'], 'ORIGINAL_METADATA_CHANGED_DURING_PREPARATION')
+            self._mkdir(self.tx)
+            for key in self.targets:
+                for version, data in (('old', originals[key]), ('new', proposed[key])):
+                    path = self.tx / (key + '.' + version)
+                    if path.exists() or path.is_symlink():
+                        captured, mode = self._read(path)
+                        require(digest(captured) == intent['files'][key][version + '_sha256'] and mode == 0o600,
+                                'PARTIAL_SNAPSHOT_CHANGED')
+                    else:
+                        self._replace(path, data, 0o600)
+            self._save(intent)
+            return intent
 
     def arm_fence(self, site, guarded_manager=None, *, bootstrap_guard_verified=False,
                   bootstrap_guard_receipt_sha256=None):
@@ -357,6 +384,23 @@ class StatePublisher:
             self._save(record)
             self._clear_fence()
             return record
+
+    def finalize_restoration(self, site):
+        """Finish already committed restoration, including an interrupted unlink.
+
+        This never repeats inverse SQL or republishes bytes. The caller must
+        re-prove original cohort/data health before allowing service finalization.
+        """
+        self._select(site)
+        with self._locked():
+            record = self._load()
+            require(record['phase'] in ('RESTORED', 'REPLACEMENT_RESTORED'), 'RESTORATION_NOT_COMMITTED')
+            self._cohort(record, ('old',))
+            for key, target in self.targets.items():
+                _data, mode = self._read(target)
+                require(mode == record['files'][key]['old_mode'], 'RESTORED_METADATA_MODE_CHANGED')
+            self._clear_fence()
+            return {'phase': record['phase'], 'fence_cleared': True}
 
     def status(self, site):
         self._select(site)

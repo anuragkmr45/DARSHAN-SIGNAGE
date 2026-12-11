@@ -12,6 +12,7 @@ import re
 import time
 import uuid
 from urllib.parse import urlsplit, urlunsplit
+from preservation import canonical_preservation, volume_identity, require_same
 
 SITE = 'pxe-drdo-single'
 ROLES = ('data', 'valkey', 'backend', 'cms', 'media', 'observability')
@@ -71,9 +72,7 @@ class ReplacementActuation:
         value = self._inspect(item['id'])
         self._required(value['Name'].lstrip('/') == item['name'] and value['Image'] == item['image_id'],
                        'OLD_CONTAINER_IMAGE_OR_NAME_CHANGED')
-        normalize = lambda mounts: sorted(({key: m.get(key) for key in
-            ('Type', 'Name', 'Source', 'Destination', 'RW')} for m in mounts), key=lambda m: m['Destination'])
-        self._required(normalize(value['Mounts']) == normalize(item['mounts']), 'OLD_CONTAINER_MOUNTS_CHANGED')
+        require_same({'mounts': value['Mounts']}, {'mounts': item['mounts']})
         return value
 
     def revalidate_prepared(self):
@@ -86,6 +85,15 @@ class ReplacementActuation:
         current = self.capture_preservation()
         self._required(current['preservation_sha256'] == before['preservation_sha256'], 'PRESERVATION_CHANGED_SINCE_PREPARE')
         self._required(self.verify_original_database_untouched(before['old_database_oid']), 'DATABASE_CHANGED_SINCE_PREPARE')
+        return True
+
+    def verify_pre_fence_no_effects(self):
+        self._required(self.held, 'GLOBAL_LOCK_REQUIRED')
+        fence = Path('/var/lib/darshan/single-vm') / SITE / 'update-maintenance.json'
+        self._required(not fence.exists() and not fence.is_symlink(), 'PRE_FENCE_MAINTENANCE_ALREADY_EXISTS')
+        # Complete original snapshot comparison includes container IDs/states,
+        # restart policies, unit/drop-ins, mounts, identities and file metadata.
+        self._required(self.revalidate_prepared() is True, 'PRE_FENCE_BASELINE_CHANGED')
         return True
 
     def capture_and_disable_old_restart_policies(self):
@@ -249,10 +257,14 @@ class ReplacementActuation:
                            'PRESERVED_FILE_OWNER_OR_MODE_CHANGED')
             raw = self._read_protected(path, owner=expected_meta['uid'])
             self._required(hashlib.sha256(raw).hexdigest() == expected, 'PRESERVED_FILE_BYTES_CHANGED')
+        self._required('volume_objects' in b, 'COMPLETE_VOLUME_BASELINE_REQUIRED')
+        observed_volumes = []
         for name, source in self.contract['expected_volume_sources'].items():
             value = json.loads(self.command(['docker', 'volume', 'inspect', name]))
             self._required(len(value) == 1 and value[0]['Name'] == name and value[0]['Mountpoint'] == source,
                            'PRESERVED_VOLUME_IDENTITY_CHANGED')
+            observed_volumes += value
+        require_same({'volume_objects': b['volume_objects']}, {'volume_objects': volume_identity(observed_volumes)})
         return b
 
     def _healthy(self, root):

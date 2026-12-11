@@ -41,6 +41,33 @@ The generic collector leaves facts it cannot prove pending. Saved or stale
 observations cannot pass fresh mutation planning. QA maps to isolated `qa` runtime;
 staging and production map to production runtime with distinct signed policies.
 
+The single PostgreSQL helper is
+`scripts/single-vm/database_fingerprint.py`, a trusted sibling of the existing
+engine. `SQL` runs through the existing qualified connection in a read-only
+transaction with `search_path=pg_catalog`; `readonly_sql()` supplies that wrapper
+for fixtures. `validate_and_fingerprint(raw, expected_database, expected_owner,
+expected_oid)` returns canonical database/schema/complete migration-ledger
+metadata and SHA-256 fingerprints, or BLOCKED. `capture_fingerprint(query, ... )`
+also turns missing-table/column/query errors into a safe BLOCKED result.
+
+The helper queries PG15 catalogs and the authoritative eight-column
+`public.darshan_schema_migrations` table. It records schema/relations/columns,
+constraints/indexes, routines, enums/domains, triggers/policies/rules, sequences,
+inheritance and extensions; unsupported application catalog categories explicitly
+block. Definition/default/options literals are hashed inside PostgreSQL using
+its built-in SHA-256 function and are never returned. Application rows and
+sequence current values are excluded. These are integrity fingerprints, not
+signatures, compatibility approval, backup evidence or deployment acceptance.
+The generic collector does not invoke SQL without a qualified connection adapter.
+
+The opt-in native fixture reuses the existing isolated PG15/TLS harness, requires
+an already local image, adds `--pull=never`, and verifies exact scoped cleanup and
+unrelated fixture data preservation:
+
+```
+DARSHAN_NATIVE_PG_FINGERPRINT=1 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s deployment/discovery/tests -p test_database_fingerprint.py -v
+```
+
 Focused checks:
 
 ```

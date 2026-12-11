@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "status": "PASS",
+  "scope": "Actual isolated owned native PostgreSQL 15 strict-TLS regressions only; deployment target NOT RUN",
+  "reported_utc": "2026-12-11T11:42:03.067113+00:00",
+  "source_sha256_recorded_at_report": {
+    "scripts/single-vm/database_fingerprint.py": "b5ee7c9991a8bb19a3e69c3bc98a1e28d80a3eae165ad7a9e59d485c5b0df6ff",
+    "scripts/single-vm/replacement_host.py": "54119b1a76b7b6c6a434a1e82adb46163c5ef34e9fbb5947a3a3030699ef9219",
+    "scripts/single-vm/reinitialize-database.test.py": "bb5da3a1f61ca90970178f13c86e66ebe302965b716a8bed355962e95985fa2e",
+    "deployment/discovery/tests/test_database_fingerprint.py": "05349ae3f7f6a190348ea40dea1046955ab663f17ae971b5a194e1c12887055c"
+  },
+  "event_trigger": {
+    "command": "DARSHAN_NATIVE_PG_FINGERPRINT=1 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest deployment.discovery.tests.test_database_fingerprint.NativeFingerprint.test_event_triggers_fail_closed_even_when_disabled -v",
+    "exit_code": 0,
+    "tests_run": 1,
+    "duration_seconds": 10.964,
+    "observations": [
+      "baseline without event trigger PASS",
+      "enabled event trigger BLOCKED as UNSUPPORTED_APPLICATION_SCHEMA_OBJECTS",
+      "disabled event trigger BLOCKED as UNSUPPORTED_APPLICATION_SCHEMA_OBJECTS",
+      "drop restores original fingerprint",
+      "owned sentinel row preserved"
+    ]
+  },
+  "catalog_search_path_barrier": {
+    "command": "DARSHAN_NATIVE_PG_FINGERPRINT=1 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest deployment.discovery.tests.test_database_fingerprint.NativeFingerprint.test_native_ended_barrier_reads_public_tables_with_catalog_only_search_path -v",
+    "exit_code": 0,
+    "tests_run": 1,
+    "duration_seconds": 11.131,
+    "observations": [
+      "unqualified application table access reproduces relation-not-found under catalog-only search_path",
+      "actual _ended_barrier public-qualified SQL PASS through injected strict-TLS read-only connection",
+      "pending native run blocks barrier",
+      "pending native admission blocks barrier",
+      "confirmed teardown restores barrier PASS"
+    ]
+  },
+  "fixture": {
+    "harness": "existing NativeRetirement lifecycle reused",
+    "isolation": "network none; tmpfs database; no published host ports; --pull=never",
+    "connection": "existing verify-full TLS psql harness; catalog-only read-only transaction",
+    "cleanup": "exact owned container cleanup and unrelated fixture database OID/rows assertions completed"
+  },
+  "previous_evidence": "untouched; additive report only",
+  "target_operations_performed": false,
+  "application_source_modified": false,
+  "release_or_production_acceptance": "NOT CLAIMED"
+}
