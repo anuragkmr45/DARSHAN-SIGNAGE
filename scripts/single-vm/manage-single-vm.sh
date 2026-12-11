@@ -7,8 +7,20 @@ site="$(jq -er .site SINGLE_VM.json)"
 release="$(jq -er .release SINGLE_VM.json)"
 [[ "$site" =~ ^[a-z0-9][a-z0-9-]{0,62}$ && "$release" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$ ]] || exit 1
 release_root="/opt/darshan/$release"
+# An incomplete update must not be turned into a restart of the old cohort.
+# Stop/status remain available for guarded teardown and inspection. There is no
+# force flag: the future update/recovery procedure owns removal of this fence.
+require_no_update_maintenance() {
+  local requested="$1" fence="$2"
+  case "$requested" in start|restart) ;; *) return 0 ;; esac
+  if [[ -e "$fence" || -L "$fence" ]]; then
+    echo 'Single-VM update maintenance is active; start/restart refused. Inspect the retained update journal.' >&2
+    return 1
+  fi
+}
 exec 8>"/var/lock/darshan-single-vm-$site.lock"
 flock -n 8 || { echo 'Another single-VM operation is active.' >&2; exit 1; }
+require_no_update_maintenance "$action" "/var/lib/darshan/single-vm/$site/update-maintenance.json"
 run_role() { local role="$1"; shift; (cd "$release_root/$role"; "$@"); }
 start_roles() {
   for role in data valkey backend cms; do run_role "$role" ./start.sh; done

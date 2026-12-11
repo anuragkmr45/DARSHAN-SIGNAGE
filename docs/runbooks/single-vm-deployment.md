@@ -114,3 +114,12 @@ original player profile and confirming those original services remain available.
 ## 10 December source and acceptance boundary
 
 The final acceptance sprint is recorded in `../qa/2026-12-10-final-acceptance-sprint.md`. The latest CMS audience/preset and snapshot-recipient fixes are source commits, with actual local browser/Windows evidence. Sustained Live still failed; matching full native installer and final six-role target qualification remain incomplete. The generated `2026-12-10-62a5532-cms-input` folder is a signed offline CMS **build input only**, not an FDE deployment candidate. Do not run its generic standalone scripts as a substitute for this fresh-install wrapper. No new production installation or upgrade command is authorized by component integrity alone.
+
+## A target that already has a single-VM installation
+
+Do not use this fresh-install wrapper for an existing single-VM release. See
+`single-vm-update.md` for the current read-only inventory, update admission and
+journal groundwork, maintenance fencing, and remaining actuator/recovery gates.
+There is no qualified release-to-release apply or rollback command yet. A copied
+folder is not installation proof, and absent/unreadable metadata does not permit
+fresh installation over an existing database.
