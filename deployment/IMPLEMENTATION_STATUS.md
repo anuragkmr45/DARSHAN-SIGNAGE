@@ -90,7 +90,10 @@ Native Windows details are in that development folder's `windows/REPORT.md`.
 The bounded original-state comparison covered 19,278 files / 1,089,922,141 bytes,
 file/directory sets, contents, lengths, Windows attributes and the reported launch
 selectors. It did **not** establish a complete ACL/file-ID/alternate-stream
-preservation schema or a paired installer update. The initial coordinator EXE
+preservation schema or a paired installer update. That historical NSIS rehearsal
+used the earlier receipt implementation. Actual NSIS execution/recovery under
+the new receipt-v2 source is NOT RUN; its 57 native fixtures and build cannot
+substitute for that affected acceptance. The initial coordinator EXE
 was overwritten during an instrumentation correction; its original source/hash,
 command and receipts remain, and the final corrective EXE is retained. This is
 an explicit evidence limitation, not concealed by repeating the test.
