@@ -162,7 +162,7 @@ WINDOWS_BUILD_FILES = frozenset('deployment/windows/' + name for name in (
     'build.cmd', 'src/DeploymentCore.cs', 'src/DeployPlayer.cs', 'src/OwnedFreshNsis.cs',
     'src/PreservationAdmission.cs', 'src/NativePreservation.cs', 'src/OwnedPairedNsis.cs',
     'src/NativeDoctorAcceptance.cs', 'src/NativeProfileAdoption.cs',
-    'src/ProfileCheckpoint.cs', 'src/ManagedTaskLease.cs'))
+    'src/ProfileCheckpoint.cs', 'src/ManagedTaskLease.cs', 'src/ManagedLaunchResolver.cs'))
 BACKEND_RECOVERY_FILES = frozenset(('deployment/__init__.py', 'deployment/recovery/__init__.py',
     'deployment/recovery/crypto.py', 'deployment/recovery/evidence.py', 'deployment/recovery/preflight.py',
     'scripts/single-vm/database_fingerprint.py'))
@@ -770,9 +770,24 @@ def verified_windows_adapter(repo, base, config, descriptor, installer, installe
 def verified_managed_launch(path, recovery, runtime, installer_hash, descriptor, retained_hash):
     """Validate signed native launch scope; no task or process is operated here."""
     value=read_json(path)
-    require(set(value)=={'schema_version','sid','site','environment','program_root','profile_root','managed_task',
-                         'runtime_sets','transactions'} and type(value['schema_version']) is int and value['schema_version']==1,
+    required={'schema_version','sid','site','environment','program_root','profile_root','managed_task',
+              'runtime_sets','transactions'}
+    require(required<=set(value)<=required|{'package_resolution','retained_installed_record_sha256'} and
+            type(value['schema_version']) is int and value['schema_version']==1,
             'WINDOWS_MANAGED_LAUNCH_POLICY_REQUIRED')
+    if 'package_resolution' in value:
+        resolution=value['package_resolution']
+        require(isinstance(resolution,dict) and set(resolution)=={'schema_version','strategy'} and
+                type(resolution['schema_version']) is int and resolution['schema_version']==1 and
+                resolution['strategy']=='JOURNAL_BOUND_SAME_SCOPE_V1',
+                'WINDOWS_MANAGED_PACKAGE_RESOLUTION_INVALID')
+    if 'retained_installed_record_sha256' in value:
+        require('package_resolution' in value and isinstance(value['retained_installed_record_sha256'],str) and
+                HASH.fullmatch(value['retained_installed_record_sha256']),
+                'WINDOWS_MANAGED_RETAINED_RECORD_PIN_INVALID')
+        require('installed_record_sha256' not in recovery or
+                recovery['installed_record_sha256']==value['retained_installed_record_sha256'],
+                'WINDOWS_MANAGED_RETAINED_RECORD_PIN_CONTRADICTS_RECOVERY')
     require(all(value[k]==recovery[k] for k in ('sid','site','environment','program_root','profile_root')) and
             value['managed_task'] in [task['name'] for task in recovery['managed_tasks']],
             'WINDOWS_MANAGED_LAUNCH_CONTEXT_MISMATCH')

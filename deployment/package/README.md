@@ -80,7 +80,7 @@ The matching native helper manifest requires `contractSchemaVersion: 1`,
 `sourceCommit`, `releaseId`, `architecture: "x64"`, `targetFramework:
 ".NETFramework,Version=v4.6.2"`, `executableSha256`, `installerSha256` and
 `embeddedReleasePublicKeySha256`. The helper source and actual native tests are
-also bound by the gate receipt. `build.cmd` and all ten compiled C# source files
+also bound by the gate receipt. `build.cmd` and all eleven compiled C# source files
 are mandatory provenance, while only the compiled helper ships. An MZ prefix is only a file-shape check; actual
 native qualification is mandatory and cannot be replaced by it.
 
@@ -278,3 +278,15 @@ manifest-digest file remains private user-owned input. No policy can authorize a
 unknown executable, runtime set or transaction. Managed launch and native task
 preservation require actual current-helper acceptance, independently of generator
 fixture validation.
+
+A fixed managed task may opt into `package_resolution` with exactly
+`schema_version: 1` and `strategy: JOURNAL_BOUND_SAME_SCOPE_V1`. The same native
+helper may then resolve the current observed installed record through its exact
+private journal and staged, independently signature-verified package. SID, site,
+environment, roots, task/action and complete actual transaction coverage remain
+mandatory. An optional `retained_installed_record_sha256` pins a genuine old record
+for uniquely verified recovered-context resolution. Unsigned pointers, arbitrary
+paths, ambiguous candidates and unknown or nonterminal effects are refused. This
+supports a task whose old immutable package does not preknow the new runtime;
+neither the old signed folder nor the task XML is silently rewritten. Runtime
+qualification must test that old-binding-to-new-release transition on Windows.

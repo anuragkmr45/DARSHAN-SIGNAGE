@@ -749,6 +749,18 @@ class Handoff(unittest.TestCase):
         path=f.root/'managed-launch-fixture.json'
         def validate():h.verified_managed_launch(path,recovery,runtime,h.digest(f.installer),descriptor,retained)
         write(path,policy);validate()
+        delegated=copy.deepcopy(policy)
+        delegated.update(package_resolution={'schema_version':1,'strategy':'JOURNAL_BOUND_SAME_SCOPE_V1'},
+                         retained_installed_record_sha256=recovery['installed_record_sha256'])
+        write(path,delegated);validate()
+        for mutate in (lambda x:x['package_resolution'].update(schema_version=True),
+                       lambda x:x['package_resolution'].update(strategy='UNSIGNED_POINTER'),
+                       lambda x:x['package_resolution'].update(path='arbitrary'),
+                       lambda x:x.update(retained_installed_record_sha256='4'*64),
+                       lambda x:x.update(retained_installed_record_sha256='not-a-pin'),
+                       lambda x:x.pop('package_resolution')):
+            changed=copy.deepcopy(delegated);mutate(changed);write(path,changed)
+            with self.subTest(resolution_mutation=mutate),self.assertRaises(h.HandoffError):validate()
         for mutate in (lambda x:x.update(status='QUALIFIED'),lambda x:x.update(managed_task='\\Unknown'),
                        lambda x:x['runtime_sets'][0]['files'].update({'resources/app.asar':'0'*64}),
                        lambda x:x['transactions'][0].update(release=recovery['from_release']),
