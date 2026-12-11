@@ -7,6 +7,7 @@ using System.IO;
 using System.Linq;
 using System.Security.AccessControl;
 using System.Security.Principal;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -25,6 +26,35 @@ namespace Darshan.Deployment {
         }
         public void Dispose() { if (mutex != null) { if (held) mutex.ReleaseMutex(); held = false; mutex.Dispose(); mutex = null; } }
     }
+    // The same pinned helper may be an explicitly signed normal-user task action.
+    // Its private digest receipt breaks the task XML/manifest hash cycle; authority
+    // remains the fixed-key verified package and exact signed launch policy.
+    internal static class ManagedProfileLaunch {
+        internal static int Run(string[] args) {
+            var options = new Dictionary<string, string>(); string[] required = { "--package", "--manifest-sha256-file", "--site-descriptor", "--windows-descriptor" };
+            for (int i = 0; i < args.Length; i++) { Check.That(required.Contains(args[i]) && i + 1 < args.Length && !options.ContainsKey(args[i]), "MANAGED_LAUNCH_ARGUMENTS_INVALID"); options.Add(args[i], args[++i]); } Check.That(options.Count == required.Length, "MANAGED_LAUNCH_ARGUMENTS_REQUIRED");
+            string sid = WindowsIdentity.GetCurrent().User.Value, digestPath = SafePath.Full(options["--manifest-sha256-file"]); SafePath.FileRequired(digestPath); NativeWindowsActions.RequirePrivateOwner(Path.GetDirectoryName(digestPath), sid); NativePreservation.RequireNoHardLinks(new[] { digestPath }); Check.That(new FileInfo(digestPath).Length <= 128, "MANAGED_LAUNCH_DIGEST_RECEIPT_TOO_LARGE"); string digest = Check.Digest(File.ReadAllText(digestPath, new UTF8Encoding(false, true)).Trim());
+            using (var coordinator = new UserCoordinator(sid)) using (var package = new SignedPackage(options["--package"], digest)) {
+                var site = Json.Read(package.Read(options["--site-descriptor"])); string siteName = Check.Text(site, "site"), environment = Check.Text(site, "environment"), release = Check.Text(site, "release"); var descriptor = Json.Read(package.Read(options["--windows-descriptor"])); var effects = Json.Read(package.Read(Check.Text(descriptor, "recovery_report"))); var policy = Json.Read(package.Read(Check.Text(effects, "managed_launch")));
+                Check.Fields(policy, "schema_version sid site environment program_root profile_root managed_task runtime_sets transactions", "", "MANAGED_LAUNCH_POLICY_FIELDS_UNSUPPORTED"); Check.That(Object.Equals(policy["schema_version"], 1) && Check.Text(policy, "sid") == sid && Check.Text(policy, "site") == siteName && Check.Text(policy, "environment") == environment, "MANAGED_LAUNCH_POLICY_BINDING_MISMATCH");
+                string launchRoot = SafePath.Full(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"DARSHAN\ManagedLaunch", siteName, environment)); var intent = new Intent { Operation = "verify", TransactionId = "managed-launch", Sid = sid, ManifestHash = digest, Site = siteName, Environment = environment, Release = release }; var actions = new NativeWindowsActions(package, intent, options["--site-descriptor"], options["--windows-descriptor"], launchRoot); actions.Preflight();
+                Check.That(Check.Text(policy, "program_root") == actions.ProgramRoot && Check.Text(policy, "profile_root") == actions.ProfileRoot, "MANAGED_LAUNCH_ROOT_MISMATCH"); NativePreservation.RequireNoHardLinks(new[] { actions.ProfileRoot });
+                object source; Check.That(effects.TryGetValue("managed_tasks", out source) && source is object[], "MANAGED_LAUNCH_TASK_SCOPE_REQUIRED"); var lease = new ManagedTaskLease(launchRoot, sid, package, (object[])source); lease.RequireLaunchAllowed(Check.Text(policy, "managed_task"));
+                foreach (string name in new[] { "DARSHAN-Player", "windows-cache-read-guard" }) foreach (var process in Process.GetProcessesByName(name)) { process.Dispose(); throw new Blocked("PLAYER_OR_NATIVE_HELPER_RUNNING_CLOSE_EXPLICITLY"); }
+                Check.That(policy["transactions"] is object[] && ((object[])policy["transactions"]).Length <= 32, "MANAGED_LAUNCH_TRANSACTION_SCOPE_REQUIRED");
+                foreach (object item in (object[])policy["transactions"]) { var declared = item as Dictionary<string, object>; Check.That(declared != null, "MANAGED_LAUNCH_TRANSACTION_BINDING_REQUIRED"); Check.Fields(declared, "schema_version transaction_id site environment release manifest_sha256 sid", "adopt_profile", "MANAGED_LAUNCH_TRANSACTION_FIELDS_UNSUPPORTED");
+                    var tx = new Intent { TransactionId = Check.Text(declared, "transaction_id"), Site = siteName, Environment = environment, Release = Check.Text(declared, "release"), Sid = sid, ManifestHash = Check.Text(declared, "manifest_sha256") == "@CURRENT_MANIFEST@" ? digest : Check.Digest(Check.Text(declared, "manifest_sha256")), AdoptProfile = declared.ContainsKey("adopt_profile") && Object.Equals(declared["adopt_profile"], true) }; var expected = tx.Binding(); var approved = new Dictionary<string, object>(declared); approved["manifest_sha256"] = tx.ManifestHash; Check.That(CanonicalValue.Text(expected) == CanonicalValue.Text(approved), "MANAGED_LAUNCH_TRANSACTION_CONTEXT_MISMATCH");
+                    string state = SafePath.Full(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"DARSHAN\Deployment", siteName, environment, tx.TransactionId)); if (!Directory.Exists(state)) continue; NativeWindowsActions.RequirePrivateOwner(state, sid); SafePath.FileRequired(Path.Combine(state, "journal.jsonl")); DurableNativeEffect.RequireAllTerminalOrUnstarted(state);
+                    using (var journal = new Journal(Path.Combine(state, "journal.jsonl"), expected)) { int recovery = journal.Events.FindLastIndex(e => Check.Text(e, "kind") == "recovery-intent"), recovered = journal.Events.FindLastIndex(e => Check.Text(e, "kind") == "recovered"); Check.That(recovery < 0 || recovered > recovery, "MANAGED_LAUNCH_RECOVERY_NOT_TERMINAL"); Check.That(journal.LastKind == "candidate-ready" || journal.LastKind == "recovered", "MANAGED_LAUNCH_DEPLOYMENT_NOT_TERMINAL"); }
+                }
+                string recordPath = Path.Combine(actions.ProfileRoot, ".deployment-installed.json"); SafePath.FileRequired(recordPath); var record = Json.Read(File.ReadAllBytes(recordPath)); var identity = PairedProfileIdentity.Read(actions.ProfileRoot);
+                Check.That(Check.Text(record, "scope") == "SIGNED_ADOPTED_NSIS_PAIR" && Check.Text(record, "sid") == sid && Check.Text(record, "site") == siteName && Check.Text(record, "environment") == environment && Check.Text(record, "program_root") == actions.ProgramRoot && Check.Text(record, "profile_root") == actions.ProfileRoot && Check.Text(record, "device_id_sha256") == Check.Text(identity, "device_id_sha256") && Check.Text(record, "certificate_der_sha256") == Check.Text(identity, "certificate_der_sha256"), "MANAGED_LAUNCH_REAL_INSTALLED_IDENTITY_REQUIRED");
+                Check.That(policy["runtime_sets"] is object[] && ((object[])policy["runtime_sets"]).Length >= 1 && ((object[])policy["runtime_sets"]).Length <= 4, "MANAGED_LAUNCH_RUNTIME_SETS_REQUIRED"); var sets = ((object[])policy["runtime_sets"]).Cast<Dictionary<string, object>>().Where(x => Check.Text(x, "release") == Check.Text(record, "release") && Check.Text(x, "full_installer_sha256") == Check.Text(record, "full_installer_sha256")).ToArray(); Check.That(sets.Length == 1, "MANAGED_LAUNCH_RUNTIME_NOT_SIGNED"); Check.Fields(sets[0], "release full_installer_sha256 uninstaller_sha256 files", "", "MANAGED_LAUNCH_RUNTIME_FIELDS_UNSUPPORTED"); OwnedPairedNsis.ValidateOrdinaryInstallation(actions.ProgramRoot, Check.Object(sets[0], "files"), Check.Digest(Check.Text(sets[0], "uninstaller_sha256")));
+                NativeWindowsActions.PrivateDirectory(launchRoot, sid); string run = Path.Combine(launchRoot, Guid.NewGuid().ToString("N")); NativeWindowsActions.PrivateDirectory(run, sid); var start = actions.PlayerStartInfo(""); start.EnvironmentVariables["DARSHAN_RELEASE_ID"] = Check.Text(record, "release"); NativeWindowsActions.WriteNew(Path.Combine(run, "launch-intent.json"), Json.Bytes(new { sid = sid, manifest_sha256 = digest, policy_sha256 = CanonicalValue.Hash(policy), installed_record_sha256 = Check.HashFile(recordPath), paired_identity = identity, runtime_release = Check.Text(record, "release"), playback = "NOT_RUN" }));
+                using (var process = Process.Start(start)) { Check.That(process != null, "MANAGED_PLAYER_DID_NOT_START"); NativeWindowsActions.WriteNew(Path.Combine(run, "launch-process.json"), Json.Bytes(new { pid = process.Id, session = process.SessionId, start_ticks = process.StartTime.ToUniversalTime().Ticks.ToString(CultureInfo.InvariantCulture), image = start.FileName, image_sha256 = Check.HashFile(start.FileName) })); process.WaitForExit(); NativeWindowsActions.WriteNew(Path.Combine(run, "launch-result.json"), Json.Bytes(new { process_receipt_sha256 = Check.HashFile(Path.Combine(run, "launch-process.json")), exit_code = process.ExitCode, playback = "NOT_RUN" })); return process.ExitCode; }
+            }
+        }
+    }
     // NSIS remains the installer. This adapter never runs a PowerShell script.
     internal sealed class NativeWindowsActions : IWindowsActions {
         private readonly SignedPackage package;
@@ -37,8 +67,9 @@ namespace Darshan.Deployment {
         private readonly Dictionary<string, object> config;
         private Dictionary<string, object> recovery;
         private IWindowsActions admittedEffects; private string admittedOperation;
+        private ManagedTaskLease taskLease; private ProfileCheckpoint profileCheckpoint;
         internal string DoctorReadiness { get; private set; }
-        private readonly string[] selectorNames = {
+        internal static readonly string[] selectorNames = {
             "DARSHAN_PLAYER_CONFIG_FILE", "SIGNHEX_PLAYER_CONFIG_FILE", "DARSHAN_RUNTIME_ROOT", "HEXMON_RUNTIME_ROOT", "DARSHAN_CONFIG_PATH", "SIGNAGE_CONFIG_PATH", "HEXMON_CONFIG_PATH",
             "DARSHAN_CACHE_PATH", "HEXMON_CACHE_PATH", "DARSHAN_MTLS_CERT_DIR", "HEXMON_MTLS_CERT_DIR", "DARSHAN_MTLS_CERT_PATH", "HEXMON_MTLS_CERT_PATH",
             "DARSHAN_MTLS_KEY_PATH", "HEXMON_MTLS_KEY_PATH", "DARSHAN_MTLS_CA_PATH", "HEXMON_MTLS_CA_PATH", "DARSHAN_TRANSPORT_TLS_CA_PATH",
@@ -122,6 +153,8 @@ namespace Darshan.Deployment {
                 RequirePrivateOwner(profileRoot, intent.Sid);
                 string record = Path.Combine(profileRoot, ".deployment-profile.json");
                 if (FreshProfileOwned() && !File.Exists(record)) return;
+                if (!File.Exists(record) && intent.AdoptProfile && (intent.Operation == "update" || intent.Operation == "resume" || intent.Operation == "recover")) { Check.That(!File.Exists(Path.Combine(profileRoot, ".deployment-installed.json")), "ORPHANED_INSTALLED_RECORD_REQUIRES_REVIEW"); }
+                else {
                 SafePath.FileRequired(record);
                 var installed = Json.Read(File.ReadAllBytes(record));
                 Check.That(Check.Text(installed, "sid") == intent.Sid && Check.Text(installed, "site") == intent.Site && Check.Text(installed, "environment") == intent.Environment, "EXISTING_PROFILE_BINDING_UNKNOWN");
@@ -131,6 +164,7 @@ namespace Darshan.Deployment {
                 var supported = profile["compatible_from_schemas"] as object[];
                 Check.That(FreshProfileOwned() ? schema == Check.Text(profile, "schema") : supported != null && supported.Any(x => x is string && (string)x == schema), "PROFILE_COMPATIBILITY_UNCERTAIN");
                 Check.That(intent.Operation != "fresh" || FreshProfileOwned(), "FRESH_REQUIRES_EMPTY_OWNED_PROFILE");
+                }
             } else Check.That(intent.Operation != "update", "UPDATE_REQUIRES_EXISTING_BOUND_PROFILE");
             var files = Check.Object(runtime, "files");
             foreach (var entry in files) { SafePath.Relative(installRoot, entry.Key); Check.Digest(entry.Value as string ?? ""); }
@@ -149,6 +183,10 @@ namespace Darshan.Deployment {
             Check.That(root != null, "PLAYER_CONFIGURATION_OBJECT_REQUIRED");
             var endpoints = Check.Object(site, "endpoints");
             WalkPaths(root, "");
+            if (root.ContainsKey("apiBase")) Check.That(Check.Text(root, "apiBase").TrimEnd('/') == Check.Text(endpoints, "api").TrimEnd('/'), "RUNTIME_API_ENDPOINT_DESCRIPTOR_MISMATCH");
+            if (root.ContainsKey("wsUrl")) Check.That(Check.Text(root, "wsUrl").TrimEnd('/') == Check.Text(Check.Object(Check.Object(config, "player"), "backend"), "socketIoUrl").TrimEnd('/'), "RUNTIME_WSS_ENDPOINT_DESCRIPTOR_MISMATCH");
+            if (root.ContainsKey("realtime")) { var realtime = Check.Object(root, "realtime"); object url; if (realtime.TryGetValue("wsUrl", out url) && url is string && ((string)url).Length > 0) Check.That(((string)url).TrimEnd('/') == Check.Text(Check.Object(Check.Object(config, "player"), "backend"), "socketIoUrl").TrimEnd('/'), "RUNTIME_REALTIME_OVERRIDE_ESCAPES_SIGNED_SITE"); }
+
             if (root.ContainsKey("runtime")) Check.That(Check.Text(Check.Object(root, "runtime"), "mode") == (intent.Environment == "qa" ? "qa" : "production"), "RUNTIME_MODE_ENVIRONMENT_MISMATCH");
             if (root.ContainsKey("backend")) {
                 var backend = Check.Object(root, "backend");
@@ -166,7 +204,7 @@ namespace Darshan.Deployment {
             foreach (var entry in value) {
                 var child = entry.Value as Dictionary<string, object>;
                 if (child != null) { WalkPaths(child, prefix + entry.Key + "."); continue; }
-                if (new[] { "path", "certPath", "keyPath", "caPath", "tlsCertPath", "tlsKeyPath", "tlsCaPath" }.Contains(entry.Key)) {
+                string pathKey = entry.Key.ToLowerInvariant(); if (pathKey == "path" || pathKey.EndsWith("path", StringComparison.Ordinal) || pathKey.EndsWith("dir", StringComparison.Ordinal) || pathKey.EndsWith("file", StringComparison.Ordinal)) {
                     Check.That(entry.Value is string, "INVALID_CONFIG_PATH"); string selected = (string)entry.Value;
                     if (selected.Length > 0) ValidateOwnedPath(selected);
                 }
@@ -180,34 +218,37 @@ namespace Darshan.Deployment {
             var receipt = Json.Read(File.ReadAllBytes(completed)); return Check.Text(receipt, "intent_sha256") == Check.HashFile(file) && Check.Text(receipt, "directory_identity_sha256") == CanonicalValue.Hash(NativePreservation.DirectoryIdentity(profileRoot));
         }
         private static string[] Strings(Dictionary<string, object> value, string key) { object raw; Check.That(value.TryGetValue(key, out raw) && raw is object[] && ((object[])raw).All(x => x is string), "SIGNED_PLAN_ARRAY_REQUIRED_" + key); return ((object[])raw).Cast<string>().ToArray(); }
-        private NativePreservationScope PreservationScope(string[] tasks, string fromRelease) {
-            const string guid = "c20b989b-ef2d-54a9-92a4-1e90b8a6cdad"; var registrations = new List<NativeRegistryScope>(); var launch = new List<NativeRegistryScope>();
-            foreach (RegistryHive hive in new[] { RegistryHive.CurrentUser, RegistryHive.LocalMachine }) foreach (RegistryView view in new[] { RegistryView.Registry64, RegistryView.Registry32 }) {
-                foreach (string path in new[] { @"Software\" + guid, @"Software\Microsoft\Windows\CurrentVersion\Uninstall\" + guid, @"Software\Classes\Applications\DARSHAN-Player.exe" }) registrations.Add(new NativeRegistryScope { Hive = hive, View = view, Path = path });
-                foreach (string path in new[] { @"Software\Microsoft\Windows\CurrentVersion\Run", @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved", hive == RegistryHive.CurrentUser ? "Environment" : @"SYSTEM\CurrentControlSet\Control\Session Manager\Environment" }) launch.Add(new NativeRegistryScope { Hive = hive, View = view, Path = path });
-            }
-            return new NativePreservationScope { Binding = new Dictionary<string, object> { { "sid", intent.Sid }, { "site", intent.Site }, { "environment", intent.Environment }, { "release", fromRelease }, { "program_root", installRoot }, { "profile_root", profileRoot }, { "profile_schema", Check.Text(profile, "schema") } }, ProfileRoots = new[] { profileRoot, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "darshan-player"), Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "darshan-player-updater") }, RuntimeRoots = new[] { installRoot }, ShortcutPaths = new[] { Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "DARSHAN-Player.lnk"), Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "DARSHAN-Player.lnk") }, StartupRoots = new[] { Environment.GetFolderPath(Environment.SpecialFolder.Startup), Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup) }, ScheduledTasks = tasks, EnvironmentNames = selectorNames, ConfigurationFiles = new[] { selectedConfig, environment["DARSHAN_CONFIG_PATH"] }, RegistrationKeys = registrations.ToArray(), AutostartKeys = launch.ToArray() };
-        }
+        private NativePreservationScope PreservationScope(string[] tasks, string fromRelease) { return NativeProfileAdoption.Scope(intent.Sid, intent.Site, intent.Environment, fromRelease, Check.Text(profile, "schema"), installRoot, profileRoot, tasks, selectorNames); }
         public void RequireQualifiedRecovery() {
             DurableNativeEffect.RequireAllTerminalOrUnstarted(state);
             foreach (var process in Process.GetProcessesByName("DARSHAN-Player").Concat(Process.GetProcessesByName("windows-cache-read-guard"))) { process.Dispose(); throw new Blocked("PLAYER_OR_NATIVE_HELPER_RUNNING_CLOSE_EXPLICITLY"); }
             Check.That(windows.ContainsKey("recovery_report"), "SIGNED_NATIVE_EFFECT_PLAN_REQUIRED"); recovery = Json.Read(package.Read(Check.Text(windows, "recovery_report")));
-            Check.Fields(recovery, "schema_version driver operation sid site environment target_machine os_version to_release profile_schema profile_compatibility program_root profile_root candidate_installer_sha256 candidate_uninstaller original_cached_installer_sha256 preserved_tasks", "from_release retained_installer runtime_files original_uninstaller_sha256 installed_record_sha256", "NATIVE_EFFECT_PLAN_FIELDS_UNSUPPORTED");
-            Check.That(Object.Equals(recovery["schema_version"], 2) && Check.Text(recovery, "driver") == "owned-user-nsis-v1", "NATIVE_EFFECT_PLAN_VERSION_UNSUPPORTED");
+            Check.Fields(recovery, "schema_version driver operation sid site environment target_machine os_version to_release profile_schema profile_compatibility program_root profile_root candidate_installer_sha256 candidate_uninstaller original_cached_installer_sha256 preserved_tasks managed_tasks", "from_release retained_installer runtime_files original_uninstaller_sha256 installed_record_sha256 profile_preservation adoption_report transport_expectations managed_launch", "NATIVE_EFFECT_PLAN_FIELDS_UNSUPPORTED");
+            Check.That(Object.Equals(recovery["schema_version"], 3) && Check.Text(recovery, "driver") == "owned-user-nsis-v2", "NATIVE_EFFECT_PLAN_VERSION_UNSUPPORTED");
             foreach (var pair in new[] { new[] { "sid", intent.Sid }, new[] { "site", intent.Site }, new[] { "environment", intent.Environment }, new[] { "target_machine", Environment.MachineName }, new[] { "os_version", Environment.OSVersion.Version.ToString() }, new[] { "to_release", intent.Release }, new[] { "program_root", installRoot }, new[] { "profile_root", profileRoot }, new[] { "profile_schema", Check.Text(profile, "schema") } }) Check.That(Check.Text(recovery, pair[0]) == pair[1], "NATIVE_EFFECT_PLAN_BINDING_MISMATCH_" + pair[0]);
             admittedOperation = Check.Text(recovery, "operation"); Check.That(admittedOperation == "fresh" || admittedOperation == "update", "NATIVE_EFFECT_PLAN_OPERATION_UNSUPPORTED"); Check.That(intent.Operation == "resume" || intent.Operation == "recover" || intent.Operation == admittedOperation, "NATIVE_EFFECT_PLAN_OPERATION_MISMATCH");
             Check.That(Check.Text(recovery, "profile_compatibility") == "PRESERVE_WITHOUT_MIGRATION", "PROFILE_MIGRATION_UNSUPPORTED");
             string installer = Check.Text(runtime, "installer"), candidateHash = package.Files[installer]; Check.That(Check.Text(recovery, "candidate_installer_sha256") == candidateHash, "NATIVE_CANDIDATE_INSTALLER_PIN_MISMATCH");
             string uninstaller = Check.Text(recovery, "candidate_uninstaller"); package.VerifyAsset(uninstaller); Check.That(runtime.ContainsKey("uninstaller_sha256") && Check.Text(runtime, "uninstaller_sha256") == package.Files[uninstaller], "SIGNED_COMPLETE_UNINSTALLER_PIN_REQUIRED");
+            if (admittedOperation == "update") { var transport = Check.Object(recovery, "transport_expectations"); Check.Fields(transport, "compatibility_generation maximum_age_seconds", "server_release_id", "TRANSPORT_EXPECTATION_FIELDS_UNSUPPORTED"); Check.That((!transport.ContainsKey("server_release_id") || !String.IsNullOrEmpty(Check.Text(transport, "server_release_id"))) && transport["compatibility_generation"] is int && (int)transport["compatibility_generation"] >= 1 && transport["maximum_age_seconds"] is int && (int)transport["maximum_age_seconds"] >= 1 && (int)transport["maximum_age_seconds"] <= 120, "SIGNED_TRANSPORT_EXPECTATIONS_REQUIRED"); var realtime = Check.Object(Check.Object(config, "player"), "realtime"); Check.That(Object.Equals(realtime["enabled"], true) && Object.Equals(realtime["signedAuthEnabled"], true) && Check.Text(realtime, "deviceNamespace") == "/device", "SIGNED_CANONICAL_REALTIME_CONFIGURATION_REQUIRED"); }
             string cached = Check.Text(recovery, "original_cached_installer_sha256"); if (cached != "ABSENT") Check.Digest(cached);
             string[] tasks = Strings(recovery, "preserved_tasks"); Check.That(tasks.Distinct(StringComparer.OrdinalIgnoreCase).Count() == tasks.Length, "DUPLICATE_NATIVE_TASK_SCOPE"); Check.That(new HashSet<string>(tasks, StringComparer.OrdinalIgnoreCase).SetEquals(NativePreservation.DiscoverProductTasks(installRoot, profileRoot)), "DECLARED_PRODUCT_TASK_SCOPE_INCOMPLETE");
-            foreach (string task in tasks) { var observed = NativePreservation.ScheduledTask(task); Check.That(Object.Equals(observed["exists"], true) && !Object.Equals(observed["enabled"], true), "MANAGED_TASK_MUST_BE_DISABLED_EXTERNALLY"); var security = new RawSecurityDescriptor(Check.Text(observed, "security_sddl")); Check.That(security.Owner != null && security.Owner.Value == intent.Sid, "ADMINISTRATOR_OR_OTHER_TASK_OWNERSHIP_UNSUPPORTED"); }
+            object managed; Check.That(recovery.TryGetValue("managed_tasks", out managed) && managed is object[], "SIGNED_MANAGED_TASK_ARRAY_REQUIRED"); taskLease = new ManagedTaskLease(state, intent.Sid, package, (object[])managed); Check.That(taskLease.Names.All(x => tasks.Contains(x, StringComparer.OrdinalIgnoreCase)), "MANAGED_TASK_OUTSIDE_PRESERVED_SCOPE"); taskLease.Preflight();
+            // Other declared tasks are read-only observations. In particular an
+            // administrator-owned unrelated QA task is never disabled by this helper.
             if (admittedOperation == "fresh") {
                 Check.That(!Directory.Exists(profileRoot) || FreshProfileOwned(), "FRESH_PROFILE_MUST_BE_ABSENT");
                 admittedEffects = new OwnedFreshNsis(new FreshNsisSpec { State = state, ProgramRootOverride = installRoot, Installer = SafePath.Relative(package.Root, installer), InstallerSha256 = candidateHash, RetainedUninstaller = SafePath.Relative(package.Root, uninstaller), UninstallerSha256 = package.Files[uninstaller], RuntimeFiles = Check.Object(runtime, "files"), QualifiedRuntimeFileCount = Check.Object(runtime, "files").Count, PreservedRoots = PreservationScope(tasks, intent.Release).ProfileRoots, PreservedTasks = tasks, OriginalCachedInstallerSha256 = cached });
             } else {
                 Check.That(Check.Text(recovery, "from_release") == intent.FromRelease && intent.FromRelease != intent.Release, "PAIRED_FROM_RELEASE_REQUIRED");
-                string retained = Check.Text(recovery, "retained_installer"); package.VerifyAsset(retained); string record = Path.Combine(profileRoot, ".deployment-installed.json"); SafePath.FileRequired(record); Check.That(Check.HashFile(record) == Check.Digest(Check.Text(recovery, "installed_record_sha256")), "INDEPENDENT_INSTALLED_RECORD_PIN_MISMATCH");
+                string retained = Check.Text(recovery, "retained_installer"); package.VerifyAsset(retained); Check.That(Check.Text(recovery, "profile_preservation") == "RETAIN_ORIGINAL_NATIVE_PROFILE", "EXPLICIT_NATIVE_PROFILE_CHECKPOINT_REQUIRED"); profileCheckpoint = new ProfileCheckpoint(state, profileRoot, intent.Sid);
+                string record = Path.Combine(profileCheckpoint.Exists ? profileCheckpoint.AuthorityRoot : profileRoot, ".deployment-installed.json");
+                if (intent.AdoptProfile) {
+                    Check.That(!recovery.ContainsKey("installed_record_sha256"), "AMBIGUOUS_ADOPTION_AND_INSTALLED_RECORD_PIN");
+                    if (!File.Exists(Path.Combine(state, "profile-adoption-intent.json"))) OwnedPairedNsis.ValidateOrdinaryInstallation(installRoot, Check.Object(recovery, "runtime_files"), Check.Digest(Check.Text(recovery, "original_uninstaller_sha256")));
+                    Check.That(recovery.ContainsKey("adoption_report"), "SIGNED_NATIVE_ADOPTION_REPORT_REQUIRED"); var report = Json.Read(package.Read(Check.Text(recovery, "adoption_report")));
+                    record = NativeProfileAdoption.Adopt(state, PreservationScope(tasks, intent.FromRelease), report, package.Files[retained], profileCheckpoint.Exists ? profileCheckpoint.AuthorityRoot : null);
+                } else { Check.That(!recovery.ContainsKey("adoption_report"), "ADOPTION_REPORT_REQUIRES_EXPLICIT_ADOPT_PROFILE"); SafePath.FileRequired(record); Check.That(Check.HashFile(record) == Check.Digest(Check.Text(recovery, "installed_record_sha256")), "INDEPENDENT_INSTALLED_RECORD_PIN_MISMATCH"); }
                 var owned = Json.Read(File.ReadAllBytes(record)); Check.That(Check.Text(owned, "site") == intent.Site && Check.Text(owned, "environment") == intent.Environment && Check.Text(owned, "schema") == Check.Text(profile, "schema"), "ADOPTED_INSTALLED_PROFILE_BINDING_MISMATCH");
                 Check.That(cached != "ABSENT", "PAIRED_CACHED_INSTALLER_RECOVERY_REQUIRED");
                 admittedEffects = new OwnedPairedNsis(new OwnedPairedNsisSpec { State = state, ProgramRoot = installRoot, FromRelease = intent.FromRelease, ToRelease = intent.Release, RetainedInstaller = SafePath.Relative(package.Root, retained), RetainedInstallerSha256 = package.Files[retained], CandidateInstaller = SafePath.Relative(package.Root, installer), CandidateInstallerSha256 = candidateHash, OriginalUninstallerSha256 = Check.Digest(Check.Text(recovery, "original_uninstaller_sha256")), CandidateUninstallerSha256 = package.Files[uninstaller], OriginalFiles = Check.Object(recovery, "runtime_files"), CandidateFiles = Check.Object(runtime, "files"), Preservation = PreservationScope(tasks, intent.FromRelease), ProtectedOwnedRecord = record, OwnedRecordScope = "SIGNED_ADOPTED_NSIS_PAIR", PreserveCachedInstaller = true, OriginalCachedInstallerSha256 = cached });
@@ -215,7 +256,7 @@ namespace Darshan.Deployment {
             NativePreservation.RequireNoHardLinks(new[] { profileRoot });
             admittedEffects.Preflight(); admittedEffects.RequireQualifiedRecovery();
         }
-        public void PreserveBaseline() { Check.That(admittedEffects != null, "NATIVE_EFFECT_PLAN_NOT_ADMITTED"); admittedEffects.PreserveBaseline(); }
+        public void PreserveBaseline() { Check.That(admittedEffects != null && taskLease != null, "NATIVE_EFFECT_PLAN_NOT_ADMITTED"); taskLease.Prepare(); taskLease.Suspend(); admittedEffects.PreserveBaseline(); if (profileCheckpoint != null) profileCheckpoint.Prepare(); }
         private void EnsureFreshProfile() {
             if (admittedOperation != "fresh") return;
             string creation = Path.Combine(state, "fresh-profile-create-intent.json");
@@ -224,12 +265,18 @@ namespace Darshan.Deployment {
             if (!File.Exists(completed)) { Check.That(!Directory.Exists(profileRoot), "FRESH_PROFILE_CREATION_START_GAP_PRESERVED"); var identity = NativePreservation.CreatePrivateDirectoryAtomically(profileRoot, intent.Sid); WriteNew(completed, Json.Bytes(new { intent_sha256 = Check.HashFile(creation), directory_identity_sha256 = CanonicalValue.Hash(identity) })); }
             Check.That(FreshProfileOwned(), "FRESH_PROFILE_CREATION_BINDING_MISMATCH"); RequirePrivateOwner(profileRoot, intent.Sid);
             if (!File.Exists(selectedConfig)) WriteNew(selectedConfig, Json.Bytes(config)); else Check.That(Check.HashFile(selectedConfig) == Check.Hash(Json.Bytes(config)), "FRESH_CONFIGURATION_CHANGED");
+            // Native fresh provisioning supplies the minimal canonical runtime layer
+            // before the first probe, so failed-probe retries never get an unsealed
+            // configuration initialization exception. CONFIG2 remains signed authority.
+            string runtimeConfig = environment["DARSHAN_CONFIG_PATH"]; if (!File.Exists(runtimeConfig)) { var player = Check.Object(config, "player"); var backend = Check.Object(player, "backend"); WriteNew(runtimeConfig, Json.Bytes(new { runtime = new { mode = intent.Environment == "qa" ? "qa" : "production" }, apiBase = Check.Text(backend, "baseUrl"), wsUrl = Check.Text(backend, "socketIoUrl"), transportTls = Check.Object(player, "transportTls"), mtls = new { enabled = true, certPath = environment["DARSHAN_MTLS_CERT_PATH"], keyPath = environment["DARSHAN_MTLS_KEY_PATH"], caPath = environment["DARSHAN_MTLS_CA_PATH"] } })); }
+
             string marker = Path.Combine(profileRoot, ".deployment-profile.json"); if (!File.Exists(marker)) WriteNew(marker, Json.Bytes(new { sid = intent.Sid, site = intent.Site, environment = intent.Environment, schema = Check.Text(profile, "schema"), release = intent.Release, transaction_id = intent.TransactionId }));
             if (intent.Environment == "qa") { string qaMarker = Path.Combine(profileRoot, ".darshan-normal-qa-test.json"); byte[] qaBytes = Json.Bytes(new { purpose = "normal-qa-integration", version = 1 }); if (!File.Exists(qaMarker)) WriteNew(qaMarker, qaBytes); else Check.That(Check.HashFile(qaMarker) == Check.Hash(qaBytes), "QA_PROFILE_MARKER_CHANGED"); }
             if (profile.ContainsKey("transport_ca_asset")) { string asset = Check.Text(profile, "transport_ca_asset"), path = Path.Combine(profileRoot, "transport-ca.crt"); package.VerifyAsset(asset); if (!File.Exists(path)) WriteNew(path, package.Read(asset)); Check.That(Check.HashFile(path) == package.Files[asset], "FRESH_TRANSPORT_CA_CHANGED"); }
         }
-        public void InstallCandidate() { Check.That(admittedEffects != null, "NATIVE_EFFECT_PLAN_NOT_ADMITTED"); admittedEffects.InstallCandidate(); EnsureFreshProfile(); }
+        public void InstallCandidate() { Check.That(admittedEffects != null, "NATIVE_EFFECT_PLAN_NOT_ADMITTED"); if (profileCheckpoint != null) profileCheckpoint.Begin(); admittedEffects.InstallCandidate(); EnsureFreshProfile(); }
         private void VerifyFiles(Dictionary<string, object> expected) {
+            NativePreservation.RequireNoHardLinks(new[] { installRoot });
             Check.That(Directory.Exists(installRoot), "RUNTIME_MISSING");
             var actual = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (string file in Directory.EnumerateFiles(installRoot, "*", SearchOption.AllDirectories)) {
@@ -243,22 +290,58 @@ namespace Darshan.Deployment {
         public RuntimeObservation Observe() { Check.That(admittedEffects != null, "NATIVE_EFFECT_PLAN_NOT_ADMITTED"); return admittedEffects.Observe(); }
         public void VerifyCandidateWithoutElectron() { if (admittedEffects != null) admittedEffects.VerifyCandidateWithoutElectron(); else VerifyFiles(Check.Object(runtime, "files")); }
         public void Doctor() {
-            EnsureFreshProfile(); Preflight(); VerifyCandidateWithoutElectron(); Check.That(File.Exists(selectedConfig), "SELECTED_PROFILE_CONFIGURATION_MISSING");
-            var start = new ProcessStartInfo(Path.Combine(installRoot, "DARSHAN-Player.exe"), "--doctor") { UseShellExecute = false, WorkingDirectory = installRoot, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true };
+            EnsureFreshProfile(); if (profileCheckpoint != null) { profileCheckpoint.VerifyRetainedOriginal(); if (DoctorAttempts.Declared(state).Length == 0) profileCheckpoint.VerifyBeforeDoctor(); } Preflight(); VerifyCandidateWithoutElectron(); Check.That(File.Exists(selectedConfig), "SELECTED_PROFILE_CONFIGURATION_MISSING");
+            string securityBefore = DoctorSecurityClosure(), attempt = DoctorAttempts.Reserve(state, securityBefore);
+            var start = PlayerStartInfo("--doctor"); string challenge = HoldDoctorChallenge(attempt); start.EnvironmentVariables["DARSHAN_DOCTOR_TRANSPORT_CHALLENGE"] = challenge;
+            NativePreservation.RequireNoHardLinks(new[] { profileRoot }); string closure = DoctorInputClosure(), startFile = Path.Combine(attempt, "doctor-process-start-intent.json"), terminalFile = Path.Combine(attempt, "doctor-process-result.json");
+            string output = DurableNativeEffect.Capture(attempt, "doctor", start, 60000, Check.HashFile(Path.Combine(installRoot, "DARSHAN-Player.exe")), closure);
+            DoctorReadiness = AcceptDoctorReportAfterReadback(output, DoctorBinding(attempt, challenge, startFile, terminalFile));
+            string securityAfter = DoctorSecurityClosure(); if (admittedOperation == "update") Check.That(securityBefore == securityAfter, "DOCTOR_SECURITY_INPUTS_CHANGED_DURING_PROBE");
+            DoctorAttempts.Accept(state, attempt, securityAfter, DoctorReadiness); PublishInstalledObservation(terminalFile); if (taskLease != null) taskLease.Restore();
+        }
+        internal string AcceptDoctorReportAfterReadback(string output, DoctorTransportBinding binding) {
+            VerifyCandidateWithoutElectron(); if (profileCheckpoint != null) profileCheckpoint.VerifyRetainedOriginal();
+            return NativeDoctorAcceptance.Validate(output, installRoot, profileRoot, selectedConfig, environment, Check.Object(site, "endpoints"), intent.Environment, Check.Text(Check.Object(Check.Object(config, "player"), "backend"), "socketIoUrl"), admittedOperation == "fresh", binding);
+        }
+        internal ProcessStartInfo PlayerStartInfo(string arguments) {
+            var start = new ProcessStartInfo(Path.Combine(installRoot, "DARSHAN-Player.exe"), arguments + " --user-data-dir=\"" + Path.Combine(profileRoot, "chromium-session") + "\"") { UseShellExecute = false, WorkingDirectory = installRoot, CreateNoWindow = arguments == "--doctor" };
             foreach (string name in start.EnvironmentVariables.Keys.Cast<string>().Where(x => new[] { "DARSHAN_", "HEXMON_", "SIGNHEX_", "SIGNAGE_" }.Any(prefix => x.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))).ToArray()) start.EnvironmentVariables.Remove(name);
             foreach (string name in new[] { "NODE_OPTIONS", "ELECTRON_RUN_AS_NODE", "NODE_EXTRA_CA_CERTS", "SSL_CERT_FILE", "SSL_CERT_DIR" }) start.EnvironmentVariables.Remove(name); start.EnvironmentVariables["NODE_TLS_REJECT_UNAUTHORIZED"] = "1";
-            foreach (var entry in environment) start.EnvironmentVariables[entry.Key] = entry.Value;
-            NativePreservation.RequireNoHardLinks(new[] { profileRoot }); string closure = DoctorInputClosure(), acceptedFile = Path.Combine(state, "doctor-acceptance-context.json"), startFile = Path.Combine(state, "doctor-process-start-intent.json"), terminalFile = Path.Combine(state, "doctor-process-result.json");
-            string captureClosure = closure;
-            if (File.Exists(startFile)) {
-                Check.That(File.Exists(acceptedFile), "DOCTOR_ACCEPTANCE_RECEIPT_MISSING_RECONCILIATION_REQUIRED"); var accepted = Json.Read(File.ReadAllBytes(acceptedFile)); Check.That(Check.Text(accepted, "terminal_receipt_sha256") == Check.HashFile(terminalFile) && Check.Text(accepted, "effective_input_closure_sha256") == closure, "DOCTOR_EFFECTIVE_INPUTS_CHANGED_NO_REPLAY"); captureClosure = Check.Text(accepted, "start_input_closure_sha256");
-            }
-            string output = DurableNativeEffect.Capture(state, "doctor", start, 60000, Check.HashFile(Path.Combine(installRoot, "DARSHAN-Player.exe")), captureClosure);
-            DoctorReadiness = NativeDoctorAcceptance.Validate(output, installRoot, profileRoot, selectedConfig, environment, Check.Object(site, "endpoints"), intent.Environment, Check.Text(Check.Object(Check.Object(config, "player"), "backend"), "socketIoUrl"), admittedOperation == "fresh");
-            if (!File.Exists(acceptedFile)) WriteNew(acceptedFile, Json.Bytes(new { terminal_receipt_sha256 = Check.HashFile(terminalFile), start_input_closure_sha256 = captureClosure, effective_input_closure_sha256 = DoctorInputClosure(), readiness_scope = DoctorReadiness }));
+            foreach (var entry in environment) start.EnvironmentVariables[entry.Key] = entry.Value; return start;
+        }
+        private string HoldDoctorChallenge(string attempt) {
+            string path = Path.Combine(attempt, "doctor-transport-challenge.json"); Check.That(!File.Exists(path), "FRESH_DOCTOR_ATTEMPT_REQUIRED"); byte[] bytes = new byte[32]; using (var rng = RandomNumberGenerator.Create()) rng.GetBytes(bytes); string challenge = BitConverter.ToString(bytes).Replace("-", "").ToLowerInvariant(); var identity = new Dictionary<string, object>(); if (File.Exists(Path.Combine(profileRoot, @"certs\client.crt")) && File.Exists(Path.Combine(profileRoot, "device-state.json"))) identity = PairedProfileIdentity.Read(profileRoot);
+            WriteNew(path, Json.Bytes(new { schema_version = 1, state_root = state, attempt_root = attempt, sid = intent.Sid, site = intent.Site, environment = intent.Environment, release = intent.Release, manifest_sha256 = intent.ManifestHash, profile_root = profileRoot, challenge = challenge, identity = identity })); return challenge;
+        }
+        private DoctorTransportBinding DoctorBinding(string attempt, string challenge, string startPath, string terminalPath) {
+            var held = Json.Read(File.ReadAllBytes(Path.Combine(attempt, "doctor-transport-challenge.json"))); Check.That(Check.Text(held, "state_root") == state && Check.Text(held, "attempt_root") == attempt && Check.Text(held, "sid") == intent.Sid && Check.Text(held, "manifest_sha256") == intent.ManifestHash && Check.Text(held, "profile_root") == profileRoot && Check.Text(held, "challenge") == challenge, "DOCTOR_CHALLENGE_BINDING_CHANGED"); var identity = Check.Object(held, "identity"); string ws = Check.Text(Check.Object(Check.Object(config, "player"), "backend"), "socketIoUrl");
+            var binding = new DoctorTransportBinding { Challenge = challenge, Endpoint = new UriBuilder(new Uri(ws)) { Path = "/socket.io/", Query = "EIO=4&transport=websocket", Fragment = "" }.Uri.AbsoluteUri, StartedUtc = DateTimeOffset.Parse(Check.Text(Json.Read(File.ReadAllBytes(startPath)), "utc"), CultureInfo.InvariantCulture), CompletedUtc = DateTimeOffset.Parse(Check.Text(Json.Read(File.ReadAllBytes(terminalPath)), "utc"), CultureInfo.InvariantCulture), MaximumAgeSeconds = 120 };
+            if (identity.Count > 0) { var observed = PairedProfileIdentity.Read(profileRoot); foreach (string field in new[] { "device_id_sha256", "certificate_der_sha256", "private_key_sha256", "identity_ca_sha256", "credential_sha256", "auth_serial_sha256" }) Check.That(Check.Text(identity, field) == Check.Text(observed, field), "DOCTOR_PAIRED_IDENTITY_CHANGED_DURING_PROBE"); binding.DeviceIdSha256 = Check.Text(identity, "device_id_sha256"); binding.CertificateDerSha256 = Check.Text(identity, "certificate_der_sha256"); }
+            if (recovery.ContainsKey("transport_expectations")) { var expectation = Check.Object(recovery, "transport_expectations"); if (expectation.ContainsKey("server_release_id")) binding.ServerReleaseId = Check.Text(expectation, "server_release_id"); binding.CompatibilityGeneration = (int)expectation["compatibility_generation"]; binding.MaximumAgeSeconds = (int)expectation["maximum_age_seconds"]; } return binding;
+        }
+        private string DoctorSecurityClosure() {
+            var data = new Dictionary<string, object>(); var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { selectedConfig, environment["DARSHAN_MTLS_CERT_PATH"], environment["DARSHAN_MTLS_KEY_PATH"], environment["DARSHAN_MTLS_CA_PATH"], environment["DARSHAN_TRANSPORT_TLS_CA_PATH"], Path.Combine(profileRoot, @"certs\cert-meta.json"), Path.Combine(profileRoot, "pairing-credential") };
+            if (File.Exists(selectedConfig)) DoctorConfigPaths(Json.Read(File.ReadAllBytes(selectedConfig)), paths);
+            if (File.Exists(environment["DARSHAN_CONFIG_PATH"])) { var runtimeConfig = Json.Read(File.ReadAllBytes(environment["DARSHAN_CONFIG_PATH"])); var selected = new Dictionary<string, object>(); foreach (string key in new[] { "runtime", "runtimeMode", "environment", "apiBase", "wsUrl", "deviceId", "realtime", "mtls", "transportTls", "security", "observability" }) if (runtimeConfig.ContainsKey(key)) selected.Add(key, runtimeConfig[key]); data.Add("runtime_security", selected); DoctorConfigPaths(selected, paths); }
+            paths.Remove(environment["DARSHAN_CONFIG_PATH"]); foreach (string path in paths) { ValidateOwnedPath(path); data.Add(path, Directory.Exists(path) ? NativePreservation.DirectoryIdentity(path) : NativePreservation.FileTree(path)); }
+            if (File.Exists(Path.Combine(profileRoot, "device-state.json")) && File.Exists(environment["DARSHAN_MTLS_CERT_PATH"])) { var identity = PairedProfileIdentity.Read(profileRoot); data.Add("paired_identity", identity.Where(x => x.Key != "device_state_sha256").ToDictionary(x => x.Key, x => x.Value)); } return CanonicalValue.Hash(data);
+        }
+        private void PublishInstalledObservation(string doctorTerminal) {
+            // This inventories verified installed bytes/readiness, not playback or
+            // release qualification. The retained original profile includes old records.
+            if (admittedOperation != "update" || DoctorReadiness != "EFFECTIVE_CONFIG_AND_AUTHENTICATED_TRANSPORT_VERIFIED") return;
+            var identity = PairedProfileIdentity.Read(profileRoot); string record = Path.Combine(profileRoot, ".deployment-installed.json"), marker = Path.Combine(profileRoot, ".deployment-profile.json");
+            byte[] installed = Json.Bytes(new { schema_version = 1, scope = "SIGNED_ADOPTED_NSIS_PAIR", sid = intent.Sid, site = intent.Site, environment = intent.Environment, schema = Check.Text(profile, "schema"), program_root = installRoot, profile_root = profileRoot, release = intent.Release, full_installer_sha256 = package.Files[Check.Text(runtime, "installer")], device_id_sha256 = Check.Text(identity, "device_id_sha256"), certificate_der_sha256 = Check.Text(identity, "certificate_der_sha256"), readiness = DoctorReadiness, playback = "NOT_RUN", manifest_sha256 = intent.ManifestHash });
+            byte[] marked = Json.Bytes(new { sid = intent.Sid, site = intent.Site, environment = intent.Environment, schema = Check.Text(profile, "schema"), release = intent.Release });
+            string publication = Path.Combine(state, "installed-observation-intent.json"), result = Path.Combine(state, "installed-observation-result.json");
+            if (File.Exists(publication)) { var held = Json.Read(File.ReadAllBytes(publication)); Check.That(Check.Text(held, "state_root") == state && Check.Text(held, "record_sha256") == Check.Hash(installed) && Check.Text(held, "marker_sha256") == Check.Hash(marked), "INSTALLED_OBSERVATION_CONTEXT_CHANGED"); Check.Digest(Check.Text(held, "doctor_terminal_sha256")); }
+            else WriteNew(publication, Json.Bytes(new { record_sha256 = Check.Hash(installed), marker_sha256 = Check.Hash(marked), doctor_terminal_sha256 = Check.HashFile(doctorTerminal), state_root = state }));
+            if (File.Exists(result)) { var completed = Json.Read(File.ReadAllBytes(result)); Check.That(Check.Text(completed, "intent_sha256") == Check.HashFile(publication) && Check.Text(completed, "record_sha256") == Check.HashFile(record) && Check.Text(completed, "marker_sha256") == Check.HashFile(marker) && Check.HashFile(record) == Check.Hash(installed) && Check.HashFile(marker) == Check.Hash(marked), "INSTALLED_OBSERVATION_TERMINAL_CHANGED"); return; }
+            foreach (var item in new[] { new KeyValuePair<string, byte[]>(record, installed), new KeyValuePair<string, byte[]>(marker, marked) }) { string staged = item.Key + ".new-" + intent.TransactionId; if (!File.Exists(staged)) WriteNew(staged, item.Value); Check.That(Check.HashFile(staged) == Check.Hash(item.Value), "INSTALLED_OBSERVATION_STAGED_BYTES_CHANGED"); if (File.Exists(item.Key) && Check.HashFile(item.Key) == Check.Hash(item.Value)) { File.Delete(staged); continue; } Check.That(profileCheckpoint != null && profileCheckpoint.Exists, "INSTALLED_OBSERVATION_ORIGINAL_PROFILE_REQUIRED"); string previous = item.Key + ".pre-observation-" + intent.TransactionId; Check.That(!File.Exists(previous) && File.Exists(item.Key) && Check.HashFile(item.Key) == Check.HashFile(Path.Combine(profileCheckpoint.AuthorityRoot, Path.GetFileName(item.Key))), "INSTALLED_OBSERVATION_PUBLICATION_GAP_REQUIRES_RECOVER"); File.Move(item.Key, previous); File.Move(staged, item.Key); }
+            if (!File.Exists(result)) WriteNew(result, Json.Bytes(new { intent_sha256 = Check.HashFile(publication), record_sha256 = Check.HashFile(record), marker_sha256 = Check.HashFile(marker), playback = "NOT_RUN" }));
         }
         private string DoctorInputClosure() {
-            var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { selectedConfig, environment["DARSHAN_CONFIG_PATH"], environment["DARSHAN_MTLS_CERT_PATH"], environment["DARSHAN_MTLS_KEY_PATH"], environment["DARSHAN_MTLS_CA_PATH"], environment["DARSHAN_TRANSPORT_TLS_CA_PATH"] };
+            var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { selectedConfig, environment["DARSHAN_CONFIG_PATH"], environment["DARSHAN_MTLS_CERT_PATH"], environment["DARSHAN_MTLS_KEY_PATH"], environment["DARSHAN_MTLS_CA_PATH"], environment["DARSHAN_TRANSPORT_TLS_CA_PATH"], Path.Combine(profileRoot, "device-state.json"), Path.Combine(profileRoot, @"certs\cert-meta.json"), Path.Combine(profileRoot, "pairing-credential") };
             DoctorConfigPaths(config, paths); if (File.Exists(selectedConfig)) DoctorConfigPaths(Json.Read(File.ReadAllBytes(selectedConfig)), paths); if (File.Exists(environment["DARSHAN_CONFIG_PATH"])) DoctorConfigPaths(Json.Read(File.ReadAllBytes(environment["DARSHAN_CONFIG_PATH"])), paths);
             var files = new Dictionary<string, object>(); foreach (string path in paths) { ValidateOwnedPath(path); files.Add(path, NativePreservation.FileTree(path)); } return CanonicalValue.Hash(files);
         }
@@ -268,7 +351,10 @@ namespace Darshan.Deployment {
             }
         }
         public void RecoverOriginal() {
-            Check.That(admittedEffects != null, "NATIVE_EFFECT_PLAN_NOT_ADMITTED"); ReconcileFreshRetention(); admittedEffects.RecoverOriginal();
+            Check.That(admittedEffects != null, "NATIVE_EFFECT_PLAN_NOT_ADMITTED"); ReconcileFreshRetention(); if (taskLease != null) taskLease.Suspend();
+            string backendBaseline = Path.Combine(state, admittedOperation == "fresh" ? "native-baseline.json" : "paired-native-baseline.json");
+            if (!File.Exists(backendBaseline)) { Check.That(admittedEffects.Observe() == RuntimeObservation.Original && !File.Exists(Path.Combine(state, "install-process-start-intent.json")), "BASELINE_START_GAP_REQUIRES_REVIEW"); string noBaseline = Path.Combine(state, "native-baseline-not-started.json"); if (!File.Exists(noBaseline)) WriteNew(noBaseline, Json.Bytes(new { state_root = state, sid = intent.Sid, operation = admittedOperation, no_install_intent = true })); RequireBaselineNeverStarted(); if (taskLease != null) taskLease.Restore(); return; }
+            if (profileCheckpoint != null && profileCheckpoint.Exists) profileCheckpoint.RequireRecoveryIdentity(); admittedEffects.RecoverOriginal(); if (profileCheckpoint != null && profileCheckpoint.Exists) { profileCheckpoint.RequireRecoveryIdentity(); profileCheckpoint.Recover(); }
             if (admittedOperation == "fresh" && Directory.Exists(profileRoot)) {
                 Check.That(FreshProfileOwned(), "NEW_PROFILE_RECOVERY_OWNERSHIP_UNCERTAIN_PRESERVED"); RequirePrivateOwner(profileRoot, intent.Sid); string retained = Path.Combine(state, "retained-new-profile"); Check.That(!Directory.Exists(retained), "NEW_PROFILE_RETENTION_DESTINATION_EXISTS");
                 byte[] canonical = Encoding.UTF8.GetBytes(CanonicalValue.Text(NativePreservation.NormalizedTree(profileRoot))); WriteNew(Path.Combine(state, "retained-new-profile-before.canonical"), canonical);
@@ -286,7 +372,11 @@ namespace Darshan.Deployment {
             string result = Path.Combine(state, "fresh-profile-retain-result.json"); if (!File.Exists(result)) WriteNew(result, Json.Bytes(new { retain_intent_sha256 = Check.HashFile(file), retained_native_tree_sha256 = CanonicalValue.Hash(NativePreservation.NormalizedTree(destination)), contents_deleted = false }));
             var terminal = Json.Read(File.ReadAllBytes(result)); Check.That(Check.Text(terminal, "retain_intent_sha256") == Check.HashFile(file) && Check.Text(terminal, "retained_native_tree_sha256") == Check.Text(retained, "native_tree_sha256"), "RETAINED_PROFILE_TERMINAL_RECEIPT_CHANGED");
         }
-        public void VerifyOriginalAndRegistration() { Check.That(admittedEffects != null, "NATIVE_EFFECT_PLAN_NOT_ADMITTED"); ReconcileFreshRetention(); admittedEffects.VerifyOriginalAndRegistration(); }
+        private bool RequireBaselineNeverStarted() {
+            string file = Path.Combine(state, "native-baseline-not-started.json"); if (!File.Exists(file)) return false; var value = Json.Read(File.ReadAllBytes(file));
+            Check.That(Check.Text(value, "state_root") == state && Check.Text(value, "sid") == intent.Sid && Check.Text(value, "operation") == admittedOperation && Object.Equals(value["no_install_intent"], true) && !File.Exists(Path.Combine(state, "install-process-start-intent.json")) && !File.Exists(Path.Combine(state, admittedOperation == "fresh" ? "native-baseline.json" : "paired-native-baseline.json")), "BASELINE_NOT_STARTED_RECEIPT_CHANGED"); Check.That(admittedEffects.Observe() == RuntimeObservation.Original, "ORIGINAL_RUNTIME_CHANGED_AFTER_BASELINE_GAP"); return true;
+        }
+        public void VerifyOriginalAndRegistration() { Check.That(admittedEffects != null, "NATIVE_EFFECT_PLAN_NOT_ADMITTED"); ReconcileFreshRetention(); if (!RequireBaselineNeverStarted()) { if (taskLease != null) taskLease.Suspend(); if (profileCheckpoint != null && profileCheckpoint.Exists) profileCheckpoint.VerifyOriginal(); admittedEffects.VerifyOriginalAndRegistration(); } else Check.That(admittedEffects.Observe() == RuntimeObservation.Original, "ORIGINAL_RUNTIME_CHANGED_AFTER_BASELINE_GAP"); if (taskLease != null) taskLease.Restore(); }
         internal static void RequirePrivateOwner(string path, string sid) {
             var security = Directory.GetAccessControl(path); Check.That(security.GetOwner(typeof(SecurityIdentifier)).Value == sid, "DIRECTORY_SID_OWNER_MISMATCH");
             foreach (FileSystemAccessRule rule in security.GetAccessRules(true, true, typeof(SecurityIdentifier))) {
@@ -308,22 +398,27 @@ namespace Darshan.Deployment {
     }
 
     internal static class DeployPlayer {
+        internal static int ResultExitCode(string result, string readiness) { return result == "RECOVERED_VERIFIED" || (result == "CANDIDATE_READY_ACCEPTANCE_PENDING" && readiness == "EFFECTIVE_CONFIG_AND_AUTHENTICATED_TRANSPORT_VERIFIED") ? 0 : result == "CANDIDATE_READY_ACCEPTANCE_PENDING" && readiness == "INSTALLED_AWAITING_PAIRING" ? 10 : 20; }
+        internal static string ResultStatus(string result, string readiness) { int exit = ResultExitCode(result, readiness); return exit == 0 ? "PASS" : exit == 10 ? "AWAITING_PAIRING" : "BLOCKED"; }
         public static int Main(string[] args) {
             AppContext.SetSwitch("Switch.System.IO.UseLegacyPathHandling", false); AppContext.SetSwitch("Switch.System.IO.BlockLongPaths", false);
             Console.OutputEncoding = new UTF8Encoding(false);
             try {
-                var options = new Dictionary<string, string>(StringComparer.Ordinal); bool execute = false;
+                if (args.Length > 0 && args[0] == "--managed-launch") return ManagedProfileLaunch.Run(args.Skip(1).ToArray());
+                var options = new Dictionary<string, string>(StringComparer.Ordinal); bool execute = false, adopt = false;
                 for (int i = 0; i < args.Length; i++) {
                     if (args[i] == "--execute") { Check.That(!execute, "DUPLICATE_OPTION"); execute = true; continue; }
+                    if (args[i] == "--adopt-profile") { Check.That(!adopt, "DUPLICATE_OPTION"); adopt = true; continue; }
                     Check.That(new[] { "--operation", "--package", "--manifest-sha256", "--site-descriptor", "--windows-descriptor", "--transaction-id", "--authorization-ref", "--from-release" }.Contains(args[i]) && i + 1 < args.Length && !options.ContainsKey(args[i]), "INVALID_OR_DUPLICATE_OPTION"); options.Add(args[i], args[++i]);
                 }
                 foreach (string name in new[] { "--operation", "--package", "--manifest-sha256", "--site-descriptor", "--windows-descriptor", "--transaction-id" }) Check.That(options.ContainsKey(name), "REQUIRED_OPTION_" + name);
                 Intent.OperationRequired(options["--operation"]);
                 string sid = WindowsIdentity.GetCurrent().User.Value;
-                var intent = new Intent { Operation = options["--operation"], TransactionId = options["--transaction-id"], Sid = sid, ManifestHash = options["--manifest-sha256"] };
+                var intent = new Intent { Operation = options["--operation"], TransactionId = options["--transaction-id"], Sid = sid, ManifestHash = options["--manifest-sha256"], AdoptProfile = adopt };
+                Check.That(!adopt || new[] { "update", "resume", "recover" }.Contains(intent.Operation), "ADOPTION_REQUIRES_PAIRED_OPERATION");
                 if (options.ContainsKey("--authorization-ref")) intent.AuthorizationRef = options["--authorization-ref"];
                 if (options.ContainsKey("--from-release")) intent.FromRelease = options["--from-release"];
-                bool completed = false, awaitingPairing = false;
+                int resultExit = 20;
                 using (var coordinator = new UserCoordinator(sid))
                 using (var package = new SignedPackage(options["--package"], intent.ManifestHash)) {
                     // Parse signed identity before deriving any state path; path names never select an operation.
@@ -334,7 +429,7 @@ namespace Darshan.Deployment {
                     actions.Preflight(); // Read-only rejection before staging creates anything.
                     if (intent.Operation == "verify") {
                         actions.VerifyCandidateWithoutElectron();
-                        Console.WriteLine(Json.String(new { schema_version = 1, status = "PASS", scope = "VERIFIED_BYTES_ONLY", operation = "verify", desktop_playback = "NOT_RUN", live = "NOT_RUN", native_autostart = "NOT_RUN" }));
+                        Console.WriteLine(Json.String(new { schema_version = 1, status = "PASS", scope = "VERIFIED_BYTES_ONLY", operation = "verify", desktop_playback = "NOT_RUN", live = "NOT_RUN", login = "NOT_RUN", reboot = "NOT_RUN", native_autostart = "NOT_RUN" }));
                         return 0;
                     }
                     if (intent.Operation == "resume" || intent.Operation == "recover") SafePath.FileRequired(Path.Combine(state, "journal.jsonl"));
@@ -346,14 +441,14 @@ namespace Darshan.Deployment {
                         using (var stagedPackage = new SignedPackage(staged, intent.ManifestHash)) {
                             var stagedActions = new NativeWindowsActions(stagedPackage, intent, options["--site-descriptor"], options["--windows-descriptor"], state);
                             string result = new Lifecycle(journal, stagedActions).Run(intent.Operation, execute);
-                            completed = result == "RECOVERED_VERIFIED"; awaitingPairing = result == "CANDIDATE_READY_ACCEPTANCE_PENDING" && stagedActions.DoctorReadiness == "INSTALLED_AWAITING_PAIRING";
-                            Console.WriteLine(Json.String(new { schema_version = 1, status = completed ? "PASS" : awaitingPairing ? "AWAITING_PAIRING" : "BLOCKED", scope = awaitingPairing ? "INSTALLED_AWAITING_PAIRING" : result, operation = intent.Operation, transaction_id = intent.TransactionId, state_directory = state, desktop_playback = "NOT_RUN", live = "NOT_RUN", native_autostart = "NOT_RUN" }));
+                            resultExit = ResultExitCode(result, stagedActions.DoctorReadiness);
+                            Console.WriteLine(Json.String(new { schema_version = 1, status = ResultStatus(result, stagedActions.DoctorReadiness), scope = result == "CANDIDATE_READY_ACCEPTANCE_PENDING" && resultExit != 20 ? stagedActions.DoctorReadiness : result, operation = intent.Operation, transaction_id = intent.TransactionId, state_directory = state, desktop_playback = "NOT_RUN", live = "NOT_RUN", login = "NOT_RUN", reboot = "NOT_RUN", native_autostart = "NOT_RUN" }));
                         }
                     }
                 }
-                return completed ? 0 : awaitingPairing ? 10 : 20;
+                return resultExit;
             } catch (Exception error) {
-                Console.WriteLine(Json.String(new { schema_version = 1, status = "BLOCKED", reason = error is Blocked ? error.Message : "NATIVE_HELPER_ERROR", desktop_playback = "NOT_RUN", live = "NOT_RUN", native_autostart = "NOT_RUN" })); return 20;
+                Console.WriteLine(Json.String(new { schema_version = 1, status = "BLOCKED", reason = error is Blocked ? error.Message : "NATIVE_HELPER_ERROR", desktop_playback = "NOT_RUN", live = "NOT_RUN", login = "NOT_RUN", reboot = "NOT_RUN", native_autostart = "NOT_RUN" })); return 20;
             }
         }
     }

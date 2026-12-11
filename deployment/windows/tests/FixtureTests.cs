@@ -6,12 +6,14 @@ using System.Security.Cryptography;
 using System.Security.Principal;
 using System.Diagnostics;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Globalization;
 using System.Text;
 using Darshan.Deployment;
 
 internal static class FixtureTests {
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] private static extern bool CreateHardLink(string path, string existing, IntPtr security);
     private static int count;
     private static string root;
     private static void Test(string name, Action body) { body(); count++; Console.WriteLine("PASS " + name); }
@@ -36,7 +38,7 @@ internal static class FixtureTests {
     }
     private static Intent SiteIntent() { return new Intent { Operation = "update", Site = "fixture", Environment = "staging", Release = "r2", FromRelease = "r1", AuthorizationRef = "staging/update", ManifestHash = new string('a', 64), Sid = "S-1-5-fixture", TransactionId = "fixture-test" }; }
     private sealed class Actions : IWindowsActions {
-        public int InstallCount, DoctorCount, RecoveryCount, VerifyCandidateCount;
+        public int InstallCount, DoctorCount, RecoveryCount, VerifyCandidateCount, VerifyOriginalCount;
         public bool MissingRecovery, CompatibilityUnknown, FailInstallAfterEffect, FailDoctor, FailRecovery, MissingCandidateRegistration;
         public RuntimeObservation Observation = RuntimeObservation.Original;
         public void Preflight() { if (CompatibilityUnknown) throw new Blocked("PROFILE_COMPATIBILITY_UNCERTAIN"); }
@@ -47,13 +49,13 @@ internal static class FixtureTests {
         public void VerifyCandidateWithoutElectron() { VerifyCandidateCount++; if (MissingCandidateRegistration) throw new Blocked("CANDIDATE_NSIS_REGISTRATION_MISSING"); if (Observation != RuntimeObservation.Candidate) throw new Blocked("RUNTIME_FILE_MISMATCH"); }
         public void Doctor() { DoctorCount++; if (FailDoctor) throw new Blocked("DOCTOR_FAILED"); }
         public void RecoverOriginal() { RecoveryCount++; if (FailRecovery) throw new Blocked("SIMULATED_PARTIAL_RECOVERY_INTERRUPTED"); Observation = RuntimeObservation.Original; }
-        public void VerifyOriginalAndRegistration() { if (Observation != RuntimeObservation.Original) throw new Blocked("REGISTRATION_MISMATCH"); }
+        public void VerifyOriginalAndRegistration() { VerifyOriginalCount++; if (Observation != RuntimeObservation.Original) throw new Blocked("REGISTRATION_MISMATCH"); }
     }
     private sealed class PackageFixture : IDisposable {
         public string DirectoryPath, Manifest, Pin;
         private RSACryptoServiceProvider rsa;
-        public PackageFixture(string name) {
-            DirectoryPath = Fresh(name); Directory.CreateDirectory(Path.Combine(DirectoryPath, "checksums")); Directory.CreateDirectory(Path.Combine(DirectoryPath, "trust"));
+        public PackageFixture(string name, bool privateRoot = false) {
+            DirectoryPath = privateRoot ? Path.Combine(root, name + "-" + Guid.NewGuid().ToString("N")) : Fresh(name); if (privateRoot) NativeWindowsActions.PrivateDirectory(DirectoryPath, WindowsIdentity.GetCurrent().User.Value); Directory.CreateDirectory(Path.Combine(DirectoryPath, "checksums")); Directory.CreateDirectory(Path.Combine(DirectoryPath, "trust"));
             rsa = new RSACryptoServiceProvider(2048); rsa.PersistKeyInCsp = false;
             var publicKey = rsa.ExportParameters(false);
             byte[] alg = Convert.FromBase64String("MA0GCSqGSIb3DQEBAQUA");
@@ -140,6 +142,7 @@ internal static class FixtureTests {
                             string output = SafePath.Relative(actual.ProgramRoot, file[0]); Directory.CreateDirectory(Path.GetDirectoryName(output)); File.WriteAllText(output, file[1], new UTF8Encoding(false));
                         }
                         intent.Operation = "verify"; var verify = new NativeWindowsActions(package, intent, "SITE.json", "windows.json", state); verify.Preflight(); verify.VerifyCandidateWithoutElectron();
+                        Test("Doctor and managed UI explicitly isolate Electron user data", () => { foreach (string argsValue in new[] { "--doctor", "" }) Check.That(actual.PlayerStartInfo(argsValue).Arguments.Contains("--user-data-dir=\"" + Path.Combine(actual.ProfileRoot, "chromium-session") + "\""), "EXPLICIT_CHROMIUM_PROFILE_ARGUMENT_REQUIRED"); });
                         Check.That(!Directory.Exists(actual.ProfileRoot), "READ_ONLY_VERIFY_CREATED_PROFILE");
                         Test("actual selected config referenced CA contents are in Doctor input closure", () => {
                             NativeWindowsActions.PrivateDirectory(actual.ProfileRoot, sid); string alternateCa = Path.Combine(actual.ProfileRoot, "selected-only-ca.crt"); File.WriteAllText(alternateCa, "CA-v1");
@@ -153,8 +156,24 @@ internal static class FixtureTests {
                             Refused("CANDIDATE_NSIS_REGISTRATION_MISSING", () => actual.VerifyCandidateWithoutElectron()); Equal(1, effects.VerifyCandidateCount); Equal(0, effects.DoctorCount);
                         });
                         // Keep owned fixture provenance for review. No candidate executable runs.
+                        Test("joined successful Doctor cannot accept runtime or registration drift", () => {
+                            typeof(NativeWindowsActions).GetField("admittedEffects", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(actual, null); typeof(NativeWindowsActions).GetField("admittedOperation", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(actual, "fresh");
+                            var env = (Dictionary<string, string>)typeof(NativeWindowsActions).GetField("environment", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(actual); string output = Json.String(new { app = new { execPath = Path.Combine(actual.ProgramRoot, "DARSHAN-Player.exe"), packaged = true, runtimeMode = "qa" }, paths = new { runtimeRoot = actual.ProfileRoot, configPath = env["DARSHAN_CONFIG_PATH"], cachePath = env["DARSHAN_CACHE_PATH"], certDir = env["DARSHAN_MTLS_CERT_DIR"], certPaths = new { cert = env["DARSHAN_MTLS_CERT_PATH"], key = env["DARSHAN_MTLS_KEY_PATH"], ca = env["DARSHAN_MTLS_CA_PATH"] } }, config = new { configFile = new { configured = true, loaded = true, path = Path.Combine(actual.ProfileRoot, "site-config.json") }, transportTls = new { enabled = true, strictCertificateValidation = true }, backend = new { apiBase = "https://192.0.2.10:8443", wsUrl = "wss://192.0.2.10:8443" } }, network = new { apiBase = "https://192.0.2.10:8443", dnsResolution = true, apiReachable = true }, pairing = new { paired = false } });
+                            Equal("INSTALLED_AWAITING_PAIRING", actual.AcceptDoctorReportAfterReadback(output, null)); string asar = Path.Combine(actual.ProgramRoot, @"resources\app.asar"); File.WriteAllText(asar, "drift during joined Doctor"); Refused("RUNTIME_FILE_MISMATCH", () => actual.AcceptDoctorReportAfterReadback(output, null)); File.WriteAllText(asar, "fake-asar", new UTF8Encoding(false)); var effects = new Actions { Observation = RuntimeObservation.Candidate, MissingCandidateRegistration = true }; typeof(NativeWindowsActions).GetField("admittedEffects", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(actual, effects); Refused("CANDIDATE_NSIS_REGISTRATION_MISSING", () => actual.AcceptDoctorReportAfterReadback(output, null)); Equal(false, File.Exists(Path.Combine(state, "installed-observation-intent.json")));
+                        });
+                        Test("runtime external hardlink alias refuses before effect and retains foreign bytes", () => { typeof(NativeWindowsActions).GetField("admittedEffects", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(actual, null); string alias = Path.Combine(root, "external-runtime-alias-" + Guid.NewGuid().ToString("N")), asar = Path.Combine(actual.ProgramRoot, @"resources\app.asar"); Check.That(CreateHardLink(alias, asar, IntPtr.Zero), "NATIVE_RUNTIME_ALIAS_FIXTURE_CREATE_FAILED"); try { Refused("WRITABLE_PROFILE_HARD_LINKS_UNSUPPORTED", () => actual.VerifyCandidateWithoutElectron()); Equal("fake-asar", File.ReadAllText(alias)); Equal(false, File.Exists(Path.Combine(state, "install-process-start-intent.json"))); } finally { File.Delete(alias); } });
+                        Test("recovery before baseline keeps durable no-effect readback across helper reconstruction", () => { var original = new Actions(); typeof(NativeWindowsActions).GetField("admittedEffects", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(actual, original); typeof(NativeWindowsActions).GetField("admittedOperation", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(actual, "fresh"); actual.RecoverOriginal(); actual.VerifyOriginalAndRegistration(); var reconstructed = new NativeWindowsActions(package, intent, "SITE.json", "windows.json", state); typeof(NativeWindowsActions).GetField("admittedEffects", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(reconstructed, original); typeof(NativeWindowsActions).GetField("admittedOperation", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(reconstructed, "fresh"); reconstructed.VerifyOriginalAndRegistration(); Equal(0, original.VerifyOriginalCount); Equal(0, original.RecoveryCount); Equal(0, original.DoctorCount); Equal(false, File.Exists(Path.Combine(state, "install-process-start-intent.json"))); });
                         NativeWindowsActions.WriteNew(Path.Combine(state, "native-adapter-result.json"), Json.Bytes(new { status = "PASS", scope = "SYNTHETIC_SIGNED_QA_BYTES_ONLY", program = actual.ProgramRoot, profile_created_for_byte_verification = false, profile_created_for_closure_fixture = true, fixture_manifest_sha256 = p.Manifest, fixture_signing_der_sha256 = p.Pin, public_release_trust_override = false, installer_executed = false, electron_started = false }));
                     }
+                }
+            });
+            Test("normal-user enabled native task is suspended and restored with exact XML and security", () => {
+                using (var p = new PackageFixture("managed-task-package", true)) {
+                    string sid = WindowsIdentity.GetCurrent().User.Value; NativeWindowsActions.PrivateDirectory(p.DirectoryPath, sid); File.Copy(Assembly.GetExecutingAssembly().Location, Path.Combine(p.DirectoryPath, "launcher.exe")); p.WriteManifest(new[] { "SITE.json", "launcher.exe" }); string name = "DARSHAN-MANAGED-LEASE-" + Guid.NewGuid().ToString("N"), state = Path.Combine(root, "managed-task-state-" + Guid.NewGuid().ToString("N")); NativeWindowsActions.PrivateDirectory(state, sid);
+                    dynamic service = Activator.CreateInstance(Type.GetTypeFromProgID("Schedule.Service")); service.Connect(); dynamic folder = service.GetFolder(@"\"), definition = service.NewTask(0); definition.Principal.UserId = sid; definition.Principal.LogonType = 3; definition.Principal.RunLevel = 0; definition.Settings.Enabled = true; definition.Settings.ExecutionTimeLimit = "PT1M"; dynamic action = definition.Actions.Create(0); action.Path = Path.Combine(p.DirectoryPath, "launcher.exe"); action.Arguments = "--native-child 0"; dynamic task = folder.RegisterTaskDefinition(name, definition, 2, sid, null, 3, null);
+                    try { string xml = task.Xml, security = task.GetSecurityDescriptor(7); var plan = new Dictionary<string, object> { { "name", @"\" + name }, { "xml_sha256", Check.Hash(Encoding.UTF8.GetBytes(xml)) }, { "security_sha256", Check.Hash(Encoding.UTF8.GetBytes(security)) }, { "action_asset", "launcher.exe" }, { "arguments_sha256", Check.Hash(Encoding.UTF8.GetBytes("--native-child 0")) } };
+                        using (var package = p.Open()) { var lease = new ManagedTaskLease(state, sid, package, new object[] { plan }); lease.Preflight(); lease.RequireLaunchAllowed(@"\" + name); lease.Prepare(); lease.Suspend(); Equal(false, (bool)folder.GetTask(name).Enabled); Equal(1, (int)folder.GetTask(name).State); Refused("MANAGED_LAUNCH_TASK_NOT_ORIGINAL_ENABLED", () => lease.RequireLaunchAllowed(@"\" + name)); lease.Restore(); Equal(xml, (string)folder.GetTask(name).Xml); Equal(security, (string)folder.GetTask(name).GetSecurityDescriptor(7)); lease.Suspend(); lease.Restore(); Equal(xml, (string)folder.GetTask(name).Xml); Equal(security, (string)folder.GetTask(name).GetSecurityDescriptor(7)); }
+                    } finally { folder.DeleteTask(name, 0); }
                 }
             });
             Test("journal lock excludes concurrent writers", () => { string path = Path.Combine(Fresh("lock"), "journal.jsonl"); using (var first = new Journal(path, Binding())) { try { using (var second = new Journal(path, Binding())) { } throw new Exception("Concurrent writer admitted"); } catch (IOException) { } } });
@@ -239,9 +258,22 @@ internal static class FixtureTests {
                 Refused("DOCTOR_REPLAY_CONTEXT_MISMATCH", () => DurableNativeEffect.Capture(state, "doctor", start, 10000, Check.HashFile(image), new string('a', 64)));
                 File.AppendAllText(Path.Combine(state, "doctor-process.stdout"), "changed"); Refused("DOCTOR_CAPTURE_RECEIPT_MISMATCH", () => DurableNativeEffect.RequireAllTerminalOrUnstarted(state));
             });
+            Test("each terminal read-only Doctor attempt gets independent durable state", () => {
+                string state = Fresh("doctor-attempts"), image = Assembly.GetExecutingAssembly().Location, closure = new string('a', 64); string first = DoctorAttempts.Reserve(state, closure);
+                DurableNativeEffect.Capture(first, "doctor", new ProcessStartInfo(image, "--native-child 0") { UseShellExecute = false }, 10000, Check.HashFile(image)); DoctorAttempts.Accept(state, first, closure, "SYNTHETIC_CHILD_ONLY"); string old = Check.HashFile(Path.Combine(first, "doctor-process.json")); string second = DoctorAttempts.Reserve(state, closure); Equal(false, first == second); Equal(old, Check.HashFile(Path.Combine(first, "doctor-process.json"))); Equal(false, File.Exists(Path.Combine(state, "install-process-start-intent.json")));
+                Refused("DOCTOR_SECURITY_INPUTS_CHANGED_NO_RETRY", () => DoctorAttempts.Reserve(state, new string('b', 64))); NativeWindowsActions.WriteNew(Path.Combine(second, "doctor-process-start-intent.json"), Json.Bytes(new { schema_version = 2 })); Refused("NSIS_START_RECEIPT_MISSING_RECONCILIATION_REQUIRED", () => DoctorAttempts.Reserve(state, closure));
+            });
+            Test("failed first Doctor seals security inputs before any successful proof", () => { string state = Fresh("doctor-failed-seal"), closure = new string('a', 64), attempt = DoctorAttempts.Reserve(state, closure), image = Assembly.GetExecutingAssembly().Location; DurableNativeEffect.Capture(attempt, "doctor", new ProcessStartInfo(image, "--native-child 0") { UseShellExecute = false }, 10000, Check.HashFile(image)); Refused("DOCTOR_SECURITY_INPUTS_CHANGED_NO_RETRY", () => DoctorAttempts.Reserve(state, new string('b', 64))); Equal(false, attempt == DoctorAttempts.Reserve(state, closure)); });
+            Test("Doctor authenticated proof rejects stale challenge endpoint identity and late cached observation", () => {
+                DateTimeOffset now = DateTimeOffset.UtcNow; string nonce = new string('a', 64); var expected = new DoctorTransportBinding { Challenge = nonce, DeviceIdSha256 = new string('b', 64), CertificateDerSha256 = new string('c', 64), Endpoint = "wss://127.0.0.1:15443/socket.io/?EIO=4&transport=websocket", CompatibilityGeneration = 1, MaximumAgeSeconds = 120, StartedUtc = now.AddSeconds(-3), CompletedUtc = now };
+                var proof = new Dictionary<string, object> { { "schemaVersion", 1 }, { "status", "authenticated" }, { "challenge", nonce }, { "endpoint", expected.Endpoint }, { "namespace", "/device" }, { "deviceIdSha256", expected.DeviceIdSha256 }, { "certificateFingerprintSha256", expected.CertificateDerSha256 }, { "sessionId", "doctor-" + nonce }, { "connectionId", "21f6cd74-52b6-4aa9-89f7-8e489e0487da" }, { "authVersion", "v1" }, { "protocolVersion", "1.0" }, { "strictTls", true }, { "serverReleaseId", "independently-running-qa-server" }, { "compatibilityGeneration", 1 }, { "helloServerTime", now.AddSeconds(-2).ToString("o") }, { "pongServerTime", now.AddSeconds(-1).ToString("o") }, { "pongChallenge", nonce }, { "observedAt", now.AddSeconds(-1).ToString("o") }, { "connectedAtObservation", true }, { "closed", true } };
+                NativeDoctorAcceptance.ValidateTransport(proof, expected); proof["challenge"] = new string('d', 64); Refused("DOCTOR_TRANSPORT_CHALLENGE_MISMATCH", () => NativeDoctorAcceptance.ValidateTransport(proof, expected)); proof["challenge"] = nonce; proof["endpoint"] = "wss://other.invalid/socket.io/?EIO=4&transport=websocket"; Refused("DOCTOR_TRANSPORT_ENDPOINT_MISMATCH", () => NativeDoctorAcceptance.ValidateTransport(proof, expected)); proof["endpoint"] = expected.Endpoint; proof["deviceIdSha256"] = new string('d', 64); Refused("DOCTOR_TRANSPORT_PAIRED_IDENTITY_MISMATCH", () => NativeDoctorAcceptance.ValidateTransport(proof, expected)); proof["deviceIdSha256"] = expected.DeviceIdSha256;
+                expected.ServerReleaseId = "explicit-signed-site-release"; Refused("DOCTOR_TRANSPORT_SERVER_RELEASE_MISMATCH", () => NativeDoctorAcceptance.ValidateTransport(proof, expected)); expected.ServerReleaseId = null; proof["observedAt"] = now.AddSeconds(-121).ToString("o"); Refused("DOCTOR_TRANSPORT_FRESHNESS_UNPROVEN", () => NativeDoctorAcceptance.ValidateTransport(proof, expected));
+            });
+            Test("public result passes actual authenticated readiness without claiming playback", () => { Equal(0, DeployPlayer.ResultExitCode("CANDIDATE_READY_ACCEPTANCE_PENDING", "EFFECTIVE_CONFIG_AND_AUTHENTICATED_TRANSPORT_VERIFIED")); Equal("PASS", DeployPlayer.ResultStatus("CANDIDATE_READY_ACCEPTANCE_PENDING", "EFFECTIVE_CONFIG_AND_AUTHENTICATED_TRANSPORT_VERIFIED")); Equal(10, DeployPlayer.ResultExitCode("CANDIDATE_READY_ACCEPTANCE_PENDING", "INSTALLED_AWAITING_PAIRING")); Equal("AWAITING_PAIRING", DeployPlayer.ResultStatus("CANDIDATE_READY_ACCEPTANCE_PENDING", "INSTALLED_AWAITING_PAIRING")); Equal(20, DeployPlayer.ResultExitCode("CANDIDATE_READY_ACCEPTANCE_PENDING", null)); Equal(0, DeployPlayer.ResultExitCode("RECOVERED_VERIFIED", null)); });
             Test("doctor rejects missing ambiguous and duplicate reports", () => { Refused("EXACTLY_ONE_COMPLETE_DOCTOR_REPORT_REQUIRED", () => NativeDoctorAcceptance.Parse("no report")); Refused("DOCTOR_JSON_INVALID_OR_AMBIGUOUS", () => NativeDoctorAcceptance.Parse("{\"app\":{},\"app\":{}}")); });
             PreservationFixtures.Run(Test, Equal, Refused, root);
-            Console.WriteLine("PASS " + count + " native fixture tests; NSIS/Electron/Player/registry mutations NOT RUN"); return 0;
+            Console.WriteLine("PASS " + count + " native fixture tests; disposable owned task suspension/restoration exercised; NSIS/Electron/Player/registry mutations NOT RUN"); return 0;
         } catch (Exception error) { Console.Error.WriteLine(error); return 1; }
     }
 }

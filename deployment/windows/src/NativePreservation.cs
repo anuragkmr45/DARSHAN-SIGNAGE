@@ -148,6 +148,15 @@ namespace Darshan.Deployment {
             finally { pinned.Free(); }
             NativeWindowsActions.RequirePrivateOwner(path, sid); var tree = FileTree(path); Check.That(Check.Object(tree, "entries").Count == 1, "NEW_PRIVATE_DIRECTORY_NOT_EMPTY_PRESERVED"); return DirectoryIdentity(path);
         }
+        internal static void CopyDirectoryDataStreams(string source, string destination) {
+            SafePath.Full(source); SafePath.Full(destination); Check.That(Directory.Exists(source) && Directory.Exists(destination), "DIRECTORY_STREAM_COPY_REQUIRES_DIRECTORIES");
+            foreach (string name in Streams(source).Keys) { if (name == "::$DATA") continue;
+                using (var read = CreateFile(source + name, 0x80000000, 1, IntPtr.Zero, 3, 0x02000000U, IntPtr.Zero)) using (var write = CreateFile(destination + name, 0x40000000, 0, IntPtr.Zero, 1, 0x02000000U, IntPtr.Zero)) {
+                    Native(!read.IsInvalid && !write.IsInvalid, "DIRECTORY_STREAM_COPY_HANDLE_FAILED"); using (var input = new FileStream(read, FileAccess.Read)) using (var output = new FileStream(write, FileAccess.Write)) { input.CopyTo(output); output.Flush(true); }
+                }
+            }
+            Check.That(CanonicalValue.Text(Streams(source)) == CanonicalValue.Text(Streams(destination)), "DIRECTORY_STREAM_COPY_MISMATCH");
+        }
         internal static void RequireNoHardLinks(IEnumerable<string> roots) {
             foreach (string root in roots) { SafePath.Full(root); if (!Exists(root)) continue; var directories = new List<string>(); if (Directory.Exists(root)) directories.Add(root); else RequireSingleLink(root);
                 for (int i = 0; i < directories.Count; i++) { SafePath.Full(directories[i]); foreach (string file in Directory.GetFiles(directories[i])) RequireSingleLink(file); foreach (string child in Directory.GetDirectories(directories[i])) { SafePath.Full(child); directories.Add(child); } }

@@ -216,6 +216,7 @@ namespace Darshan.Deployment {
 
     public sealed class Intent {
         public string Operation, TransactionId, Site, Environment, Release, ManifestHash, Sid, AuthorizationRef, FromRelease;
+        public bool AdoptProfile;
         public static string OperationRequired(string operation) {
             Check.That(new[] { "fresh", "update", "reset", "resume", "verify", "recover" }.Contains(operation), "EXPLICIT_OPERATION_REQUIRED"); return operation;
         }
@@ -228,7 +229,7 @@ namespace Darshan.Deployment {
             Check.Digest(ManifestHash); Check.That(!String.IsNullOrEmpty(Sid), "SID_REQUIRED");
         }
         public Dictionary<string, object> Binding() {
-            return new Dictionary<string, object> { { "schema_version", 1 }, { "transaction_id", TransactionId }, { "site", Site }, { "environment", Environment }, { "release", Release }, { "manifest_sha256", ManifestHash }, { "sid", Sid } };
+            var binding = new Dictionary<string, object> { { "schema_version", 1 }, { "transaction_id", TransactionId }, { "site", Site }, { "environment", Environment }, { "release", Release }, { "manifest_sha256", ManifestHash }, { "sid", Sid } }; if (AdoptProfile) binding.Add("adopt_profile", true); return binding;
         }
     }
 

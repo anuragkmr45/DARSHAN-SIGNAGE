@@ -26,10 +26,16 @@ namespace Darshan.Deployment {
         private readonly OwnedPairedNsisSpec spec;
         private string Baseline { get { return Path.Combine(spec.State, "paired-native-baseline.json"); } }
         internal OwnedPairedNsis(OwnedPairedNsisSpec spec) { this.spec = spec; }
+        internal static void ValidateOrdinaryInstallation(string program, Dictionary<string, object> files, string uninstaller) {
+            Check.That(files != null && files.Count > 3 && files.ContainsKey("DARSHAN-Player.exe") && files.ContainsKey("resources/app.asar"), "ADOPTION_COMPLETE_RUNTIME_REQUIRED");
+            foreach (var file in files) { SafePath.Relative(program, file.Key); Check.Digest(file.Value as string ?? ""); } Check.Digest(uninstaller);
+            NativeWindowsActions.RequirePrivateOwner(program, WindowsIdentity.GetCurrent().User.Value); NativePreservation.RequireNoHardLinks(new[] { program }); var observed = new OwnedPairedNsis(new OwnedPairedNsisSpec { ProgramRoot = program }); observed.RequireOwnedRegistration(); observed.VerifyRuntime(files, uninstaller); observed.RequireStandardRegistration(files);
+        }
+        internal static void ValidateStandardCandidateRegistration(string program, Dictionary<string, object> files) { var observed = new OwnedPairedNsis(new OwnedPairedNsisSpec { ProgramRoot = program }); observed.RequireOwnedRegistration(); observed.RequireStandardRegistration(files); }
         public void Preflight() {
             string sid = WindowsIdentity.GetCurrent().User.Value;
             Check.That(!new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator), "UNELEVATED_NORMAL_USER_REQUIRED");
-            NativeWindowsActions.RequirePrivateOwner(spec.State, sid); SafePath.Full(spec.ProgramRoot);
+            NativeWindowsActions.RequirePrivateOwner(spec.State, sid); SafePath.Full(spec.ProgramRoot); NativePreservation.RequireNoHardLinks(new[] { spec.ProgramRoot });
             string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
             Check.That(spec.State.StartsWith(local + "\\", StringComparison.OrdinalIgnoreCase) && spec.ProgramRoot.StartsWith(local + "\\", StringComparison.OrdinalIgnoreCase) && SafePath.Disjoint(spec.State, spec.ProgramRoot), "OWNED_PAIR_LOCAL_SEPARATE_STATE_REQUIRED");
             DurableNativeEffect.RequireAllTerminalOrUnstarted(spec.State);
@@ -72,6 +78,7 @@ namespace Darshan.Deployment {
             }
         }
         private void VerifyRuntime(Dictionary<string, object> files, string uninstaller) {
+            NativePreservation.RequireNoHardLinks(new[] { spec.ProgramRoot });
             var expected = new Dictionary<string, object>(files, StringComparer.OrdinalIgnoreCase); expected.Add("Uninstall DARSHAN-Player.exe", uninstaller);
             Check.That(Directory.Exists(spec.ProgramRoot), "PAIR_RUNTIME_MISSING"); var actual = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (string path in Directory.GetFiles(spec.ProgramRoot, "*", SearchOption.AllDirectories)) { SafePath.Full(path); string relative = path.Substring(spec.ProgramRoot.Length + 1).Replace('\\', '/'); object hash; Check.That(expected.TryGetValue(relative, out hash) && Check.HashFile(path) == (string)hash, "PAIR_RUNTIME_FILE_MISMATCH"); actual.Add(relative); }
@@ -101,7 +108,7 @@ namespace Darshan.Deployment {
             }
         }
         public void InstallCandidate() { Check.That(File.Exists(Baseline), "PAIR_DURABLE_BASELINE_REQUIRED"); ValidateRecoveryInputs(false); DurableNativeEffect.Run(spec.State, "install", spec.CandidateInstaller, "/currentuser /S /D=\"" + spec.ProgramRoot + "\"", 180000, spec.CandidateInstallerSha256); }
-        public void VerifyCandidateWithoutElectron() { RequireOwnedRegistration(); VerifyRuntime(spec.CandidateFiles, spec.CandidateUninstallerSha256); }
+        public void VerifyCandidateWithoutElectron() { RequireOwnedRegistration(); VerifyRuntime(spec.CandidateFiles, spec.CandidateUninstallerSha256); RequireStandardRegistration(spec.CandidateFiles); }
         public RuntimeObservation Observe() { try { VerifyCandidateWithoutElectron(); return RuntimeObservation.Candidate; } catch (Blocked) { } try { VerifyRuntime(spec.OriginalFiles, spec.OriginalUninstallerSha256); return RuntimeObservation.Original; } catch (Blocked) { return RuntimeObservation.PartialOrUnknown; } }
         public void Doctor() { throw new Blocked("OWNED_PAIR_RUNTIME_ACCEPTANCE_NOT_REQUESTED"); }
         public void RecoverOriginal() {

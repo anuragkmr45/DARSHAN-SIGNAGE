@@ -4,21 +4,20 @@ This is the Windows implementation slice of [contract v1](../CONTRACT.md).
 `Deploy-Player.exe` is a C#/.NET Framework 4.6.2 executable. It uses the existing
 full Electron Builder NSIS installer and the Player's existing `--doctor` and
 native cache guard. It does not run the old PowerShell helpers, change execution
-policy, elevate, download a runtime, import certificates, or launch a Player UI.
+policy, elevate, download a runtime, import certificates, or implicitly launch a Player UI. Explicit signed managed launch uses the same pinned helper.
 No qualified helper or replacement release package is delivered by this change.
 
 The source now routes authenticated `fresh`, `update`, `resume` and `recover` to
-native collectors and receipt-v2 effects after a signed schema-v2 effect plan and
+native collectors and receipt-v2 effects after a signed schema-v3 effect plan and
 actual state checks. Reset, migration, custom registration, unknown partial
-paired state, enabled managed tasks and administrator-owned tasks fail closed.
+paired state, administrator-owned task writes and changing/unmanifested task actions fail closed. Declared normal-user enabled tasks using an unchanged pinned native helper can be suspended and restored exactly.
 There is no `QUALIFIED` boolean or CLI switch that bypasses those checks.
 
 This is **not a qualified public release**. Actual limited-user fresh and distinct
 full-installer paired recovery passed in bounded disposable cohorts; see the
 [continuation evidence](../../outputs/unified-deployment-20261211/continuation-windows/REPORT.md).
 Those exact source snapshots precede the independently reviewed public wiring.
-The final public signed-plan entry point, ordinary adopted profile, complete
-failure matrix and candidate playback/login acceptance have not been qualified.
+Final public-plan/runtime results are recorded separately under [public acceptance evidence](../../outputs/windows-public-acceptance-20261211/). Source and disposable fixture success alone do not qualify a release; login/reboot and the complete failure matrix remain separate gates.
 The historical [native report](../../outputs/unified-deployment-20261211/windows/REPORT.md)
 remains unchanged. [Supported scenarios](SUPPORTED-SCENARIOS.md) distinguish
 implemented source, actual bounded effects and remaining acceptance.
@@ -37,7 +36,7 @@ deployment\windows\tests\run-fixtures.cmd C:\Users\NORMAL_USER\AppData\Local\Tem
 The fixture directory must not already exist. An additional explicit native collector test can be run unelevated with `tests\run-native-collector-tests.cmd NEW_ABSOLUTE_DIRECTORY`. It creates only new owned files, ADS and hardlinks, one unique HKCU key and one unique limited-user task; its `finally` removes that key/task. It does not start the task, NSIS or Player. This is separate from the mutation-free fixture harness.
 
 The fixture directory must not already exist. The fixture harness creates only
-its own files and synthetic RSA-signed payloads. It never runs NSIS, Electron,
+its own files, synthetic RSA-signed payloads and one disposable limited-user task whose exact suspension/restoration is exercised. It never runs NSIS, Electron,
 PowerShell, the cache guard or a Player process and never edits the registry or
 an existing profile. Its alternate signing pin is an internal test constructor;
 the public executable has no trust-override argument.
@@ -96,7 +95,7 @@ Deploy-Player.exe --operation update --package C:\ApprovedMedia\release ^
 ```
 
 Without `--execute`, a successful preparation still reports `BLOCKED` with
-`PREPARED_EXECUTION_NOT_REQUESTED`; it grants no activation authority. `--execute` requests signed native effect-plan admission. Valid supported inputs may run the full installer and the non-UI Doctor command; missing plan, adoption, ownership or actual transport evidence blocks at its specific gate. Exit 20 means BLOCKED. Fresh installation with an actual strict API/config Doctor result and no paired identity reports `INSTALLED_AWAITING_PAIRING` with exit 10; authenticated WSS admission and playback remain NOT RUN. Exit 0 from `verify` means installed bytes only. It never means visible playback,
+`PREPARED_EXECUTION_NOT_REQUESTED`; it grants no activation authority. `--execute` requests signed native effect-plan admission. Valid supported inputs may run the full installer and the non-UI Doctor command; missing plan, adoption, ownership or actual transport evidence blocks at its specific gate. Exit 20 means BLOCKED. Fresh installation with an actual strict API/config Doctor result and no paired identity reports `INSTALLED_AWAITING_PAIRING` with exit 10; authenticated WSS admission and playback remain NOT RUN. Authenticated paired readiness reports PASS/exit0 with scope EFFECTIVE_CONFIG_AND_AUTHENTICATED_TRANSPORT_VERIFIED after joined proof and current runtime/registration readback. Fresh unpaired remains exit10. Exit 0 from `verify` means installed bytes only. None of these results means visible playback,
 authenticated LIVE, reboot or native autostart passed.
 
 `verify` is read-only: after authenticated package and path preflight, it checks
@@ -145,14 +144,16 @@ candidate/recovery descriptor is manufactured or signed by this source change.
 The JSON template permits literal `@PROFILE@` in path strings; expansion is
 restricted to the current SID-derived profile root before path validation.
 
-An existing nonempty ordinary profile must have an independently adopted
-`.deployment-profile.json` binding `sid`, `site`, `environment`, `schema`, `release`; this
-helper does not invent a marker for an unknown profile. Its owner/DACL must be
-private, compatible schemas must explicitly include its existing schema, and
-every existing config layer must pass path checks. Unknown compatibility,
-unknown ownership, a different environment, or a conflicting ambient
-canonical/legacy selector is BLOCKED with existing
-identity/certificates/cache/queue bytes preserved.
+An existing nonempty canonical profile requires either an independently pinned
+protected installed record, or explicit `--adopt-profile` plus a manifested signed
+native discovery report. Adoption verifies old complete runtime/uninstaller,
+standard registration, exact raw native discovery and actual paired identity
+before publishing typed management observations. Caller flags never claim an
+unknown directory. The report pins SID/site/environment/schema/roots/release,
+full installer, discovery digest and eight identity hashes (device, certificate
+DER, key, identity CA, credential, auth serial, raw device state and cert metadata).
+Private material is never exported. Ownership/DACL, schema compatibility,
+every configuration layer and ambient canonical/legacy selectors must pass.
 An active Player/native guard blocks requested effects; staging and read-only
 byte verification do not terminate or interrupt it.
 
@@ -163,28 +164,60 @@ root with separate `program` and `profile` children, `qa` runtime, and its own
 Chromium session child. QA never changes the
 ordinary autostart entry. QA still shares the installer's fixed registration identity. Effects require absent or exactly owned registration, quiescence and a complete declared task scope. An alternate directory does not authorize coexistence. Optional signed `qa_instance` selects a stable QA instance for an update while each transaction keeps a separate journal.
 
-## Signed native effect plan v2
+## Signed native effect plan v3
 
 The signed `recovery_report` asset is now an effect plan, not a success label.
-It requires `schema_version: 2`, `driver: owned-user-nsis-v1`, `operation`
+It requires `schema_version: 3`, `driver: owned-user-nsis-v2`, `operation`
 (`fresh` or `update`), SID/site/environment, exact machine/OS, to-release,
 profile schema and `PRESERVE_WITHOUT_MIGRATION`, exact program/profile roots,
 candidate installer hash, manifested `candidate_uninstaller`, original cached
-installer hash (or `ABSENT` for fresh), and the complete `preserved_tasks` list.
+installer hash (or `ABSENT` for fresh), the complete `preserved_tasks` list and a `managed_tasks` array.
 `runtime.uninstaller_sha256` must equal that manifested uninstaller's hash.
 The optional profile `transport_ca_asset` is a manifested public CA file copied
 only into a newly claimed profile; no OS certificate import occurs.
 
 Update additionally requires `from_release`, manifested `retained_installer`,
-complete old `runtime_files`, `original_uninstaller_sha256` and
-`installed_record_sha256`. The latter pins an independently adopted private
-`profile/.deployment-installed.json`, binding SID/site/environment/schema,
-program root, release and full installer hash with scope
-`SIGNED_ADOPTED_NSIS_PAIR`. The helper does not invent adoption for unknown data.
-Currently supported generated registration is the observed NSIS 1.0.0 shape;
-custom values, children, explicit ACLs and unknown partial runtime are rejected
-before a new native effect. Product tasks are discovered and must match the
-plan; they must already be disabled and owned by the normal user.
+complete old `runtime_files`, `original_uninstaller_sha256`,
+`profile_preservation: RETAIN_ORIGINAL_NATIVE_PROFILE`, and transport expectations
+(`compatibility_generation`, `maximum_age_seconds` 1–120; optional independently
+approved exact `server_release_id`). Exactly one of `installed_record_sha256` or
+manifested `adoption_report` is admitted; the report requires `--adopt-profile`.
+The compatibility policy remains `PRESERVE_WITHOUT_MIGRATION`.
+
+A same-volume hold retains the original profile's complete native IDs/security/
+ADS/bytes/metadata. A private candidate copy has new IDs but must initially match
+all logical data/security/streams/timestamps. Recovery retains the candidate
+whole and restores the original directory. Before any old NSIS inverse and again
+before profile moves, a complete candidate's credentials and durable state/work
+closure must still match the original. Changed state/authority/revocation,
+commands, queues/cache or unknown work blocks recovery and retains both profiles.
+Even heartbeat-only state changes conservatively block. General after-use
+rollback is unsupported; it needs a supported forward/compatible profile
+procedure. Incomplete pre-Doctor copies reconcile typed hold/copy receipts.
+No unknown profile data is recursively deleted.
+
+Generated NSIS 1.0.0 registration is the supported shape; custom values/subkeys/
+ACLs and unknown partial runtime are rejected. `managed_tasks` entries bind name,
+raw XML/security hashes, manifested `action_asset` and exact arguments hash.
+Only a normal-user owner, limited interactive principal and single pinned native
+helper action qualify. Durable suspension precedes baseline; disabled task state
+and zero instances are required. Only the native Settings.Enabled line may
+differ while disabled. Restore requires exact original raw XML/security/enabled
+state. Other declared tasks are read-only. Scripts, administrator-owned writes
+and direct Player tasks whose image changes remain blocked. Canonical Electron
+login-item/Run registration is observed and preserved.
+
+Optional `managed_launch` references a manifested schema1 policy binding SID/site/
+environment/roots/task, complete `runtime_sets` and exact transaction bindings.
+The same helper accepts `--managed-launch --package PATH --manifest-sha256-file
+PRIVATE_RECEIPT --site-descriptor ASSET --windows-descriptor ASSET`.
+Only `@CURRENT_MANIFEST@` resolves to the already verified outer manifest; past
+bindings use fixed digests. The task pins a manifested current or retained helper
+asset; a future bootstrap update cannot silently change its launcher. Before
+Electron the launcher checks exact enabled task XML/security/action, private
+paired installed identity, complete runtime/registration/effective paths and
+terminal journal/native child receipts. It holds the user coordinator for the
+Player lifetime. Launch receipts measure an attempt, not playback/login.
 
 Fresh claims an initially absent private profile atomically and records its file
 identity before writing configuration. Recovery retains the entire new profile
@@ -192,12 +225,25 @@ under private transaction state, including unexpected files; it does not delete
 that data. The retention intent, directory identity and normalized complete tree
 are reconciled before recovery can succeed. Creation gaps preserve/block.
 
-Doctor exit zero is insufficient: its receipt binds image, arguments, environment,
-working directory, input closure and captured output. Acceptance verifies the
-actual loaded config, effective paths, packaged runtime, HTTPS/WSS and strict TLS,
-and observed strict API readiness. A fresh unpaired profile can be installed awaiting pairing. A paired update additionally requires actual authenticated Socket.IO readiness; the current app Doctor's bare Engine.IO open is insufficient and its missing authenticated observation remains an explicit gate. A terminal-bound config/CA closure prevents
-stale output from accepting changed inputs. Candidate pairing, visible playback,
-LIVE, offline playback, login and reboot remain separate acceptance.
+Doctor exit zero is insufficient. Each bounded read-only attempt declares a
+private directory before child start, seals security inputs before even a failed
+first attempt, and uses a fresh native random challenge. All prior children must
+have bound terminal receipts before another attempt/effect. A late resume may
+obtain a fresh proof without NSIS replay; identity/TLS/config security drift
+blocks. Captures bind image, arguments, environment, cwd, full input closure and
+stdout/stderr. Actual selected-config CA references, device-state and certificate
+metadata are included. Fresh provisioning writes a minimal canonical runtime
+layer before its first seal; signed CONFIG2 remains authority.
+
+After joined exit, full current runtime/registration and retained original are
+checked again before acceptance/publication. Acceptance checks actual loaded
+configuration, paths, packaged runtime and strict API TLS. Paired updates require
+signed-v1 namespace admission at the canonical approved Engine.IO URL, native
+device/certificate hashes, fresh challenge/session/PONG, server connection/
+release/compatibility, connected observation and joined close. Bare websocket
+reachability cannot replace this proof. It proves admission at the recorded
+instant, followed by closure. Visible playback, LIVE, offline, login and reboot
+remain separate measurements.
 
 ## Durable boundary and remaining qualification
 

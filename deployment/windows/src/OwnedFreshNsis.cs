@@ -38,6 +38,7 @@ namespace Darshan.Deployment {
                 }
             }
             foreach (string effect in Effects) RequireTerminalOrUnstarted(state, effect);
+            foreach (string attempt in DoctorAttempts.Declared(state)) if (Directory.Exists(attempt)) RequireAllTerminalOrUnstarted(attempt);
         }
         internal static void RequireTerminalOrUnstarted(string state, string effect) {
             Check.That(Effects.Contains(effect), "UNKNOWN_NATIVE_EFFECT");
@@ -113,6 +114,7 @@ namespace Darshan.Deployment {
         private static string[] Keys { get { return new[] { @"Software\" + Guid, @"Software\Microsoft\Windows\CurrentVersion\Uninstall\" + Guid, @"Software\Classes\Applications\DARSHAN-Player.exe" }; } }
         private static string[] Shortcuts { get { return new[] { Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "DARSHAN-Player.lnk"), Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "DARSHAN-Player.lnk") }; } }
         public void Preflight() {
+            NativePreservation.RequireNoHardLinks(new[] { ProgramRoot });
             Check.That(!new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator), "UNELEVATED_NORMAL_USER_REQUIRED");
             string local = SafePath.Full(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
             SafePath.Full(spec.State); NativeWindowsActions.RequirePrivateOwner(spec.State, WindowsIdentity.GetCurrent().User.Value);
@@ -234,6 +236,7 @@ namespace Darshan.Deployment {
         }
         public void InstallCandidate() { Check.That(File.Exists(Baseline) && RegistryAbsent(), "FRESH_BASELINE_NOT_DURABLE"); Check.That(!File.Exists(CachedInstaller), "UNRECOGNIZED_CACHED_INSTALLER_PRESERVED_BEFORE_INSTALL"); DurableNativeEffect.Run(spec.State, "install", spec.Installer, "/currentuser /S /D=\"" + ProgramRoot + "\"", 180000, spec.InstallerSha256); }
         public void VerifyCandidateWithoutElectron() {
+            NativePreservation.RequireNoHardLinks(new[] { ProgramRoot });
             RequireRegistrationOwnedOrAbsent(true); Check.That(Directory.Exists(ProgramRoot), "CANDIDATE_RUNTIME_MISSING");
             var expected = new Dictionary<string, object>(spec.RuntimeFiles, StringComparer.OrdinalIgnoreCase); expected.Add("Uninstall DARSHAN-Player.exe", spec.UninstallerSha256);
             var actual = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -241,7 +244,7 @@ namespace Darshan.Deployment {
                 SafePath.Full(file); string relative = file.Substring(ProgramRoot.Length + 1).Replace('\\', '/'); object digest;
                 Check.That(expected.TryGetValue(relative, out digest) && Check.HashFile(file) == (string)digest, "FRESH_INSTALLED_FILE_MISMATCH"); actual.Add(relative);
             }
-            Check.That(actual.SetEquals(expected.Keys), "FRESH_INSTALLED_FILE_SET_MISMATCH");
+            Check.That(actual.SetEquals(expected.Keys), "FRESH_INSTALLED_FILE_SET_MISMATCH"); OwnedPairedNsis.ValidateStandardCandidateRegistration(ProgramRoot, spec.RuntimeFiles);
         }
         public RuntimeObservation Observe() { try { VerifyCandidateWithoutElectron(); return RuntimeObservation.Candidate; } catch (Blocked) { } return RegistryAbsent() && (!Directory.Exists(ProgramRoot) || !Directory.EnumerateFileSystemEntries(ProgramRoot).Any()) ? RuntimeObservation.Original : RuntimeObservation.PartialOrUnknown; }
         public void Doctor() { throw new Blocked("OWNED_NSIS_FIXTURE_ELECTRON_NOT_REQUESTED"); }

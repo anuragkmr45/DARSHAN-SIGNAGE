@@ -4,16 +4,21 @@ The public source driver is implemented; qualified public release remains **BLOC
 
 | Scenario | Current boundary |
 | --- | --- |
-| Authenticated staging / installed byte verification | Implemented; no Player interruption |
-| Fresh NSIS install/uninstall from absent registration | Current receipt-v2 actual limited-user install/uninstall and exact native-root/launch recovery PASS; public adapter remains blocked |
-| Paired preservation-plan comparison | Fixture-tested; no effect authority |
-| Disposable seeded paired NSIS update / old full-installer restoration | Actual distinct old77/current78 payload pair and retained full-installer rollback PASS; exact native registration/profile/shortcuts/launch preservation; no candidate doctor/UI |
-| Public signed-plan fresh/update/resume/recover | Source implemented; final signed-package entry point and ordinary adopted-profile runtime acceptance NOT RUN |
-| Ordinary unknown profile, reset/migration, custom registration/admin-owned tasks, unknown partial paired runtime | Explicitly unsupported; blocked before a new effect |
-| Profile migration, reset, custom registrations/shortcuts/tasks | Unsupported; blocked |
-| Legacy or uncertain native-process receipts | Blocked; no replay or automatic receipt migration |
-| Current verified payload Doctor | Actual exit0; effective paths/config/strict TLS/API200 observed in new unpaired QA profile; fresh installed-awaiting-pairing classification PASS; authenticated Socket.IO NOT RUN |
-| Candidate visible playback/LIVE/offline, login/reboot | NOT RUN; not qualified |
+| Signed staging / installed bytes | Implemented; no interruption |
+| Plan3 driver owned-user-nsis-v2 public CLI | Implemented; actual final results belong to the new public-acceptance cohort |
+| Historical native fresh/paired effects | Passed older bounded cohorts; immutable records do not qualify current source |
+| Ordinary canonical paired adoption | Explicit signed native discovery + old runtime/registration/identity admission; no prior synthetic ownership marker |
+| Paired profile recovery | Same-volume original native hold + private copy; unchanged credentials/durable work required before inverse effects |
+| Enabled normal-user task with fixed native helper | Actual disposable suspend/restore twice passed, exact original XML/security; startup separately measured |
+| Canonical Electron Windows login item | Full typed Run/StartupApproved preservation; no ambient selector or login item written |
+| Signed managed profile launch | Same helper validates task/policy/runtime/profile/terminal receipts and serializes Player lifetime |
+| New authenticated Doctor | Fresh signed HELLO/PONG and joined-close source implemented; actual final QA proof linked separately |
+| Fresh unpaired | Strict API/TLS/path result can await pairing; authenticated transport/playback NOT RUN |
+| Direct Player tasks with changing binary, script/custom/admin writes | Unsupported, explicit denial |
+| Reset/migration/custom registration/unknown partial paired runtime | Unsupported before effects |
+| Legacy/uncertain receipts or partial recovery direction | Blocked; no blind replay or receipt migration |
+| Recovery after changed credentials or durable state/authority/commands/queue/cache | Blocked retaining both; no merge or older negative-fence restoration; forward/compatible profile procedure required |
+| Login/reboot/general power-loss matrix/release GO | Separate unqualified acceptance |
 
 Snapshot v1 declares every identity in six areas: profile, product registration,
 runtime, shortcuts, autostart and environment. Every declared identity must be
@@ -26,18 +31,24 @@ untyped JSON round-tripping is not equivalent.
 
 Profile identity/ACL/streams/links/queues, recursive typed registration values
 and empty subkeys, shortcut arguments, Run/task XML/security/enabled state and
-user/machine/process selectors belong in those complete observations. The native collector now records owner/group/DACL binary descriptors, file IDs, every data-stream digest, hardlink count and all names, file creation/write stamps, typed recursive registry and empty subkeys, shortcut properties, selected process/user/machine environment and declared task XML/security/enabled state. Unavailable native queries, reparse paths, case aliases, unstable entries and out-of-scope config paths block completeness. This covers the declared scope; candidate effective doctor/transport acceptance and discovery of an arbitrary ordinary installation remain gates. The earlier fresh rehearsal's file-content/attribute digest alone does not satisfy this schema. Exact prescribed replacement
+user/machine/process selectors belong in those complete observations. The native collector now records owner/group/DACL binary descriptors, file IDs, every data-stream digest, hardlink count and all names, file creation/write stamps, typed recursive registry and empty subkeys, shortcut properties, selected process/user/machine environment and declared task XML/security/enabled state. Unavailable native queries, reparse paths, case aliases, unstable entries and out-of-scope config paths block completeness. This covers the declared scope; actual final effective Doctor/transport/desktop acceptance remains cohort-specific; arbitrary adoption outside canonical signed scope is unsupported. The earlier fresh rehearsal's file-content/attribute digest alone does not satisfy this schema. Exact prescribed replacement
 records are supported only for runtime and product registration. Profile,
 shortcut and launch-policy replacement is rejected rather than silently waived.
 
 Receipt v2 binds state directory, effect, SID, image/hash and argument digest;
 the process receipt binds the exact start-intent bytes and PID/start/session;
 the terminal result binds the exact process receipt. One recognized effect list
-covers install, rollback and uninstall. Unknown effect sidecars, start gaps,
+covers install, rollback, uninstall and Doctor, including declared bounded Doctor attempt children. Unknown effect sidecars, start gaps,
 live/uncertain processes and absent terminal results block paired assessment and
 every new effect. Earlier v1 evidence stays immutable and cannot authorize v2
 mutation. Asset mismatch is rejected before recording possible-start uncertainty.
 
-A verified model still returns `public_mutation_allowed=false`. The minimum remaining path to a supported public paired update is ordinary-install discovery and protected installed/profile adoption, a signed compatible old/new full-installer recovery plan, scoped normal-user launch authority, effective doctor path/transport acceptance and actual candidate runtime/login acceptance. The original Windows cohort had absent registration; the new paired test explicitly seeded its own old installation and used a disposable preservation fixture profile. It establishes that bounded pair's native byte/recovery behavior and does not claim ordinary-profile migration, candidate readiness, reboot or power-loss qualification. See the [source-bound actual evidence](../../outputs/unified-deployment-20261211/continuation-windows/REPORT.md).
+A pure comparison model still returns `public_mutation_allowed=false`; actual
+public-driver admission independently checks native state and effect inputs.
+Both historical and new QA matrices explicitly seed disposable old NSIS
+installations; the new cohort uses a real approved paired profile clone. This is
+not mislabeled as an arbitrary preexisting normal-install qualification.
+See [historical evidence](../../outputs/unified-deployment-20261211/continuation-windows/REPORT.md)
+and [new public evidence](../../outputs/windows-public-acceptance-20261211/).
 
 Review fixes additionally deny delete-child-only ACLs, writable profile hardlinks, same-name registry drift, unknown cache bytes/changed held metadata before NSIS, and stale Doctor config/CA/working-directory context. Fresh-profile recovery retains data and reconciles its move rather than deleting by intent. These source fixes have separate fixtures; they do not retroactively change the exact earlier native-effect cohort.
