@@ -150,8 +150,13 @@ and staged resources are retained. Only a newly owned unit may be disabled.
 
 ## Explicit remaining implementation boundaries
 
-- Managed update recovery after SQL begins requires an approved compatible
-  restore/forward-repair adapter. Equal schema hashes do not prove safe rollback.
+- Managed update recovery after SQL begins supports explicit, separately signed
+  completion of the verified new release when the upgrade child has a known
+  terminal outcome and the complete new migration/catalog proof passes. It
+  never replays migrations or starts the old binary against migrated data.
+  Partial migrations, uncertain SQL/starts and incompatible catalogs remain
+  BLOCKED; a database/object rollback adapter is not supplied. See
+  [the forward recovery source contract](recovery/FORWARD.md).
 - Managed pre-SQL update/reset recovery reuses the same original-cohort helper
   with fresh Media and original metadata/policies, and performs no SQL inverse or
   cache clear/restore. Post-reset recovery restores original DB/cache storage and
@@ -175,6 +180,14 @@ request SHA/context and role environment propagation, password timing, obsolete
 sidecar role refusal, and native short child/environment handling. They do not
 qualify final-command deployment, actual job execution, visible playback,
 paired Windows acceptance, off-host disaster recovery or production.
+
+Forward recovery additionally has a bounded native PostgreSQL/MinIO integration
+using the same read-only probe, complete catalog validator and preservation
+comparisons as the host. Its post-SQL/pre-start fault is a real terminal child
+exit, followed by canonical deployment-run transitions without another migration
+apply. Six-role host effects and systemd finalization have injected-adapter
+coverage; actual site qualification remains separate. An independently approved
+mode-bound full-recovery request remains mandatory before forward effects.
 
 `deployment/continuation.py` is a separate narrow adapter over the retained R2
 engine, not another lifecycle engine. Its signed `site/continuation.json` v1

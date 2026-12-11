@@ -30,8 +30,10 @@ RUNTIME_ADAPTERS = MappingProxyType({'fresh':_linux,'update':_linux,'reset':_lin
 
 # Callable existence cannot qualify a deliberately incomplete recovery branch.
 # This is source-owned coverage, never an operator-supplied release flag.
-INCOMPLETE_LIFECYCLE_CASES = ('managed-update-post-migration-database-object-restore',
-                             'windows-paired-authenticated-transport-acceptance-adapter')
+# Update recovery has an implemented, narrowly signed new-release forward path.
+# Partial/unknown SQL and after-use incompatible profile state still refuse
+# effects; neither source availability nor this list grants target acceptance.
+INCOMPLETE_LIFECYCLE_CASES = ('windows-paired-authenticated-transport-acceptance-adapter',)
 
 
 def assess_complete_lifecycle():

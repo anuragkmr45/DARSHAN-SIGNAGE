@@ -140,8 +140,8 @@ class LinuxEffects(unittest.TestCase):
     h._role=lambda *args:(_ for _ in ()).throw(AssertionError('Role creation forbidden before restart fence validation'))
     with self.assertRaisesRegex(ContractError,'RESTART_OVERRIDE_UNSUPPORTED'):h._stage()
  def test_update_migration_recovery_never_infers_safe_inverse_from_equal_schema(self):
-    h=self.host;h._quiesce=lambda root:None
-    with self.assertRaisesRegex(ContractError,'APPROVED_DATABASE_OBJECT_RESTORE'):h.recover_execution({'operation':'update','database_mutation_started':True})
+    h=self.host;h.signed_names=set();h._quiesce=lambda root:(_ for _ in ()).throw(AssertionError('No interruption without an approved strategy'))
+    with self.assertRaisesRegex(ContractError,'SIGNED_FORWARD_RECOVERY_STRATEGY_REQUIRED'):h.recover_execution({'operation':'update','database_mutation_started':True})
  def test_readonly_enrichment_preserves_coverage_and_never_constructs_state(self):
     inventory={'coverage_complete':False,'host_matches':True,'installed_release':'old','blockers':['ORIGINAL_BLOCKER']}
     with patch.object(linux.LinuxExecutionHost,'__init__',side_effect=AssertionError('No mutable host constructor allowed')):

@@ -79,6 +79,15 @@ class Execution(unittest.TestCase):
         self.host.fail=None
         with self.assertRaisesRegex(engine.ReplacementTransactionRefused,'NO_REPLAY'):self.tx.execute()
         self.assertEqual(self.calls().count('UPGRADE_BACKEND'),1);self.assertNotIn('RESET_DATABASE',self.calls())
+    def test_object_baseline_failure_prevents_sql_and_does_not_infer_reset(self):
+        self.tx.prepare_execution('update');self.host.fail='OBSERVE_OBJECTS'
+        with self.assertRaises(RuntimeError):self.tx.execute()
+        record=self.tx._load()
+        self.assertFalse(record['database_mutation_started'])
+        self.assertEqual(record['phase'],'EXECUTION_FAILED_PRE_DATABASE')
+        self.assertNotIn('UPGRADE_BACKEND',self.calls())
+        self.assertNotIn('RESET_DATABASE',self.calls())
+        self.assertEqual(self.calls()[-2:],['START_STORAGE','OBSERVE_OBJECTS'])
     @unittest.skipUnless(hasattr(os,'fork'),'POSIX native child death')
     def test_hard_exit_after_durable_done_consumes_receipt_without_repeating_sql(self):
         self.tx.prepare_execution('reset');save=self.tx._save;pid=os.fork()
@@ -119,6 +128,27 @@ class Execution(unittest.TestCase):
         with self.assertRaisesRegex(engine.ReplacementTransactionRefused,'CANNOT_REACTIVATE'):self.tx.execute()
         self.assertEqual(self.calls(),[])
         with self.assertRaisesRegex(engine.ReplacementTransactionRefused,'UNCERTAIN_RECOVERY_NO_REPLAY'):self.tx.recover_execution()
+    def test_recovery_origin_is_saved_before_callback_and_never_replaced_on_retry(self):
+        self.tx.prepare_execution('update');record=self.tx._load()
+        record['last_effect']='EXEC_UPGRADE_BACKEND';self.tx._save(record,'EXECUTION_RECOVERY_REQUIRED')
+        def partial(value):
+            durable=self.tx._load()
+            self.assertEqual(durable['recovery_origin_last_effect'],'EXEC_UPGRADE_BACKEND')
+            self.assertEqual(durable['recovery_origin_phase'],'EXECUTION_RECOVERY_REQUIRED')
+            raise RuntimeError('bounded recovery interruption')
+        with patch.object(self.host,'recover_execution',side_effect=partial):
+            with self.assertRaises(RuntimeError):self.tx.recover_execution()
+        first=self.tx._load()
+        with self.assertRaisesRegex(engine.ReplacementTransactionRefused,'UNCERTAIN_RECOVERY_NO_REPLAY'):self.tx.recover_execution()
+        retried=self.tx._load()
+        self.assertEqual(first['recovery_origin_last_effect'],retried['recovery_origin_last_effect'])
+        self.assertEqual(first['recovery_origin_phase'],retried['recovery_origin_phase'])
+    def test_older_in_progress_recovery_does_not_fabricate_original_sql_boundary(self):
+        self.tx.prepare_execution('update');record=self.tx._load()
+        record.update(recovery_started=True,last_effect='EXEC_RECOVERY')
+        self.tx._save(record,'EXEC_RECOVERY_STARTED')
+        with self.assertRaisesRegex(engine.ReplacementTransactionRefused,'UNCERTAIN_RECOVERY_NO_REPLAY'):self.tx.recover_execution()
+        self.assertNotIn('recovery_origin_last_effect',self.tx._load())
     def test_known_bound_partial_recovery_continues_but_unbound_does_not(self):
         self.tx.prepare_execution('reset');record=self.tx._load();record['last_effect']='EXEC_RECOVERY';record['recovery_started']=True
         self.tx._save(record,'EXEC_RECOVERY_STARTED');progress={'inverse_receipt_sha256':'c'*64}
@@ -141,6 +171,23 @@ class Execution(unittest.TestCase):
             self.assertEqual(run.call_count,1)
         with patch.object(self.host,'recover_execution',side_effect=AssertionError('No inverse replay')):
             self.assertEqual(self.tx.recover_execution()['status'],'PASS')
+    def test_recovery_service_finalization_runs_outside_global_lock_and_never_repeats_data_effect(self):
+        self.tx.prepare_execution('update');attempts=[]
+        def finalize(receipt,record):
+            self.assertFalse(self.host.held)
+            durable=self.tx._load();self.assertEqual(durable['recovery_receipt'],receipt)
+            self.assertTrue(durable['recovery_started']);attempts.append('service')
+            if len(attempts)==1:raise RuntimeError('owned finalization interruption before durable terminal result')
+            return {'status':'PASS','scope':'SIMULATED_KNOWN_TERMINAL_FINALIZATION'}
+        with patch.object(self.host,'needs_recovery_finalization',create=True,return_value=True),\
+             patch.object(self.host,'finalize_recovered_execution',create=True,side_effect=finalize),\
+             patch.object(self.host,'verify_recovery_finalization',create=True,return_value=True),\
+             patch.object(self.host,'recover_execution',wraps=self.host.recover_execution) as data:
+            with self.assertRaises(RuntimeError):self.tx.recover_execution()
+            self.assertEqual(self.tx._load()['phase'],'EXEC_RECOVERY_EFFECTS_VERIFIED')
+            with self.assertRaisesRegex(engine.ReplacementTransactionRefused,'CANNOT_REACTIVATE'):self.tx.execute()
+            self.assertEqual(self.tx.recover_execution()['status'],'PASS');self.assertEqual(data.call_count,1)
+            self.assertEqual(self.tx.recover_execution()['status'],'PASS');self.assertEqual(len(attempts),2)
 
 class CreationMetadata(unittest.TestCase):
     def setUp(self):

@@ -39,7 +39,7 @@ class ReplacementTransaction:
                        'INSTALL_BACKEND','START_CMS','ACCEPT_BACKEND','PROVISION_LIVE','START_MEDIA',
                        'START_OBSERVABILITY','VERIFY_COHORT','PUBLISH_METADATA','RESTORE_POLICIES'),
         'update': ('STAGE_ROLES','VERIFY_RECOVERY','ARM_GUARDS','QUIESCE_COHORT','VERIFY_FINAL_RECOVERY',
-                   'START_STORAGE','UPGRADE_BACKEND','START_CMS','ACCEPT_BACKEND','PROVISION_LIVE','START_MEDIA',
+                   'START_STORAGE','OBSERVE_OBJECTS','UPGRADE_BACKEND','START_CMS','ACCEPT_BACKEND','PROVISION_LIVE','START_MEDIA',
                    'START_OBSERVABILITY','VERIFY_COHORT','PUBLISH_METADATA','RESTORE_POLICIES'),
         'reset': ('STAGE_ROLES','VERIFY_RECOVERY','ARM_GUARDS','QUIESCE_COHORT','VERIFY_FINAL_RECOVERY',
                   'START_STORAGE','BACKUP_CACHE','RESET_DATABASE','RESET_CACHE','ORDINARY_AUTHORITY','INSTALL_BACKEND','START_CMS',
@@ -667,6 +667,11 @@ class ReplacementTransaction:
                 # This irreversible direction choice survives a callback failure,
                 # coordinator loss and later phase writes. Forward resume may not
                 # reactivate a cohort after even a partial inverse.
+                if not record.get('recovery_started') and record.get('last_effect')!='EXEC_RECOVERY':
+                    require('recovery_origin_last_effect' not in record and 'recovery_origin_phase' not in record,
+                            'RECOVERY_ORIGIN_WITHOUT_DURABLE_INTENT')
+                    record['recovery_origin_last_effect']=record.get('last_effect')
+                    record['recovery_origin_phase']=record['phase']
                 record['recovery_started']=True
                 self._save(record,'EXECUTION_RECOVERY_STARTED')
                 if 'EXEC_RECOVERY' in record.get('effect_receipts',{}):
@@ -682,5 +687,20 @@ class ReplacementTransaction:
                         receipt=self._effect(record,'EXEC_RECOVERY',lambda:self.host.recover_execution(record))
                 else:receipt=self._effect(record,'EXEC_RECOVERY',lambda:self.host.recover_execution(record))
                 require(self.host.verify_recovery_receipt(receipt,record) is True,'RECOVERY_READBACK_REQUIRED')
-                record['recovery_receipt']=receipt;self._save(record,'EXECUTION_RECOVERED')
+                record['recovery_receipt']=receipt;self._save(record,'EXEC_RECOVERY_EFFECTS_VERIFIED')
+            # The ordinary manager takes the global site lock itself. Service
+            # finalization must therefore run outside it, under this journal's
+            # writer lock, after the data/cohort recovery receipt is durable.
+            needs=getattr(self.host,'needs_recovery_finalization',lambda receipt,record:False)(receipt,record)
+            require(type(needs) is bool,'TYPED_RECOVERY_FINALIZATION_POLICY_REQUIRED')
+            if needs:
+                if 'recovery_finalization_receipt' in record:
+                    final=record['recovery_finalization_receipt']
+                else:
+                    final=self.host.finalize_recovered_execution(receipt,record)
+                require(self.host.verify_recovery_finalization(final,record) is True,
+                        'RECOVERY_SERVICE_FINALIZATION_READBACK_REQUIRED')
+                record['recovery_finalization_receipt']=final
+                self._save(record,'EXEC_RECOVERY_FINALIZATION_VERIFIED')
+            self._save(record,'EXECUTION_RECOVERED')
             return self.host.verify_recovered_execution(record)

@@ -10,6 +10,7 @@ import base64,datetime,hashlib,json,os,re,stat,subprocess,tempfile,uuid
 from pathlib import Path
 from preservation import canonical_preservation,complete_digest,require_same,volume_identity
 from single_vm_update import verify_package
+from database_fingerprint import COMPARISON_VERSION as DATABASE_COMPARISON_VERSION
 
 LEGACY_KEYS=set('status site release from_release transaction_id old_release_root new_release_root containers old_database_oid valkey_db_index old_media_instance preservation_sha256 preservation_file_hashes valkey_url_file valkey_ca_file valkey_ca_sha256 valkey_host valkey_port valkey_ip postgres_container_id ordinary_authority live_authority installed_model_sha256 postgres_before unrelated_containers preservation_file_metadata'.split())
 ADDED_KEYS={'preservation_schema_version','volume_objects','database_fingerprint'}
@@ -84,13 +85,13 @@ def plan_import(*,package,original_blobs,current_snapshot,current_metadata,polic
  require(type(current_snapshot['preservation_schema_version']) is int and current_snapshot['preservation_schema_version']==1,'UNKNOWN_PRESERVATION_VERSION')
  require(volume_identity(current_snapshot['volume_objects'])==canonical_preservation({'volume_objects':current_snapshot['volume_objects']})['volume_objects'] and len(current_snapshot['volume_objects'])==6,'COMPLETE_NEW_VOLUME_OBSERVATIONS_REQUIRED')
  db=current_snapshot['database_fingerprint']
- require(isinstance(db,dict) and db.get('status')=='PASS' and type(db.get('comparison_version')) is int and db.get('comparison_version')==1 and db.get('database',{}).get('oid')==baseline['old_database_oid'] and all(re.fullmatch('[a-f0-9]{64}',db.get(k,'')) for k in ('schema_sha256','ledger_sha256','fingerprint_sha256')),'COMPLETE_NEW_SCHEMA_LEDGER_OBSERVATIONS_REQUIRED')
+ require(isinstance(db,dict) and db.get('status')=='PASS' and type(db.get('comparison_version')) is int and db.get('comparison_version')==DATABASE_COMPARISON_VERSION and db.get('database',{}).get('oid')==baseline['old_database_oid'] and all(re.fullmatch('[a-f0-9]{64}',db.get(k,'')) for k in ('schema_sha256','ledger_sha256','fingerprint_sha256')),'COMPLETE_NEW_SCHEMA_LEDGER_OBSERVATIONS_REQUIRED')
  # This is an immutable, non-activating plan, not a producer of runtime proof.
  return {'status':'PASS','scope':'LEGACY_IMPORT_PLAN_ONLY','comparison_version':1,'identity':expected,'original_hashes':hashes,'policy_sha256':expected_policy_hash,'authorization_ref':policy['authorization_ref'],'legacy_known_fields_equal':True,'new_complete_snapshot_sha256':complete_digest(current_snapshot),'newly_bound_observations':sorted(ADDED_KEYS),'historical_added_field_values':'UNKNOWN_NOT_CLAIMED','required_next_gate':'ACTUAL_PRE_FENCE_NO_EFFECTS_READMISSION','runtime_actions_enabled':False}
 
 EXTENSION_NAME='legacy-import.v1.json'
 CHILD_NAME='continuation.v1.json'
-IMPLEMENTATION_FILES=('legacy_import.py','replacement_control.py','replacement_host.py',
+IMPLEMENTATION_FILES=('legacy_import.py','database_fingerprint.py','replacement_control.py','replacement_host.py',
  'replacement_actuation.py','replacement_transaction.py','update_metadata.py','preservation.py')
 
 def implementation_hashes():

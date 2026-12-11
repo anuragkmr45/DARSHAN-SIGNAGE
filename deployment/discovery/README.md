@@ -54,15 +54,25 @@ The helper queries PG15 catalogs and the authoritative eight-column
 `public.darshan_schema_migrations` table. It records schema/relations/columns,
 constraints/indexes, routines, enums/domains, triggers/policies/rules, sequences,
 inheritance and extensions; unsupported application catalog categories explicitly
-block. Definition/default/options literals are hashed inside PostgreSQL using
+block. Comparison version 2 also hashes exact extension membership, base/array
+type I/O/layout/ACL metadata, operators, operator classes, complete operator-family
+operators/support routines, and routine ACLs. References use stable names/signatures
+so logical restore can allocate new internal OIDs without changing schema hashes.
+Unowned custom base types/operators/classes/families and event triggers still block;
+version 1 observations require new version 2 collection rather than relabeling.
+The baseline-plus-migration0038 and runner-created ledger column orders are the
+only accepted physical layouts; their actual ordinals remain distinct in the
+schema digest, and other orders are refused.
+Definition/default/options literals are hashed inside PostgreSQL using
 its built-in SHA-256 function and are never returned. Application rows and
 sequence current values are excluded. These are integrity fingerprints, not
 signatures, compatibility approval, backup evidence or deployment acceptance.
 The generic collector does not invoke SQL without a qualified connection adapter.
 
 The opt-in native fixture reuses the existing isolated PG15/TLS harness, requires
-an already local image, adds `--pull=never`, and verifies exact scoped cleanup and
-unrelated fixture data preservation:
+an already local image, adds `--pull=never`, uses ephemeral localhost TLS and a
+384MiB network-none/tmpfs container, and verifies exact scoped cleanup and unrelated
+fixture data preservation:
 
 ```
 DARSHAN_NATIVE_PG_FINGERPRINT=1 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s deployment/discovery/tests -p test_database_fingerprint.py -v

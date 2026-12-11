@@ -1,7 +1,7 @@
 """RSA-signed, read-only legacy import planning; no target effects."""
 import copy,hashlib,json,subprocess,tempfile,unittest
 from pathlib import Path
-from legacy_import import plan_import,LEGACY_KEYS,ADDED_KEYS,ImportRefused
+from legacy_import import plan_import,LEGACY_KEYS,ADDED_KEYS,ImportRefused,DATABASE_COMPARISON_VERSION
 class LegacyImport(unittest.TestCase):
  def setUp(self):
   self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup);self.root=Path(self.tmp.name);self.package=self.root/'package';self.package.mkdir()
@@ -22,7 +22,7 @@ class LegacyImport(unittest.TestCase):
   baseline['preservation_sha256']=self.sha(json.dumps({'hashes':{},'metadata':{}},sort_keys=True,separators=(',',':')).encode())
   journal.pop('sha256');journal['preservation']={k:baseline[k] for k in ('old_database_oid','valkey_db_index','old_media_instance','preservation_sha256')};journal['new_model_sha256']=metadata['files']['model']['new_sha256']=self.sha(self.raw(model));journal['sha256']=self.sha(json.dumps(journal,sort_keys=True,separators=(',',':')).encode())
   self.blobs={'journal':self.raw(journal),'preservation':self.raw(baseline),'metadata':self.raw(metadata)}
-  self.current=copy.deepcopy(baseline);self.current.update(preservation_schema_version=1,volume_objects=[{'Name':'v'+str(i),'Driver':'local','Mountpoint':'/v/'+str(i),'CreatedAt':'2026-12-01T00:00:00Z','Scope':'local','Labels':None,'Options':None} for i in range(6)],database_fingerprint={'status':'PASS','comparison_version':1,'database':{'oid':123},'schema_sha256':'3'*64,'ledger_sha256':'4'*64,'fingerprint_sha256':'5'*64})
+  self.current=copy.deepcopy(baseline);self.current.update(preservation_schema_version=1,volume_objects=[{'Name':'v'+str(i),'Driver':'local','Mountpoint':'/v/'+str(i),'CreatedAt':'2026-12-01T00:00:00Z','Scope':'local','Labels':None,'Options':None} for i in range(6)],database_fingerprint={'status':'PASS','comparison_version':DATABASE_COMPARISON_VERSION,'database':{'oid':123},'schema_sha256':'3'*64,'ledger_sha256':'4'*64,'fingerprint_sha256':'5'*64})
   self.metadata={**metadata,'fenced':False,'actual_modes':{k:0o600 for k in metadata['files']},'actual_sha256':{k:'1'*64 for k in metadata['files']}}
   hashes={**{k:self.sha(v) for k,v in self.blobs.items()},**{k:self.sha((self.package/p).read_bytes()) for k,p in [('site_model','SINGLE_VM.json'),('replacement_contract','REPLACEMENT.json'),('package_manifest','checksums/PACKAGE_SHA256SUMS.txt')]}}
   self.policy={'schema_version':1,'kind':'LEGACY_PRE_FENCE_IMPORT','site':'fixture','environment':'staging','transaction_id':'tx','from_release':'old','to_release':'new','original_hashes':hashes,'allowed_added_fields':sorted(ADDED_KEYS),'authorization_ref':'approved-legacy-schema-import','valid_until':'2027-01-01T00:00:00+00:00'}
@@ -51,4 +51,7 @@ class LegacyImport(unittest.TestCase):
  def test_missing_full_new_observation_blocks(self):
   del self.current['database_fingerprint']
   with self.assertRaisesRegex(ImportRefused,'INCOMPLETE_PRESERVATION_SCHEMA'):self.plan()
+ def test_older_database_comparison_cannot_claim_current_readmission_coverage(self):
+  self.current['database_fingerprint']['comparison_version']=DATABASE_COMPARISON_VERSION-1
+  with self.assertRaisesRegex(ImportRefused,'COMPLETE_NEW_SCHEMA_LEDGER_OBSERVATIONS_REQUIRED'):self.plan()
 if __name__=='__main__':unittest.main()

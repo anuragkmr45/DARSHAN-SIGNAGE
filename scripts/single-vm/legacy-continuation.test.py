@@ -23,6 +23,7 @@ from update_metadata import StatePublisher
 HERE=Path(__file__).resolve().parent
 spec=importlib.util.spec_from_file_location('r2_owned_engine_fixture',HERE/'replacement-transaction.test.py')
 owned=importlib.util.module_from_spec(spec);spec.loader.exec_module(owned)
+from database_fingerprint import COMPARISON_VERSION as DATABASE_COMPARISON_VERSION
 SITE='pxe-drdo-single';TX='replacement-20261211-f3ceb27-r2'
 OLD='2026-12-02-3e8604b-single-vm';NEW='2026-12-11-f3ceb27-single-vm-replacement'
 def raw(value):return json.dumps(value,sort_keys=True).encode()
@@ -98,7 +99,7 @@ class R2Continuation(unittest.TestCase):
         self.current.update(preservation_schema_version=1,
             volume_objects=[{'Name':'fixture-v'+str(i),'Driver':'local','Mountpoint':'/fixture/v'+str(i),
                 'CreatedAt':'2026-12-01T00:00:00Z','Scope':'local','Labels':None,'Options':None} for i in range(6)],
-            database_fingerprint={'status':'PASS','comparison_version':1,'database':{'oid':123},
+            database_fingerprint={'status':'PASS','comparison_version':DATABASE_COMPARISON_VERSION,'database':{'oid':123},
                 'schema_sha256':'3'*64,'ledger_sha256':'4'*64,'fingerprint_sha256':'5'*64})
         self.journal=self.state/'journal.json';self.host=ReadmissionHost(self);self.host.state=self.state;self.host.package=self.package
         self.host.controller_manifest_sha256=sha(self.manifest.read_bytes())

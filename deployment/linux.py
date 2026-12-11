@@ -4,7 +4,7 @@ No test-root flag, arbitrary shell plan, downloads or implicit reset. Package
 files are authenticated by the public bootstrap before this module is imported.
 Qualification remains separate from implementation availability.
 """
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 import hashlib
 import ipaddress
 import importlib.util
@@ -12,16 +12,19 @@ import json
 import os
 from pathlib import Path
 import re
+import signal
 import shlex
 import stat
 import subprocess
 import sys
 import tarfile
+import time
 import uuid
 from urllib.parse import urlsplit, urlunsplit
 
 from deployment.contract.site import ContractError, canonical_sha256, load_json
 from deployment.recovery.preflight import verify_recovery_preflight
+from deployment.recovery.forward import validate_strategy, validate_observation, validate_objects, validate_complete_fingerprint, require_objects_preserved, production_probe_source, production_object_source
 from deployment.image_archive import inspect_image_archive
 
 SOURCE_ROOT=Path(__file__).resolve().parents[1]
@@ -148,7 +151,7 @@ class LinuxExecutionHost(ReplacementActuation):
         require(file_sha(path,0)==self.manifest_entries[name],'SIGNED_EXECUTION_PAYLOAD_CHANGED')
         return path
 
-    def command(self,args,*,stdin=None,env=None):
+    def command(self,args,*,stdin=None,env=None,timeout_seconds=None):
         # Command names and arguments are selected by these typed adapters.
         # Protected logs retain output; public results contain hashes, not secrets.
         number=uuid.uuid4().hex;directory=self.state/'commands'/number;self._mkdir(directory)
@@ -163,11 +166,19 @@ class LinuxExecutionHost(ReplacementActuation):
             self.write(directory/'process.json',json.dumps(process).encode())
             require(terminal is not None,'CHILD_PROCESS_IDENTITY_UNCERTAIN_NO_REPLAY')
         else:self.write(directory/'process.json',json.dumps(process).encode())
-        output,error=child.communicate(stdin)
+        timed_out=False
+        try:output,error=child.communicate(stdin,timeout=timeout_seconds)
+        except subprocess.TimeoutExpired:
+            timed_out=True
+            if child.poll() is None:os.killpg(child.pid,signal.SIGKILL)
+            try:output,error=child.communicate(timeout=5)
+            except subprocess.TimeoutExpired:raise ContractError('COMMAND_TEARDOWN_UNCERTAIN_NO_REPLAY') from None
         self.write(directory/'stdout',output);self.write(directory/'stderr',error)
-        terminal=json.dumps({'exit':child.returncode,'stdout_sha256':sha(output),'stderr_sha256':sha(error)}).encode()
+        terminal=json.dumps({'exit':child.returncode,'stdout_sha256':sha(output),'stderr_sha256':sha(error),
+            **({'timed_out':True} if timed_out else {})}).encode()
         self.write(directory/'result.json',terminal)
         self.last_command_receipt={'path':str(directory/'result.json'),'sha256':sha(terminal)}
+        require(not timed_out,'CANONICAL_COMMAND_TIMED_OUT:'+number)
         require(child.returncode==0,'CANONICAL_COMMAND_FAILED:'+Path(argv[0]).name+':'+number)
         return output.decode()
 
@@ -267,7 +278,7 @@ class LinuxExecutionHost(ReplacementActuation):
         self.contract['application_database']=database
         return database,owner
 
-    def _role(self,root,role,*args):
+    def _role(self,root,role,*args,_timeout_seconds=None):
         self._authenticate_role(root,role)
         environment=dict(PATH='/usr/sbin:/usr/bin:/sbin:/bin',DARSHAN_UPDATE_RESTART_POLICY='no',
             DARSHAN_SITE_DESCRIPTOR_SHA256=canonical_sha256(self.descriptor),
@@ -281,7 +292,9 @@ class LinuxExecutionHost(ReplacementActuation):
             if self.execution['backup_mode']=='APPLICATION_OFFHOST':
                 environment.update(DARSHAN_BACKUP_MANIFEST=request['evidence_path'],
                     DARSHAN_RECOVERY_ATTESTATION_PUBLIC_KEY=request['recovery_key'])
-        return self.command(['bash','-c','cd "$1"; shift; exec "$@"','deployment-role',str(Path(root)/role),*args],env=environment)
+        kwargs={'env':environment}
+        if _timeout_seconds is not None:kwargs['timeout_seconds']=_timeout_seconds
+        return self.command(['bash','-c','cd "$1"; shift; exec "$@"','deployment-role',str(Path(root)/role),*args],**kwargs)
 
     def _pg(self,sql,database='darshan'):
         matches=[x for x in self._owned(self._docker()) if x['role']=='data' and x['service']=='postgres']
@@ -319,6 +332,7 @@ class LinuxExecutionHost(ReplacementActuation):
     def prepare_execution(self,operation):
         require(self.held,'GLOBAL_LOCK_REQUIRED')
         self.original_operation=operation
+        if operation=='update':self._forward_strategy()
         host_model=self.state/'host-model.json';model_raw=json.dumps(self.model,sort_keys=True).encode()
         if host_model.exists():require(read(host_model)==model_raw,'ORIGINAL_HOST_RESOURCE_MODEL_CHANGED')
         else:self.write(host_model,model_raw)
@@ -763,7 +777,26 @@ class LinuxExecutionHost(ReplacementActuation):
             for role in ('data','valkey'):self._role(self.new,role,'./start.sh');self._role(self.new,role,'./health-check.sh')
         elif step=='ORDINARY_AUTHORITY':self._ordinary()
         elif step=='INSTALL_BACKEND':self._admin();self._role(self.new,'backend','./install.sh')
-        elif step=='UPGRADE_BACKEND':self._recovery('before-mutation',record['operation']);self._role(self.new,'backend','./upgrade.sh')
+        elif step=='UPGRADE_BACKEND':
+            self._update_object_baseline(record)
+            self._recovery('before-mutation',record['operation'])
+            self.last_command_receipt=None
+            try:self._role(self.new,'backend','./upgrade.sh')
+            finally:
+                # A terminal failure after committed migrations is different
+                # from a lost coordinator/CLI whose SQL child may still run.
+                if self.last_command_receipt is not None:
+                    terminal=self.last_command_receipt
+                    intent=load_json(read(Path(terminal['path']).parent/'intent.json'))
+                    expected=['bash','-c','cd "$1"; shift; exec "$@"','deployment-role',str(self.new/'backend'),'./upgrade.sh']
+                    require(intent.get('argv')==expected,'UPGRADE_TERMINAL_COMMAND_BINDING_REQUIRED')
+                    value={'schema_version':1,'transaction_id':self.intent['transaction_id'],
+                        'execution_sha256':sha(read(self.package/'site/execution.json')),
+                        'upgrade_sha256':sha(read(self.new/'backend/upgrade.sh')),'command_receipt':terminal,
+                        'post_owned_containers':self._owned(self._docker()),'post_owned_authority':self._authority_snapshot(),
+                        'post_authority_outbox':self._outbox_snapshot()}
+                    self._recovery_once('update-upgrade-terminal.json',value)
+        elif step=='OBSERVE_OBJECTS':detail=self._observe_update_objects(record)
         elif step=='START_CMS':self._role(self.new,'cms','./start.sh');self._role(self.new,'cms','./health-check.sh')
         elif step=='ACCEPT_BACKEND':
             if record['operation'] in ('fresh','reset','legacy-cms'):self._role(self.new,'backend','./finalize-install.sh')
@@ -906,6 +939,9 @@ class LinuxExecutionHost(ReplacementActuation):
         if step=='RECOVERY' and record.get('operation')=='update' and record['database_mutation_started'] is False:
             progress=self._pre_sql_recovery_progress(record)
             if progress is not None:return {'outcome':'RESUMABLE','progress':progress}
+        if step=='RECOVERY' and record.get('operation')=='update' and record['database_mutation_started']:
+            progress=self._forward_recovery_progress(record)
+            if progress is not None:return {'outcome':'RESUMABLE','progress':progress}
         # An absent terminal receipt never proves a SQL, cache, start or stop
         # command did not continue after the coordinator was killed.
         return {'outcome':'AMBIGUOUS'}
@@ -917,7 +953,7 @@ class LinuxExecutionHost(ReplacementActuation):
                 re.fullmatch('[a-f0-9]{32}',relative.parts[1]) and sha(read(path))==receipt['sha256'],
                 'TERMINAL_COMMAND_RECEIPT_CHANGED')
         result=load_json(read(path));intent=load_json(read(path.parent/'intent.json'))
-        require(result.get('exit')==0 and file_sha(path.parent/'stdout',0)==result.get('stdout_sha256') and
+        require(result.get('exit')==0 and not result.get('timed_out') and file_sha(path.parent/'stdout',0)==result.get('stdout_sha256') and
             file_sha(path.parent/'stderr',0)==result.get('stderr_sha256') and
             (stdin_sha256 is None or intent.get('stdin_sha256')==stdin_sha256),'SUCCESSFUL_COMPLETED_COMMAND_REQUIRED')
         return True
@@ -951,7 +987,7 @@ class LinuxExecutionHost(ReplacementActuation):
 
     def verify_recovery_progress(self,progress,record):
         try:
-            expected=self._reset_recovery_progress(record) if record['database_mutation_started'] else self._pre_sql_recovery_progress(record)
+            expected=(self._forward_recovery_progress(record) if record['operation']=='update' else self._reset_recovery_progress(record)) if record['database_mutation_started'] else self._pre_sql_recovery_progress(record)
             return isinstance(progress,dict) and progress==expected
         except (ContractError,OSError,ValueError,TypeError,KeyError):return False
 
@@ -985,9 +1021,9 @@ class LinuxExecutionHost(ReplacementActuation):
             return self._recover_reset(record)
         if record['operation'] in ('update','reset') and record['database_mutation_started'] is False:
             return self._recover_before_sql(record)
-        self._quiesce(self.new)
         if record['operation']=='update' and record['database_mutation_started']:
-            raise ContractError('KEEP_DATA_MIGRATION_REQUIRES_APPROVED_DATABASE_OBJECT_RESTORE_OR_FORWARD_REPAIR')
+            return self._recover_update_forward(record)
+        self._quiesce(self.new)
         if record['operation'] in ('fresh','legacy-cms'):
             unit=Path('/etc/systemd/system/darshan-single-vm-'+self.site+'.service')
             owned=load_json(read(self.state/'owned-file-deltas.json')) if (self.state/'owned-file-deltas.json').exists() else {}
@@ -1018,6 +1054,375 @@ class LinuxExecutionHost(ReplacementActuation):
         if path.exists():require_same(value,load_json(read(path)))
         else:self.write(path,json.dumps(value,sort_keys=True).encode())
         return value
+
+    def _forward_strategy(self):
+        name='site/update-forward-recovery.json'
+        require(name in self.signed_names,'SIGNED_FORWARD_RECOVERY_STRATEGY_REQUIRED')
+        return validate_strategy(load_json(read(self.payload(name))),descriptor=self.descriptor,
+            transaction_id=self.intent['transaction_id'],from_release=self.old.name,
+            execution_sha256=sha(read(self.package/'site/execution.json')))
+
+    def _object_observe(self,strategy):
+        self._object_endpoint_guard()
+        require(not self.command(['docker','ps','-aq','--filter','label=com.docker.compose.project=darshan-'+self.site+'-backend',
+            '--filter','label=com.docker.compose.oneoff=True']).split(),'UNRESOLVED_BACKEND_ONEOFF_CHILD_NO_OBJECT_BASELINE')
+        deadline=strategy['probe_deadline_ms'];deadline_ns=time.monotonic_ns()+deadline*1000000
+        output=self._role(self.new,'backend','docker','compose','--env-file','.env.production','-f','docker-compose.yml',
+            'run','--rm','--no-deps','-T','api','node','-e',production_object_source(strategy['object_bounds'],deadline_ns),
+            _timeout_seconds=deadline/1000)
+        terminal=dict(self.last_command_receipt);self._verify_command_receipt(terminal)
+        require(len(output.encode())<=4*1024*1024,'PRE_SQL_OBJECT_OBSERVATION_TOO_LARGE')
+        value=load_json(output.encode())
+        require(isinstance(value,dict) and set(value)=={'status','object_tls','objects'} and value['status']=='PASS' and value['object_tls'] is True,
+            'PRE_SQL_TLS_OBJECT_OBSERVATION_REQUIRED')
+        validate_objects(value['objects'],strategy['object_bounds']);return value['objects'],terminal
+
+    def _object_endpoint_guard(self):
+        backend=[self._environment('backend',root) for root in (self.old,self.new)]
+        data=[self._environment('data',root) for root in (self.old,self.new)]
+        for key in ('MINIO_ENDPOINT','MINIO_PORT','MINIO_USE_SSL','MINIO_REGION','DATA_PRIVATE_HOST','DATA_BIND_ADDRESS'):
+            require(backend[0].get(key) and backend[0].get(key)==backend[1].get(key),'ORIGINAL_OBJECT_ENDPOINT_CHANGED')
+        for key in ('DATA_PRIVATE_HOST','DATA_BIND_ADDRESS','MINIO_HOST_PORT','MINIO_REGION','MINIO_VOLUME_NAME'):
+            require(data[0].get(key) and data[0].get(key)==data[1].get(key),'ORIGINAL_OBJECT_STORAGE_BINDING_CHANGED')
+        old=backend[0];storage=data[0]
+        require(old['MINIO_USE_SSL']=='true' and old['MINIO_ENDPOINT']==old['DATA_PRIVATE_HOST']==storage['DATA_PRIVATE_HOST'] and
+            old['DATA_BIND_ADDRESS']==storage['DATA_BIND_ADDRESS'] and old['MINIO_PORT']==storage['MINIO_HOST_PORT'] and
+            old['MINIO_REGION']==storage['MINIO_REGION'] and storage['MINIO_VOLUME_NAME'] in self.descriptor['volumes'] and
+            old['MINIO_PORT'].isdigit() and 0<int(old['MINIO_PORT'])<65536 and
+            str(ipaddress.ip_address(storage['DATA_BIND_ADDRESS'])) in
+                {address for host in self.descriptor['hosts'] if host['platform']=='linux' for address in host['addresses']},
+            'ORIGINAL_DATA_OWNED_TLS_OBJECT_ENDPOINT_REQUIRED')
+        for backend_key,data_key in (('MINIO_ACCESS_KEY_FILE','MINIO_ROOT_USER_FILE'),('MINIO_SECRET_KEY_FILE','MINIO_ROOT_PASSWORD_FILE')):
+            pins=[]
+            for root,be,dt in zip((self.old,self.new),backend,data):
+                for role,environment,key in (('backend',be,backend_key),('data',dt,data_key)):
+                    selector=environment.get(key,'')
+                    require(re.fullmatch(r'/run/secrets/[a-z0-9][a-z0-9_.-]{0,80}',selector),'PROTECTED_OBJECT_CREDENTIAL_SELECTOR_REQUIRED')
+                    pins.append(sha(read(root/role/'secrets'/Path(selector).name)))
+            require(len(set(pins))==1,'ORIGINAL_OBJECT_CREDENTIAL_IDENTITY_CHANGED')
+        rows=[item for item in self._owned(self._docker()) if item['role']=='data' and item['service']=='minio']
+        originals=[item for item in self._baseline()['containers'] if item['role']=='data' and item['service']=='minio']
+        require(len(rows)==len(originals)==1 and rows[0]['status']=='running' and rows[0]['image_id']==originals[0]['image_id'],
+            'ORIGINAL_OBJECT_ENGINE_IDENTITY_REQUIRED')
+        mounts=[item for item in originals[0]['mounts'] if item.get('Destination')=='/data' and item.get('Type')=='volume']
+        require(len(mounts)==1 and mounts[0].get('Name')==storage['MINIO_VOLUME_NAME'] and
+            any(item.get('Destination')=='/data' and item.get('Name')==mounts[0]['Name'] and item.get('Source')==mounts[0]['Source'] and
+                item.get('Type')=='volume' and item.get('RW') is mounts[0].get('RW') for item in rows[0]['mounts']),
+            'ORIGINAL_OBJECT_VOLUME_IDENTITY_CHANGED')
+        actual=json.loads(self.command(['docker','inspect',rows[0]['id']]))
+        require(len(actual)==1 and actual[0].get('Id')==rows[0]['id'] and actual[0].get('Image')==rows[0]['image_id'] and
+            actual[0].get('HostConfig',{}).get('PortBindings',{}).get('9000/tcp')==
+                [{'HostIp':storage['DATA_BIND_ADDRESS'],'HostPort':storage['MINIO_HOST_PORT']}],
+            'ORIGINAL_OBJECT_CONTAINER_ENDPOINT_CHANGED')
+        volumes=volume_identity(json.loads(self.command(['docker','volume','inspect',mounts[0]['Name']])))
+        require_same({'volume_objects':[item for item in self._baseline()['volume_objects'] if item['Name']==mounts[0]['Name']]},
+            {'volume_objects':volumes})
+        return True
+
+    def _observe_update_objects(self,record):
+        require(self.held and record['operation']=='update' and record['database_mutation_started'] is False,
+            'PRE_SQL_OBJECT_BASELINE_CANNOT_BE_BACKFILLED')
+        strategy=self._forward_strategy();baseline=self._baseline()
+        require(complete_digest(baseline)==record['baseline_sha256'],'PRE_SQL_OBJECT_ORIGINAL_BASELINE_CHANGED')
+        require_same(baseline['database'],self._database())
+        objects,terminal=self._object_observe(strategy)
+        require_same(baseline['database'],self._database())
+        path=self.state/'update-objects-before-sql.json'
+        binding={'schema_version':1,'kind':'PRE_SQL_OBJECT_INVENTORY','transaction_id':self.intent['transaction_id'],
+            'baseline_sha256':record['baseline_sha256'],'strategy_sha256':canonical_sha256(strategy),
+            'database_fingerprint_sha256':canonical_sha256(baseline['database'])}
+        if path.exists():
+            value=self._forward_record(path)
+            require(all(value.get(key)==item for key,item in binding.items()),'PRE_SQL_OBJECT_BASELINE_BINDING_CHANGED')
+            require_objects_preserved(value['objects'],objects)
+        else:
+            value=dict(binding,objects=objects,command_receipt=terminal);value['sha256']=canonical_sha256(value)
+            self._recovery_once(path.name,value)
+        return {'object_baseline':{'path':str(path),'sha256':sha(read(path))}}
+
+    def _update_object_baseline(self,record):
+        path=self.state/'update-objects-before-sql.json'
+        require(path.exists() and 'OBSERVE_OBJECTS' in record['completed_steps'],'PRE_SQL_OBJECT_BASELINE_REQUIRED_NO_BACKFILL')
+        receipt=record.get('effect_receipts',{}).get('EXEC_OBSERVE_OBJECTS')
+        require(self.verify_step_receipt('OBSERVE_OBJECTS',receipt,record) and
+            receipt.get('detail',{}).get('object_baseline')=={'path':str(path),'sha256':sha(read(path))},'PRE_SQL_OBJECT_STEP_RECEIPT_CHANGED')
+        value=self._forward_record(path);strategy=self._forward_strategy()
+        require(value.get('schema_version')==1 and value.get('kind')=='PRE_SQL_OBJECT_INVENTORY' and
+            value.get('transaction_id')==self.intent['transaction_id'] and value.get('baseline_sha256')==record['baseline_sha256'] and
+            value.get('strategy_sha256')==canonical_sha256(strategy) and
+            value.get('database_fingerprint_sha256')==canonical_sha256(self._baseline()['database']),'PRE_SQL_OBJECT_BASELINE_BINDING_CHANGED')
+        validate_objects(value['objects'],strategy['object_bounds']);self._verify_command_receipt(value['command_receipt'])
+        return value
+
+    def _verify_upgrade_terminal(self):
+        value=load_json(read(self.state/'update-upgrade-terminal.json'));receipt=value.get('command_receipt')
+        require(value.get('schema_version')==1 and value.get('transaction_id')==self.intent['transaction_id'] and
+            value.get('execution_sha256')==sha(read(self.package/'site/execution.json')) and
+            value.get('upgrade_sha256')==sha(read(self.new/'backend/upgrade.sh')),'UPGRADE_TERMINAL_BINDING_CHANGED')
+        require(isinstance(receipt,dict) and set(receipt)=={'path','sha256'},'UPGRADE_TERMINAL_RECEIPT_REQUIRED')
+        path=Path(receipt['path']);relative=path.relative_to(self.state)
+        require(len(relative.parts)==3 and relative.parts[0]=='commands' and relative.parts[2]=='result.json' and
+            re.fullmatch('[a-f0-9]{32}',relative.parts[1]) and sha(read(path))==receipt['sha256'],'UPGRADE_TERMINAL_RECEIPT_CHANGED')
+        result=load_json(read(path));intent=load_json(read(path.parent/'intent.json'))
+        expected=['bash','-c','cd "$1"; shift; exec "$@"','deployment-role',str(self.new/'backend'),'./upgrade.sh']
+        require(intent.get('argv')==expected and type(result.get('exit')) is int and result['exit']>=0 and not result.get('timed_out') and
+            file_sha(path.parent/'stdout',0)==result.get('stdout_sha256') and file_sha(path.parent/'stderr',0)==result.get('stderr_sha256'),
+            'UPGRADE_CHILD_TERMINATION_NOT_PROVEN')
+        process=load_json(read(path.parent/'process.json'));session=process.get('pid')
+        require(type(session) is int and session>0,'UPGRADE_PROCESS_IDENTITY_REQUIRED')
+        for candidate in Path('/proc').glob('[0-9]*/stat'):
+            try:fields=candidate.read_text().rsplit(')',1)[1].split()
+            except FileNotFoundError:continue
+            require(len(fields)>3 and int(fields[3])!=session,'UPGRADE_PROCESS_SESSION_STILL_ALIVE')
+        return value
+
+    def _forward_observe(self,strategy):
+        self._object_endpoint_guard()
+        # --rm migration children must have actually gone away. A disconnected
+        # Docker CLI plus a live one-off container is an uncertain SQL outcome.
+        pending=self.command(['docker','ps','-aq','--filter','label=com.docker.compose.project=darshan-'+self.site+'-backend',
+            '--filter','label=com.docker.compose.oneoff=True']).split()
+        require(not pending,'UNRESOLVED_BACKEND_ONEOFF_CHILD_NO_FORWARD_RECOVERY')
+        for directory in (self.state/'commands').iterdir():
+            require(directory.is_dir() and (directory/'result.json').is_file(),'UNRESOLVED_COMMAND_CHILD_NO_FORWARD_RECOVERY')
+        deadline=strategy['probe_deadline_ms'];deadline_ns=time.monotonic_ns()+deadline*1000000
+        output=self._role(self.new,'backend','docker','compose','--env-file','.env.production','-f','docker-compose.yml',
+            'run','--rm','--no-deps','-T','api','node','-e',production_probe_source(strategy['object_bounds'],
+                {'site':self.site,'release':self.new.name,'role_manifest_sha256':sha(read(self.new/'backend/ROLE_MANIFEST.sha256'))},deadline_ns),
+            _timeout_seconds=deadline/1000)
+        require(len(output.encode())<=4*1024*1024,'FORWARD_OBSERVATION_TOO_LARGE')
+        value=load_json(output.encode());original=self._baseline()['database']['database']
+        validate_observation(value,strategy,{key:original[key] for key in ('name','oid','owner')})
+        actual=validate_and_fingerprint(value.pop('complete_catalog_raw'),expected_database=original['name'],expected_owner=original['owner'],expected_oid=original['oid'])
+        validate_complete_fingerprint(actual,strategy,self._baseline()['database'],value['migration_plan'])
+        value['complete_database_fingerprint']=actual
+        return value
+
+    def _forward_steps(self):
+        steps=ReplacementTransaction.EXECUTION_STEPS['update']
+        return ('CONFIRM_MIGRATIONS','BACKEND_START')+steps[steps.index('UPGRADE_BACKEND')+1:]
+
+    def _forward_record(self,path):
+        value=load_json(read(path));body=dict(value);digest=body.pop('sha256',None)
+        require(digest==canonical_sha256(body),'FORWARD_DURABLE_RECORD_CHECKSUM_CHANGED')
+        return value
+
+    def _forward_recovery_progress(self,record):
+        initial=self.state/'forward-recovery-admitted.json'
+        if not initial.exists():
+            pending=self.state/'forward-recovery-read-only.intent.json'
+            if not pending.exists():return None
+            value=load_json(read(pending));strategy=self._forward_strategy();self._verify_upgrade_terminal()
+            self._update_object_baseline(record)
+            require(value.get('transaction_id')==self.intent['transaction_id'] and value.get('baseline_sha256')==record['baseline_sha256'] and
+                value.get('strategy_sha256')==canonical_sha256(strategy) and
+                value.get('upgrade_terminal_sha256')==sha(read(self.state/'update-upgrade-terminal.json')),
+                'FORWARD_READ_ONLY_ADMISSION_BINDING_CHANGED')
+            require(not any(self.state.glob('forward-*.intent.json')) or
+                list(self.state.glob('forward-*.intent.json'))==[pending],'FORWARD_EFFECT_INTENT_PREVENTS_READ_ONLY_RETRY')
+            return {'schema_version':1,'kind':'FORWARD_READ_ONLY_ADMISSION_RETRY','transaction_id':self.intent['transaction_id'],
+                'baseline_sha256':record['baseline_sha256'],'read_only_intent_sha256':sha(read(pending))}
+        value=self._forward_record(initial);strategy=self._forward_strategy();self._verify_upgrade_terminal();self._update_object_baseline(record)
+        require(value.get('transaction_id')==self.intent['transaction_id'] and value.get('baseline_sha256')==record['baseline_sha256'] and
+            value.get('strategy_sha256')==canonical_sha256(strategy),'FORWARD_RECOVERY_ADMISSION_CHANGED')
+        hashes={initial.name:sha(read(initial))};commands=[]
+        for step in self._forward_steps():
+            start=self.state/('forward-'+step+'.intent.json');end=self.state/('forward-'+step+'.receipt.json')
+            if start.exists() and not end.exists():return None
+            if end.exists():
+                require(start.exists(),'FORWARD_RECEIPT_WITHOUT_INTENT')
+                done=self._forward_record(end);require(done.get('binding')==value['binding'] and done.get('step')==step,
+                    'FORWARD_RECOVERY_STEP_BINDING_CHANGED')
+                for command in done['command_receipts']:self._verify_command_receipt(command);commands.append(command)
+                hashes[start.name]=sha(read(start));hashes[end.name]=sha(read(end))
+        return {'schema_version':1,'kind':'APPROVED_NEW_RELEASE_FORWARD_CONTINUATION','transaction_id':self.intent['transaction_id'],
+            'baseline_sha256':record['baseline_sha256'],'receipt_sha256':hashes,'completed_commands':commands}
+
+    def _recover_update_forward(self,record):
+        require(self.held and record['operation']=='update' and record['database_mutation_started'],'UPDATE_FORWARD_RECOVERY_ONLY')
+        strategy=self._forward_strategy();attempt=self._verify_upgrade_terminal()
+        object_baseline=self._update_object_baseline(record)
+        metadata=self.publisher.status(self.site)
+        require(metadata['phase'] in ('PREPARED','PUBLISHING','COMMITTED') and
+            (metadata['fenced'] is True or metadata['phase']=='COMMITTED'),'FORWARD_EXISTING_MAINTENANCE_FENCE_REQUIRED')
+        origin=record.get('recovery_origin_last_effect')
+        require(origin and origin!='EXEC_RECOVERY','ORIGINAL_UPDATE_EFFECT_IDENTITY_REQUIRED')
+        steps=ReplacementTransaction.EXECUTION_STEPS['update'];upgrade=steps.index('UPGRADE_BACKEND')
+        require(all(step in record['completed_steps'] for step in steps[:upgrade]),'PRE_UPGRADE_EFFECT_RECEIPTS_REQUIRED')
+        require(all(self.verify_step_receipt(step,record.get('effect_receipts',{}).get('EXEC_'+step),record)
+            for step in steps[:upgrade]),'PRE_UPGRADE_EFFECT_RECEIPTS_CHANGED')
+        require(origin in {'EXEC_'+step for step in steps[upgrade:]+('FINALIZE_SERVICE',)},'FORWARD_RECOVERY_ORIGIN_REFUSED')
+        # An uncertain later start/stop is never replayed merely because the
+        # migration ledger is complete. Only the terminal upgrade gets the
+        # explicit read-only reconciliation provided by this strategy.
+        origin_step=origin[5:]
+        if origin_step!='UPGRADE_BACKEND':
+            path=self.state/'steps'/(origin_step+'.json')
+            require(path.exists() and self.verify_step_receipt(origin_step,load_json(read(path)),record),
+                'UNCERTAIN_POST_UPGRADE_EFFECT_NO_FORWARD_REPLAY')
+        initial=self.state/'forward-recovery-admitted.json'
+        if not initial.exists():
+            latest=attempt
+            for step in steps[upgrade:]+('FINALIZE_SERVICE',):
+                path=self.state/'steps'/(step+'.json')
+                if path.exists():
+                    candidate=load_json(read(path));require(self.verify_step_receipt(step,candidate,record),'FORWARD_ORIGINAL_STEP_RECEIPT_CHANGED')
+                    latest=candidate
+            self._forward_preserve_receipt(latest)
+            binding={'schema_version':1,'transaction_id':self.intent['transaction_id'],'baseline_sha256':record['baseline_sha256'],
+                'strategy_sha256':canonical_sha256(strategy),'upgrade_terminal_sha256':sha(read(self.state/'update-upgrade-terminal.json'))}
+            self._recovery_once('forward-recovery-read-only.intent.json',binding)
+            self._preflight_image_references()
+            observed=self._forward_observe(strategy)
+            require_objects_preserved(object_baseline['objects'],observed['objects'])
+            admitted=dict(binding,binding=binding,observation=observed,post_owned_containers=self._owned(self._docker()),
+                post_owned_authority=self._authority_snapshot(),post_authority_outbox=self._outbox_snapshot())
+            admitted['sha256']=canonical_sha256(admitted)
+            self._recovery_once(initial.name,admitted)
+        admitted=self._forward_record(initial);binding=admitted['binding']
+        require_objects_preserved(object_baseline['objects'],admitted['observation']['objects'])
+        require(admitted.get('strategy_sha256')==canonical_sha256(strategy) and
+            admitted.get('baseline_sha256')==record['baseline_sha256'] and admitted.get('transaction_id')==self.intent['transaction_id'] and
+            admitted.get('upgrade_terminal_sha256')==sha(read(self.state/'update-upgrade-terminal.json')) and
+            binding=={key:admitted[key] for key in ('schema_version','transaction_id','baseline_sha256','strategy_sha256','upgrade_terminal_sha256')},
+            'FORWARD_RECOVERY_ADMISSION_CHANGED')
+        previous=admitted
+        self._recovery('before-interruption','recover')
+        for step in self._forward_steps():
+            start=self.state/('forward-'+step+'.intent.json');end=self.state/('forward-'+step+'.receipt.json')
+            require(not start.exists() or end.exists(),'UNCERTAIN_FORWARD_EFFECT_NO_REPLAY:'+step)
+            if end.exists():
+                done=self._forward_record(end);require(done.get('binding')==binding and done.get('step')==step,'FORWARD_RECOVERY_STEP_BINDING_CHANGED')
+                for command in done['command_receipts']:self._verify_command_receipt(command)
+                previous=done;continue
+            self._forward_preserve_receipt(previous)
+            metadata=self.publisher.status(self.site)
+            require(metadata['phase'] in ('PREPARED','PUBLISHING','COMMITTED') and
+                (metadata['fenced'] is True or metadata['phase']=='COMMITTED'),'FORWARD_EXISTING_MAINTENANCE_FENCE_REQUIRED')
+            observed=self._forward_observe(strategy);require_objects_preserved(admitted['observation']['objects'],observed['objects'])
+            self._recovery('before-mutation','recover')
+            self._recovery_once(start.name,{'binding':binding,'step':step})
+            before=set((self.state/'commands').iterdir())
+            path=self.state/'steps'/(step+'.json')
+            if step=='CONFIRM_MIGRATIONS':
+                if observed['deployment_run']['last_step']=='MAINTENANCE_STARTED':
+                    self._role(self.new,'backend','./deployment-state.sh','mark','MIGRATIONS_APPLIED')
+            elif step=='BACKEND_START':
+                backend=[item for item in self._owned(self._docker()) if item['role']=='backend']
+                configured=json.loads(self._role(self.new,'backend','docker','compose','--env-file','.env.production','-f','docker-compose.yml','config','--format','json'))
+                complete=({item['service'] for item in backend}==set(configured['services']) and
+                    all(item['working_dir']==str(self.new/'backend') and item['status']=='running' for item in backend))
+                if not complete:
+                    require(not (self.state/'steps/START_MEDIA.json').exists(),'FORWARD_LIVE_BACKEND_RESTART_NOT_ADMITTED')
+                    self._role(self.new,'backend','./start.sh')
+                self._role(self.new,'backend','./health-check.sh')
+                if observed['deployment_run']['status']=='RUNNING':
+                    self._role(self.new,'backend','./deployment-state.sh','mark','BACKEND_READY','--complete')
+            elif path.exists():require(self.verify_step_receipt(step,load_json(read(path)),record),'FORWARD_ORIGINAL_STEP_RECEIPT_CHANGED')
+            else:self.execute_step(step,record)
+            observed=self._forward_observe(strategy);require_objects_preserved(admitted['observation']['objects'],observed['objects'])
+            commands=[]
+            for directory in sorted(set((self.state/'commands').iterdir())-before):
+                terminal={'path':str(directory/'result.json'),'sha256':sha(read(directory/'result.json'))}
+                self._verify_command_receipt(terminal);commands.append(terminal)
+            previous={'binding':binding,'step':step,'command_receipts':commands,'observation':observed,
+                'post_owned_containers':self._owned(self._docker()),'post_owned_authority':self._authority_snapshot(),
+                'post_authority_outbox':self._outbox_snapshot()}
+            previous['sha256']=canonical_sha256(previous)
+            self._recovery_once(end.name,previous)
+        self._forward_preserve_receipt(previous);health=self._health();media=self._media_binding()
+        require(media['release']==self.new.name and media['managed_instance_id']!=self._baseline()['media_binding']['managed_instance_id'],
+            'FORWARD_FRESH_NEW_RELEASE_MEDIA_REQUIRED')
+        result={'status':'PASS','step':'RECOVERY','transaction_id':self.intent['transaction_id'],'data_deleted':False,
+            'scope':'APPROVED_VERIFIED_NEW_RELEASE_FORWARD_COMPLETION','strategy_sha256':canonical_sha256(strategy),
+            'release':self.new.name,'job_storage_preserved':True,'managed_media_instance':media['managed_instance_id'],
+            'migration_replayed':False,'database_restored':False,'object_restore_or_delete_performed':False,
+            'detail':health,'preserved_object_inventory_sha256':canonical_sha256(admitted['observation']['objects']),
+            'pre_sql_object_inventory_sha256':canonical_sha256(object_baseline['objects']),
+            'post_owned_containers':self._owned(self._docker()),'post_owned_authority':self._authority_snapshot(),
+            'post_authority_outbox':self._outbox_snapshot(),'actual_job_execution_acceptance':'NOT RUN','desktop_playback':'NOT RUN'}
+        result['sha256']=canonical_sha256(result);self.write(self.state/'steps/RECOVERY.json',json.dumps(result,sort_keys=True).encode());return result
+
+    def _forward_preserve_receipt(self,value):
+        self._preserve()
+        require_same({'containers':value['post_owned_containers']},{'containers':self._owned(self._docker())})
+        require_same(value['post_owned_authority'],self._authority_snapshot());self._preserve_outbox(value['post_authority_outbox'])
+
+    def needs_recovery_finalization(self,receipt,record):
+        return receipt.get('scope')=='APPROVED_VERIFIED_NEW_RELEASE_FORWARD_COMPLETION' and record['operation']=='update'
+
+    def _forward_service_readback(self):
+        unit=Path('/etc/systemd/system')/('darshan-single-vm-'+self.site+'.service')
+        manager='/opt/darshan/single-vm/'+self.site+'/manage-single-vm.sh'
+        value=dict(line.split('=',1) for line in self.command(['systemctl','show',unit.name,'-p','FragmentPath','-p','ExecStart',
+            '-p','ExecStop','-p','DropInPaths','-p','ActiveState','-p','UnitFileState']).splitlines() if '=' in line)
+        require(value.get('FragmentPath')==str(unit) and value.get('ActiveState')=='active' and value.get('UnitFileState')=='enabled' and
+            all(value.get(field,'').count('path=')==1 and 'path='+manager+' ' in value[field] and
+                'argv[]='+manager+' '+action+' ' in value[field] for field,action in (('ExecStart','start'),('ExecStop','stop'))),
+            'FORWARD_EFFECTIVE_ENABLED_ACTIVE_UNIT_REQUIRED')
+        lines=read(unit).decode().splitlines()
+        require('ExecStart='+manager+' start' in lines and 'ExecStop='+manager+' stop' in lines,'FORWARD_UNIT_MANAGER_BINDING_CHANGED')
+        fence='/var/lib/darshan/single-vm/'+self.site+'/update-maintenance.json'
+        expected=('[Service]\nExecStartPre=/usr/bin/test ! -e '+fence+'\nExecStartPre=/usr/bin/test ! -L '+fence+'\n').encode()
+        names=shlex.split(value.get('DropInPaths',''));required={str(unit.with_name(unit.name+'.d')/'90-deployment.conf')}
+        old_guard=str(unit.with_name(unit.name+'.d')/'50-darshan-update-fence.conf')
+        if old_guard in self._baseline().get('files',{}):required.add(old_guard)
+        require(len(names)==len(set(names)) and required<=set(names),'FORWARD_EFFECTIVE_MAINTENANCE_GUARD_REQUIRED')
+        for name in names:
+            path=Path(name)
+            require(path.parent==unit.with_name(unit.name+'.d') and path.name in ('90-deployment.conf','50-darshan-update-fence.conf') and
+                read(path)==expected,'FORWARD_UNRECOGNIZED_UNIT_DROPIN')
+        metadata=self.publisher.status(self.site)
+        require(metadata['phase']=='COMMITTED' and not metadata['fenced'] and
+            all(metadata['actual_sha256'][key]==item['new_sha256'] and self.publisher._read(self.publisher.targets[key])[1]==item['new_mode']
+                for key,item in metadata['files'].items()),'FORWARD_FINAL_METADATA_REQUIRED')
+        return {'effective_unit':value,'unit_sha256':sha(read(unit)),
+            'manager_sha256':sha(read(Path(manager))),'active_release':read(Path('/var/lib/darshan/single-vm')/self.site/'release').decode().strip()}
+
+    def finalize_recovered_execution(self,receipt,record):
+        require(not self.held and self.needs_recovery_finalization(receipt,record),'FORWARD_FINALIZATION_OUTSIDE_GLOBAL_LOCK_REQUIRED')
+        end=self.state/'steps/RECOVERY_FINALIZE.json'
+        if end.exists():return load_json(read(end))
+        intent=self.state/'forward-service-finalization.intent.json';service=self.state/'steps/FINALIZE_SERVICE.json'
+        require(not intent.exists() or service.exists(),'UNCERTAIN_FORWARD_SERVICE_START_NO_REPLAY')
+        if not intent.exists():
+            with self.global_lock():
+                self._forward_preserve_receipt(receipt)
+                self._recovery('before-interruption','recover');self._recovery('before-mutation','recover')
+            self._recovery_once(intent.name,{'transaction_id':self.intent['transaction_id'],'recovery_receipt_sha256':receipt['sha256']})
+        if service.exists():require(self.verify_step_receipt('FINALIZE_SERVICE',load_json(read(service)),record),'FORWARD_SERVICE_RECEIPT_CHANGED')
+        else:self.execute_step('FINALIZE_SERVICE',record)
+        with self.global_lock():
+            service_receipt=load_json(read(service));self._forward_preserve_receipt(service_receipt)
+            health=self._health();require_same(receipt['detail']['database_fingerprint'],health['database_fingerprint'])
+            observation=self._forward_observe(self._forward_strategy());admitted=self._forward_record(self.state/'forward-recovery-admitted.json')
+            require_objects_preserved(self._update_object_baseline(record)['objects'],observation['objects'])
+            require_objects_preserved(admitted['observation']['objects'],observation['objects'])
+            require_same(receipt['detail']['database_fingerprint'],observation['complete_database_fingerprint'])
+            media=self._media_binding();require(media['managed_instance_id']==receipt['managed_media_instance'],'FORWARD_FINALIZATION_MEDIA_IDENTITY_CHANGED')
+            result={'status':'PASS','step':'RECOVERY_FINALIZE','transaction_id':self.intent['transaction_id'],
+                'recovery_receipt_sha256':receipt['sha256'],'service_receipt_sha256':sha(read(service)),
+                'post_service_object_inventory_sha256':canonical_sha256(observation['objects']),
+                'service':self._forward_service_readback(),'post_owned_containers':self._owned(self._docker()),
+                'post_owned_authority':self._authority_snapshot(),'post_authority_outbox':self._outbox_snapshot()}
+            require(result['service']['active_release']==self.new.name,'FORWARD_FINAL_ACTIVE_RELEASE_CHANGED')
+            result['sha256']=canonical_sha256(result);self.write(end,json.dumps(result,sort_keys=True).encode());return result
+
+    def verify_recovery_finalization(self,receipt,record):
+        try:
+            require(self.verify_step_receipt('RECOVERY_FINALIZE',receipt,record),'FORWARD_FINALIZATION_RECEIPT_CHANGED')
+            recovery=record.get('recovery_receipt') or record['effect_receipts']['EXEC_RECOVERY']
+            require(receipt['recovery_receipt_sha256']==recovery['sha256'] and
+                receipt['service_receipt_sha256']==sha(read(self.state/'steps/FINALIZE_SERVICE.json')),'FORWARD_FINALIZATION_BINDING_CHANGED')
+            with (self.global_lock() if not self.held else nullcontext()):
+                self._forward_preserve_receipt(receipt)
+                require_same(receipt['service'],self._forward_service_readback())
+                observation=self._forward_observe(self._forward_strategy());admitted=self._forward_record(self.state/'forward-recovery-admitted.json')
+                require_objects_preserved(self._update_object_baseline(record)['objects'],observation['objects'])
+                require_objects_preserved(admitted['observation']['objects'],observation['objects'])
+                require_same(recovery['detail']['database_fingerprint'],observation['complete_database_fingerprint'])
+            return True
+        except (ContractError,OSError,ValueError,TypeError,KeyError):return False
 
     def _recover_reset(self,record):
         require(self.held,'GLOBAL_LOCK_REQUIRED')
@@ -1197,8 +1602,22 @@ class LinuxExecutionHost(ReplacementActuation):
     def verify_recovered_execution(self,record):
         require(complete_digest(self._baseline())==record['baseline_sha256'],'RECOVERED_ORIGINAL_BASELINE_CHANGED')
         if record['operation'] in ('reset','update'):
-            self.original_operation=record['operation'];health=self._health(self.old);require_same(self._baseline()['database'],health['database_fingerprint'])
             receipt=record.get('recovery_receipt') or record.get('effect_receipts',{}).get('EXEC_RECOVERY')
+            if isinstance(receipt,dict) and receipt.get('scope')=='APPROVED_VERIFIED_NEW_RELEASE_FORWARD_COMPLETION':
+                with (self.global_lock() if not self.held else nullcontext()):
+                    require(record['operation']=='update' and self.verify_recovery_receipt(receipt,record),'FORWARD_FINAL_RECOVERY_RECEIPT_REQUIRED')
+                    final=record.get('recovery_finalization_receipt')
+                    require(isinstance(final,dict) and self.verify_recovery_finalization(final,record),'FORWARD_FINAL_SERVICE_READBACK_REQUIRED')
+                    strategy=self._forward_strategy();require(receipt['strategy_sha256']==canonical_sha256(strategy),'FORWARD_STRATEGY_CHANGED')
+                    observation=self._forward_observe(strategy);admitted=self._forward_record(self.state/'forward-recovery-admitted.json')
+                    require_objects_preserved(admitted['observation']['objects'],observation['objects'])
+                    health=self._health();require_same(receipt['detail']['database_fingerprint'],health['database_fingerprint'])
+                    media=self._media_binding();require(media['release']==self.new.name and media['managed_instance_id']==receipt['managed_media_instance'],
+                        'FORWARD_FINAL_MEDIA_INSTANCE_CHANGED')
+                    return {'status':'PASS','scope':receipt['scope'],'release':self.new.name,'migration_replayed':False,
+                        'database_restored':False,'existing_objects_preserved':True,'systemd_autostart_readback':True,
+                        'actual_job_execution_acceptance':'NOT RUN','staging_acceptance':'NOT RUN','desktop_playback':'NOT RUN'}
+            self.original_operation=record['operation'];health=self._health(self.old);require_same(self._baseline()['database'],health['database_fingerprint'])
             require(self.verify_recovery_receipt(receipt,record),'FINAL_RESET_RECOVERY_RECEIPT_REQUIRED')
             require(self._media_binding()['managed_instance_id']==receipt['managed_media_instance'],'FINAL_FRESH_MEDIA_RECEIPT_CHANGED')
             metadata=self.publisher.status(self.site)
@@ -1240,14 +1659,14 @@ def execute_linux(**kwargs):
             'LINUX_EXECUTION_REQUIRES_PROTECTED_JOURNAL_REVIEW:'+type(error).__name__) from None
 
 
-def completed_catalog_receipt(inventory,intent,descriptor,trust_receipt,execution_hash):
-    candidates=[item for item in inventory.get('journals',[]) if item.get('phase')=='EXECUTION_COMPLETE' and
+def completed_catalog_receipt(inventory,intent,descriptor,trust_receipt,execution_hash,package_path=None):
+    candidates=[item for item in inventory.get('journals',[]) if item.get('phase') in ('EXECUTION_COMPLETE','EXECUTION_RECOVERED') and
         item.get('checksum_verified') is True and item.get('ownership_verified') is True and item.get('original_package_verified') is True and
         item.get('environment')==descriptor['environment'] and item.get('original_manifest_sha256')==trust_receipt['manifest_sha256'] and
         item.get('identity',{}).get('site')==descriptor['site'] and item.get('identity',{}).get('to_release')==descriptor['release'] and
         item.get('identity',{}).get('contract_sha256')==execution_hash and
         (not intent.get('transaction_id') or item.get('transaction_id')==intent['transaction_id']) and
-        (intent['action'] in ('verify','status','resume') or item.get('operation')==intent['action']) and
+        (intent['action'] in ('verify','status','resume','recover') or item.get('operation')==intent['action']) and
         (not intent.get('from_release') or item.get('identity',{}).get('from_release')==intent['from_release'])]
     if len(candidates)!=1:return None
     selected=candidates[0];tx=selected['transaction_id']
@@ -1255,15 +1674,88 @@ def completed_catalog_receipt(inventory,intent,descriptor,trust_receipt,executio
     state=Path('/var/lib/darshan/single-vm')/descriptor['site']/'lifecycle-transactions'/tx
     journal=read(state/'journal.json');record=load_json(journal);checksum=record.pop('sha256',None)
     require(sha(journal)==selected.get('journal_sha256') and canonical_sha256(record)==checksum and
-        record.get('phase')=='EXECUTION_COMPLETE' and record.get('identity')==selected['identity'],
+        record.get('phase')==selected['phase'] and record.get('identity')==selected['identity'],
         'COMPLETED_JOURNAL_BINDING_CHANGED')
-    receipt=load_json(read(state/'steps/VERIFY_COHORT.json'));body=dict(receipt);digest=body.pop('sha256',None)
-    require(digest==canonical_sha256(body) and receipt.get('status')=='PASS' and receipt.get('step')=='VERIFY_COHORT' and
-        receipt.get('transaction_id')==tx and record.get('effect_receipts',{}).get('EXEC_VERIFY_COHORT')==receipt and
-        'VERIFY_COHORT' in record.get('completed_steps',[]),'COMPLETED_CATALOG_RECEIPT_BINDING_CHANGED')
+    if record['phase']=='EXECUTION_COMPLETE':
+        receipt=load_json(read(state/'steps/VERIFY_COHORT.json'));body=dict(receipt);digest=body.pop('sha256',None)
+        require(digest==canonical_sha256(body) and receipt.get('status')=='PASS' and receipt.get('step')=='VERIFY_COHORT' and
+            receipt.get('transaction_id')==tx and record.get('effect_receipts',{}).get('EXEC_VERIFY_COHORT')==receipt and
+            'VERIFY_COHORT' in record.get('completed_steps',[]),'COMPLETED_CATALOG_RECEIPT_BINDING_CHANGED')
+    else:
+        receipt=load_json(read(state/'steps/RECOVERY.json'))
+        if receipt.get('scope')!='APPROVED_VERIFIED_NEW_RELEASE_FORWARD_COMPLETION':return None
+        require(package_path is not None and record.get('operation')=='update' and record.get('environment')==descriptor['environment'] and
+            record.get('original_manifest_sha256')==trust_receipt['manifest_sha256'] and
+            record.get('original_package')==str(Path(package_path)),'FORWARD_COMPLETED_PACKAGE_BINDING_CHANGED')
+        def bound(value,step):
+            body=dict(value);digest=body.pop('sha256',None)
+            require(digest==canonical_sha256(body) and value.get('status')=='PASS' and value.get('step')==step and
+                value.get('transaction_id')==tx,'FORWARD_COMPLETED_RECEIPT_BINDING_CHANGED')
+        bound(receipt,'RECOVERY')
+        require(record.get('recovery_receipt')==receipt==record.get('effect_receipts',{}).get('EXEC_RECOVERY') and
+            receipt.get('release')==descriptor['release'] and receipt.get('migration_replayed') is False and
+            receipt.get('database_restored') is False,'FORWARD_COMPLETED_RECEIPT_BINDING_CHANGED')
+        final=load_json(read(state/'steps/RECOVERY_FINALIZE.json'));bound(final,'RECOVERY_FINALIZE')
+        service_raw=read(state/'steps/FINALIZE_SERVICE.json');service=load_json(service_raw);bound(service,'FINALIZE_SERVICE')
+        require(record.get('recovery_finalization_receipt')==final and final.get('recovery_receipt_sha256')==receipt['sha256'] and
+            final.get('service_receipt_sha256')==sha(service_raw) and final.get('service',{}).get('active_release')==descriptor['release'],
+            'FORWARD_COMPLETED_FINALIZATION_REQUIRED')
+        package=Path(package_path);name='site/update-forward-recovery.json';raw=read(package/name)
+        entries={name:digest for digest,name in (line.split('  ',1) for line in read(package/'checksums/PACKAGE_SHA256SUMS.txt').decode().splitlines())}
+        require(entries.get(name)==sha(raw),'FORWARD_COMPLETED_STRATEGY_NOT_MANIFESTED')
+        strategy=validate_strategy(load_json(raw),descriptor=descriptor,transaction_id=tx,from_release=selected['identity']['from_release'],execution_sha256=execution_hash)
+        require(receipt.get('strategy_sha256')==canonical_sha256(strategy),'FORWARD_COMPLETED_STRATEGY_CHANGED')
     fingerprint=receipt.get('detail',{}).get('database_fingerprint')
     require(isinstance(fingerprint,dict) and fingerprint.get('status')=='PASS','COMPLETED_CATALOG_RECEIPT_REQUIRED')
+    if record['phase']=='EXECUTION_RECOVERED':
+        require(fingerprint.get('schema_sha256')==strategy['complete_schema_sha256'],'FORWARD_COMPLETED_COMPLETE_CATALOG_PIN_MISMATCH')
     return fingerprint
+
+
+def interrupted_update_catalog(host,inventory,intent,trust_receipt,package,entries):
+    """Corroborate an exact pending managed transaction without a probe/runtime.
+
+    Locked recovery subsequently repeats the image's canonical verifier and the
+    independent recovery-evidence gates. This read-only branch permits reaching
+    that verifier after SQL changed the installed-old compatibility fingerprint.
+    Pre-SQL update/reset instead require the unchanged original fingerprint.
+    """
+    if intent['action']!='recover':return None
+    candidates=[item for item in inventory.get('journals',[]) if item.get('transaction_id')==intent.get('transaction_id')]
+    if len(candidates)!=1 or candidates[0].get('phase') in ('EXECUTION_COMPLETE','EXECUTION_RECOVERED'):return None
+    selected=candidates[0];identity=selected.get('identity',{})
+    require(all(selected.get(key) is True for key in ('checksum_verified','ownership_verified','original_package_verified')) and
+        selected.get('environment')==host.descriptor['environment'] and selected.get('original_manifest_sha256')==trust_receipt['manifest_sha256'] and
+        isinstance(identity,dict) and set(identity)=={'transaction_id','site','from_release','to_release','contract_sha256'} and
+        identity['transaction_id']==intent.get('transaction_id') and identity['site']==host.site and identity['to_release']==host.descriptor['release'] and
+        identity['contract_sha256']==sha(read(package/'site/execution.json')) and
+        re.fullmatch('[A-Za-z0-9][A-Za-z0-9._-]{0,100}',identity['transaction_id']) and
+        re.fullmatch('[A-Za-z0-9][A-Za-z0-9._-]{0,127}',identity['from_release']), 'READONLY_PENDING_UPDATE_IDENTITY_REQUIRED')
+    state=Path('/var/lib/darshan/single-vm')/host.site/'lifecycle-transactions'/identity['transaction_id']
+    raw=read(state/'journal.json');record=load_json(raw);body=dict(record);checksum=body.pop('sha256',None)
+    require(sha(raw)==selected.get('journal_sha256') and canonical_sha256(body)==checksum and record.get('schema_version')==2 and
+        record.get('identity')==identity and record.get('phase')==selected['phase'] and record.get('environment')==host.descriptor['environment'] and
+        record.get('original_manifest_sha256')==trust_receipt['manifest_sha256'] and record.get('original_package')==str(package),
+        'READONLY_PENDING_UPDATE_JOURNAL_BINDING_CHANGED')
+    if record.get('operation') not in ('update','reset'):return None
+    require(type(record.get('database_mutation_started')) is bool,'READONLY_PENDING_DATABASE_PHASE_REQUIRED')
+    if record['operation']=='reset' and record['database_mutation_started']:return None
+    host.state=state;host.old=Path('/opt/darshan')/identity['from_release'];host.package=package
+    host.intent=dict(intent,from_release=identity['from_release']);host.trust=trust_receipt
+    host.manifest_entries=entries;host.signed_names=set(entries)
+    host.revalidate_recovery(record)
+    if record['database_mutation_started'] is False:
+        fingerprint=host._database();require_same(host._baseline()['database'],fingerprint)
+        return {'fingerprint':fingerprint,'scope':'EXACT_PRE_SQL_MANAGED_CATALOG_ONLY_REQUIRES_LOCKED_RECOVERY'}
+    host._authenticate_role(host.new,'backend');host._verify_upgrade_terminal();host._update_object_baseline(record)
+    require(not host.command(['docker','ps','-aq','--filter','label=com.docker.compose.project=darshan-'+host.site+'-backend',
+        '--filter','label=com.docker.compose.oneoff=True']).split(),'READONLY_PENDING_MIGRATION_CHILD_STILL_PRESENT')
+    strategy=host._forward_strategy();fingerprint=host._database()
+    ledger=fingerprint['ledger']
+    manifest=sha('\n'.join(row['migration_id']+':'+row['checksum_sha256'] for row in sorted(ledger,key=lambda row:row['migration_id'])).encode())
+    require(manifest==strategy['migration_manifest_sha256'],'READONLY_PENDING_NEW_MIGRATION_MANIFEST_NOT_COMPLETE')
+    validate_complete_fingerprint(fingerprint,strategy,host._baseline()['database'],{'applied':ledger})
+    return {'fingerprint':fingerprint,'scope':'EXACT_POST_SQL_UPDATE_CATALOG_ONLY_REQUIRES_LOCKED_RECOVERY'}
 
 
 def inspect_linux_admission(*,package_path,intent,descriptor,inventory,trust_receipt):
@@ -1304,6 +1796,18 @@ def inspect_linux_admission(*,package_path,intent,descriptor,inventory,trust_rec
             require(completed.returncode==0,'READONLY_LINUX_CORROBORATION_COMMAND_FAILED')
             return completed.stdout.decode()
         host.command=command;host._required=require;host._read_protected=read
+        pending=interrupted_update_catalog(host,inventory,intent,trust_receipt,package,entries)
+        if pending is not None:
+            result['database']={'state':'present','storage_ownership_verified':True,'ownership_verified':True,'catalog_verified':True,
+                'migration_ledger_verified':True,'schema_version':None,'fingerprint':pending['fingerprint'],
+                'schema_version_source':pending['scope'],
+                'source':'ACTUAL_STRICT_TLS_READ_ONLY_POSTGRESQL_CATALOG'}
+            result['authority']={'state':'present','binding_verified':True,'scope':'ORIGINAL_JOURNAL_PRESERVED_AUTHORITY_INPUTS'}
+            result['blockers']=[item for item in result.get('blockers',[]) if item not in allowed]
+            result['classification']='INTERRUPTED'
+            result['linux_admission']={'status':'PASS','scope':pending['scope'],
+                'runtime_actions_enabled':False,'target_operations_performed':False}
+            return result
         for role in ROLES:host._authenticate_role(host.old,role)
         own=host._owned(host._docker())
         require({item['role'] for item in own}==set(ROLES) and
@@ -1340,7 +1844,7 @@ def inspect_linux_admission(*,package_path,intent,descriptor,inventory,trust_rec
             require(path.parent==unit.with_name(unit.name+'.d') and path.name in ('90-deployment.conf','50-darshan-update-fence.conf') and
                     read(path)==expected,'UNRECOGNIZED_INSTALLED_UNIT_DROPIN')
         fingerprint=host._database();mapping=execution.get('database_compatibility')
-        final=completed_catalog_receipt(inventory,intent,descriptor,trust_receipt,result['execution_contract_sha256'])
+        final=completed_catalog_receipt(inventory,intent,descriptor,trust_receipt,result['execution_contract_sha256'],package_path)
         if final is not None:require_same(final,fingerprint)
         else:
             require(isinstance(mapping,dict) and set(mapping)=={'from_release','schema_version','schema_sha256','ledger_sha256'} and
