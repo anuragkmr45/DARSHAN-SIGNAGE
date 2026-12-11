@@ -1,0 +1,110 @@
+name: ${COMPOSE_PROJECT_NAME}
+
+x-darshan-log: &darshan-log
+  logging:
+    driver: local
+    options:
+      max-size: ${CONTAINER_LOG_MAX_SIZE}
+      max-file: ${CONTAINER_LOG_MAX_FILES}
+
+x-exporter-resources: &exporter-resources
+  cpus: ${EXPORTER_CPU_LIMIT}
+  mem_limit: ${EXPORTER_MEMORY_LIMIT}
+  pids_limit: ${EXPORTER_PIDS_LIMIT}
+
+services:
+  media:
+    image: ${MEDIA_IMAGE}
+    pull_policy: never
+    restart: "no"
+    user: "1000:1000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    <<: *darshan-log
+    cpus: ${MEDIA_CPU_LIMIT}
+    mem_limit: ${MEDIA_MEMORY_LIMIT}
+    # The supervisor and SFU share a hard liveness budget. Swapping their
+    # anonymous pages to disk can stall heartbeat processing beyond that budget.
+    # Keep the existing RAM cap and fail closed on exhaustion, rather than
+    # silently extending deadlines through swap.
+    memswap_limit: ${MEDIA_MEMORY_LIMIT}
+    cgroup_parent: darshanmedia.slice
+    pids_limit: ${MEDIA_PIDS_LIMIT}
+    labels:
+      com.darshan.media.managed: "1"
+      com.darshan.media.role: media-node
+      com.darshan.media.instance: ${DARSHAN_MEDIA_NODE_INSTANCE_ID:-unprepared}
+    environment:
+      NODE_ENV: production
+      DARSHAN_MEDIA_AUTHORITY_MODE: backend
+      DARSHAN_MEDIA_AUTHORITY_FILE: /private/authority.json
+      DARSHAN_MEDIA_CONTROL_SECRET_FILE: /private/control-secret
+      DARSHAN_MEDIA_BACKEND_AUTHORITY_URL: https://${BACKEND_PRIVATE_HOST}:${API_HOST_PORT}/api/v1/internal/live-authority
+      DARSHAN_MEDIA_BACKEND_CA_FILE: /private/site-ca.crt
+      DARSHAN_MEDIA_TLS_CERT_FILE: /private/media.crt
+      DARSHAN_MEDIA_TLS_KEY_FILE: /private/media.key
+      DARSHAN_MEDIA_SIGNAL_URL: wss://${MEDIA_PRIVATE_HOST}:${MEDIA_SIGNAL_PORT}
+      DARSHAN_MEDIA_ALLOWED_ORIGINS: ${CMS_PUBLIC_ORIGIN},null,file://
+      DARSHAN_MEDIA_CONTROL_HOST: 0.0.0.0
+      DARSHAN_MEDIA_CONTROL_PORT: ${MEDIA_CONTROL_PORT}
+      DARSHAN_MEDIA_SIGNAL_HOST: 0.0.0.0
+      DARSHAN_MEDIA_SIGNAL_PORT: ${MEDIA_SIGNAL_PORT}
+      DARSHAN_MEDIA_SFU_URL: http://127.0.0.1:18781
+      DARSHAN_MEDIA_SFU_CONFIG_FILE: /private/livekit.yaml
+      # LiveKit shares bind_addresses across API and RTC; API port 18781 is not published.
+      DARSHAN_MEDIA_SFU_CONTAINER_WILDCARD_BIND: "true"
+      DARSHAN_MEDIA_NODE_INSTANCE_ID: ${DARSHAN_MEDIA_NODE_INSTANCE_ID:-unprepared}
+      DARSHAN_MEDIA_SUPERVISOR_STATE_FILE: /run/darshan-media-watchdog/supervisor.json
+      DARSHAN_MEDIA_HOST_LEASE_FILE: /run/darshan-media-host-lease/lease.json
+      LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:-}
+      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:-}
+    ports:
+      - "${MEDIA_BIND_ADDRESS}:${MEDIA_CONTROL_PORT}:${MEDIA_CONTROL_PORT}/tcp"
+      - "${MEDIA_BIND_ADDRESS}:${MEDIA_SIGNAL_PORT}:${MEDIA_SIGNAL_PORT}/tcp"
+      - "${MEDIA_BIND_ADDRESS}:${MEDIA_RTC_TCP_PORT}:${MEDIA_RTC_TCP_PORT}/tcp"
+      - "${MEDIA_BIND_ADDRESS}:${MEDIA_RTC_UDP_PORT}:${MEDIA_RTC_UDP_PORT}/udp"
+    volumes:
+      - ${PRIVATE_ROOT}/media:/private:ro
+      - ${MEDIA_HEARTBEAT_DIRECTORY:-/run/darshan-media-watchdog/unprepared}:/run/darshan-media-watchdog
+      - ${MEDIA_HOST_LEASE_DIRECTORY:-/run/darshan-media-host-lease/unprepared}:/run/darshan-media-host-lease:ro
+    tmpfs:
+      - /tmp:mode=1777,size=32m
+
+  node-exporter:
+    image: ${NODE_EXPORTER_IMAGE}
+    pull_policy: never
+    restart: unless-stopped
+    <<: [*darshan-log, *exporter-resources]
+    command:
+      - --path.rootfs=/host
+      - --collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)
+    pid: host
+    volumes:
+      - /:/host:ro
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  metrics-gateway:
+    image: ${NGINX_IMAGE}
+    pull_policy: never
+    restart: unless-stopped
+    user: "1000:1000"
+    <<: [*darshan-log, *exporter-resources]
+    depends_on:
+      - node-exporter
+    ports:
+      - "${MEDIA_BIND_ADDRESS}:${METRICS_GATEWAY_HOST_PORT}:9443"
+    volumes:
+      - ./metrics-gateway.conf:/etc/nginx/nginx.conf:ro
+      - ${PRIVATE_ROOT}/media/media.crt:/etc/darshan/tls/server.crt:ro
+      - ${PRIVATE_ROOT}/media/media.key:/etc/darshan/tls/server.key:ro
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777
+      - /var/cache/nginx:uid=1000,gid=1000,mode=0700,size=16m
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]

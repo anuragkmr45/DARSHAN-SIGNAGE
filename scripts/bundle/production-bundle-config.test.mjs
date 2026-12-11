@@ -413,7 +413,7 @@ test('production PDF runtime and upload settings are emitted by generated artifa
     assembler.indexOf('write_load_images_script "$PROD_DATA_DIR/load-images.sh"', cmsNginxStart),
   )
   const sharedCmsTemplate = fs.readFileSync(repoPath('deploy/shared/cms-nginx.default.conf.template'), 'utf8')
-  const productionCmsTemplate = fs.readFileSync(repoPath('deploy/production/docker/cms/nginx/default.conf.template'), 'utf8')
+  const productionCmsTemplate = fs.readFileSync(repoPath('deployment/assets/cms/nginx/default.conf.template'), 'utf8')
   const bundleConfig = fs.readFileSync(repoPath('scripts/bundle/production-bundle-config.mjs'), 'utf8')
   const serverPackage = fs.readFileSync(repoPath('scripts/export/package-server.sh'), 'utf8')
   const standaloneWorker = serverPackage.slice(
@@ -514,7 +514,7 @@ test('production MinIO image is built from one pinned official source revision',
   const packageServer = fs.readFileSync(repoPath('scripts/export/package-server.sh'), 'utf8')
   const assembler = fs.readFileSync(repoPath('scripts/bundle/assemble-runtime-bundle.sh'), 'utf8')
   const imageBuilder = fs.readFileSync(repoPath('scripts/export/build-minio-image.sh'), 'utf8')
-  const dockerfile = fs.readFileSync(repoPath('deploy/production/docker/minio/Dockerfile'), 'utf8')
+  const dockerfile = fs.readFileSync(repoPath('deployment/assets/minio/Dockerfile'), 'utf8')
   const verifier = fs.readFileSync(repoPath('scripts/verify/validate-source-free-production-bundle.sh'), 'utf8')
 
   const image = 'darshan-minio:RELEASE.2025-10-15T17-29-55Z'
@@ -728,7 +728,8 @@ test('authoritative backend role keeps restart separate from install, upgrade, a
     assert.match(script, /\.\/verify-role\.sh[\s\S]*\.\/compatibility-check\.sh[\s\S]*\.\/load-images\.sh --verify-loaded[\s\S]*\.\/wait-dependencies\.sh/)
   }
   assert.match(adoption, /DARSHAN_BACKUP_MANIFEST/)
-  assert.match(upgrade, /production:preflight:sso[\s\S]*up -d --force-recreate/)
+  assert.match(upgrade, /\.\/upgrade-preflight\.sh[\s\S]*production:db:migrate[\s\S]*up -d --force-recreate/)
+  assert.doesNotMatch(upgrade, /production:preflight:sso/)
   assert.match(adoption, /A regular restore-verified backup manifest is required/)
   assert.match(adoption, /! -L "\\\$DARSHAN_BACKUP_MANIFEST"/)
   assert.match(adoption, /db:adopt/)

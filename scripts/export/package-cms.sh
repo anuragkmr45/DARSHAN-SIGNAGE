@@ -118,7 +118,7 @@ cp "$TEMPLATE_SOURCE" "$NGINX_DIR/default.conf.template"
 cp -R "$PLATFORM_ROOT/deploy/shared/observability/grafana" "$OBSERVABILITY_DIR/grafana"
 mkdir -p "$OBSERVABILITY_DIR/environments"
 cp -R "$PLATFORM_ROOT/deploy/qa/observability" "$OBSERVABILITY_DIR/environments/qa"
-cp -R "$PLATFORM_ROOT/deploy/production/docker/observability" "$OBSERVABILITY_DIR/environments/production"
+cp -R "$PLATFORM_ROOT/deployment/assets/observability" "$OBSERVABILITY_DIR/environments/production"
 
 cat > "$OUTPUT_DIR/docker-compose.yml" <<'EOF'
 services:

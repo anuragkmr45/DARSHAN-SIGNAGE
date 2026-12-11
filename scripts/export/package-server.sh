@@ -66,7 +66,7 @@ SERVER_REPO_DIR="${SERVER_REPO_DIR:-$PLATFORM_ROOT/darshan-server}"
 OUTPUT_BASE="${OUTPUT_BASE:-$PLATFORM_ROOT/out}"
 BACKEND_IMAGE_REF="${BACKEND_IMAGE_REF:-darshan-server-export:$RELEASE_ID}"
 BACKUP_IMAGE_REF="${BACKUP_IMAGE_REF:-darshan-simple-backup:$RELEASE_ID}"
-BACKUP_BUILD_DIR="${BACKUP_BUILD_DIR:-$PLATFORM_ROOT/deploy/production/docker/backup}"
+BACKUP_BUILD_DIR="${BACKUP_BUILD_DIR:-$PLATFORM_ROOT/deployment/assets/backup}"
 POSTGRES_IMAGE="${POSTGRES_IMAGE:-postgres:15-alpine}"
 DEFAULT_MINIO_IMAGE="darshan-minio:RELEASE.2025-10-15T17-29-55Z"
 MINIO_IMAGE="${MINIO_IMAGE:-$DEFAULT_MINIO_IMAGE}"
@@ -327,7 +327,7 @@ cp -R "$PLATFORM_ROOT/deploy/shared/observability/alertmanager" "$OBSERVABILITY_
 cp -R "$PLATFORM_ROOT/deploy/shared/observability/exporters" "$OBSERVABILITY_DIR/exporters"
 mkdir -p "$OBSERVABILITY_DIR/environments"
 cp -R "$PLATFORM_ROOT/deploy/qa/observability" "$OBSERVABILITY_DIR/environments/qa"
-cp -R "$PLATFORM_ROOT/deploy/production/docker/observability" "$OBSERVABILITY_DIR/environments/production"
+cp -R "$PLATFORM_ROOT/deployment/assets/observability" "$OBSERVABILITY_DIR/environments/production"
 
 cat > "$OUTPUT_DIR/init-env.sh" <<'EOF'
 #!/usr/bin/env bash

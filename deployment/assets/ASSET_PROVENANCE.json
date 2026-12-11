@@ -1,0 +1,275 @@
+{
+  "schemaVersion": 1,
+  "kind": "darshan.canonical-assets.provenance.v1",
+  "sourceCommit": "f1d566b49da39dad5fb1949a2d6a2c6b749a3fe9",
+  "policy": "Byte-identical copies; originals retained. Only tracked runtime assets copied; site environments and private keys excluded.",
+  "migrated": [
+    {
+      "legacyPath": "deploy/production/docker/backup/Dockerfile",
+      "canonicalPath": "deployment/assets/backup/Dockerfile",
+      "sha256": "daf920b2f5ecd598ece84cc351efe89f1eba1a2dc5b6eb7a8c59ef526804d4c7"
+    },
+    {
+      "legacyPath": "deploy/production/docker/backup/check-capacity.sh",
+      "canonicalPath": "deployment/assets/backup/check-capacity.sh",
+      "sha256": "38f1b89d8f50d97447135161e7e108d1ed313212256c3d7999d168b0baf196f1"
+    },
+    {
+      "legacyPath": "deploy/production/docker/backup/run-backup.sh",
+      "canonicalPath": "deployment/assets/backup/run-backup.sh",
+      "sha256": "c1c162692c271ec829b30f67fbe171724ad1ac068bed96694f0b80fde4599ce0"
+    },
+    {
+      "legacyPath": "deploy/production/docker/cms/nginx/default.conf.template",
+      "canonicalPath": "deployment/assets/cms/nginx/default.conf.template",
+      "sha256": "acf22046a412778421e2dc6c7d5f999de2123875412b12ffc89291f616fd3b8e"
+    },
+    {
+      "legacyPath": "deploy/production/media/backend-live-runtime.sh",
+      "canonicalPath": "deployment/assets/media/backend-live-runtime.sh",
+      "sha256": "05e401aab0db6e18e06d37d77470851577208cbdf1787be519ca9e7f268e2068"
+    },
+    {
+      "legacyPath": "deploy/production/media/darshanmedia.slice",
+      "canonicalPath": "deployment/assets/media/darshanmedia.slice",
+      "sha256": "73927de995d8a0804629ebb7aa261b30414a81c814d26919399650ed84ff90d1"
+    },
+    {
+      "legacyPath": "deploy/production/media/docker-compose.yml",
+      "canonicalPath": "deployment/assets/media/docker-compose.yml",
+      "sha256": "2292504982cdbf7fb7846801a4110fd8d225348fb56184ab5d3c32718e53a1f6"
+    },
+    {
+      "legacyPath": "deploy/production/media/health-check.sh",
+      "canonicalPath": "deployment/assets/media/health-check.sh",
+      "sha256": "a442404070a0b5d56f29a93299ba865ed8e0056d40fc3ae95d77b8294fdd3ac6"
+    },
+    {
+      "legacyPath": "deploy/production/media/host-witness.py",
+      "canonicalPath": "deployment/assets/media/host-witness.py",
+      "sha256": "a81d5f068b17022579e7bfffa3e2966bc3a1d0da92487cf653da62b9ff403dd6"
+    },
+    {
+      "legacyPath": "deploy/production/media/media-health.py",
+      "canonicalPath": "deployment/assets/media/media-health.py",
+      "sha256": "ab1b611942ff0d7e3285425f3f1695eb868cbd696d0b5a65ca0b9becd654d56d"
+    },
+    {
+      "legacyPath": "deploy/production/media/preflight.sh",
+      "canonicalPath": "deployment/assets/media/preflight.sh",
+      "sha256": "510be989ee1ac54b8c6289fa7fd794c771aa9b969b574bc43cbd8d19eb534484"
+    },
+    {
+      "legacyPath": "deploy/production/media/prepare-host.sh",
+      "canonicalPath": "deployment/assets/media/prepare-host.sh",
+      "sha256": "1f292245a799d46770c4b48df9ff07da74e07a128d156df3e26bb417fc5e4c0f"
+    },
+    {
+      "legacyPath": "deploy/production/media/provision-private.py",
+      "canonicalPath": "deployment/assets/media/provision-private.py",
+      "sha256": "ab5d29e8e77544aab4f52d7f806da9007b4e3192b0308b81e15082acebcf29fb"
+    },
+    {
+      "legacyPath": "deploy/production/media/start.sh",
+      "canonicalPath": "deployment/assets/media/start.sh",
+      "sha256": "9baf9b8649aff78c35e6c5bccabfa591939f29840de4ba1217290c145d0dd8d5"
+    },
+    {
+      "legacyPath": "deploy/production/media/stop.sh",
+      "canonicalPath": "deployment/assets/media/stop.sh",
+      "sha256": "f0cbf3493272d0cb04406520b6215905716c9f5cec4a01a39dd23ad096fd8ec9"
+    },
+    {
+      "legacyPath": "deploy/production/media/verify-role.sh",
+      "canonicalPath": "deployment/assets/media/verify-role.sh",
+      "sha256": "ab228aa918698269b00105eed4150a0c543779a536df72b87dc46f6f37751043"
+    },
+    {
+      "legacyPath": "deploy/production/media/watchdog-health.py",
+      "canonicalPath": "deployment/assets/media/watchdog-health.py",
+      "sha256": "a5bbda87e2795f23280639de1055dbc8bbec477148d867aa18cece0dead3b7e5"
+    },
+    {
+      "legacyPath": "deploy/production/docker/minio/Dockerfile",
+      "canonicalPath": "deployment/assets/minio/Dockerfile",
+      "sha256": "0ef37f2e5a1ac37facb92d6f7165be61e41e860f5fa09beca87590f81596eef8"
+    },
+    {
+      "legacyPath": "deploy/production/docker/minio/run-smoke-test.sh",
+      "canonicalPath": "deployment/assets/minio/run-smoke-test.sh",
+      "sha256": "2b16800022ce9d15bdd19f409f169fc5a83e8e50612659ef371c070829a11236"
+    },
+    {
+      "legacyPath": "deploy/production/docker/observability/README.md",
+      "canonicalPath": "deployment/assets/observability/README.md",
+      "sha256": "6747fbeed06a3ed3701568e9fd0fd254e341318fd27d9246fcefa25ff5b1c306"
+    },
+    {
+      "legacyPath": "deploy/production/docker/observability/bundle.env.example",
+      "canonicalPath": "deployment/assets/observability/bundle.env.example",
+      "sha256": "dc963db4251aed561a604b0a0f1bb70a728ae4abf12805326cf7a73cf83e599d"
+    },
+    {
+      "legacyPath": "deploy/production/docker/observability/docker-compose.yml",
+      "canonicalPath": "deployment/assets/observability/docker-compose.yml",
+      "sha256": "0fa3b493c20c39ca0416b5391ed2bed1eb6364db74185ef8682d9ee14b43974e"
+    },
+    {
+      "legacyPath": "deploy/production/docker/observability/prometheus.yml.template",
+      "canonicalPath": "deployment/assets/observability/prometheus.yml.template",
+      "sha256": "65ab47aef21537819d6a913e04816b571bd041cb20576483d215a1eac8bc47bd"
+    }
+  ],
+  "retainedSharedAssets": [
+    {
+      "path": "deploy/shared/.gitkeep",
+      "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+    },
+    {
+      "path": "deploy/shared/README.md",
+      "sha256": "0c2d55d407e2e071f213f24917440d9932ca7b5f07496d75e9a517c4d85c1e0b"
+    },
+    {
+      "path": "deploy/shared/cms-nginx.default.conf.template",
+      "sha256": "59a0284291c95d3a601be5c3e1f105714ea80897adff937f0b407f6892c5d079"
+    },
+    {
+      "path": "deploy/shared/observability/README.md",
+      "sha256": "9fdf9a71fb35b178daea13f78fa744c3cd5a2eb8636515d7658c9251de4ee498"
+    },
+    {
+      "path": "deploy/shared/observability/alertmanager/alertmanager.yml.template",
+      "sha256": "55540f1d5304ebb8bcc377cd3571d0d4e287d393e4322841d98ae8c5c4e0e49d"
+    },
+    {
+      "path": "deploy/shared/observability/alertmanager/docker-compose.template.yml",
+      "sha256": "8aab6913fdd78c386cbc8e2334f97ed2f5793d82a0ad4db0048697fff39ad675"
+    },
+    {
+      "path": "deploy/shared/observability/alertmanager/templates/default.tmpl",
+      "sha256": "ff47b42d8cee3b57ac7730a2f1b803a77fa866bfff5183eda197de1f6ba06248"
+    },
+    {
+      "path": "deploy/shared/observability/exporters/README.md",
+      "sha256": "7db34bea5ed881c57f5588b960786e5b859f3ec7d0a21b943bc90dd034755520"
+    },
+    {
+      "path": "deploy/shared/observability/exporters/blackbox.yml",
+      "sha256": "c80f869547ea41772f2bddd3d7b3a356a2763bf422df286b56f8eb98e8c710df"
+    },
+    {
+      "path": "deploy/shared/observability/exporters/cadvisor-compose.snippet.yml",
+      "sha256": "6cd039795e65006bd5e42d607fde80ac29baadbba4250cb3c5ef0d3ef405087f"
+    },
+    {
+      "path": "deploy/shared/observability/exporters/nginx-prometheus-exporter.env.example",
+      "sha256": "6d1e05a7dfa2fab47656ce016bc031251de329a1488cf7ec92c401ea4f29c776"
+    },
+    {
+      "path": "deploy/shared/observability/exporters/node-exporter.env.example",
+      "sha256": "06ab175c2676fdf171faba7d456fd402cadf85a988f3e8f3b6ba51efada14061"
+    },
+    {
+      "path": "deploy/shared/observability/exporters/postgres-exporter.env.example",
+      "sha256": "c5790e085b133f1da20e114b629689a87d82a870a69852fe78eebf85f7c3a194"
+    },
+    {
+      "path": "deploy/shared/observability/grafana/dashboards/players-fleet.json",
+      "sha256": "ebcfb5004d662a8a57e7f684f56eb1f8ead609429eab64567a56fcaffc2b1121"
+    },
+    {
+      "path": "deploy/shared/observability/grafana/dashboards/vm-media.json",
+      "sha256": "e9c48ed4293b410a03229afe3defa4705bff387a7a45a381a74c533f3f90a25f"
+    },
+    {
+      "path": "deploy/shared/observability/grafana/dashboards/vm-valkey.json",
+      "sha256": "154f08898302fa7d305a3fbafe63680471415815e529f9289243ee72b9d7c9ea"
+    },
+    {
+      "path": "deploy/shared/observability/grafana/dashboards/vm1-data.json",
+      "sha256": "0bea4ee98730b525578723ccb6d911776eb12fe9a856feea3e2aad7b88acfea1"
+    },
+    {
+      "path": "deploy/shared/observability/grafana/dashboards/vm2-backend.json",
+      "sha256": "b376aceeddf26a3aad0eeea514a537ac4efb8d1a7e13021d1da71d8014a7c7f6"
+    },
+    {
+      "path": "deploy/shared/observability/grafana/dashboards/vm3-cms.json",
+      "sha256": "b298bbcb42d561b36058e56c03067094fc73f1392797cbbccfb66d7800c8f77a"
+    },
+    {
+      "path": "deploy/shared/observability/grafana/dashboards/vm4-observability.json",
+      "sha256": "35f7925a5962115ba623a930797c063a3c75ef71e1935d3008917129ca804a03"
+    },
+    {
+      "path": "deploy/shared/observability/grafana/docker-compose.template.yml",
+      "sha256": "7fd4495e2ca682ea6ca64cd1fc1575d065d98c4fae1cc808bf93af123e986089"
+    },
+    {
+      "path": "deploy/shared/observability/grafana/grafana.ini.template",
+      "sha256": "21d0bafd16ef234b52760bacbd4da17b9c82f1a02e9d277037f590ae62d4b9bb"
+    },
+    {
+      "path": "deploy/shared/observability/grafana/provisioning/dashboards/dashboards.yml",
+      "sha256": "5ca7e7efe2ae4db6f9546710c830c54ed26b7236769cddba8b984e68e9a6471c"
+    },
+    {
+      "path": "deploy/shared/observability/grafana/provisioning/datasources/prometheus.yml",
+      "sha256": "8af2bf50a1dc9953683a6a27a8911c73d15412c29c4b2643a3789b1574a2580c"
+    },
+    {
+      "path": "deploy/shared/observability/prometheus/docker-compose.template.yml",
+      "sha256": "8159d89e0ce5e9aac715eecd2ca3bf7b752814f95e206690f566766c5ef9c136"
+    },
+    {
+      "path": "deploy/shared/observability/prometheus/file-sd/players.targets.example.json",
+      "sha256": "22d26fe941513ff95ee31c17634b37462fd1af519f84d75dec61e825aa442a4f"
+    },
+    {
+      "path": "deploy/shared/observability/prometheus/file-sd/players.targets.json",
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+    },
+    {
+      "path": "deploy/shared/observability/prometheus/prometheus.yml.template",
+      "sha256": "c0843b61495835b239392830a118ac60341c8b8a2b408d66373c017a3d797a1f"
+    },
+    {
+      "path": "deploy/shared/observability/prometheus/rules/alerts.yml",
+      "sha256": "180f56fa83ea867261b8fcf19c214d9a3ebcd500f8a36ddca91b5b23122fa44e"
+    },
+    {
+      "path": "deploy/shared/observability/prometheus/rules/recording-rules.yml",
+      "sha256": "1d2414f13fe372d9c58efc850491edf89e6170300a589685aa1cedc2c003a436"
+    },
+    {
+      "path": "deploy/shared/observability/prometheus/tests/rules.test.yml",
+      "sha256": "427154b3f74357aec6af2869b9d304abb4d27214c250cc88e91d530f0e60cd8d"
+    },
+    {
+      "path": "deploy/shared/observability/prometheus/validate-player-scrape-config.sh",
+      "sha256": "f0cc16b733e3810518b3e0ce7818f35930e2e093e3b9d908779b9b0eaa3b125c"
+    },
+    {
+      "path": "deploy/shared/observability/prometheus/validate-player-scrape-config.test.sh",
+      "sha256": "01f9f744237a2eb3896d86c9595fed9b8528872c272e6a36faa20f13b617228f"
+    },
+    {
+      "path": "deploy/shared/realtime-sync-nginx.socketio.conf.template",
+      "sha256": "e79e2d2eb39951e2ce97f9f669d76c110f662f528ac2b8345d4908acac45c3d7"
+    }
+  ],
+  "consumers": [
+    "scripts/bundle/assemble-runtime-bundle.sh",
+    "scripts/bundle/render-live-media-role.mjs",
+    "scripts/export/package-server.sh",
+    "scripts/export/package-cms.sh",
+    "scripts/export/build-minio-image.sh",
+    "scripts/bundle/production-bundle-config.test.mjs",
+    "scripts/bundle/live-runtime-preflight-order.test.mjs"
+  ],
+  "otherInputs": [
+    "darshan-media/host-watchdog.py",
+    "darshan-media/deploy/darshan-media-watchdog@.service",
+    "docs/runbooks/live-media-vm-deployment.md"
+  ]
+}

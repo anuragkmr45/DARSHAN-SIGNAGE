@@ -14,7 +14,7 @@ for (const action of ['enable', 'disable']) for (const invalid of ['api', 'worke
       const bin = path.join(root, 'bin'); fs.mkdirSync(bin)
       const trace = path.join(root, 'trace')
       const script = path.join(root, 'live-runtime.sh')
-      fs.copyFileSync(path.join(repo, 'deploy/production/media/backend-live-runtime.sh'), script)
+      fs.copyFileSync(path.join(repo, 'deployment/assets/media/backend-live-runtime.sh'), script)
       const executable = (name, body) => { fs.writeFileSync(name, '#!/usr/bin/env bash\nset -euo pipefail\n' + body, { mode: 0o755 }) }
       executable(path.join(bin, 'id'), 'echo 0\n')
       executable(path.join(bin, 'python3'), 'echo private-check >> "$TRACE"\n')

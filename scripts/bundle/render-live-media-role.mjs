@@ -16,11 +16,11 @@ export function renderLiveMediaRole(mediaDir, backendDir, repo, env = process.en
   values.PRIVATE_ROOT = `/etc/darshan/sites/${values.SITE_NAME}/live`
   const put = (name, content, mode = 0o750) => fs.writeFileSync(path.join(mediaDir, name), content, { mode })
   fs.mkdirSync(mediaDir, { recursive: true })
-  const templateRoot = path.join(repo, 'deploy/production/media')
+  const templateRoot = path.join(repo, 'deployment/assets/media')
   for (const file of fs.readdirSync(templateRoot)) {
     if (!fs.statSync(path.join(templateRoot, file)).isFile()) continue
     if (file.startsWith('.') || file.endsWith('.test.py') || file === 'backend-live-runtime.sh') continue
-    fs.copyFileSync(path.join(repo, 'deploy/production/media', file), path.join(mediaDir, file))
+    fs.copyFileSync(path.join(repo, 'deployment/assets/media', file), path.join(mediaDir, file))
     fs.chmodSync(path.join(mediaDir, file), file.endsWith('.sh') || file.endsWith('.py') ? 0o750 : 0o640)
   }
   // The updated watchdog is installed atomically before the backend-mode node
@@ -74,8 +74,8 @@ http {
     }
   }
   const privateRoot = values.PRIVATE_ROOT
-  fs.copyFileSync(path.join(repo, 'deploy/production/media/provision-private.py'), path.join(backendDir, 'provision-live-private.py'))
-  fs.copyFileSync(path.join(repo, 'deploy/production/media/backend-live-runtime.sh'), path.join(backendDir, 'live-runtime.sh'))
+  fs.copyFileSync(path.join(repo, 'deployment/assets/media/provision-private.py'), path.join(backendDir, 'provision-live-private.py'))
+  fs.copyFileSync(path.join(repo, 'deployment/assets/media/backend-live-runtime.sh'), path.join(backendDir, 'live-runtime.sh'))
   fs.chmodSync(path.join(backendDir, 'live-runtime.sh'), 0o750)
   fs.writeFileSync(path.join(backendDir, 'docker-compose.live.yml'), `services:
   api: &live-api

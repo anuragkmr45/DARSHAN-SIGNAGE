@@ -1718,7 +1718,7 @@ stage_observability_assets() {
 
   local environment_assets="$PLATFORM_ROOT/deploy/$environment_name/observability"
   if [[ "$environment_name" == "production" ]]; then
-    environment_assets="$PLATFORM_ROOT/deploy/production/docker/observability"
+    environment_assets="$PLATFORM_ROOT/deployment/assets/observability"
   fi
   cp "$environment_assets/README.md" "$backend_dir/observability/README.md"
   cp "$environment_assets/bundle.env.example" "$backend_dir/observability/.env.observability.example"
@@ -3165,8 +3165,8 @@ if profile_enabled production; then
       "$PROD_OBSERVABILITY_DIR/validate-player-scrape-config.sh"
     copy_tree_contents "$PLATFORM_ROOT/deploy/shared/observability/alertmanager" "$PROD_OBSERVABILITY_DIR/alertmanager"
     copy_tree_contents "$PLATFORM_ROOT/deploy/shared/observability/grafana" "$PROD_OBSERVABILITY_DIR/grafana"
-    cp "$PLATFORM_ROOT/deploy/production/docker/observability/README.md" "$PROD_OBSERVABILITY_DIR/README.md"
-    cp "$PLATFORM_ROOT/deploy/production/docker/observability/bundle.env.example" "$PROD_OBSERVABILITY_DIR/.env.observability.example"
+    cp "$PLATFORM_ROOT/deployment/assets/observability/README.md" "$PROD_OBSERVABILITY_DIR/README.md"
+    cp "$PLATFORM_ROOT/deployment/assets/observability/bundle.env.example" "$PROD_OBSERVABILITY_DIR/.env.observability.example"
     write_observability_images_readme "$PROD_OBSERVABILITY_DIR/images/README.md"
   fi
 fi
