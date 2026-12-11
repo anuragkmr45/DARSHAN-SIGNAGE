@@ -7,9 +7,24 @@ param(
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference='Stop'
+if(![Environment]::Is64BitOperatingSystem){throw 'A 64-bit Windows operating system is required.'}
+$frameworkKey=$null;$frameworkRegistry=$null
+try{
+  $frameworkRegistry=[Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::LocalMachine,[Microsoft.Win32.RegistryView]::Registry64)
+  $frameworkKey=$frameworkRegistry.OpenSubKey('SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full')
+  if(!$frameworkKey -or [int]$frameworkKey.GetValue('Release',0) -lt 394802){throw '.NET Framework 4.6.2 or later (Release >= 394802) is required; player verification has not started.'}
+}finally{if($frameworkKey){$frameworkKey.Dispose()};if($frameworkRegistry){$frameworkRegistry.Dispose()}}
 $release=Get-Content (Join-Path $PSScriptRoot 'WINDOWS_RELEASE.json') -Raw|ConvertFrom-Json
+if([string]$release.native_helper_sha256 -notmatch '^[a-fA-F0-9]{64}$'){throw 'Release must specify the native Windows cache read guard SHA-256.'}
 $asar=Join-Path (Split-Path $ExePath -Parent) 'resources\app.asar'
 if((Get-FileHash $ExePath -Algorithm SHA256).Hash -ine $release.exe_sha256 -or (Get-FileHash $asar -Algorithm SHA256).Hash -ine $release.asar_sha256){throw 'Installed EXE/ASAR differs from this release.'}
+$nativeHelper=Join-Path (Split-Path $ExePath -Parent) 'resources\native\windows-cache-read-guard.exe'
+$cursor=[IO.Path]::GetFullPath($nativeHelper)
+while($cursor){
+  if((Test-Path -LiteralPath $cursor) -and ((Get-Item -LiteralPath $cursor -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)){throw 'Linked native Windows cache read guard path refused; player verification has not started.'}
+  $parent=Split-Path $cursor -Parent;if($parent -eq $cursor){break};$cursor=$parent
+}
+if(!(Test-Path -LiteralPath $nativeHelper -PathType Leaf) -or (Get-FileHash -LiteralPath $nativeHelper -Algorithm SHA256).Hash -ine $release.native_helper_sha256){throw 'Installed native Windows cache read guard differs from this release; player verification has not started.'}
 if(!$EvidenceDirectory){$EvidenceDirectory=Join-Path $env:LOCALAPPDATA ('DARSHAN\Sites\'+$release.site+'\verification-'+[DateTime]::UtcNow.ToString('yyyyMMddTHHmmssfffZ'))}
 [void](New-Item -ItemType Directory -Force -Path $EvidenceDirectory)
 $output=Join-Path $EvidenceDirectory 'doctor.stdout.log';$errors=Join-Path $EvidenceDirectory 'doctor.stderr.log'

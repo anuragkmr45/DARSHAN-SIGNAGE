@@ -8,6 +8,13 @@ param(
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference='Stop'
+if(![Environment]::Is64BitOperatingSystem){throw 'A 64-bit Windows operating system is required.'}
+$frameworkKey=$null;$frameworkRegistry=$null
+try{
+  $frameworkRegistry=[Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::LocalMachine,[Microsoft.Win32.RegistryView]::Registry64)
+  $frameworkKey=$frameworkRegistry.OpenSubKey('SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full')
+  if(!$frameworkKey -or [int]$frameworkKey.GetValue('Release',0) -lt 394802){throw '.NET Framework 4.6.2 or later (Release >= 394802) is required; installation has not started.'}
+}finally{if($frameworkKey){$frameworkKey.Dispose()};if($frameworkRegistry){$frameworkRegistry.Dispose()}}
 if($InstallDirectory.Contains('"')){throw 'Installation directory contains an invalid quote.'}
 Set-Location $PSScriptRoot
 if ((Get-FileHash '.\SHA256SUMS.txt' -Algorithm SHA256).Hash -ine $ExpectedManifestSHA256) {throw 'Windows manifest checksum differs from the release record.'}
@@ -21,6 +28,7 @@ foreach($line in [IO.File]::ReadAllLines((Join-Path $PSScriptRoot 'SHA256SUMS.tx
   if((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ine $expected){throw "Windows file checksum mismatch: $relative"}
 }
 $release=Get-Content '.\WINDOWS_RELEASE.json' -Raw | ConvertFrom-Json
+if([string]$release.native_helper_sha256 -notmatch '^[a-fA-F0-9]{64}$'){throw 'Release must specify the native Windows cache read guard SHA-256.'}
 $site=[string]$release.site
 if($site -notmatch '^[a-z0-9][a-z0-9-]{0,62}$'){throw 'Invalid site identity'}
 $profileRoot=Join-Path $env:LOCALAPPDATA ('DARSHAN\Sites\'+$site)
@@ -99,6 +107,13 @@ $result=Start-Process -FilePath $installer -ArgumentList ('/S /D="'+$InstallDire
 if($result.ExitCode -ne 0){throw "Windows installer failed with exit $($result.ExitCode). Evidence/profile retained at $evidence"}
 $asar=Join-Path $InstallDirectory 'resources\app.asar'
 if(!(Test-Path $exe) -or (Get-FileHash $exe -Algorithm SHA256).Hash -ine $release.exe_sha256 -or (Get-FileHash $asar -Algorithm SHA256).Hash -ine $release.asar_sha256){throw 'Installed EXE/ASAR verification failed; do not launch.'}
+$nativeHelper=Join-Path $InstallDirectory 'resources\native\windows-cache-read-guard.exe'
+$cursor=[IO.Path]::GetFullPath($nativeHelper)
+while($cursor){
+  if((Test-Path -LiteralPath $cursor) -and ((Get-Item -LiteralPath $cursor -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)){throw 'Linked native Windows cache read guard path refused; do not launch.'}
+  $parent=Split-Path $cursor -Parent;if($parent -eq $cursor){break};$cursor=$parent
+}
+if(!(Test-Path -LiteralPath $nativeHelper -PathType Leaf) -or (Get-FileHash -LiteralPath $nativeHelper -Algorithm SHA256).Hash -ine $release.native_helper_sha256){throw 'Installed native Windows cache read guard verification failed; do not launch.'}
 $record=[ordered]@{status='PASS';scope='Installed payload and selected configuration only';release=$release.release;source_commit=$release.source_commit;exe=$exe;asar_sha256=(Get-FileHash $asar).Hash;profile=$selected;ca_thumbprint=$certificate.Thumbprint;ca_added=(-not $wasTrusted);live_enabled=$true;desktop_playback='NOT RUN';native_autostart='NOT RUN';previous_profiles_preserved=$true}
 [IO.File]::WriteAllText((Join-Path $evidence 'installation.json'),($record|ConvertTo-Json -Depth 8),$utf8)
 $record|ConvertTo-Json -Depth 8
