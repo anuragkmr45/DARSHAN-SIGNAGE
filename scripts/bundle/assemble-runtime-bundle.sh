@@ -1677,10 +1677,14 @@ sign_role_manifest() {
     else
       rm -f CERTIFICATE_FINGERPRINTS.sha256
     fi
+    # Deterministic permission contract independent of builder umask.
+    find . -type f -exec chmod go-w {} +
+    find . -type d -exec chmod go-w {} +
     find . -type f ! -name 'ROLE_MANIFEST.sha256' ! -name 'ROLE_MANIFEST.sig' -print | LC_ALL=C sort | while IFS= read -r file; do
       sha256sum "$file"
     done > ROLE_MANIFEST.sha256
     openssl dgst -sha256 -sign "$RELEASE_SIGNING_PRIVATE_KEY" -out ROLE_MANIFEST.sig ROLE_MANIFEST.sha256
+    chmod 0640 ROLE_MANIFEST.sha256 ROLE_MANIFEST.sig
   )
 }
 

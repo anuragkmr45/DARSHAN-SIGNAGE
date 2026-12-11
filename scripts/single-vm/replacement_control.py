@@ -44,11 +44,18 @@ def open_controller(package, manifest):
         host_module.require(not p.is_symlink() and p.stat().st_uid==0 and not p.stat().st_mode&0o022,
                             'PROTECTED_STATE_ANCESTORS_REQUIRED')
     host_module.require(not state.stat().st_mode&0o077, 'PRIVATE_TRANSACTION_STATE_REQUIRED')
+    if (state/'package').exists():
+        legacy=state/'package'
+        host_module.require((legacy/'SINGLE_VM.json').read_bytes()==(package/'SINGLE_VM.json').read_bytes() and
+                            (legacy/'REPLACEMENT.json').read_bytes()==(package/'REPLACEMENT.json').read_bytes(),
+                            'CORRECTION_MUST_PRESERVE_TRANSACTION_CONTRACT')
+        host_module.require(not (state/'journal.json').exists() or (state/('package-'+manifest)).exists(),
+                            'JOURNALLED_TRANSACTION_REQUIRES_ORIGINAL_PACKAGE_RECOVERY')
     adapter = host_module.LinuxReplacementHost(package, manifest)
     adapter.state,adapter.model,adapter.contract=(state,model,contract)
     adapter.new=Path('/opt/darshan')/release
-    if (state/'package').exists():
-        sealed=state/'package'
+    if (state/('package-'+manifest)).exists():
+        sealed=state/('package-'+manifest)
         verify_package(sealed,manifest)
         host_module.require((sealed/'SINGLE_VM.json').read_bytes()==(package/'SINGLE_VM.json').read_bytes() and
                             (sealed/'REPLACEMENT.json').read_bytes()==(package/'REPLACEMENT.json').read_bytes(),
@@ -77,7 +84,7 @@ def validate_bootstrap_admission(state, package):
     raw=host_module.json_file(state/'bootstrap-admission.json',private=True)
     engine,adapter=open_controller(package,raw['manifest_sha256'])
     host_module.require(adapter.state==state and adapter.package==package and
-                        package==state/'package','CANONICAL_SEALED_BOOTSTRAP_REQUIRED')
+                        package==state/('package-'+raw['manifest_sha256']),'CANONICAL_SEALED_BOOTSTRAP_REQUIRED')
     record=engine._load()
     host_module.require(record['phase']=='BOOTSTRAP_FRESH_ROLES_STARTED' and
                         record['database_mutation_started'] is True and

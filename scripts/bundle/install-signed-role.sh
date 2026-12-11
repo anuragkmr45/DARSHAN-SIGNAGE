@@ -99,6 +99,10 @@ staging="$(mktemp -d "$release_root/.${role}.partial.XXXXXX")"
 # above are mandatory before restoring signed modes in this root-owned staging.
 tar -xzf "$archive" --no-same-owner --same-permissions -C "$staging"
 chown -R root:docker "$staging/$role"
+# Installed inputs must never be group/other writable. Preserve every read and
+# execute bit (including non-root container access and exact 0640 secrets).
+find "$staging/$role" -type f -exec chmod go-w {} +
+find "$staging/$role" -type d -exec chmod go-w {} +
 (cd "$staging/$role" && DARSHAN_RELEASE_TRUST_KEY="$trust_key" ./verify-role.sh >/dev/null)
 mv "$staging/$role" "$release_root/$role"
 rmdir "$staging"

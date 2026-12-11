@@ -33,7 +33,7 @@ class Bootstrap(unittest.TestCase):
    with self.assertRaisesRegex(ValueError,'AUTHORITY_IDENTITY_CHANGED'):
     private.validate('pxe-drdo-single','40fb31ed-39ea-4976-abb2-30d0e30ddb28',hashlib.sha256(raw).hexdigest())
  def test_actual_restart_readback_required_before_bootstrap(self):
-  state=Path('/owned-fixture/state');package=state/'package';site=control.host_module.SITE
+  state=Path('/owned-fixture/state');package=state/('package-'+'a'*64);site=control.host_module.SITE
   raw={'manifest_sha256':'a'*64,'old_oid':1,'new_oid':2,'transaction_id':'tx','site':site,'release':'new','live_authority':{'epoch_id':'epoch'}}
   ordinary={'version':1,'deployment_id':site,'generation':'1','epoch':'epoch'}
   record={'phase':'BOOTSTRAP_FRESH_ROLES_STARTED','database_mutation_started':True,'database_split':{'old_oid':1,'new_oid':2}}

@@ -59,13 +59,26 @@ def read(path, *, private=False, owner=0, maximum=4 * 1024 * 1024):
         info = os.fstat(fd)
         require(stat.S_ISREG(info.st_mode) and info.st_uid == owner and info.st_nlink == 1 and
                 not info.st_mode & (0o077 if private else 0o022) and info.st_size <= maximum,
-                'UNSAFE_HOST_INPUT')
+                'UNSAFE_HOST_INPUT:path=' + str(path) + ':uid=' + str(info.st_uid) +
+                ':mode=' + format(stat.S_IMODE(info.st_mode), '04o') + ':links=' + str(info.st_nlink) +
+                ':required=' + ('owner-only-no-group-or-other-access' if private else 'owner-bound-no-group-or-other-write'))
         with os.fdopen(os.dup(fd), 'rb') as stream:
             value = stream.read(maximum + 1)
         require(len(value) <= maximum, 'HOST_INPUT_TOO_LARGE')
         return value
     finally:
         os.close(fd)
+
+
+def read_runtime_secret(path):
+    """Canonical root:docker 0640 input; captured transaction state stays 0600."""
+    import grp
+    path = Path(path)
+    info = path.stat(follow_symlinks=False)
+    require(stat.S_IMODE(info.st_mode) in (0o600, 0o640) and
+            (stat.S_IMODE(info.st_mode) == 0o600 or info.st_gid == grp.getgrnam('docker').gr_gid),
+            'UNSAFE_RUNTIME_SECRET:path=' + str(path))
+    return read(path)
 
 
 def digest(value):
@@ -172,11 +185,11 @@ class LinuxReplacementHost(ReplacementActuation):
         self.state = Path('/var/lib/darshan/single-vm') / SITE / 'replacement-transactions' / tx
         self.state.mkdir(parents=True, mode=0o700, exist_ok=True)
         info = self.state.stat(); require(info.st_uid == 0 and not info.st_mode & 0o077 and not self.state.is_symlink(), 'PROTECTED_TRANSACTION_STATE_REQUIRED')
-        self.package = self.state / 'package'
+        self.package = self.state / ('package-' + self.expected_manifest_sha256)
         if self.package.exists():
             require(self.package.stat().st_uid == 0 and not self.package.is_symlink(), 'SEALED_PACKAGE_OWNER_REQUIRED')
         else:
-            temporary = self.state / 'package.partial'
+            temporary = self.state / ('package-' + self.expected_manifest_sha256 + '.partial')
             require(not temporary.exists(), 'PARTIAL_SEAL_REQUIRES_REVIEW')
             shutil.copytree(self.input_package, temporary, symlinks=True)
             for path in temporary.rglob('*'):
@@ -446,7 +459,7 @@ class LinuxReplacementHost(ReplacementActuation):
         path = environment.get('VALKEY_URL_FILE', '')
         require(path.startswith('/run/secrets/') and re.fullmatch(r'[a-z0-9_.-]+', Path(path).name), 'EXISTING_VALKEY_SECRET_SELECTOR_REQUIRED')
         source = self.old / 'backend/secrets' / Path(path).name
-        raw = read(source, private=True).decode().strip()
+        raw = read_runtime_secret(source).decode().strip()
         parsed = urlsplit(raw)
         require(parsed.scheme == 'rediss' and parsed.hostname and parsed.password and not parsed.query and not parsed.fragment,
                 'STRICT_EXISTING_VALKEY_URL_REQUIRED')
