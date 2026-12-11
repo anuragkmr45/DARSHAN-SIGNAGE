@@ -1,0 +1,16 @@
+@echo off
+setlocal
+if "%~1"=="" (
+  echo Usage: run-fixtures.cmd NEW_ISOLATED_ABSOLUTE_DIRECTORY
+  exit /b 2
+)
+if exist "%~1" (
+  echo Fixture directory must be new. No Player or installer is executed.
+  exit /b 2
+)
+mkdir "%~1"
+set "DARSHAN_CSC=%SystemRoot%\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+"%DARSHAN_CSC%" /nologo /optimize+ /warnaserror+ /target:exe /platform:anycpu /main:FixtureTests /reference:System.Web.Extensions.dll /out:"%~1\FixtureTests.exe" "%~dp0..\src\DeploymentCore.cs" "%~dp0..\src\DeployPlayer.cs" "%~dp0..\src\OwnedFreshNsis.cs" "%~dp0..\src\PreservationAdmission.cs" "%~dp0FixtureTests.cs" "%~dp0PreservationFixtures.cs"
+if errorlevel 1 exit /b %errorlevel%
+"%~1\FixtureTests.exe" "%~1\cases"
+exit /b %errorlevel%

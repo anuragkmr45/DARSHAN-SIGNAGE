@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "scope": "SOURCE_BOUND_NATIVE_FIXTURES_ONLY_NOT_ACCEPTANCE",
+  "tests_passed": 57,
+  "compiler": "Approved installed Framework64 csc.exe",
+  "warnings_as_errors": true,
+  "interactive_session": 1,
+  "elevated_administrator": false,
+  "public_mutation_allowed": false,
+  "actual_installer_invocations": 0,
+  "actual_uninstaller_invocations": 0,
+  "player_doctor_or_ui_invocations": 0,
+  "existing_profile_registration_autostart_changes": false,
+  "source_sha256": {
+    "deployment/windows/src/DeploymentCore.cs": "367a7f9d46d6e67c8ac6b09169783ad9cbdd1b44a91bd75975acba040e9bafbf",
+    "deployment/windows/src/DeployPlayer.cs": "5cd092d32d2a60006aa53bdf80d942cb58484b7ed6760587f75993a835c1989c",
+    "deployment/windows/src/OwnedFreshNsis.cs": "3b23ed3a409d0fb8318163ccc0a824b45eebf8e87266d4a6a557f0613b241203",
+    "deployment/windows/src/PreservationAdmission.cs": "bda18d20e7552db321a7d7acd102ea84a31574649ed66a67eb5f5d6204023810",
+    "deployment/windows/tests/FixtureTests.cs": "b84589b60ec2b3b13424c03903a4b3d642038d115721c626eb864b18009ecdd4",
+    "deployment/windows/tests/PreservationFixtures.cs": "cbe22b24698b29b2cc33a49b37ad49bda0122313d9468855c40fd2fd502e60e8",
+    "deployment/windows/tests/RunLimitedNativeTest.cs": "4f498967e7644abaf00e1afe16438fd2d000c52486b966ae51fa2c9de327ebb0",
+    "deployment/windows/build.cmd": "e554c522d0559da5f737cb4c58538673939c55c839fad7174d4b0299e2d1fe09",
+    "deployment/windows/tests/run-fixtures.cmd": "ca4532d8a468b2d9cec631aa0417b532398f37c6610fd61d408eda1402b6f5ad"
+  }
+}
