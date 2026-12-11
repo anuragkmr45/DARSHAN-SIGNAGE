@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "status": "PASS_IMPLEMENTATION_AND_ISOLATED_NATIVE_FIXTURES_ONLY",
+  "completed_utc": "2026-12-11T12:44:20.684529+00:00",
+  "source": "scripts/single-vm/reset-application-valkey.py",
+  "source_sha256": "1bab22234da0e79e97b7ccbe405eae0d9215087286482d039ef787c18cabe147",
+  "tests": "scripts/single-vm/cache-snapshot.test.py",
+  "tests_sha256": "ca5fc501f95284922f15c8e6463abcee1b27fad04e7d529c044cb258fc1a58ab",
+  "api": {
+    "snapshot": "snapshot_application_cache(contract_path,url_file_path,snapshot_path)",
+    "restore": "restore_application_cache(contract_path,url_file_path,snapshot_path,expected_snapshot_sha256)",
+    "new_required_contract_fields": [
+      "site",
+      "engine_image_id",
+      "max_keys",
+      "max_payload_bytes"
+    ],
+    "restore_additional_approval": "restore_approved=true",
+    "digest_receipt_field": "snapshot_sha256",
+    "existing_reset_api": "unchanged"
+  },
+  "actual_checks": [
+    "binary keys and values",
+    "string/list/set/hash/zset/stream including group/consumer/pending metadata",
+    "atomic bounded selected-index snapshot",
+    "failed current index retained before approved index reset",
+    "absolute expiry equality and expired key omission",
+    "empty/exact partial native restore and complete idempotent retry",
+    "unexpected/conflicting key and TTL-conflict rejection before any writes",
+    "digest/site/bounds/no-overwrite refusal",
+    "unrelated database-index sentinel preserved",
+    "strict TLS connection; old reset TLS hostname mismatch refusal"
+  ],
+  "test_counts": {
+    "new_snapshot_tests": 3,
+    "existing_native_reset_compatibility": 2,
+    "existing_input_admission_compatibility": 1
+  },
+  "evidence": [
+    {
+      "path": "outputs/unified-deployment-20261211/recovery-native/valkey-reset-5882ef44adc14f8c-snapshot-result.json",
+      "sha256": "352198bca7e0a619ad128c995b46d984637caa0e67bb4e3f8e38173ede0f802a"
+    },
+    {
+      "path": "outputs/unified-deployment-20261211/recovery-native/cache-snapshot-tests-final.log",
+      "sha256": "68cc57ab21ef1c0e3d181a3a617fca91c890f371c1579a0b30b57c29159df745"
+    },
+    {
+      "path": "outputs/unified-deployment-20261211/recovery-native/cache-reset-compatibility.log",
+      "sha256": "82a1a35a4c6311667f9a915ef610340ae9965f51a662a1650ec634c4af1bd41e"
+    },
+    {
+      "path": "outputs/unified-deployment-20261211/recovery-native/cache-reset-input-compatibility.log",
+      "sha256": "e59c778ca7950a13bf0f3e2af402d6535c2b512408157a369079b25c8a826b5d"
+    }
+  ],
+  "isolation": {
+    "network": "none; clients joined only exact owned namespace",
+    "storage": "tmpfs data and fixture-only private snapshot output bind",
+    "images": "cached; --pull=never",
+    "tls": "ephemeral localhost-only key, no production key read",
+    "owned_container_cleanup": "PASS"
+  },
+  "preserved_harness_failure": "cache-snapshot-tests-initial-harness-error.log: first negative test accidentally assigned bounds on instance instead of fixture class; fixed harness, complete current-source native suite PASS. Initial failure record retained.",
+  "limitations": [
+    "Caller must independently verify the actual managed container image against engine_image_id before invoking network library.",
+    "Snapshot contains private cache data and must remain in protected transaction state; raw native test snapshots removed after fixture cleanup.",
+    "Native RESTORE failure may leave an exact partial approved snapshot; no PASS until atomic logical/expiry/closure readback succeeds. Retrying this cache restore is safe only under original operation scope and lifecycle lock.",
+    "This restores only scoped Valkey state. It does not reconcile database jobs, authorize activation, establish fresh Media acceptance, or qualify actual site/staging/production recovery."
+  ]
+}

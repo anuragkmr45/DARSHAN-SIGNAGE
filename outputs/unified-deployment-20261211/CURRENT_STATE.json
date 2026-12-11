@@ -1,0 +1,213 @@
+{
+  "baseline_commit": "5382db7a985106591a55d5e241d094f8d3c017ad",
+  "branch": "release-01",
+  "checks": [
+    {
+      "check": "Public bootstrap, contract and admission regressions",
+      "scope": "36 tests including six real signed read-only bootstrap subprocess checks; final 25 admission/routing checks overlap. No VM mutation acceptance.",
+      "status": "PASS"
+    },
+    {
+      "check": "Public mutation routing and typed Linux lifecycle",
+      "scope": "Explicit adapter routing and 31 Linux host tests use controlled service/SQL effects; four fixed operation plans and recovery paths are implemented, not target-qualified.",
+      "status": "SIMULATED"
+    },
+    {
+      "check": "Crash safety and metadata integrity",
+      "scope": "14 journal/execution tests, real coordinator hard exits and locks; 15 metadata tests. Partial recovery cannot resume forward; SHA plus mode must agree before fence clear. Service effects remain simulated.",
+      "status": "PASS"
+    },
+    {
+      "check": "R2 locked continuation and active child",
+      "scope": "Independently signed import-policy, original hashes and child authority; 16 continuation tests. Original failed journal/snapshot are immutable. Actual original R2 records are unavailable locally.",
+      "status": "SIMULATED"
+    },
+    {
+      "check": "Focused Linux/R2/image/preservation suite",
+      "scope": "92 tests across nine final focused suites, including real RSA/filesystem/locks and 12 image-parser cases. Injected runtime observations do not qualify real adapters.",
+      "status": "PASS"
+    },
+    {
+      "check": "Actual isolated PostgreSQL migration/reset/inverse",
+      "scope": "Strict-TLS migration 77 to 78, dump/restore and typed retained-database inverse with unrelated database preservation. No installed-site/full VM qualification.",
+      "status": "PASS"
+    },
+    {
+      "check": "Actual isolated object and scoped cache restore",
+      "scope": "Strict-TLS MinIO payload readback; Valkey binary and typed contents/stream state, absolute expiry and unrelated-index preservation. Local fixtures do not prove off-host disaster recovery or actual jobs.",
+      "status": "PASS"
+    },
+    {
+      "check": "Incoming image closure and tag-collision protection",
+      "scope": "Classic Docker/OCI graph, all loaded reference aliases and native/config IDs verified before any load. Existing Valkey, Backend and Media archives parsed read-only; no images loaded or retagged.",
+      "status": "PASS"
+    },
+    {
+      "check": "Canonical permission/umask evidence reused",
+      "scope": "Unchanged signed-role installer SHA 84cf4ced06ea7bd7f11623784c20099c7299139046a8209cbbe8ab23bf38236b; preserved all-six-role 0002/0022/0077 fixture matrix and container group-read results, not new VM acceptance.",
+      "status": "PASS"
+    },
+    {
+      "check": "Actual Windows receipt-v2 native installer/recovery",
+      "scope": "Six limited-user full-NSIS effects including distinct old77/current78/old rollback; original 19,278 files, streams/IDs/ACLs/links and launch state restored. Exact effect cohorts precede final public-source deltas.",
+      "status": "PASS"
+    },
+    {
+      "check": "Final Windows helper build and denials",
+      "scope": "Warnings-as-errors build and 63 fixtures on final source; 14 earlier native collector checks reused with unchanged collector. Selected config/CA closure, sticky recovery and native registration readback fixed. No final public CLI/NSIS requalification.",
+      "status": "PASS"
+    },
+    {
+      "check": "Actual current-payload Doctor, unpaired QA only",
+      "scope": "Exit zero, strict effective paths/config/CA, DNS and API200; installed-awaiting-pairing. Bare Engine.IO reachability is not authenticated Player admission.",
+      "status": "PASS"
+    },
+    {
+      "check": "Final public Windows paired update and visible candidate playback",
+      "scope": "Ordinary profile/adoption, enabled managed tasks, authenticated Socket.IO adapter and public interruption matrix remain open. No candidate playback, Live, login or reboot acceptance.",
+      "status": "NOT RUN"
+    },
+    {
+      "check": "Actual R2/staging final-command acceptance",
+      "scope": "192.168.128.74 is unreachable; raw original protected journal/snapshot and exact import approval still required. No R2 mutation or ended-Media restart occurred.",
+      "status": "BLOCKED"
+    },
+    {
+      "check": "Complete unified handoff and deployment",
+      "scope": "Source-owned gate blocks update recovery after SQL may have begun and the ordinary paired Windows transport workflow. Twelve independent actual qualification gates remain mandatory. No real folder/ZIP was generated.",
+      "status": "BLOCKED"
+    },
+    {
+      "check": "Historical intermittent Live reliability",
+      "scope": "Prior reply-drop/fallback failures remain unresolved and preserved. Deployment code changes are not a Live remedy.",
+      "status": "FAIL"
+    },
+    {
+      "check": "Fleet, soak, wired, audio, Windows10 and production",
+      "scope": "No claim from single-player fixtures, synchronization, health or process presence.",
+      "status": "NOT RUN"
+    }
+  ],
+  "constraints": {
+    "application_rebuilt": false,
+    "ended_media_restarted": false,
+    "new_real_package_or_supplement": false,
+    "original_r2_modified": false,
+    "push": false,
+    "route_or_network_changed": false,
+    "staging_or_production_activation": false,
+    "zip": false
+  },
+  "decision": "NO-GO",
+  "decision_scope": "COMPLETE_UNIFIED_HANDOFF_AND_TARGET_ACTIVATION",
+  "evidence_report": "/home/hexmon/Desktop/DARSHAN-SIGNAGE/outputs/cms-issues-20261205-r2/DARSHAN-FIX-EVIDENCE.html",
+  "evidence_report_sha256": "4697baa62a592ea6ad70a345ebcb9fc30d98fe39f7d317e349585c83335eeb9f",
+  "evidence_sha256": {
+    "outputs/single-vm-permissions-20261211/installer-matrix.json": "afc0b2b048b3f35d672ea8ec2b36b8e98d65c02f50d4eafcb357956e33efbf6d",
+    "outputs/unified-deployment-20261211/continuation-windows/FINAL_RECORD.closure-recovery-readback-fix.json": "b8351f22e8eb1580705df0130b7734ed375fe211014d2b7e1508525d825c7311",
+    "outputs/unified-deployment-20261211/continuation-windows/FINAL_RECORD.json": "0d54040caa911b9a121c5a1cac53c6fa527607645b46609f3d82905a8ca1e927",
+    "outputs/unified-deployment-20261211/linux-execution/20261211T133717Z-d326471a/actual-image-closure-final.json": "a6e235d4faf57b1c0d8439b850abbe2cac26f568445d3d53cd34b0a3c798fcd0",
+    "outputs/unified-deployment-20261211/linux-execution/20261211T133717Z-d326471a/test-results.json": "d1d80f45fdbd31df5f558be37aa9a47947f2ba5cef27f4b8b8b7a399c4b33fda",
+    "outputs/unified-deployment-20261211/linux-execution/REPORT-final.json": "6d548e768e1e663ae3032e77ecb47556876972bbf7b8355559797a3a3108ca89",
+    "outputs/unified-deployment-20261211/recovery-native/final-independent-review.json": "6eaf3ef368383ef636f9adccad7f22abf733b0a4e1b6d4e10b11677974afb68e",
+    "outputs/unified-deployment-20261211/recovery-native/image-archive-result.json": "a2a3a9eeaeec746202cd9d2717e3aabdbfc023b986b5ce4f2eaa547840174147",
+    "outputs/unified-deployment-20261211/recovery-native/recovery-integration-result.json": "448dae382f8a88077b2d8bd23c0ad262446c10ba04e33a6a9a7c38a4c6c8121a",
+    "outputs/unified-deployment-20261211/recovery-native/scoped-cache-recovery-result.json": "9fc23b5f38bf96aae718b884f45747670a65578e461644c6e5f1657d1fb9fa13"
+  },
+  "implementation_state": "CONCRETE_ADAPTERS_AND_RECOVERY_IMPLEMENTED_WITH_EXPLICIT_UNSUPPORTED_CASES",
+  "preserved_failures": [
+    "continued-public-routing-initial-harness-failure.log: fixture used a non-approved authorization ref, corrected without changing product guard",
+    "Windows long fixture-root path crossed unchanged 240-character bound; same binary passed with shorter owned root",
+    "Earlier Doctor TLS/config input failures, original failed R2 and historical Live failures remain saved"
+  ],
+  "remaining_implementation_gaps": [
+    "Keep-data update once Backend upgrade/SQL may have begun: typed approved database/object restore or forward repair",
+    "Ordinary Windows paired workflow: protected installed/profile adoption, enabled managed task handling and authenticated transport acceptance; unchanged Doctor emits no authenticatedSocketIo proof"
+  ],
+  "schema_version": 2,
+  "source_commit": "1f757a103487dacd6f0d0a090dfdbab7a45935bc",
+  "source_hash_scope": "Measured committed source; does not relabel earlier source cohorts or sign acceptance",
+  "source_sha256": {
+    "deployment/CONTRACT.md": "a33680813d95a6d9eec7a326a4b54c6ce01d7a9531f6f5fb69a7096f40696cc1",
+    "deployment/IMPLEMENTATION_STATUS.md": "23d2fb57a5f7fa86f1ee948850879091d75c6c83019c47347ee93ea015c2a97b",
+    "deployment/LINUX_EXECUTION.md": "7f0cf36d35f31376ee31fb150daaf517b674eb55fc51da3286d87606fedf84b1",
+    "deployment/capabilities.py": "c7f3d57e48081824f418c30870d9e42ad79f77913e891c31f3658db76ca62c66",
+    "deployment/continuation.py": "f958eab9c3fdf047e2c497331809a44601fc73ab5062f7cd369c0b00e16137b8",
+    "deployment/contract/site.py": "327abfadbe585ffd20064a8d614d5c3baafa7d8f5a3ecfffc58a6df680b85352",
+    "deployment/contract/tests/fixtures.py": "204c5e4abb85e753ce2eb28a01e9da62ce2291415896f4e62979bd54cdcdbd3b",
+    "deployment/contract/tests/test_site_contract.py": "44c62201dbbb1c4ae6443017b118ffa876514ad047db9e89768a6b7f396ac4bf",
+    "deployment/discovery/admission.py": "b4c0d83719b51bc7ce919177ed28b0761e2e098dcc300944cf6f925e9707f54c",
+    "deployment/discovery/inventory.py": "ef66f47783750d3a36b71d0955d31857d53ef3b7518411356488c8368637ad00",
+    "deployment/discovery/tests/test_operation_admission.py": "0ec0c2a2ac52bdb1799b565de6a2d3b1117bc6dd297ea562eada6a628f993c6d",
+    "deployment/image_archive.py": "8dfd939fc7051caed0cd7ae1563c054a6456c38817f03415fcaf5c59490edd22",
+    "deployment/linux.py": "9de11c6e294a0b3a125a02cd0fed9934662d882d9eb4712ef3c685fcc7ad23b7",
+    "deployment/main.py": "1d503483bcb69b961063975c8ca9732919111044315ab41b023d6346744bd63f",
+    "deployment/package/README.md": "5ad60d166f04a0eb5a5b2e94c49a9006a556c5281a8aeedfc110215aa6936233",
+    "deployment/package/handoff.py": "0dae0a545ddea3812fac0fdeb438a1f1e341240f040ff8da356b32480fd02e52",
+    "deployment/package/tests/test_handoff.py": "90371269409503a987bfb1e55f93fafdc57ad50448e7a9cdec460769b94c35ba",
+    "deployment/recovery/README.md": "5bbc0976c78ffa5440f7ad9f07de75d2bd3aa8be42df4e92075e52cdb5ca4c3d",
+    "deployment/recovery/preflight.py": "e13f3a3af725d35913db76a37fc2a7bb48d2fda0ebf2ce9a131328894b6fa778",
+    "deployment/recovery/tests/native_data.py": "d014dafcc93c8c8080b9a0f0f1a16df930ba17db8d442b29872111676e18e904",
+    "deployment/recovery/tests/native_migration.py": "0c05020084bd50118d9e4a96a54ccf99c10cafce6d934236b495dc6b77c9e015",
+    "deployment/recovery/tests/native_objects.py": "a5096cfd990214481634e0b50ea8415987bbcbaa168f95614c8cc7e4aa2039a1",
+    "deployment/recovery/tests/test_preflight.py": "19dc43b51c6ff25d7ff35615346e102cd6adaead42900f0e70a21b7a22a7148b",
+    "deployment/tests/test_capabilities.py": "43344df856a43939552f892279c7030211db24be8cc2afa4127ec5b67f257e30",
+    "deployment/tests/test_continuation.py": "44643b8d7103c4dca75ba609fc9abed927b32744259005ff6e1558f8f901189e",
+    "deployment/tests/test_image_archive.py": "b3ee13f0b903cecabc8c7560f43d04173fc3faffceaa9ab8b832dd5740cc4889",
+    "deployment/tests/test_linux_effects.py": "494ed17c78361a104d784e0a46e976032ecc014924dd06ec81ca4f372d572b21",
+    "deployment/tests/test_public_command.py": "9f8a989fb233f887d75ce01c0ad55b5f00aedc0bcde951733a40a54685d24315",
+    "deployment/tests/test_public_routing.py": "95fbe13ce7216dc01b5c7ec699028661bf49d7ea8d9a597fe533b4266576da7f",
+    "deployment/windows/README.md": "87945ee7b3d46757773eea765446c9459644a23a241284c7fe6decda726d0937",
+    "deployment/windows/SUPPORTED-SCENARIOS.md": "36ad4fe41af2c936fbbbe64cae070f75b59c9d2e3b80b0ae361ba8ad99808ec8",
+    "deployment/windows/build.cmd": "bbaad400fe7f1b832f78e91330a4fb33b614472ed97c7210391f7d29f2878206",
+    "deployment/windows/src/DeployPlayer.cs": "ca05b02446d224e84e84d6ab95458c277e3ddaa7342ebb9ea72f537949336c1f",
+    "deployment/windows/src/DeploymentCore.cs": "913f5aba631ea423b7e0daf06a2fbf50ecadbf7ee33b7de982658c7e7ef69d39",
+    "deployment/windows/src/NativeDoctorAcceptance.cs": "b2e63e25dfc1c284977fddbdee14fd626a6f19a7ecbf96bf0c3b177cc56ade55",
+    "deployment/windows/src/NativePreservation.cs": "dacd585cc8b7d4066e345db3d76084956cd930c03e1cac68ac99845f7a32f6f7",
+    "deployment/windows/src/OwnedFreshNsis.cs": "30a1daec220e802f19943fa425b759afd7d3e2ee55b98f063d769575ff77f0ae",
+    "deployment/windows/src/OwnedPairedNsis.cs": "0b7f662f5dcf3cc0dead33d2202d2d18d2033324fa6f4735e3ab9ef5d0e81a47",
+    "deployment/windows/tests/CONTINUATION-RESULTS.json": "3db12a17431f04ca02116e46626173400d4168f0b20b64048a810c790623a601",
+    "deployment/windows/tests/FixtureTests.cs": "54a6c5c23fa98758be4d14ed36281dce7f853691f03c00d6b2ddf0d225f90ebd",
+    "deployment/windows/tests/NativeCollectorTests.cs": "5b90dc07b0a9b26f2841057543e60e7a39e5f8116a0f660ab2248b42a5d2958d",
+    "deployment/windows/tests/POST-REVIEW-RESULTS.json": "3d9b1bfaf5ffda503b32a753027dc8dda4bc94a04b54ed48665c79379181b5a3",
+    "deployment/windows/tests/run-fixtures.cmd": "19bb0dcdc425d9a84ec0e25c942084b7e16ac2c515c3129316697310840cf09a",
+    "deployment/windows/tests/run-native-collector-tests.cmd": "054f6a2fd6ffc201a3050c47e2cbcd26c6deb88a2cb0ddfdf65ba975914f6e3c",
+    "docs/runbooks/legacy-r2-continuation.md": "0dad38cffd30922c3756ea95e48fdc89a2a12eb6cf4875706948ca99cf307faf",
+    "scripts/bundle/assemble-runtime-bundle.sh": "2b9a77c1be56f98c71f524bc39a094b06f21eae003863b04bc7d45bf257c34c7",
+    "scripts/bundle/lifecycle-restart-fence.test.py": "0bc5583bf6859a9f3233a8546459f239bcfccee0758fabcd90dc904638d865f9",
+    "scripts/bundle/render-live-media-role.mjs": "a287fbca1923fee8946a7e0e070595f5b3b77b4d6216404198fa394e969c281f",
+    "scripts/single-vm/backend-upgrade-preflight.test.py": "28f0da4c717eafc6bad6d540fde1d3f5a3c930da10e75191162017ab3c7bd836",
+    "scripts/single-vm/cache-snapshot.test.py": "ca5fc501f95284922f15c8e6463abcee1b27fad04e7d529c044cb258fc1a58ab",
+    "scripts/single-vm/check-host.sh": "5f8027763c2dfe424ad19d65027facbee68d5b0143d1d386ed68cb9b68db1d87",
+    "scripts/single-vm/legacy-continuation.test.py": "a157533d1eb8e031628dd6ae2affbf56cdcc1ab261ecdf98164a474142df3213",
+    "scripts/single-vm/legacy-import.test.py": "2e43288a4f5485676a8dce81ac807497185977df27e554ac5f1677a4f83e7e18",
+    "scripts/single-vm/legacy_import.py": "543d1eb4d2c453828c9439a5963dc46e1fd7779f54454bb4b36022fc6504b24b",
+    "scripts/single-vm/replacement-launcher.test.py": "7248668bb6bb4e5a9ac78e8fa3840c25df2e823313abd4cc1da9b28a494ec812",
+    "scripts/single-vm/replacement_actuation.py": "d70e310137a6827cc04627adc6712244dfa66fbd20d780f5b717b996fc3514b5",
+    "scripts/single-vm/replacement_control.py": "fd80356e5c69efaba422c21587ac3b562d1f12880b3c032b40c39439a00d79b1",
+    "scripts/single-vm/replacement_host.py": "e76d296d4be169b4d825acc7db14db5f73f5cdf1c7029554be50ad8eab1874e5",
+    "scripts/single-vm/replacement_transaction.py": "e0a2e3087813ed920e420307840fdff753d69f4edca524474bc0ede49ab58d01",
+    "scripts/single-vm/reset-application-valkey.py": "1bab22234da0e79e97b7ccbe405eae0d9215087286482d039ef787c18cabe147",
+    "scripts/single-vm/start-replacement.sh": "827542808d09d5598dea61cd24dc53667bf3b3e1d1b602acab2fcb53428a78e2",
+    "scripts/single-vm/unified-execution.test.py": "460ad5d9215b53ccfadc28a86c9e11350af503b817d4a07ed05b29039d424a23",
+    "scripts/single-vm/unified-reconciliation.test.py": "a7759c0226588df2c281d0b8074cde099d2da95aaa947b46e6354c978c7ae615",
+    "scripts/single-vm/update-metadata.test.py": "757e008589206781f00d55a12b504ff09852a9d8e399f1b9b563098c8b8d44e9",
+    "scripts/single-vm/update_metadata.py": "9ed2ab1352cea1b180d69a715313a189fbc2ab83aab25e4d23baa71db35e1c50"
+  },
+  "status_document": "deployment/IMPLEMENTATION_STATUS.md",
+  "target_only_acceptance": [
+    "Actual Ubuntu final-command fresh/update/reset/legacy/interruption/recovery",
+    "Original R2 raw evidence/import readmission/apply/recovery",
+    "Final public Windows CLI/native effects and candidate paired playback/login/reboot",
+    "Actual restored jobs, fleet/soak/audio/wired/Windows10/production"
+  ],
+  "utc": "2026-12-11T13:43:41.812781+00:00",
+  "windows_helper": {
+    "actual_build_script": "PASS /optimize+ /warnaserror+",
+    "independent_release_bootstrap_approval": false,
+    "local": "/home/hexmon/Desktop/DARSHAN-SIGNAGE/outputs/unified-deployment-20261211/continuation-windows/closure-recovery-readback-fix/Deploy-Player.exe",
+    "remote": "C:\\Users\\anura_5ead20p\\AppData\\Local\\Temp\\darshan-continuation-v2-20261211-d2120c3d2d\\closure-recovery-readback-812bd215\\public-build\\Deploy-Player.exe",
+    "sha256": "8f866a271b191170d3196a995618806aadd902c1fa88b547f59e4206f25b2ed5",
+    "windows_certutil_matches_local": true
+  }
+}

@@ -1,0 +1,107 @@
+[
+  {
+    "name": "linux-effects",
+    "command": [
+      "/usr/bin/python3",
+      "-m",
+      "unittest",
+      "-v",
+      "deployment.tests.test_linux_effects"
+    ],
+    "exit_code": 0,
+    "status": "PASS",
+    "log": "/home/hexmon/Desktop/DARSHAN-SIGNAGE/outputs/unified-deployment-20261211/linux-execution/20261211T133717Z-d326471a/linux-effects.log"
+  },
+  {
+    "name": "continuation-public",
+    "command": [
+      "/usr/bin/python3",
+      "-m",
+      "unittest",
+      "-v",
+      "deployment.tests.test_continuation"
+    ],
+    "exit_code": 0,
+    "status": "PASS",
+    "log": "/home/hexmon/Desktop/DARSHAN-SIGNAGE/outputs/unified-deployment-20261211/linux-execution/20261211T133717Z-d326471a/continuation-public.log"
+  },
+  {
+    "name": "image-archive",
+    "command": [
+      "/usr/bin/python3",
+      "-m",
+      "unittest",
+      "-v",
+      "deployment.tests.test_image_archive"
+    ],
+    "exit_code": 0,
+    "status": "PASS",
+    "log": "/home/hexmon/Desktop/DARSHAN-SIGNAGE/outputs/unified-deployment-20261211/linux-execution/20261211T133717Z-d326471a/image-archive.log"
+  },
+  {
+    "name": "legacy-import",
+    "command": [
+      "/usr/bin/python3",
+      "scripts/single-vm/legacy-import.test.py",
+      "-v"
+    ],
+    "exit_code": 0,
+    "status": "PASS",
+    "log": "/home/hexmon/Desktop/DARSHAN-SIGNAGE/outputs/unified-deployment-20261211/linux-execution/20261211T133717Z-d326471a/legacy-import.log"
+  },
+  {
+    "name": "legacy-continuation",
+    "command": [
+      "/usr/bin/python3",
+      "scripts/single-vm/legacy-continuation.test.py",
+      "-v"
+    ],
+    "exit_code": 0,
+    "status": "PASS",
+    "log": "/home/hexmon/Desktop/DARSHAN-SIGNAGE/outputs/unified-deployment-20261211/linux-execution/20261211T133717Z-d326471a/legacy-continuation.log"
+  },
+  {
+    "name": "replacement-host",
+    "command": [
+      "/usr/bin/python3",
+      "scripts/single-vm/replacement-host.test.py",
+      "-v"
+    ],
+    "exit_code": 0,
+    "status": "PASS",
+    "log": "/home/hexmon/Desktop/DARSHAN-SIGNAGE/outputs/unified-deployment-20261211/linux-execution/20261211T133717Z-d326471a/replacement-host.log"
+  },
+  {
+    "name": "replacement-bootstrap",
+    "command": [
+      "/usr/bin/python3",
+      "scripts/single-vm/replacement-bootstrap.test.py",
+      "-v"
+    ],
+    "exit_code": 0,
+    "status": "PASS",
+    "log": "/home/hexmon/Desktop/DARSHAN-SIGNAGE/outputs/unified-deployment-20261211/linux-execution/20261211T133717Z-d326471a/replacement-bootstrap.log"
+  },
+  {
+    "name": "replacement-launcher",
+    "command": [
+      "/usr/bin/python3",
+      "scripts/single-vm/replacement-launcher.test.py",
+      "-v"
+    ],
+    "exit_code": 0,
+    "status": "PASS",
+    "log": "/home/hexmon/Desktop/DARSHAN-SIGNAGE/outputs/unified-deployment-20261211/linux-execution/20261211T133717Z-d326471a/replacement-launcher.log"
+  },
+  {
+    "name": "preservation",
+    "command": [
+      "/usr/bin/python3",
+      "scripts/single-vm/preservation.test.py",
+      "-v"
+    ],
+    "exit_code": 0,
+    "status": "PASS",
+    "log": "/home/hexmon/Desktop/DARSHAN-SIGNAGE/outputs/unified-deployment-20261211/linux-execution/20261211T133717Z-d326471a/preservation.log"
+  }
+]

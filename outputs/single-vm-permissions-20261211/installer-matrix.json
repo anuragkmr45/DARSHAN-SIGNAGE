@@ -1,0 +1,117 @@
+{
+  "status": "PASS",
+  "permission_migration_roundtrip": "PASS",
+  "journalled_migration_rejected": "PASS",
+  "canonical_signing_all_six_roles": "PASS",
+  "cases": [
+    {
+      "role": "data",
+      "umask": "0002",
+      "status": "PASS",
+      "container_group_read": "PASS"
+    },
+    {
+      "role": "data",
+      "umask": "0022",
+      "status": "PASS",
+      "container_group_read": "PASS"
+    },
+    {
+      "role": "data",
+      "umask": "0077",
+      "status": "PASS",
+      "container_group_read": "PASS"
+    },
+    {
+      "role": "valkey",
+      "umask": "0002",
+      "status": "PASS",
+      "container_group_read": "PASS"
+    },
+    {
+      "role": "valkey",
+      "umask": "0022",
+      "status": "PASS",
+      "container_group_read": "PASS"
+    },
+    {
+      "role": "valkey",
+      "umask": "0077",
+      "status": "PASS",
+      "container_group_read": "PASS"
+    },
+    {
+      "role": "backend",
+      "umask": "0002",
+      "status": "PASS",
+      "container_group_read": "PASS"
+    },
+    {
+      "role": "backend",
+      "umask": "0022",
+      "status": "PASS",
+      "container_group_read": "PASS"
+    },
+    {
+      "role": "backend",
+      "umask": "0077",
+      "status": "PASS",
+      "container_group_read": "PASS"
+    },
+    {
+      "role": "cms",
+      "umask": "0002",
+      "status": "PASS",
+      "container_group_read": "PASS"
+    },
+    {
+      "role": "cms",
+      "umask": "0022",
+      "status": "PASS",
+      "container_group_read": "PASS"
+    },
+    {
+      "role": "cms",
+      "umask": "0077",
+      "status": "PASS",
+      "container_group_read": "PASS"
+    },
+    {
+      "role": "media",
+      "umask": "0002",
+      "status": "PASS",
+      "container_group_read": "PASS"
+    },
+    {
+      "role": "media",
+      "umask": "0022",
+      "status": "PASS",
+      "container_group_read": "PASS"
+    },
+    {
+      "role": "media",
+      "umask": "0077",
+      "status": "PASS",
+      "container_group_read": "PASS"
+    },
+    {
+      "role": "observability",
+      "umask": "0002",
+      "status": "PASS",
+      "container_group_read": "PASS"
+    },
+    {
+      "role": "observability",
+      "umask": "0022",
+      "status": "PASS",
+      "container_group_read": "PASS"
+    },
+    {
+      "role": "observability",
+      "umask": "0077",
+      "status": "PASS",
+      "container_group_read": "PASS"
+    }
+  ],
+  "scope": "Real installer with signed fixture roles; not deployment acceptance"
+}

@@ -1,0 +1,41 @@
+{
+  "run": "migration-recovery-e681be9eeaa8485e",
+  "started_utc": "2026-12-11T12:23:43.135426+00:00",
+  "status": "PASS",
+  "scope": "Actual isolated PostgreSQL canonical migration and dump/restore; synthetic predecessor omits last migration, not actual installed r1 inventory",
+  "target_upgrade_qualification": "NOT RUN",
+  "signed_full_site_recovery_attestation": "NOT RUN",
+  "public_certificate": "sha256 Fingerprint=C1:C0:AA:AC:A0:F6:EA:D0:E6:F8:3C:A5:15:5F:C5:C4:ED:7E:3D:EF:63:3C:12:D6:93:48:FF:0E:34:D8:90:FC\nX509v3 Subject Alternative Name: \n    DNS:localhost\n",
+  "images": {
+    "postgres:15-alpine": "sha256:fceb6f86328c36f2438fae3b851b0cc57c4a7e69a58c866d9ce24281f2cf0c9c",
+    "darshan-server:2026-12-11-a2e5305-staging": "sha256:8d6a6154e4607fdd17b5c4c722a1c3a7fcf91c39f7f26eb9a03eb68107fd1ee5"
+  },
+  "pg_container_id": "ec9c5eaa64214ddcb7015003b80bcfbdd1ccdc735a2b3adce78efd20e066f207",
+  "strict_tls": "t|TLSv1.3|TLS_AES_256_GCM_SHA384\n",
+  "canonical_manifest_count": 78,
+  "predecessor_manifest_count": 77,
+  "omitted_migration": "0076_presentation_reference_integrity.sql",
+  "baseline": "2026-09-04",
+  "preexisting_row_preservation": "PASS",
+  "ledger_preservation": "PASS",
+  "idempotent_retry": "PASS",
+  "injected_failure": "SIMULATED",
+  "actual_transaction_rollback": "PASS",
+  "strict_tls_pg_dump_restore": "PASS",
+  "restored_old_and_current_rows_schema_ledger": "PASS",
+  "backup_sha256": {
+    "before": "c575f3cbe71c865838e50116dca712a9debcadb5c8138384ec4267dec4911aee",
+    "after": "19f961c3394de7acbd9caa267f9db431bceb4a653f4b5440f20c9f6465ae1cc9"
+  },
+  "schema_sha256": {
+    "before": "6bb578d58aedf22fadba1a7ccb01a5f619bf098f817d7478215d09a4195abc79",
+    "after": "6d95de82e903b75a9fcba6ce5d2ffb1b69d81b0927478107a04b1927b8ef2e56"
+  },
+  "cleanup": [
+    {
+      "id": "ec9c5eaa64214ddcb7015003b80bcfbdd1ccdc735a2b3adce78efd20e066f207",
+      "status": "PASS"
+    }
+  ],
+  "finished_utc": "2026-12-11T12:24:01.914528+00:00"
+}

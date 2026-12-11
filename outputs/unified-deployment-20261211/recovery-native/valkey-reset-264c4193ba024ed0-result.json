@@ -1,0 +1,22 @@
+{
+  "run": "valkey-reset-264c4193ba024ed0",
+  "status": "PASS",
+  "scope": "Actual owned isolated Valkey7 strict TLS; target reset NOT RUN",
+  "helper_sha256": "1e5e7bfcf671a7cf2bdf21ae4b5c1c1df238a9f3c1471b5f87df7193678723b5",
+  "actual_scoped_reset": {
+    "status": "PASS",
+    "scope": "APPROVED_DATABASE_INDEX_ONLY",
+    "host": "localhost",
+    "port": 6379,
+    "database": 0,
+    "before_keys": 1,
+    "after_keys": 0,
+    "strict_tls_hostname_validation": true,
+    "other_database_indexes_reset": false
+  },
+  "other_index_sentinel_preserved": "PASS",
+  "actual_tls_hostname_mismatch_rejected": "PASS",
+  "exact_owned_container_cleanup": "PASS",
+  "tests_run": 2,
+  "fixture_tls": "EPHEMERAL_LOCALHOST_ONLY; no existing production TLS key read"
+}

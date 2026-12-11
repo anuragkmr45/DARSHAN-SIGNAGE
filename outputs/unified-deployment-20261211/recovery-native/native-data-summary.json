@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "scope": "Actual serial isolated PG15 migration/reset/inverse, scoped Valkey, local object restore fixtures",
+  "target_actions": "NOT RUN",
+  "approved_observer_qualification": "NOT CLAIMED",
+  "full_site_recovery_attestation": "NOT CLAIMED",
+  "status": "FAIL",
+  "checks": {
+    "canonical_migration_dump_restore": "PASS",
+    "NativeRetirement": "FAIL",
+    "ActualTLSReset": "PASS",
+    "actual_local_object_restore": "PASS"
+  },
+  "completed_utc": "2026-12-11T12:24:36.006602+00:00"
+}

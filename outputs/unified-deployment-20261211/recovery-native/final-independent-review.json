@@ -1,0 +1,162 @@
+{
+  "schema_version": 1,
+  "status": "BOUNDED_INDEPENDENT_SOURCE_REVIEW_COMPLETE_WITH_DECLARED_NO_GO_GAPS",
+  "reviewed_at": "2026-12-11T13:39:54.835304+00:00",
+  "source_sha256": {
+    "deployment/windows/src/DeploymentCore.cs": "913f5aba631ea423b7e0daf06a2fbf50ecadbf7ee33b7de982658c7e7ef69d39",
+    "deployment/windows/src/DeployPlayer.cs": "ca05b02446d224e84e84d6ab95458c277e3ddaa7342ebb9ea72f537949336c1f",
+    "deployment/windows/src/PreservationAdmission.cs": "bda18d20e7552db321a7d7acd102ea84a31574649ed66a67eb5f5d6204023810",
+    "deployment/windows/src/NativePreservation.cs": "dacd585cc8b7d4066e345db3d76084956cd930c03e1cac68ac99845f7a32f6f7",
+    "deployment/windows/src/OwnedFreshNsis.cs": "30a1daec220e802f19943fa425b759afd7d3e2ee55b98f063d769575ff77f0ae",
+    "deployment/windows/src/OwnedPairedNsis.cs": "0b7f662f5dcf3cc0dead33d2202d2d18d2033324fa6f4735e3ab9ef5d0e81a47",
+    "deployment/windows/src/NativeDoctorAcceptance.cs": "b2e63e25dfc1c284977fddbdee14fd626a6f19a7ecbf96bf0c3b177cc56ade55",
+    "scripts/single-vm/replacement_transaction.py": "e0a2e3087813ed920e420307840fdff753d69f4edca524474bc0ede49ab58d01",
+    "scripts/single-vm/update_metadata.py": "9ed2ab1352cea1b180d69a715313a189fbc2ab83aab25e4d23baa71db35e1c50",
+    "deployment/linux.py": "9de11c6e294a0b3a125a02cd0fed9934662d882d9eb4712ef3c685fcc7ad23b7",
+    "deployment/image_archive.py": "8dfd939fc7051caed0cd7ae1563c054a6456c38817f03415fcaf5c59490edd22",
+    "deployment/tests/test_image_archive.py": "b3ee13f0b903cecabc8c7560f43d04173fc3faffceaa9ab8b832dd5740cc4889",
+    "deployment/package/handoff.py": "0dae0a545ddea3812fac0fdeb438a1f1e341240f040ff8da356b32480fd02e52",
+    "deployment/package/tests/test_handoff.py": "90371269409503a987bfb1e55f93fafdc57ad50448e7a9cdec460769b94c35ba",
+    "scripts/single-vm/reset-application-valkey.py": "1bab22234da0e79e97b7ccbe405eae0d9215087286482d039ef787c18cabe147",
+    "deployment/capabilities.py": "c7f3d57e48081824f418c30870d9e42ad79f77913e891c31f3658db76ca62c66"
+  },
+  "closed_material_findings": [
+    {
+      "id": "WINDOWS_REGISTRY_CONSISTENT_VALUES_SECURITY",
+      "source": "deployment/windows/src/NativePreservation.cs:117",
+      "resolution": "Rechecks typed values plus owner/group/DACL bytes after traversal; owner native mutation regression."
+    },
+    {
+      "id": "WINDOWS_FRESH_PROFILE_INTENT_OWNERSHIP",
+      "source": "deployment/windows/src/DeployPlayer.cs:175",
+      "resolution": "Atomic private directory creation and native FileID receipt; start gaps preserve/block; no recursive profile deletion."
+    },
+    {
+      "id": "WINDOWS_RETENTION_READBACK",
+      "source": "deployment/windows/src/DeployPlayer.cs:280",
+      "resolution": "Source-absent retention still validates exact retained directory identity and normalized full tree, reconciles terminal result."
+    },
+    {
+      "id": "WINDOWS_PRE_NSIS_CACHE_AND_FILE_IDENTITY",
+      "source": "deployment/windows/src/OwnedPairedNsis.cs:134",
+      "resolution": "Current shared-cache/held original input validation precedes NSIS; full file identity includes ADS/ACL/attributes/link count/write stamps, renamed link names excluded only."
+    },
+    {
+      "id": "WINDOWS_PRIVATE_ACL_DELETE_CHILD",
+      "source": "deployment/windows/src/DeployPlayer.cs:294",
+      "resolution": "FILE_DELETE_CHILD included in unsafe rights; native denial case."
+    },
+    {
+      "id": "WINDOWS_DOCTOR_REPLAY_CLOSURE",
+      "source": "deployment/windows/src/DeployPlayer.cs:245",
+      "resolution": "Bound cwd, environment and complete effective config/CA closure; actual selected config references now walked; terminal-linked acceptance receipt prevents replay after changed inputs."
+    },
+    {
+      "id": "WINDOWS_RECOVERY_DIRECTION",
+      "source": "deployment/windows/src/DeploymentCore.cs:380",
+      "resolution": "Any durable recovery-intent bars forward resume unless a later recovered receipt exists; later actor records do not clear direction."
+    },
+    {
+      "id": "WINDOWS_NATIVE_CANDIDATE_READBACK",
+      "source": "deployment/windows/src/DeployPlayer.cs:244",
+      "resolution": "Execution wrapper delegates to admitted NSIS candidate validation; fresh/paired require both owned application and uninstall registrations. Standalone verify retains bytes-only scope."
+    },
+    {
+      "id": "WINDOWS_CUSTOM_SCOPE",
+      "source": "deployment/windows/src/OwnedPairedNsis.cs:62",
+      "resolution": "Unsupported customized shared registration/unknown partial paired runtime blocks before effects; writable profile hardlinks refused before Electron."
+    },
+    {
+      "id": "ENGINE_RECOVERY_DIRECTION",
+      "source": "scripts/single-vm/replacement_transaction.py:586",
+      "resolution": "Durable recovery_started plus EXEC_RECOVERY phase/last-effect guards prevent forward reactivation after partial inverse; continuation requires verified immutable progress."
+    },
+    {
+      "id": "ENGINE_RESET_RECEIPT_NESTING",
+      "source": "scripts/single-vm/replacement_transaction.py:606",
+      "resolution": "All direct/durable/reconciled branches consume detail.database_split consistently."
+    },
+    {
+      "id": "METADATA_SHA_MODE_PAIR",
+      "source": "scripts/single-vm/update_metadata.py:231",
+      "resolution": "Exact allowed (SHA,mode) pairs including guarded manager; COMMITTED fence-clear retry refuses mode drift."
+    },
+    {
+      "id": "LINUX_IMAGE_PRELOAD_SCOPE",
+      "source": "deployment/linux.py:_preflight_image_references",
+      "resolution": "Complete classic/OCI archive reference closure parsed before first load; every returned reference compared to installed image identity."
+    },
+    {
+      "id": "LINUX_PRE_SQL_RECOVERY",
+      "source": "deployment/linux.py:_recover_before_sql",
+      "resolution": "Unchanged original DB verified; canonical Media death witness/DB barrier, restart-no old cohort, fresh Media UUID, typed terminal command receipts, old metadata/policies restored without SQL/cache reset."
+    },
+    {
+      "id": "LINUX_RESET_RECOVERY",
+      "source": "deployment/linux.py:_recover_reset",
+      "resolution": "Failed current cache retained, actual inverse OIDs/schema/ledger verified, original scoped cache restored, same shared old-cohort helper verifies fresh Media. Started-without-terminal SQL/cache/start gaps block rather than replay."
+    },
+    {
+      "id": "LINUX_LATEST_POST_EFFECT_DRIFT",
+      "source": "deployment/linux.py:revalidate_execution",
+      "resolution": "Latest durable host receipt verifies current owned containers, authority tree and retained outbox, alongside original full-tree/volumes/unrelated preservation."
+    },
+    {
+      "id": "LINUX_LEGACY_STANDARD_UNIT_SCOPE",
+      "source": "deployment/linux.py:_verify_legacy_no_launchers",
+      "resolution": "Docker-only legacy admission requires an explicit empty successful DARSHAN/Postgres unit-file observation both at read-only admission and immediately before RETIRE_LEGACY. Present standard service/timer or query error blocks; no unrelated unit is stopped or changed. This does not implement retirement of a legacy systemd-owned installation."
+    }
+  ],
+  "windows_final_source_matches_owner_compiled_delta_record": true,
+  "windows_delta_record": {
+    "path": "outputs/unified-deployment-20261211/continuation-windows/closure-recovery-readback-fix/FINAL_RECORD.json",
+    "sha256": "b8351f22e8eb1580705df0130b7734ed375fe211014d2b7e1508525d825c7311",
+    "fixture_count": 63,
+    "actual_nsis_or_app_rerun_for_delta": false
+  },
+  "reviewed_checks": {
+    "parser_synthetic": 12,
+    "runtime_selection": 2,
+    "synthetic_handoff_runtime_output": 1,
+    "root_reported_engine_v2": 14,
+    "root_reported_metadata": 15,
+    "linux_owner_reported_method_and_recovery": 36,
+    "windows_owner_source_bound_fixtures": 63,
+    "previous_native_collector_checks": 14
+  },
+  "review_actions": "Read-only source/evidence inspection; no Windows runtime/SSH, Linux lifecycle effects, Docker load/tag/run/build, target/staging actions, route changes or commits. Parser was exercised on one existing saved Valkey archive read only.",
+  "remaining_implementation_gaps": [
+    {
+      "case": "managed-update-post-migration-database-object-restore",
+      "detail": "After UPGRADE_BACKEND marks the possible-SQL boundary, recovery explicitly refuses pending an approved database/object restore or forward-repair adapter, including ambiguous started outcomes; not limited to proven completed migrations."
+    },
+    {
+      "case": "windows-paired-authenticated-transport-acceptance-adapter",
+      "detail": "Current real Doctor emits a bare Engine.IO probe rather than authenticatedSocketIo admission; paired/update validator requires that actual observation and cannot complete this gate. This is an implementation adapter gap, not only a pending test."
+    }
+  ],
+  "not_implementation_completion_claims": [
+    "Actual cache/job execution, fresh Media observer/fleet behavior, desktop playback/login/reboot, final public signed-plan CLI/native failure matrix, target/staging/production qualification remain separate NOT RUN gates.",
+    "Fresh Windows INSTALLED_AWAITING_PAIRING is scoped to strict API/path/config readiness, not paired WSS/device admission.",
+    "Earlier actual Windows NSIS/Doctor receipts do not qualify the new source delta; all historical failures/receipts remain preserved.",
+    "Image parser supports observed plain classic and Docker29 OCI/containerd linux/amd64 gzip/uncompressed shapes; zstd/foreign URL layers and unknown descriptor extensions are explicitly blocked. Only one actual saved archive fully parsed here."
+  ],
+  "overall_release_decision": "NO-GO remains correct: explicit implementation adapter gaps plus unperformed actual target/acceptance gates.",
+  "linux_final_focused_suite_evidence": {
+    "path": "outputs/unified-deployment-20261211/linux-execution/20261211T133717Z-d326471a/test-results.json",
+    "sha256": "d1d80f45fdbd31df5f558be37aa9a47947f2ba5cef27f4b8b8b7a399c4b33fda",
+    "suite_counts": {
+      "linux-effects": 31,
+      "continuation-public": 5,
+      "image-archive": 12,
+      "legacy-import": 6,
+      "legacy-continuation": 16,
+      "replacement-host": 8,
+      "replacement-bootstrap": 4,
+      "replacement-launcher": 4,
+      "preservation": 6
+    },
+    "tests": 92,
+    "all9_suites": "PASS"
+  }
+}

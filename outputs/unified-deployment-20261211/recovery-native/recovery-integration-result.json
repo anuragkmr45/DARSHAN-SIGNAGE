@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "status": "PASS_IMPLEMENTATION_AND_ISOLATED_FIXTURES_ONLY",
+  "completed_utc": "2026-12-11T12:27:29.060766+00:00",
+  "api": {
+    "module": "deployment.recovery.preflight",
+    "call": "verify_recovery_preflight(request, *, now=None, application_verifier=None)",
+    "request_contract": "DARSHAN_RECOVERY_PREFLIGHT_V1",
+    "phases": [
+      "before-interruption",
+      "before-mutation"
+    ],
+    "authority": "RECOVERY_EVIDENCE_ADMISSION_ONLY; runtime_actions_enabled=false"
+  },
+  "focused_protocol_tests": 24,
+  "canonical_backend_dispatch_tests": 2,
+  "actual_native_results": [
+    {
+      "role": "migration-recovery",
+      "path": "outputs/unified-deployment-20261211/recovery-native/migration-recovery-e681be9eeaa8485e-result.json",
+      "sha256": "dbf943d1ae13bcf84719743c48217bc8a0a2d67cb2d54bd1dfaabf0e572afe71",
+      "status": "PASS"
+    },
+    {
+      "role": "database-retirement",
+      "path": "outputs/unified-deployment-20261211/recovery-native/database-retirement-93a420dbcd0b405d-result.json",
+      "sha256": "981823c98fa86dc8e773e901c8f8a93eb0b49c955c0c82c54e82da57e058e6fd",
+      "status": "PASS"
+    },
+    {
+      "role": "valkey-reset",
+      "path": "outputs/unified-deployment-20261211/recovery-native/valkey-reset-264c4193ba024ed0-result.json",
+      "sha256": "f4604b3105d9d66380611e866abf6b4a29f633e7f15102b2a1a67abf3bd92122",
+      "status": "PASS"
+    },
+    {
+      "role": "native-object-restore",
+      "path": "outputs/unified-deployment-20261211/recovery-native/native-object-restore-9061e16b5bc14c04-result.json",
+      "sha256": "b6f07fe5b0805a6fbe9d6efc2409b644044846012be1fc620539c5532d146609",
+      "status": "PASS"
+    },
+    {
+      "role": "focused-test-log",
+      "path": "outputs/unified-deployment-20261211/recovery-native/protocol-and-preflight-tests.log",
+      "sha256": "0e1a18a4e09da7cfc4c26202d7d458ddd5d63af02e41cea516cdbb22222aef51",
+      "status": "PASS"
+    },
+    {
+      "role": "focused-test-log",
+      "path": "outputs/unified-deployment-20261211/recovery-native/canonical-backend-dispatch-tests.log",
+      "sha256": "c48bac343b40a21c65a57514afa40dce30752fc7e680a1907fc125798194c5f1",
+      "status": "PASS"
+    }
+  ],
+  "implementation_sha256": {
+    "deployment/recovery/preflight.py": "e13f3a3af725d35913db76a37fc2a7bb48d2fda0ebf2ce9a131328894b6fa778",
+    "deployment/recovery/README.md": "5bbc0976c78ffa5440f7ad9f07de75d2bd3aa8be42df4e92075e52cdb5ca4c3d",
+    "deployment/recovery/tests/test_preflight.py": "19dc43b51c6ff25d7ff35615346e102cd6adaead42900f0e70a21b7a22a7148b",
+    "deployment/recovery/tests/native_data.py": "d014dafcc93c8c8080b9a0f0f1a16df930ba17db8d442b29872111676e18e904",
+    "deployment/recovery/tests/native_migration.py": "0c05020084bd50118d9e4a96a54ccf99c10cafce6d934236b495dc6b77c9e015",
+    "deployment/recovery/tests/native_objects.py": "a5096cfd990214481634e0b50ea8415987bbcbaa168f95614c8cc7e4aa2039a1",
+    "scripts/bundle/assemble-runtime-bundle.sh": "68411e195b106d467ef27e24b09ab794de3f1ac8d32c03b381babc16f6da888c",
+    "scripts/single-vm/backend-upgrade-preflight.test.py": "28f0da4c717eafc6bad6d540fde1d3f5a3c930da10e75191162017ab3c7bd836"
+  },
+  "isolation": {
+    "images": "cached only; runner enforces --pull=never",
+    "target_network": "none",
+    "clients": "exact owned target namespace only",
+    "published_ports": [],
+    "data": "tmpfs",
+    "tls": "strict localhost certificate validation with ephemeral fixture key only",
+    "existing_deployment_private_keys_read": false,
+    "existing_services_or_volumes_changed": false,
+    "exact_owned_containers_removed": true
+  },
+  "preserved_failure": {
+    "path": "outputs/unified-deployment-20261211/recovery-native/native-data-summary.json",
+    "reason": "Initial dynamic PG fixture runner missed scripts/single-vm import path; six direct SQL tests passed and actuator import failed before execution. Corrected runner and reran only PostgreSQL suite, 7/7 PASS; initial failure evidence retained."
+  },
+  "not_claimed": [
+    "approved observer/collector qualification",
+    "signed real site recovery policy or actual site evidence",
+    "off-host retrieval adapter qualification",
+    "application full-recovery/cache-job acceptance",
+    "actual installed predecessor migration qualification",
+    "target, fleet, staging, or production acceptance"
+  ],
+  "remaining_gate": "EXTERNAL_SIDECAR actual site admission remains BLOCKED without independently approved mode/site/operation/descriptor-bound policy, recovery authority and actual raw qualified observer receipts. The local MinIO payload fixture is not a signed full-site sidecar restore receipt.",
+  "additional_fail_closed_scope": "Legacy EXTERNAL_SIDECAR adoption is explicitly refused because operation=adopt has no approved protocol mapping; it cannot fall through into the version-2 offhost verifier."
+}

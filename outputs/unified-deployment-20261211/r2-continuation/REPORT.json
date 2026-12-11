@@ -1,0 +1,85 @@
+{
+  "actual_r2_import": "NOT RUN",
+  "actual_staging_apply": "NOT RUN",
+  "actual_staging_recovery": "NOT RUN",
+  "commit": false,
+  "evidence_limitations": [
+    "Synthetic observations do not stand in for original raw staging records",
+    "Fixture runtime effects are injected; no target Docker/systemd/database mutation occurred",
+    "Source hashes bind this intermediate worktree; later source changes invalidate affected evidence"
+  ],
+  "existing_package_verification": {
+    "contract_sha256": "c7abd6e161d3260d6a7248ab2cedd44a77f315d7bac88f9525de99fc60032c10",
+    "manifest_files": 150,
+    "manifest_sha256": "9900ff1c94b6cb80be6e0bb48fb982e92895cc5cadaa24d087f5f044e0eec8f8",
+    "modified": false,
+    "scope": "READ_ONLY_SIGNATURE_AND_ALL_MANIFEST_BYTES",
+    "status": "PASS"
+  },
+  "fixture_final_phase": "COMMITTED",
+  "fixture_no_ended_media_restart": true,
+  "focused_test_result": "PASS",
+  "focused_test_total": 44,
+  "historical_saved_evidence": {
+    "attachment": "/home/hexmon/.codex/attachments/fdf7fc35-181e-4dac-9675-ea48a5ade426/Pasted text.txt",
+    "attachment_sha256": "655fe260013b8b9770bf53b8070ba217a636fd53b289a69caf10e4c51292e431",
+    "classification": "SAVED_STAGING_OBSERVATIONS_NOT_FRESH_QUALIFICATION",
+    "expected_original_hashes": {
+      "journal": "4dba116e6511b5f4eacffd442cba0f357defbdc096f6d8df26a529310e0d708c",
+      "metadata": "b2acbce55c146b0720de53f8d5ee2855cec1849dd6b15a9b77594858cd81a444",
+      "preservation": "eeaf08343640ebb8f99090333059b60cc8204f3d0e3a06ece4c204f051c9f203"
+    },
+    "installed_inventory_bytes": 0,
+    "raw_original_records_available_locally": false
+  },
+  "injected_runtime_end_to_end_apply": "SIMULATED PASS",
+  "kind": "R2_CONTINUATION_IMPLEMENTATION_EVIDENCE",
+  "network_or_routes_changed": false,
+  "new_named_volume_identity_and_schema_ledger_historical_values": "UNKNOWN_NOT_CLAIMED",
+  "new_real_import_policy": "NOT ISSUED",
+  "new_signed_package_or_supplement": "NOT CREATED",
+  "original_fixture_failed_journal_and_snapshot_unchanged": true,
+  "production_activation": false,
+  "push": false,
+  "real_Rsa_signature_verification": "PASS",
+  "real_owned_filesystem_locks_and_metadata_publisher": "PASS",
+  "recorded_utc": "2026-12-11T12:31:12.770258+00:00",
+  "remaining_actual_target_gates": [
+    "Independently authorized exact signed import policy",
+    "Qualified current trusted controller delivery retaining original package",
+    "Fresh locked full original identity/no-effects/no-drift proof on staging",
+    "Actual original-target import/apply/interruption/recovery final-command qualification",
+    "Fresh Media instance, preservation, health and visible playback acceptance"
+  ],
+  "schema_version": 1,
+  "scope": "CONTROLLED_DEVELOPMENT_FIXTURE_AND_READ_ONLY_SAVED_EVIDENCE",
+  "source_head": "5382db7",
+  "source_sha256": {
+    "deployment/package/handoff.py": "9b45fdad392e5378991c2a21473dfe021ddff5518d8df3185a5e75a73f96952f",
+    "deployment/package/tests/test_handoff.py": "e601c71af2e1aecaf101dfec77ab752fba4b7884a44806f06c65855303555bfa",
+    "docs/runbooks/legacy-r2-continuation.md": "0dad38cffd30922c3756ea95e48fdc89a2a12eb6cf4875706948ca99cf307faf",
+    "scripts/single-vm/legacy-continuation.test.py": "26aa81aaed8476a296bd86ba6bb2633ba85d877300eb5d847ccc76c2ddea799f",
+    "scripts/single-vm/legacy-import.test.py": "62e03abd7b9538e32b313b43d8fa3d17e01d17406f6de835008c2b9b16ee151e",
+    "scripts/single-vm/legacy_import.py": "bf28db20fe3f8b861126d1b7bed4e1ea5c0d3566564f5b309eba5dd675f9235f",
+    "scripts/single-vm/preservation.py": "68e58cd0983876c60a8b0907465bf2fb3c2bcae1354823bbbe925dfb8d0ad954",
+    "scripts/single-vm/replacement-launcher.test.py": "7248668bb6bb4e5a9ac78e8fa3840c25df2e823313abd4cc1da9b28a494ec812",
+    "scripts/single-vm/replacement_actuation.py": "d70e310137a6827cc04627adc6712244dfa66fbd20d780f5b717b996fc3514b5",
+    "scripts/single-vm/replacement_control.py": "fd80356e5c69efaba422c21587ac3b562d1f12880b3c032b40c39439a00d79b1",
+    "scripts/single-vm/replacement_host.py": "a43897bf9817870ecf46b7c1c8cc11b483e4c547231472c055956d7556765304",
+    "scripts/single-vm/replacement_transaction.py": "36ac85366bbab2323375cdbbba608f0b75064a45308b0b408016331bdd8b2006",
+    "scripts/single-vm/start-replacement.sh": "c691848b06b94e4b8f7c02b1ff4dbb2e3766f5263efb4f57b8245b89609f9f4c",
+    "scripts/single-vm/update_metadata.py": "03902fe995c79fd7bc9ebab88d11e1f1edcb660be2651121a9a50418306684fc"
+  },
+  "source_worktree": "MODIFIED_UNCOMMITTED",
+  "staging_commands_executed": false,
+  "tests": {
+    "handoff exact_runtime_allowlist": 1,
+    "legacy-continuation.test.py": 15,
+    "legacy-import.test.py": 6,
+    "preservation.test.py": 6,
+    "replacement-bootstrap.test.py": 4,
+    "replacement-host.test.py": 8,
+    "replacement-launcher.test.py": 4
+  },
+  "transaction_id": "replacement-20261211-f3ceb27-r2"
+}

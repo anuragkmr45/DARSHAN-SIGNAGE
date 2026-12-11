@@ -1,0 +1,245 @@
+{
+  "actual_saved_format_checks_are_runtime_qualification": false,
+  "actual_saved_image_format_checks": {
+    "checks": [
+      {
+        "archive_bytes": 816180736,
+        "docker_load": false,
+        "modified": false,
+        "references": {
+          "darshan-server:2026-12-11-a2e5305-staging": "sha256:8d6a6154e4607fdd17b5c4c722a1c3a7fcf91c39f7f26eb9a03eb68107fd1ee5",
+          "docker.io/library/darshan-server:2026-12-11-a2e5305-staging": "sha256:8d6a6154e4607fdd17b5c4c722a1c3a7fcf91c39f7f26eb9a03eb68107fd1ee5"
+        },
+        "role": "backend",
+        "scope": "READ_ONLY_FORMAT_CLOSURE_ONLY_NOT_RUNTIME_QUALIFICATION",
+        "seconds": 30.564,
+        "status": "PASS"
+      },
+      {
+        "archive_bytes": 111081472,
+        "docker_load": false,
+        "modified": false,
+        "references": {
+          "darshan-media:2026-12-11-a2e5305-single-vm": "sha256:f51a0bfc746d96553339991e2d23d93da5746897e666d27108533ad74ffbf5b1",
+          "docker.io/library/darshan-media:2026-12-11-a2e5305-single-vm": "sha256:f51a0bfc746d96553339991e2d23d93da5746897e666d27108533ad74ffbf5b1"
+        },
+        "role": "media",
+        "scope": "READ_ONLY_FORMAT_CLOSURE_ONLY_NOT_RUNTIME_QUALIFICATION",
+        "seconds": 4.42,
+        "status": "PASS"
+      }
+    ],
+    "parser_sha256": "8dfd939fc7051caed0cd7ae1563c054a6456c38817f03415fcaf5c59490edd22",
+    "parser_unchanged": true,
+    "recorded_utc": "2026-12-11T13:39:29.942555+00:00",
+    "schema_version": 1
+  },
+  "actual_staging_commands_executed": false,
+  "actual_target_gates": {
+    "actual_job_execution_acceptance": "NOT RUN",
+    "actual_six_role_lifecycle": "NOT RUN",
+    "canonical_host_resource_guard_on_laptop": "NOT RUN; explicit fixture mocks do not lower requirements",
+    "paired_windows_acceptance": "NOT RUN",
+    "production": "NOT RUN",
+    "staging_apply": "NOT RUN",
+    "staging_import": "NOT RUN",
+    "staging_recovery": "NOT RUN",
+    "visible_playback": "NOT RUN"
+  },
+  "committed_source": "1f757a103487dacd6f0d0a090dfdbab7a45935bc",
+  "complete_handoff_decision": "NO-GO",
+  "earlier_intermediate_reports_preserved": true,
+  "implemented_supported_source": [
+    "Explicit signed strict-TLS server runtime profile for qa/staging/production",
+    "Fresh and canonical Docker-only legacy lifecycle with typed owned creation recovery",
+    "Keep-data forward update and pre-SQL original-cohort/fresh-Media recovery",
+    "Explicit reset: cache backup before SQL, retained DB identities, scoped native cache restore, canonical fresh original cohort, typed metadata and policy restoration",
+    "Exact completed rerun reads final metadata/catalog/cohort receipts without reinitialization",
+    "Public R2 adapter reuses retained engine/locks/publisher and preserves immutable failed parent/snapshot",
+    "Known terminal partial recovery resumes; uncertain SQL/cache/quiescence/start remains AMBIGUOUS",
+    "Classic and OCI image-reference/config/layer/attestation closure before shared image load"
+  ],
+  "injected_runtime_effects": "SIMULATED PASS",
+  "kind": "LINUX_AND_R2_CONTINUATION_FINAL_SOURCE_EVIDENCE",
+  "native_owned_process_and_filesystem_protocol": "PASS",
+  "network_or_routes_changed": false,
+  "new_package_or_supplement": "NOT CREATED",
+  "old_signed_packages_modified": false,
+  "original_failed_r2_journal_and_snapshot_modified": false,
+  "r2_native_rsa_locks_and_metadata_publisher": "PASS",
+  "recorded_utc": "2026-12-11T13:42:41.220413+00:00",
+  "schema_version": 1,
+  "scope": "OWNED_DEVELOPMENT_FIXTURES_AND_READ_ONLY_SAVED_ARTIFACTS",
+  "source_hashes_match_committed_source": true,
+  "source_implementation_gaps": [
+    "managed-update-post-migration-database-object-restore",
+    "windows-paired-authenticated-transport-acceptance-adapter (outside this subtask)"
+  ],
+  "source_sha256": {
+    "deployment/LINUX_EXECUTION.md": "7f0cf36d35f31376ee31fb150daaf517b674eb55fc51da3286d87606fedf84b1",
+    "deployment/capabilities.py": "c7f3d57e48081824f418c30870d9e42ad79f77913e891c31f3658db76ca62c66",
+    "deployment/continuation.py": "f958eab9c3fdf047e2c497331809a44601fc73ab5062f7cd369c0b00e16137b8",
+    "deployment/contract/site.py": "327abfadbe585ffd20064a8d614d5c3baafa7d8f5a3ecfffc58a6df680b85352",
+    "deployment/discovery/admission.py": "b4c0d83719b51bc7ce919177ed28b0761e2e098dcc300944cf6f925e9707f54c",
+    "deployment/discovery/inventory.py": "ef66f47783750d3a36b71d0955d31857d53ef3b7518411356488c8368637ad00",
+    "deployment/image_archive.py": "8dfd939fc7051caed0cd7ae1563c054a6456c38817f03415fcaf5c59490edd22",
+    "deployment/linux.py": "9de11c6e294a0b3a125a02cd0fed9934662d882d9eb4712ef3c685fcc7ad23b7",
+    "deployment/main.py": "1d503483bcb69b961063975c8ca9732919111044315ab41b023d6346744bd63f",
+    "deployment/package/handoff.py": "0dae0a545ddea3812fac0fdeb438a1f1e341240f040ff8da356b32480fd02e52",
+    "deployment/recovery/preflight.py": "e13f3a3af725d35913db76a37fc2a7bb48d2fda0ebf2ce9a131328894b6fa778",
+    "deployment/tests/test_continuation.py": "44643b8d7103c4dca75ba609fc9abed927b32744259005ff6e1558f8f901189e",
+    "deployment/tests/test_image_archive.py": "b3ee13f0b903cecabc8c7560f43d04173fc3faffceaa9ab8b832dd5740cc4889",
+    "deployment/tests/test_linux_effects.py": "494ed17c78361a104d784e0a46e976032ecc014924dd06ec81ca4f372d572b21",
+    "docs/runbooks/legacy-r2-continuation.md": "0dad38cffd30922c3756ea95e48fdc89a2a12eb6cf4875706948ca99cf307faf",
+    "scripts/bundle/assemble-runtime-bundle.sh": "2b9a77c1be56f98c71f524bc39a094b06f21eae003863b04bc7d45bf257c34c7",
+    "scripts/single-vm/check-host.sh": "5f8027763c2dfe424ad19d65027facbee68d5b0143d1d386ed68cb9b68db1d87",
+    "scripts/single-vm/database_fingerprint.py": "b5ee7c9991a8bb19a3e69c3bc98a1e28d80a3eae165ad7a9e59d485c5b0df6ff",
+    "scripts/single-vm/legacy-continuation.test.py": "a157533d1eb8e031628dd6ae2affbf56cdcc1ab261ecdf98164a474142df3213",
+    "scripts/single-vm/legacy-import.test.py": "2e43288a4f5485676a8dce81ac807497185977df27e554ac5f1677a4f83e7e18",
+    "scripts/single-vm/legacy_import.py": "543d1eb4d2c453828c9439a5963dc46e1fd7779f54454bb4b36022fc6504b24b",
+    "scripts/single-vm/preservation.py": "68e58cd0983876c60a8b0907465bf2fb3c2bcae1354823bbbe925dfb8d0ad954",
+    "scripts/single-vm/replacement-launcher.test.py": "7248668bb6bb4e5a9ac78e8fa3840c25df2e823313abd4cc1da9b28a494ec812",
+    "scripts/single-vm/replacement_actuation.py": "d70e310137a6827cc04627adc6712244dfa66fbd20d780f5b717b996fc3514b5",
+    "scripts/single-vm/replacement_control.py": "fd80356e5c69efaba422c21587ac3b562d1f12880b3c032b40c39439a00d79b1",
+    "scripts/single-vm/replacement_host.py": "e76d296d4be169b4d825acc7db14db5f73f5cdf1c7029554be50ad8eab1874e5",
+    "scripts/single-vm/replacement_transaction.py": "e0a2e3087813ed920e420307840fdff753d69f4edca524474bc0ede49ab58d01",
+    "scripts/single-vm/reset-application-valkey.py": "1bab22234da0e79e97b7ccbe405eae0d9215087286482d039ef787c18cabe147",
+    "scripts/single-vm/start-replacement.sh": "827542808d09d5598dea61cd24dc53667bf3b3e1d1b602acab2fcb53428a78e2",
+    "scripts/single-vm/update_metadata.py": "9ed2ab1352cea1b180d69a715313a189fbc2ab83aab25e4d23baa71db35e1c50"
+  },
+  "supported_scope_refusals": [
+    "Unknown legacy layout or present DARSHAN/Postgres systemd launchers",
+    "Unqualified foreign/external/zstd or unknown image descriptor formats",
+    "Storage engine upgrades and implicit adoption",
+    "Unknown SQL/cache clear/cache restore/quiescence/old-start outcome without terminal proof"
+  ],
+  "test_execution_base_head": "5382db7",
+  "test_results": [
+    {
+      "command": [
+        "/usr/bin/python3",
+        "-m",
+        "unittest",
+        "-v",
+        "deployment.tests.test_linux_effects"
+      ],
+      "exit_code": 0,
+      "log": "/home/hexmon/Desktop/DARSHAN-SIGNAGE/outputs/unified-deployment-20261211/linux-execution/20261211T133717Z-d326471a/linux-effects.log",
+      "log_sha256": "f54fdc455c19ff6fb3ed81d102e9557538c5b0d3d2ced2c3ed9def18db650b27",
+      "name": "linux-effects",
+      "status": "PASS",
+      "tests": 31
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "-m",
+        "unittest",
+        "-v",
+        "deployment.tests.test_continuation"
+      ],
+      "exit_code": 0,
+      "log": "/home/hexmon/Desktop/DARSHAN-SIGNAGE/outputs/unified-deployment-20261211/linux-execution/20261211T133717Z-d326471a/continuation-public.log",
+      "log_sha256": "ef7c956fcfe8e44b1766b53779a54ca10b7f5f13356f86fb5906ccd0c11d5d78",
+      "name": "continuation-public",
+      "status": "PASS",
+      "tests": 5
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "-m",
+        "unittest",
+        "-v",
+        "deployment.tests.test_image_archive"
+      ],
+      "exit_code": 0,
+      "log": "/home/hexmon/Desktop/DARSHAN-SIGNAGE/outputs/unified-deployment-20261211/linux-execution/20261211T133717Z-d326471a/image-archive.log",
+      "log_sha256": "c0e59f4e30ab4fce135aa9860257d50d2ff89468afeb3487cd7f72931c55a11b",
+      "name": "image-archive",
+      "status": "PASS",
+      "tests": 12
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "scripts/single-vm/legacy-import.test.py",
+        "-v"
+      ],
+      "exit_code": 0,
+      "log": "/home/hexmon/Desktop/DARSHAN-SIGNAGE/outputs/unified-deployment-20261211/linux-execution/20261211T133717Z-d326471a/legacy-import.log",
+      "log_sha256": "f1356c8839b59486f4ab741704fc707ab81c5b7b15bde27534ec7dd0f3b81ff0",
+      "name": "legacy-import",
+      "status": "PASS",
+      "tests": 6
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "scripts/single-vm/legacy-continuation.test.py",
+        "-v"
+      ],
+      "exit_code": 0,
+      "log": "/home/hexmon/Desktop/DARSHAN-SIGNAGE/outputs/unified-deployment-20261211/linux-execution/20261211T133717Z-d326471a/legacy-continuation.log",
+      "log_sha256": "4651893803b05f8320a35ae32bb010603d09952b5f7575ac91ff993b9f3740f7",
+      "name": "legacy-continuation",
+      "status": "PASS",
+      "tests": 16
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "scripts/single-vm/replacement-host.test.py",
+        "-v"
+      ],
+      "exit_code": 0,
+      "log": "/home/hexmon/Desktop/DARSHAN-SIGNAGE/outputs/unified-deployment-20261211/linux-execution/20261211T133717Z-d326471a/replacement-host.log",
+      "log_sha256": "bdb7e2dd88f2b59233ac236c9a03f790c16ec2876377e1f3d101546ccecf28c3",
+      "name": "replacement-host",
+      "status": "PASS",
+      "tests": 8
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "scripts/single-vm/replacement-bootstrap.test.py",
+        "-v"
+      ],
+      "exit_code": 0,
+      "log": "/home/hexmon/Desktop/DARSHAN-SIGNAGE/outputs/unified-deployment-20261211/linux-execution/20261211T133717Z-d326471a/replacement-bootstrap.log",
+      "log_sha256": "67ad81a05e60de6e03ee73e88849fa35542b7f9b65f3b959509172561ef73b8f",
+      "name": "replacement-bootstrap",
+      "status": "PASS",
+      "tests": 4
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "scripts/single-vm/replacement-launcher.test.py",
+        "-v"
+      ],
+      "exit_code": 0,
+      "log": "/home/hexmon/Desktop/DARSHAN-SIGNAGE/outputs/unified-deployment-20261211/linux-execution/20261211T133717Z-d326471a/replacement-launcher.log",
+      "log_sha256": "e4f4711324960ab68e16e8c53b4e5497838e639d12da45a2bbdb5932a8dc107e",
+      "name": "replacement-launcher",
+      "status": "PASS",
+      "tests": 4
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "scripts/single-vm/preservation.test.py",
+        "-v"
+      ],
+      "exit_code": 0,
+      "log": "/home/hexmon/Desktop/DARSHAN-SIGNAGE/outputs/unified-deployment-20261211/linux-execution/20261211T133717Z-d326471a/preservation.log",
+      "log_sha256": "8f1dc547cfeda300ca1d36f050e74fc3be9844ca1e0c0286b8bdfac3a9f78092",
+      "name": "preservation",
+      "status": "PASS",
+      "tests": 6
+    }
+  ],
+  "test_status": "PASS",
+  "this_agent_commit_performed": false,
+  "total_focused_tests": 92
+}

@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "recorded_utc": "2026-12-11T13:39:29.942555+00:00",
+  "parser_sha256": "8dfd939fc7051caed0cd7ae1563c054a6456c38817f03415fcaf5c59490edd22",
+  "parser_unchanged": true,
+  "checks": [
+    {
+      "role": "backend",
+      "status": "PASS",
+      "scope": "READ_ONLY_FORMAT_CLOSURE_ONLY_NOT_RUNTIME_QUALIFICATION",
+      "references": {
+        "darshan-server:2026-12-11-a2e5305-staging": "sha256:8d6a6154e4607fdd17b5c4c722a1c3a7fcf91c39f7f26eb9a03eb68107fd1ee5",
+        "docker.io/library/darshan-server:2026-12-11-a2e5305-staging": "sha256:8d6a6154e4607fdd17b5c4c722a1c3a7fcf91c39f7f26eb9a03eb68107fd1ee5"
+      },
+      "seconds": 30.564,
+      "archive_bytes": 816180736,
+      "docker_load": false,
+      "modified": false
+    },
+    {
+      "role": "media",
+      "status": "PASS",
+      "scope": "READ_ONLY_FORMAT_CLOSURE_ONLY_NOT_RUNTIME_QUALIFICATION",
+      "references": {
+        "darshan-media:2026-12-11-a2e5305-single-vm": "sha256:f51a0bfc746d96553339991e2d23d93da5746897e666d27108533ad74ffbf5b1",
+        "docker.io/library/darshan-media:2026-12-11-a2e5305-single-vm": "sha256:f51a0bfc746d96553339991e2d23d93da5746897e666d27108533ad74ffbf5b1"
+      },
+      "seconds": 4.42,
+      "archive_bytes": 111081472,
+      "docker_load": false,
+      "modified": false
+    }
+  ]
+}

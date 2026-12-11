@@ -1,0 +1,109 @@
+{
+  "git_policy": "Raw .log files remain locally preserved and ignored by repository policy; structured reports and this hash index are committed",
+  "logs": {
+    "outputs/unified-deployment-20261211/continued-admission-routing-final.log": {
+      "bytes": 124,
+      "sha256": "5bf42e9654882e0ffcf8cd12561c33a3daa8af187fe8e67b6239a48d4cbbfb3f"
+    },
+    "outputs/unified-deployment-20261211/continued-admission-tests.log": {
+      "bytes": 6028,
+      "sha256": "75d04ed8ce2b309fbbfe04661aaca5a5b2ad14cd692792039765458b91bd0c06"
+    },
+    "outputs/unified-deployment-20261211/continued-backend-dispatch-tests.log": {
+      "bytes": 100,
+      "sha256": "98b13aa8576135ee26d931d10a2115c183d15f6aa2001d3a83ecb0c3701aa210"
+    },
+    "outputs/unified-deployment-20261211/continued-execution-tests-final.log": {
+      "bytes": 113,
+      "sha256": "cd42b513322d21a983ecd7fe660e25a50bb0e7725c1e32f92a7a0d20bfcf07e4"
+    },
+    "outputs/unified-deployment-20261211/continued-execution-tests.log": {
+      "bytes": 113,
+      "sha256": "70ffb36ca88ca343bd9adf8ac7212b65d01b9cc1da8c0d466b32401c8f9d5e25"
+    },
+    "outputs/unified-deployment-20261211/continued-media-render-tests.log": {
+      "bytes": 372,
+      "sha256": "6c843c110bc06ce86a55e794243c2ad916423bdc8ce008435940cc9dc36be8cd"
+    },
+    "outputs/unified-deployment-20261211/continued-metadata-tests.log": {
+      "bytes": 114,
+      "sha256": "35adbab84c58eaa6a4c5508ec3ce3786356fb617b52797533480b9f1205f3dc9"
+    },
+    "outputs/unified-deployment-20261211/continued-package-closure-tests.log": {
+      "bytes": 102,
+      "sha256": "ad047d590f883b55a15abfea8351d96fea86d404a4d93e86a5b9e05f4a8bceca"
+    },
+    "outputs/unified-deployment-20261211/continued-public-and-admission.log": {
+      "bytes": 136,
+      "sha256": "f48c225de7631e171f4dc976050e3ca341790825cbb886ffa0edea9511acf0b8"
+    },
+    "outputs/unified-deployment-20261211/continued-public-routing-initial-harness-failure.log": {
+      "bytes": 1679,
+      "sha256": "3b0032081b35464ea42ccb81e51156c1416a0a1cc886dc9009773a2a003a5698"
+    },
+    "outputs/unified-deployment-20261211/continued-public-routing-tests.log": {
+      "bytes": 101,
+      "sha256": "102d82bd75fa942f58c38bfee252229e5d1a37ba9e4071a0af4aed321b40a656"
+    },
+    "outputs/unified-deployment-20261211/continued-restart-fence-tests.log": {
+      "bytes": 100,
+      "sha256": "e17d44cac0d690e9ad9c5bee2fc9bf58f80925c05e6d78d0b4c1886ebf52ce6f"
+    },
+    "outputs/unified-deployment-20261211/continued-source-coverage-gate-final.log": {
+      "bytes": 98,
+      "sha256": "3bd44f40a2481aac5e9b16d87c3476c889a6f91beb47f6df6edc07f6f3abb49d"
+    },
+    "outputs/unified-deployment-20261211/continued-terminal-admission.log": {
+      "bytes": 4164,
+      "sha256": "8a38fd6b9e5c443098832a8b010451c49c95611d642e3b1258df7202a3b1715d"
+    },
+    "outputs/unified-deployment-20261211/linux-execution/20261211T133717Z-d326471a/continuation-public.log": {
+      "bytes": 986,
+      "sha256": "ef7c956fcfe8e44b1766b53779a54ca10b7f5f13356f86fb5906ccd0c11d5d78"
+    },
+    "outputs/unified-deployment-20261211/linux-execution/20261211T133717Z-d326471a/image-archive.log": {
+      "bytes": 2221,
+      "sha256": "c0e59f4e30ab4fce135aa9860257d50d2ff89468afeb3487cd7f72931c55a11b"
+    },
+    "outputs/unified-deployment-20261211/linux-execution/20261211T133717Z-d326471a/legacy-continuation.log": {
+      "bytes": 2401,
+      "sha256": "4651893803b05f8320a35ae32bb010603d09952b5f7575ac91ff993b9f3740f7"
+    },
+    "outputs/unified-deployment-20261211/linux-execution/20261211T133717Z-d326471a/legacy-import.log": {
+      "bytes": 848,
+      "sha256": "f1356c8839b59486f4ab741704fc707ab81c5b7b15bde27534ec7dd0f3b81ff0"
+    },
+    "outputs/unified-deployment-20261211/linux-execution/20261211T133717Z-d326471a/linux-effects.log": {
+      "bytes": 5973,
+      "sha256": "f54fdc455c19ff6fb3ed81d102e9557538c5b0d3d2ced2c3ed9def18db650b27"
+    },
+    "outputs/unified-deployment-20261211/linux-execution/20261211T133717Z-d326471a/preservation.log": {
+      "bytes": 934,
+      "sha256": "8f1dc547cfeda300ca1d36f050e74fc3be9844ca1e0c0286b8bdfac3a9f78092"
+    },
+    "outputs/unified-deployment-20261211/linux-execution/20261211T133717Z-d326471a/replacement-bootstrap.log": {
+      "bytes": 686,
+      "sha256": "67ad81a05e60de6e03ee73e88849fa35542b7f9b65f3b959509172561ef73b8f"
+    },
+    "outputs/unified-deployment-20261211/linux-execution/20261211T133717Z-d326471a/replacement-host.log": {
+      "bytes": 1410,
+      "sha256": "bdb7e2dd88f2b59233ac236c9a03f790c16ec2876377e1f3d101546ccecf28c3"
+    },
+    "outputs/unified-deployment-20261211/linux-execution/20261211T133717Z-d326471a/replacement-launcher.log": {
+      "bytes": 678,
+      "sha256": "e4f4711324960ab68e16e8c53b4e5497838e639d12da45a2bbdb5932a8dc107e"
+    },
+    "outputs/unified-deployment-20261211/recovery-native/canonical-backend-dispatch-tests.log": {
+      "bytes": 100,
+      "sha256": "c48bac343b40a21c65a57514afa40dce30752fc7e680a1907fc125798194c5f1"
+    },
+    "outputs/unified-deployment-20261211/recovery-native/protocol-and-preflight-tests.log": {
+      "bytes": 4594,
+      "sha256": "0e1a18a4e09da7cfc4c26202d7d458ddd5d63af02e41cea516cdbb22222aef51"
+    }
+  },
+  "schema_version": 1,
+  "scope": "RAW_LOCAL_TEST_LOG_INTEGRITY_NOT_QUALIFICATION",
+  "status": "PASS",
+  "utc": "2026-12-11T13:45:14.098729+00:00"
+}

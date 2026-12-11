@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-12-11T13:15:59.665859+00:00",
+  "source_head": "5382db7a985106591a55d5e241d094f8d3c017ad",
+  "scope": "WINDOWS_SOURCE_AND_BOUNDED_ACTUAL_NATIVE_EVIDENCE_NOT_RELEASE_QUALIFICATION",
+  "native_effects": {
+    "receipt_version": 2,
+    "current_full_installs": 2,
+    "retained_old_full_installs": 2,
+    "native_uninstalls": 2,
+    "all_recorded_exit_codes": 0,
+    "blind_replays": 0,
+    "fresh_state": "C:\\Users\\anura_5ead20p\\AppData\\Local\\Temp\\darshan-native-nsis-1e88ca02f7f4",
+    "paired_state": "C:\\Users\\anura_5ead20p\\AppData\\Local\\Temp\\darshan-paired-nsis-c9bc00097277",
+    "source_cohort_limit": "Current-v2-native and paired-native exact source snapshots precede public wiring/review fixes"
+  },
+  "original_preserved": {
+    "files": 19278,
+    "bytes": 1090107953,
+    "native_root_sha256": {
+      "0": "545fb63102b1d8e4475193cf2b33c965ad48bc67424093bb8f32a1dcdd4e423b",
+      "1": "b8bb312c557a5478b60b90a7465617dfdf01a0a1633cb8548a62bc9245dccaff",
+      "2": "cee85452196341e9e00fd002b598fefbe5be27e43ec2ac7dc03ecc532e831e5d"
+    },
+    "native_launch_sha256": "5945187765d19dd9fb6b32ba8013fb61c2bb2c8daae57d7a7b2bd27954e7494a",
+    "task_xml_sha256": "b314389b715ef9c8bdde0ff60e8d2abf06d5bfa3e8e3436b0ede59d641a8c316",
+    "original_running": 4,
+    "owned_native_tasks": 0,
+    "nsis_registration_absent": true,
+    "current_cached_installer_sha256": "3f69f91ad6a51546e8e3ce89b94ba331a33de4baac7432efd1d3262dd5f911da"
+  },
+  "final_tests": {
+    "native_compile": "PASS /warnaserror+",
+    "source_snapshot_matches_current_all7": true,
+    "fixtures": 59,
+    "native_collector_safety_checks": 14,
+    "session": 1,
+    "elevated_administrator": false,
+    "actual_current_payload_doctor_exit": 0,
+    "recorded_doctor_revalidated_without_app_replay": "INSTALLED_AWAITING_PAIRING",
+    "actual_api_health": 200,
+    "actual_strict_tls": true,
+    "actual_paired": false,
+    "authenticated_socket_io": "NOT_RUN_UNPAIRED",
+    "candidate_ui": "NOT_RUN",
+    "candidate_playback": "NOT_RUN"
+  },
+  "helper_build": {
+    "remote": "C:\\Users\\anura_5ead20p\\AppData\\Local\\Temp\\darshan-continuation-v2-20261211-d2120c3d2d\\installed-awaiting-pairing-source\\public-build\\Deploy-Player.exe",
+    "local": "/home/hexmon/Desktop/DARSHAN-SIGNAGE/outputs/unified-deployment-20261211/continuation-windows/installed-awaiting-pairing-source/Deploy-Player.exe",
+    "sha256": "36ff5ff4d839028655a87182f48c64e9a8b8a785cf5bf4c1f068f4b37ca64ce6",
+    "os_certutil_matches_local": true,
+    "independent_release_bootstrap_approval": false
+  },
+  "implementation_sha256": {
+    "deployment/windows/src/DeployPlayer.cs": "f4e6314916779f7b923b4c3a6c3e5308699c570b0388730be7741757d698d46e",
+    "deployment/windows/src/DeploymentCore.cs": "280de22e7007c427a85e61915dfe55cc86b53b7fcdfe66ce4f40f26122a54c53",
+    "deployment/windows/src/NativeDoctorAcceptance.cs": "b2e63e25dfc1c284977fddbdee14fd626a6f19a7ecbf96bf0c3b177cc56ade55",
+    "deployment/windows/src/NativePreservation.cs": "dacd585cc8b7d4066e345db3d76084956cd930c03e1cac68ac99845f7a32f6f7",
+    "deployment/windows/src/OwnedFreshNsis.cs": "e8d3e63271fa354487bc12df57e1a0bed9ba3115f424864dc8e51b6cd370cd8b",
+    "deployment/windows/src/OwnedPairedNsis.cs": "e3f6d4c5b4c47757111db941fb5381d887577f3df3e9b782ab1dd0c6f32e1b3f",
+    "deployment/windows/src/PreservationAdmission.cs": "bda18d20e7552db321a7d7acd102ea84a31574649ed66a67eb5f5d6204023810",
+    "deployment/windows/build.cmd": "bbaad400fe7f1b832f78e91330a4fb33b614472ed97c7210391f7d29f2878206"
+  },
+  "helper_sha256": {
+    "outputs/unified-deployment-20261211/continuation-windows/installed-awaiting-pairing-source/Deploy-Player.exe": "36ff5ff4d839028655a87182f48c64e9a8b8a785cf5bf4c1f068f4b37ca64ce6",
+    "outputs/unified-deployment-20261211/continuation-windows/installed-awaiting-pairing-source/PureFixtures.exe": "1cb20593c17f7577e9e3f554a353a40ee17ce6561ede0372a067f87f01573b02",
+    "outputs/unified-deployment-20261211/continuation-windows/installed-awaiting-pairing-source/NativeCollectorTests.exe": "95b416c49d84c4e69383089af5e7f6ed6840e91a56842cc2ff961d7c321abb1e",
+    "outputs/unified-deployment-20261211/continuation-windows/installed-awaiting-pairing-source/RevalidateRecordedDoctor.exe": "e6c9a3e0c5158a8b0717478cd0f65e65b688118cbcffb8162190753a0ae79da9",
+    "outputs/unified-deployment-20261211/continuation-windows/current-v2-native/OwnedQaNsisRehearsal.exe": "d439c930dfde6d91c047c72bc959bf6d24270d9da0e03a93d6d99d328784a5be",
+    "outputs/unified-deployment-20261211/continuation-windows/paired-native/OwnedPairedNsisRehearsal.exe": "7063f5b53f48610e1064f8e72dcc1d863d5dbdfcc454b6312e666c0b79bf65fa",
+    "outputs/unified-deployment-20261211/continuation-windows/paired-native/RunOwnedPairedNativeTest.exe": "d850480f451783832b3ef6a0d93a5bad0a214937bb6f88526abecc696ff0146c"
+  },
+  "remaining": [
+    "Final public signed-plan entry-point execution and latest review-delta actual native effect acceptance",
+    "Ordinary independently adopted profile/installed record and supported registration admission on normal target",
+    "Fresh failure and profile-retention start-gap matrix; partial-install/crash/concurrent session/handle/unusual-name/power-loss matrix",
+    "Actual paired/authenticated Socket.IO observation absent from current Doctor contract",
+    "Candidate paired visible playback/LIVE/offline/login/reboot; installed-release publication after acceptance"
+  ],
+  "prohibited_work_performed": {
+    "app_rebuild": false,
+    "package_or_zip": false,
+    "production_change": false,
+    "powershell_policy_bypass": false,
+    "push": false,
+    "commit": false,
+    "external_download": false
+  }
+}

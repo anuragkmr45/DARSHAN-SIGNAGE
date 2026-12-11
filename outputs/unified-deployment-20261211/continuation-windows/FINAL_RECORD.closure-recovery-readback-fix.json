@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-12-11T13:27:39.595357+00:00",
+  "scope": "POST_REVIEW_PREFLIGHT_READBACK_CLOSURE_FIX_NO_NATIVE_EFFECT_REQUALIFICATION",
+  "prior_record": {
+    "path": "outputs/unified-deployment-20261211/continuation-windows/FINAL_RECORD.json",
+    "sha256": "0d54040caa911b9a121c5a1cac53c6fa527607645b46609f3d82905a8ca1e927",
+    "preserved_unchanged": true
+  },
+  "production_changes": [
+    "Doctor input closure walks actual selected config references in addition to signed template and runtime config",
+    "Recovery direction is sticky after any recovery-intent; resume cannot enter candidate Doctor/finish until explicit recovery verified",
+    "Execution-mode candidate verification delegates to admitted native effects; standalone verify remains bytes-only",
+    "Fresh and paired Candidate readback require both owned application and uninstall registrations"
+  ],
+  "implementation_sha256": {
+    "deployment/windows/src/DeployPlayer.cs": "ca05b02446d224e84e84d6ab95458c277e3ddaa7342ebb9ea72f537949336c1f",
+    "deployment/windows/src/DeploymentCore.cs": "913f5aba631ea423b7e0daf06a2fbf50ecadbf7ee33b7de982658c7e7ef69d39",
+    "deployment/windows/src/NativeDoctorAcceptance.cs": "b2e63e25dfc1c284977fddbdee14fd626a6f19a7ecbf96bf0c3b177cc56ade55",
+    "deployment/windows/src/NativePreservation.cs": "dacd585cc8b7d4066e345db3d76084956cd930c03e1cac68ac99845f7a32f6f7",
+    "deployment/windows/src/OwnedFreshNsis.cs": "30a1daec220e802f19943fa425b759afd7d3e2ee55b98f063d769575ff77f0ae",
+    "deployment/windows/src/OwnedPairedNsis.cs": "0b7f662f5dcf3cc0dead33d2202d2d18d2033324fa6f4735e3ab9ef5d0e81a47",
+    "deployment/windows/src/PreservationAdmission.cs": "bda18d20e7552db321a7d7acd102ea84a31574649ed66a67eb5f5d6204023810",
+    "deployment/windows/build.cmd": "bbaad400fe7f1b832f78e91330a4fb33b614472ed97c7210391f7d29f2878206"
+  },
+  "helper": {
+    "local": "/home/hexmon/Desktop/DARSHAN-SIGNAGE/outputs/unified-deployment-20261211/continuation-windows/closure-recovery-readback-fix/Deploy-Player.exe",
+    "remote": "C:\\Users\\anura_5ead20p\\AppData\\Local\\Temp\\darshan-continuation-v2-20261211-d2120c3d2d\\closure-recovery-readback-812bd215\\public-build\\Deploy-Player.exe",
+    "sha256": "8f866a271b191170d3196a995618806aadd902c1fa88b547f59e4206f25b2ed5",
+    "actual_build_script": "PASS /optimize+ /warnaserror+",
+    "windows_certutil_matches_local": true,
+    "independent_release_bootstrap_approval": false
+  },
+  "tests": {
+    "fixtures": 63,
+    "exit": 0,
+    "result": "outputs/unified-deployment-20261211/continuation-windows/closure-recovery-readback-fix/fixture-registration-r3/RESULT.json",
+    "test_binary": "outputs/unified-deployment-20261211/continuation-windows/closure-recovery-readback-fix/fixture-registration-r2/FixtureTests.exe",
+    "test_binary_sha256": "78cad8355e5ec2545e4fbebd1b8a6e6019c63cb866fd18d8b24122848b2c02b9",
+    "session": 1,
+    "elevated_administrator": false,
+    "new_regressions": [
+      "Selected-only alternative in-root CA bytes change DoctorInputClosure",
+      "Actual wrapper propagates backend candidate registration refusal before Doctor",
+      "Partial recovery with Candidate bytes cannot resume forward; explicit recovery remains available",
+      "Complete synthetic fresh payload without native registration observes PartialOrUnknown, never Candidate"
+    ],
+    "prior_shorter_suite": "outputs/unified-deployment-20261211/continuation-windows/closure-recovery-readback-fix/AFFECTED-RESULT.json",
+    "preserved_harness_failure": {
+      "path": "outputs/unified-deployment-20261211/continuation-windows/closure-recovery-readback-fix/fixture-registration-r2/RESULT.json",
+      "reason": "A longer new test case root crossed unchanged240-character path bound in a pre-existing fixture; same binary passed63 with a shorter new case root",
+      "production_path_policy_relaxed": false
+    }
+  },
+  "actual_application_effects_this_delta": {
+    "nsis": 0,
+    "electron_player": 0,
+    "doctor_replay": 0,
+    "registry_writes": 0
+  },
+  "earlier_actual_evidence_unchanged": {
+    "native_receipt_v2_effects": 6,
+    "normal_current_payload_doctor_exit": 0,
+    "fresh_classification": "INSTALLED_AWAITING_PAIRING",
+    "authenticated_wss_admission": "NOT_RUN_UNPAIRED",
+    "candidate_playback": "NOT_RUN"
+  },
+  "qualification": "Final public signed-plan CLI/native effects/failure matrix remain NOT RUN; prior actual cohorts do not qualify this source delta",
+  "commit": false
+}

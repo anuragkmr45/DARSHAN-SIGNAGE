@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "status": "PASS_SOURCE_AND_READ_ONLY_ARCHIVE_PARSER_ONLY",
+  "completed_utc": "2026-12-11T13:39:54.836379+00:00",
+  "api": "inspect_image_archive(path, expected_reference, expected_config_id, *, expected_native_id=None) -> {all_declared_reference: native_image_id}",
+  "source_sha256": {
+    "deployment/image_archive.py": "8dfd939fc7051caed0cd7ae1563c054a6456c38817f03415fcaf5c59490edd22",
+    "deployment/tests/test_image_archive.py": "b3ee13f0b903cecabc8c7560f43d04173fc3faffceaa9ab8b832dd5740cc4889",
+    "deployment/package/handoff.py": "0dae0a545ddea3812fac0fdeb438a1f1e341240f040ff8da356b32480fd02e52",
+    "deployment/package/tests/test_handoff.py": "90371269409503a987bfb1e55f93fafdc57ad50448e7a9cdec460769b94c35ba"
+  },
+  "focused_checks": {
+    "parser_synthetic_tests": 12,
+    "runtime_selection_tests": 2,
+    "synthetic_handoff_output_with_runtime_module": 1
+  },
+  "supported_format": "Plain Docker-save tar: exact one classic image or OCI/containerd native image/index with Docker compatibility manifest; linux/amd64, uncompressed/gzip layers, current Docker BuildKit attestation subject/inline-empty-config graph.",
+  "verified_invariants": [
+    "config and native descriptor IDs independently pinned",
+    "every available blob digest and descriptor size",
+    "layer raw/uncompressed diff-ID consistency",
+    "all actual outer members and every loadable RepoTag/reference annotation",
+    "no hidden extra images/references/unreachable blobs",
+    "no extraction or Docker invocation",
+    "bounded metadata, no links/special/traversal/duplicate members/nonzero trailing payload"
+  ],
+  "actual_archive": {
+    "path": "outputs/single-vm-handoff-20261211/bundles/pxe-drdo-single/2026-12-11-a2e5305-single-vm/production/valkey/images/valkey-valkey-7-alpine.tar",
+    "bytes": 16615936,
+    "native_id": "sha256:f8c1a646f4b31ae4dc3980ff06723a20b533ea1123b9796d450d78ed53ad6d3e",
+    "config_id": "sha256:acfb305644a8fa9c07cf6d3a304e8ef90457bdc14e693f341adf7e2ee459bdf3",
+    "references": {
+      "valkey/valkey:7-alpine": "sha256:f8c1a646f4b31ae4dc3980ff06723a20b533ea1123b9796d450d78ed53ad6d3e",
+      "docker.io/valkey/valkey:7-alpine": "sha256:f8c1a646f4b31ae4dc3980ff06723a20b533ea1123b9796d450d78ed53ad6d3e"
+    },
+    "elapsed_seconds": 0.406,
+    "observation": "Existing saved Docker29/containerd artifact read only; missing non-amd64 descriptors retained in independently pinned multi-platform index."
+  },
+  "format_sources_read": [
+    "scripts/bundle/assemble-runtime-bundle.sh write_image_metadata_manifest canonical descriptor/config semantics",
+    "existing saved Valkey archive full read-only parse",
+    "existing saved Backend/Media archive metadata only to confirm BuildKit attestation/inline config shape"
+  ],
+  "explicit_refusals": [
+    "zstd/foreign/external URL layers",
+    "missing native/unknown-platform descriptors",
+    "unsupported artifact/descriptor extensions",
+    "compressed outer archive"
+  ],
+  "not_claimed": [
+    "Docker load/import on target",
+    "all six artifact archives validated",
+    "new deployment package or target compatibility qualification",
+    "site/staging/production acceptance"
+  ]
+}

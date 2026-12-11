@@ -1,0 +1,89 @@
+{
+  "run": "native-object-restore-9061e16b5bc14c04",
+  "status": "PASS",
+  "scope": "Actual isolated local object-store fixture restore only; production observer/site acceptance NOT CLAIMED",
+  "observations": {
+    "status": "PASS",
+    "strict_tls_hostname_validation": true,
+    "actual_tls_hostname_mismatch_rejected": true,
+    "target_initial_bucket_count": 0,
+    "source_objects": {
+      "buckets": [
+        "archives",
+        "device-screenshots",
+        "logs-audit",
+        "logs-auth",
+        "logs-heartbeats",
+        "logs-proof-of-play",
+        "logs-system",
+        "media-ready",
+        "media-source",
+        "media-thumbnails"
+      ],
+      "objects": [
+        {
+          "bucket": "archives",
+          "key": "logs/owned.log",
+          "bytes": 22,
+          "sha256": "36af883f73f6597348d2ad0e1cced52d8af8ddf6853b87f19b86e84319835b7d"
+        },
+        {
+          "bucket": "logs-audit",
+          "key": "audit.log",
+          "bytes": 20,
+          "sha256": "e5c04cb42b228cfb9ecad3fa34bc475d83d7ba5c29fd006506129302b0cdba73"
+        },
+        {
+          "bucket": "media-source",
+          "key": "assets/owned.bin",
+          "bytes": 28,
+          "sha256": "c3a5b4c65648d54fceeb1dbe4361411ab24005ad7f703bbf64de4c6530b7fd4d"
+        }
+      ]
+    },
+    "restored_objects": {
+      "buckets": [
+        "archives",
+        "device-screenshots",
+        "logs-audit",
+        "logs-auth",
+        "logs-heartbeats",
+        "logs-proof-of-play",
+        "logs-system",
+        "media-ready",
+        "media-source",
+        "media-thumbnails"
+      ],
+      "objects": [
+        {
+          "bucket": "archives",
+          "key": "logs/owned.log",
+          "bytes": 22,
+          "sha256": "36af883f73f6597348d2ad0e1cced52d8af8ddf6853b87f19b86e84319835b7d"
+        },
+        {
+          "bucket": "logs-audit",
+          "key": "audit.log",
+          "bytes": 20,
+          "sha256": "e5c04cb42b228cfb9ecad3fa34bc475d83d7ba5c29fd006506129302b0cdba73"
+        },
+        {
+          "bucket": "media-source",
+          "key": "assets/owned.bin",
+          "bytes": 28,
+          "sha256": "c3a5b4c65648d54fceeb1dbe4361411ab24005ad7f703bbf64de4c6530b7fd4d"
+        }
+      ]
+    },
+    "empty_durable_buckets_preserved": true,
+    "actual_get_content_hashes_equal": true
+  },
+  "container_id": "65b8bd9dad7c60c3f805c98775e7a29de8a4aae16a73bf6d23f6973423a74c6b",
+  "image_id": "sha256:f017f285076580afca48ba05345a367ef7be47d395a7cac3223e00f4e6ea70d2",
+  "network": "none",
+  "published_ports": [],
+  "storage": "tmpfs plus read-only fixture input binds",
+  "fixture_source": "local generated backup bytes",
+  "exact_owned_container_cleanup": "PASS",
+  "completed_utc": "2026-12-11T12:24:36.003566+00:00"
+}
