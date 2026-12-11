@@ -353,6 +353,15 @@ registration, profile and launch state. It never imports registry snapshots or
 blindly replays terminal or uncertain installer effects. Unknown registration,
 profile compatibility, credentials or durable work remain explicit refusals.
 
+For an original unprotected descriptor without `AutoInherited`, the managed
+Access setter can add that control bit. A bound metadata phase may recognize
+only the exact original raw descriptor with that one bit added, with all other
+native fields still proved. An additional versioned intent binds the original
+descriptor and uses the file-specific DACL API to restore its exact bytes while
+the inode is pinned. Full raw security and original native readback remain
+required. Extra ACL changes, a missing metadata phase and drift after a completed
+Access or full-restore receipt block; they do not authorize another repair.
+
 New fresh installs also record the installed program root's native identity,
 security, attributes and streams against the actual terminal install receipt.
 After a known terminal uninstall, recovery can remove only that same empty root
