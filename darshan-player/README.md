@@ -271,6 +271,21 @@ darshan-player collect-logs
 npm run start:dev
 ```
 
+For an existing paired profile, deployment diagnostics can set
+`DARSHAN_DOCTOR_TRANSPORT_CHALLENGE` to 64 fresh lowercase hexadecimal characters
+when invoking `--doctor`. The main process uses the normal strict TLS agent and
+signed v1 `/device` Socket.IO authentication, validates the matching device/session
+`HELLO_ACK` and server connection ID, then requires that challenge in a same-socket
+`PING`/`PONG`. `network.socketIoAdmission` records hashed device/certificate identity,
+the actual endpoint, server release/compatibility, fresh challenge and the joined
+connection close; signatures, serials and private keys are never emitted.
+The generated signature is also verified against the reported leaf certificate's
+public key, binding its DER hash to the signing identity. A bare
+WebSocket open does not set `network.authenticatedSocketIo`. Without a challenge the
+probe is not requested, and an unpaired profile remains diagnosable. This transient
+connection does not start normal playback, command handling or state reconciliation.
+Its result proves admission at the recorded instant, not playback or fleet health.
+
 `npm run start:dev` launches Electron through `scripts/start-dev.js`. The launcher uses an isolated
 development runtime root at `darshan-player/.runtime/dev-player`, defaults to
 `development/local/darshan-api`, and ignores installed site config selectors such as

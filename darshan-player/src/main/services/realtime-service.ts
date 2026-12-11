@@ -99,6 +99,16 @@ export interface RealtimeTransport extends EventEmitter {
   isConnected(): boolean
 }
 
+/** The canonical Engine.IO URL used by both normal runtime and operator diagnostics. */
+export function buildRealtimeSocketIoUrl(baseUrl: string): string {
+  const parsed = new URL(baseUrl)
+  parsed.protocol = parsed.protocol === 'https:' || parsed.protocol === 'wss:' ? 'wss:' : 'ws:'
+  parsed.pathname = '/socket.io/'
+  parsed.search = 'EIO=4&transport=websocket'
+  parsed.hash = ''
+  return parsed.toString()
+}
+
 function buildLegacyRealtimeSocketAuth(deviceId: string, deviceSerial: string): RealtimeSocketAuth {
   return {
     device_id: deviceId,
@@ -217,9 +227,8 @@ export class SocketIoDeviceTransport extends EventEmitter implements RealtimeTra
             // error when a CONNECTING socket is closed; removing listeners
             // first turns that expected teardown into an uncaught exception.
             socket.close(1000, 'Realtime connect timeout')
-            if (this.ws === socket) {
-              this.ws = null
-            }
+            // Keep the owned socket reachable until disconnect/close joins it.
+            // A one-shot diagnostic must not lose a still-closing socket here.
           }
           reject(new Error('Realtime Socket.IO transport connect timeout'))
         }
@@ -254,7 +263,7 @@ export class SocketIoDeviceTransport extends EventEmitter implements RealtimeTra
           return
         }
 
-        if (packet.startsWith(`40${this.namespace}`)) {
+        if (packet === `40${this.namespace}` || packet.startsWith(`40${this.namespace}${this.namespace ? ',' : '{'}`)) {
           this.connected = true
           if (!settled) {
             settled = true
@@ -265,7 +274,7 @@ export class SocketIoDeviceTransport extends EventEmitter implements RealtimeTra
           return
         }
 
-        if (packet.startsWith(`44${this.namespace}`)) {
+        if (packet === `44${this.namespace}` || packet.startsWith(`44${this.namespace}${this.namespace ? ',' : '{'}`)) {
           const error = new Error('Realtime Socket.IO namespace rejected connection')
           this.emit('error', error)
           if (!settled) {
@@ -276,9 +285,12 @@ export class SocketIoDeviceTransport extends EventEmitter implements RealtimeTra
           return
         }
 
-        const eventPacket = parseSocketIoPacket(packet, this.namespace)
-        if (eventPacket) {
-          this.emit(eventPacket.event, eventPacket.payload)
+        try {
+          const eventPacket = parseSocketIoPacket(packet, this.namespace)
+          if (eventPacket) this.emit(eventPacket.event, eventPacket.payload)
+        } catch {
+          this.emit('error', new Error('Malformed realtime Socket.IO event packet'))
+          this.ws?.close(1002, 'Malformed Socket.IO packet')
         }
       })
 
@@ -309,6 +321,32 @@ export class SocketIoDeviceTransport extends EventEmitter implements RealtimeTra
       this.ws.close(1000, 'Client disconnect')
       this.ws = null
     }
+  }
+
+  /** A bounded, joined close for one-shot diagnostics; normal reconnect semantics are unchanged. */
+  async disconnectAndWait(timeoutMs = 2000): Promise<void> {
+    const socket = this.ws
+    if (!socket || socket.readyState === WebSocket.CLOSED) {
+      this.disconnect()
+      return
+    }
+    await new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        socket.terminate()
+      }, Math.max(1, Math.floor(timeoutMs / 2)))
+      const deadline = setTimeout(() => {
+        cleanup()
+        reject(new Error('Realtime diagnostic close timeout'))
+      }, timeoutMs)
+      const cleanup = () => {
+        clearTimeout(timer)
+        clearTimeout(deadline)
+        socket.removeListener('close', closed)
+      }
+      const closed = () => { cleanup(); resolve() }
+      socket.once('close', closed)
+      this.disconnect()
+    })
   }
 
   sendEvent(event: string, payload: unknown): void {
@@ -595,7 +633,7 @@ export class RealtimeService extends EventEmitter {
     }
 
     return new SocketIoDeviceTransport({
-      wsUrl: this.buildSocketIoUrl(config.realtime?.wsUrl || config.wsUrl || config.apiBase),
+      wsUrl: buildRealtimeSocketIoUrl(config.realtime?.wsUrl || config.wsUrl || config.apiBase),
       namespace: config.realtime?.deviceNamespace || '/device',
       auth: () => this.buildDefaultSocketAuth(deviceId, authValue),
     })
@@ -616,15 +654,6 @@ export class RealtimeService extends EventEmitter {
     }
     this.signedAuthFallbackLogs.add(reason)
     logger.warn({ reason }, 'Signed realtime socket auth unavailable; falling back to legacy socket auth')
-  }
-
-  private buildSocketIoUrl(baseUrl: string): string {
-    const parsed = new URL(baseUrl)
-    parsed.protocol = parsed.protocol === 'https:' || parsed.protocol === 'wss:' ? 'wss:' : 'ws:'
-    parsed.pathname = '/socket.io/'
-    parsed.search = 'EIO=4&transport=websocket'
-    parsed.hash = ''
-    return parsed.toString()
   }
 
   private bindTransport(transport: RealtimeTransport): void {

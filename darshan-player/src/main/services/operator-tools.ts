@@ -17,6 +17,7 @@ import { getDefaultMediaService } from './settings/default-media-service'
 import { getPlaybackProgressPath, getPlaybackProgressStore } from './playback-progress-store'
 import { clearMediaCacheTargets } from './media-cache-purge'
 import type { NetworkDiagnostics } from './pairing-service'
+import { runDoctorTransportProbe } from './doctor-transport'
 
 const logger = getLogger('operator-tools')
 const DEFAULT_PAIRING_VALIDATION_OFFLINE_GRACE_MS = 7 * 24 * 60 * 60 * 1000
@@ -318,6 +319,14 @@ export async function runDoctor() {
   const certificateMetadata = certManager.getCertificateMetadata()
   const certificatePaths = certManager.getCertificatePaths()
   const appMetadata = getAppMetadata()
+  const socketIoAdmission = await runDoctorTransportProbe({
+    challenge: process.env['DARSHAN_DOCTOR_TRANSPORT_CHALLENGE'],
+    config,
+    paired: pairingService.isPairedDevice(),
+    deviceId: pairingService.getDeviceId(),
+    deviceSerial: pairingService.getDeviceAuthHeaderValue(),
+    certificatePath: certificatePaths.cert,
+  })
 
   const report = {
     timestamp: new Date().toISOString(),
@@ -342,7 +351,14 @@ export async function runDoctor() {
       cacheExists: pathExists(config.cache.path),
       certPaths: certificatePaths,
     },
-    config: configManager.getRedactedRuntimeConfigSummary(),
+    config: {
+      ...configManager.getRedactedRuntimeConfigSummary(),
+      realtime: {
+        enabled: config.realtime?.enabled === true,
+        signedAuthEnabled: config.realtime?.signedAuthEnabled === true,
+        deviceNamespace: config.realtime?.deviceNamespace || '/device',
+      },
+    },
     pairing: {
       deviceIdPresent: Boolean(pairingService.getDeviceId()),
       deviceIdSuffix: redactIdentifier(pairingService.getDeviceId()),
@@ -352,7 +368,11 @@ export async function runDoctor() {
       identityHealth: pairingService.getStoredIdentityHealth(),
       certificateMetadata: redactCertificateMetadata(certificateMetadata),
     },
-    network: diagnostics,
+    network: {
+      ...diagnostics,
+      authenticatedSocketIo: socketIoAdmission.status === 'authenticated',
+      socketIoAdmission,
+    },
     autostart: getAutostartStatus(),
     display: {
       capabilities: powerManager.getCapabilities(),

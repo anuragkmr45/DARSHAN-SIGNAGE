@@ -23,6 +23,7 @@ const ENV_KEYS = [
   'HEXMON_MTLS_CERT_PATH',
   'HEXMON_MTLS_KEY_PATH',
   'HEXMON_MTLS_CA_PATH',
+  'DARSHAN_DOCTOR_TRANSPORT_CHALLENGE',
 ]
 
 function resetRuntimeModules() {
@@ -216,8 +217,35 @@ describe('operator reset tooling', () => {
       const { code, payload } = await captureJson(() => require('../../../src/main/services/operator-tools').runDoctor())
       expect(code).to.equal(0)
       expect(payload.network.timeHealth).to.include({ status: 'waiting', reason: 'NO_SAMPLE', utc_accuracy: 'unknown' })
+      expect(payload.network.authenticatedSocketIo).to.equal(false)
+      expect(payload.network.socketIoAdmission).to.deep.equal({ schemaVersion: 1, status: 'not_requested' })
+      expect(payload.config.realtime).to.deep.equal({ enabled: seeded.config.realtime.enabled, signedAuthEnabled: seeded.config.realtime.signedAuthEnabled, deviceNamespace: seeded.config.realtime.deviceNamespace })
       expect(fs.readFileSync(seeded.config.mtls.keyPath).equals(before)).to.equal(true)
     } finally { pairing.runDiagnostics = original }
+  })
+
+  it('passes the held helper challenge and actual profile identity to the Doctor-only transport proof', async () => {
+    const seeded = seedRuntime()
+    const challenge = 'd'.repeat(64)
+    process.env.DARSHAN_DOCTOR_TRANSPORT_CHALLENGE = challenge
+    const pairing = require('../../../src/main/services/pairing-service').getPairingService()
+    const proofModule = require('../../../src/main/services/doctor-transport')
+    const originalProbe = proofModule.runDoctorTransportProbe
+    const originalDiagnostics = pairing.runDiagnostics
+    let observed
+    pairing.runDiagnostics = async () => ({ hostname: 'owned-host', ipAddresses: [], dnsResolution: true, apiReachable: true, wsReachable: true })
+    proofModule.runDoctorTransportProbe = async (input) => {
+      observed = input
+      return { schemaVersion: 1, status: 'authenticated', challenge, closed: true }
+    }
+    const before = fs.readFileSync(seeded.config.mtls.keyPath)
+    try {
+      const { payload } = await captureJson(() => require('../../../src/main/services/operator-tools').runDoctor())
+      expect(observed).to.include({ challenge, paired: true, deviceId: '11111111-1111-4111-8111-111111111111', deviceSerial: 'fingerprint-value', certificatePath: seeded.config.mtls.certPath })
+      expect(payload.network.authenticatedSocketIo).to.equal(true)
+      expect(payload.network.socketIoAdmission.challenge).to.equal(challenge)
+      expect(fs.readFileSync(seeded.config.mtls.keyPath).equals(before)).to.equal(true)
+    } finally { proofModule.runDoctorTransportProbe = originalProbe; pairing.runDiagnostics = originalDiagnostics }
   })
 
   it('redacts credentialed URLs from doctor network output', async () => {
