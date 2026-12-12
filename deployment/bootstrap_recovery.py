@@ -80,11 +80,32 @@ def authenticate(root, expected):
         'address':'192.168.128.74','transaction_id':TX,'original_manifest_sha256':c.OUTER,
         'nested_manifest_sha256':NESTED,'allowed_phase':'RECOVERY_REQUIRED','last_effect':'BOOTSTRAP_FRESH_ROLES',
         'old_oid':16384,'new_oid':74890,'operation':'restore-original-only',
+        'container_discovery':'full-id-listing-only-v1',
         'authorization_ref':'operator-chat:20261212-signed-recovery',
         'valid_until':'2026-12-18T23:59:59+05:30'}, 'EXACT_SIGNED_RECOVERY_POLICY_REQUIRED')
     require(datetime.datetime.now(datetime.timezone.utc) <= datetime.datetime.fromisoformat(policy['valid_until']),
         'STAGING_RECOVERY_APPROVAL_EXPIRED')
     return c, policy, sha(c.raw(root/'POLICY.json'))
+
+def attach_full_id_discovery(engine):
+    """Correct only the six exact Docker listing commands; inspect stays strict.
+
+    The immutable original actuator requests shortened IDs then requires64hex.
+    No prefix resolution/expansion or name-based admission is introduced here.
+    """
+    original=engine.host
+    class FullIdDiscoveryHost(type(original)):
+        def command(self,args,*,stdin=None,env=None):
+            argv=[str(x) for x in args]
+            prefixes=[['docker','ps','-aq','--filter',
+                'label=com.docker.compose.project=darshan-pxe-drdo-single-'+role]
+                for role in ('data','valkey','backend','cms','media','observability')]
+            if argv in prefixes:
+                argv=argv[:3]+['--no-trunc']+argv[3:]
+            return super().command(argv,stdin=stdin,env=env)
+    adapted=object.__new__(FullIdDiscoveryHost);adapted.__dict__.update(original.__dict__)
+    engine.host=adapted
+    return adapted
 
 def inspect_locked(engine, parent, config, policy_sha, c, legacy):
     """All checks here are read-only; caller holds transaction + global locks."""
@@ -168,6 +189,7 @@ def execute(c, config_loader, package, operation, policy_sha):
     engine, host = control.open_controller(Path(package)/config['new_package_path'], NESTED, resolve_active=False)
     old_host.controller_manifest_sha256 = host.controller_manifest_sha256 = c.OUTER
     host.active_journal_path = engine.path
+    host=attach_full_id_discovery(engine)
     if operation == 'verify':
         with engine._locked(),host.global_lock():
             return inspect_locked(engine,parent,config,parent_policy_sha,c,legacy)

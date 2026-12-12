@@ -255,7 +255,7 @@ class ReplacementActuation:
         # Compose's fixed per-role project labels, not prefix-based broad stops.
         result = []
         for role in ROLES:
-            ids = self.command(['docker', 'ps', '-aq', '--filter', 'label=com.docker.compose.project=darshan-'+self.site+'-'+role]).split()
+            ids = self.command(['docker', 'ps', '-aq', '--no-trunc', '--filter', 'label=com.docker.compose.project=darshan-'+self.site+'-'+role]).split()
             for cid in ids:
                 item = self._inspect(cid)
                 self._required(item['Config']['Labels'].get('com.docker.compose.project') == 'darshan-'+self.site+'-'+role,

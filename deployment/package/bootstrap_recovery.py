@@ -50,10 +50,17 @@ BOOTSTRAP
             'original_manifest_sha256':'b99f0e1d6d79d97e06dfa58660d0882bd55234c664a111f501ca546fb696cc95',
             'nested_manifest_sha256':'2738ef6e9b38f738a8cdf61102209217f7ed38abfc9a88080b9b0f8f7c1fea1b',
             'allowed_phase':'RECOVERY_REQUIRED','last_effect':'BOOTSTRAP_FRESH_ROLES','old_oid':16384,'new_oid':74890,
-            'operation':'restore-original-only','authorization_ref':'operator-chat:20261212-signed-recovery',
+            'operation':'restore-original-only','container_discovery':'full-id-listing-only-v1',
+            'authorization_ref':'operator-chat:20261212-signed-recovery',
             'valid_until':'2026-12-18T23:59:59+05:30'}
         (root/'POLICY.json').write_text(json.dumps(policy,indent=2)+'\n')
-        (root/'README.md').write_text('''# Exact-state staging recovery v1 — restores the PREVIOUS release
+        (root/'README.md').write_text('''# Exact-state staging recovery v2 — restores the PREVIOUS release
+
+V2 corrects a reproduced discovery defect: docker ps -aq returns shortened IDs,
+but the original actuator requires64hex. Only the six exact fixed-site role
+listing commands gain --no-trunc. The original _inspect64hex check, exact
+readback Id/name/image/mount/project checks and all other commands stay intact.
+Original signed packages and V1 remain unchanged. No prefix expansion is used.
 
 This is NOT a forward retry or a fix of the new release bootstrap. It admits
 only replacement-20261212-580acf7-r2-successor / RECOVERY_REQUIRED /

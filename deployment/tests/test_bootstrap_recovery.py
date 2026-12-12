@@ -5,6 +5,7 @@ import importlib.util
 import json
 from pathlib import Path
 import types
+import sys
 import unittest
 from unittest.mock import patch
 from deployment import bootstrap_recovery as r
@@ -14,6 +15,34 @@ spec=importlib.util.spec_from_file_location('recovery_owned',HERE/'scripts/singl
 f=importlib.util.module_from_spec(spec);spec.loader.exec_module(f)
 
 class RecoveryTests(unittest.TestCase):
+    def test_frozen_short_id_defect_reproduced_and_scoped_fix_keeps_strict_inspection(self):
+        frozen=Path('/home/hexmon/Downloads/DARSHAN-pxe-drdo-SINGLE-VM-2026-12-12-580acf7-STAGING-PATCH/runtime/scripts/single-vm/replacement_actuation.py')
+        if not frozen.exists():self.skipTest('requires retained signed staging payload for actual defect reproduction')
+        sys.path.insert(0,str(frozen.parent))
+        spec=importlib.util.spec_from_file_location('actual_frozen_actuation',frozen)
+        module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+        cid='a'*64
+        class Probe(module.ReplacementActuation):
+            _required=staticmethod(r.require)
+            def command(self,args,*,stdin=None,env=None):
+                self.calls.append(list(args))
+                if args[:3]==['docker','ps','-aq']:
+                    return (cid if '--no-trunc' in args else cid[:12])+'\n' if args[-1].endswith('-data') else ''
+                if args[:2]==['docker','inspect']:
+                    return json.dumps([{'Id':self.readback,'Config':{'Labels':{
+                        'com.docker.compose.project':'darshan-pxe-drdo-single-data'}}}])
+                return 'unrelated-command'
+        h=Probe();h.calls=[];h.readback=cid
+        with self.assertRaisesRegex(r.RecoveryRefused,'PINNED_CONTAINER_REQUIRED'):h._current_site_containers()
+        engine=types.SimpleNamespace(host=h);fixed=r.attach_full_id_discovery(engine)
+        self.assertEqual(fixed._current_site_containers()[0][1]['Id'],cid)
+        self.assertTrue(all('--no-trunc' in a for a in fixed.calls[1:] if a[:3]==['docker','ps','-aq']))
+        with self.assertRaisesRegex(r.RecoveryRefused,'PINNED_CONTAINER_REQUIRED'):fixed._inspect(cid[:12])
+        fixed.readback='b'*64
+        with self.assertRaisesRegex(r.RecoveryRefused,'ACTUAL_CONTAINER_ID_CHANGED'):fixed._current_site_containers()
+        other=['docker','ps','-aq','--filter','label=com.docker.compose.project=unrelated']
+        fixed.command(other);self.assertEqual(fixed.calls[-1],other)
+
     def record(self):
         return dict(phase='RECOVERY_REQUIRED',database_mutation_started=True,metadata_committed=False,
             last_effect='BOOTSTRAP_FRESH_ROLES',error_class='HostRefused',database_split=dict(r.SPLIT),

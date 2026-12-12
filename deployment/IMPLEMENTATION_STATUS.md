@@ -1,3 +1,21 @@
+## Recovery V2: full Docker IDs — 12 December 2026
+
+Actual staging V1 read-only recovery admission refused PINNED_CONTAINER_REQUIRED;
+no recovery effects were attempted. Exact code defect reproduced from frozen
+signed actuator: _current_site_containers lists docker ps -aq (12hex default),
+then _inspect requires64hex. The original64hex guard is correct. Canonical source
+now requests --no-trunc. Signed recovery V2 adds only that flag to the six exact
+fixed-site discovery commands; original _inspect and Id/name/image/project/mount
+checks remain unchanged. No prefix expansion or old signed-file edit.
+
+Frozen-source reproduction PASS: old helper fails, scoped adapter passes, short
+IDs and mismatched full readback still fail; unrelated listing commands unchanged.
+Read-only actual local Docker default/full-ID format comparison PASS. Existing
+locked exact-state admission and typed rollback tests rerun; unchanged security
+proof reused only with its old scope. Staging V2 verification/recovery NOT RUN.
+V2 still restores PREVIOUS release only; latest-patch forward path remains pending.
+V1 packet/failed records preserved. No deployment, push or ZIP.
+
 ## Exact failed-bootstrap recovery — 12 December 2026
 
 Operator-returned staging evidence supersedes the earlier NOT RUN claim: checker

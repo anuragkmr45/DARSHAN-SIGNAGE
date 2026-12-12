@@ -1,27 +1,23 @@
 {
   "status": "PASS",
   "checks": {
-    "focused": {
+    "focused-v2": {
       "status": "PASS",
       "exit": 0
     },
-    "engine": {
+    "engine-v2": {
       "status": "PASS",
       "exit": 0
     },
-    "rollback-entry": {
+    "rollback-entry-v2": {
       "status": "PASS",
       "exit": 0
     },
-    "ownership": {
-      "status": "PASS",
-      "exit": 0
-    },
-    "security-transfer": {
+    "ownership-v2": {
       "status": "PASS",
       "exit": 0
     }
   },
-  "scope": "local protocol tests; injected host/database effects SIMULATED; no staging operation",
-  "recovery_source_sha256": "de07acf096815c3e13077a414f7eed49b9ae47562fd6424411f6040dcaa548aa"
+  "scope": "V2 short-ID defect reproduced from frozen actuator; strict 64hex readback retained. Host/database effects SIMULATED. Unchanged security tests reused from v1 scope.",
+  "recovery_source_sha256": "1d0379a89f8d7a02644124841b7e086577ccce8e1d6c33e30dc0f9b283e90b39"
 }
