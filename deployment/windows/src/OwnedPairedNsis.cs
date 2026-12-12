@@ -166,8 +166,15 @@ namespace Darshan.Deployment {
             }
             for (int i = 0; i < spec.Preservation.ShortcutPaths.Length; i++) { string held = Path.Combine(spec.State, "paired-original-shortcut-" + i + ".lnk"), prefix = Path.Combine(spec.State, "shortcut-hold-" + i); if (!File.Exists(prefix + "-intent.json")) { bool originallyPresent = Object.Equals(Check.Object(baseline, "shortcut_baseline_exists")[spec.Preservation.ShortcutPaths[i]], true); Check.That(!File.Exists(held) && (!originallyPresent || (recovery && !RecoveryRequiresInstaller(spec.State))) && (recovery || !File.Exists(spec.Preservation.ShortcutPaths[i])), "ORIGINAL_SHORTCUT_NOT_DURABLY_HELD_BEFORE_EFFECT"); continue; } var hold = Json.Read(File.ReadAllBytes(prefix + "-intent.json")); NativeFileHold.Validate(spec.Preservation.ShortcutPaths[i], held, prefix, Check.Text(hold, "sha256"), recovery); }
         }
-        private void RequireBaseline(Dictionary<string, object> baseline) {
-            Check.That(Check.Text(baseline, "sid") == WindowsIdentity.GetCurrent().User.Value && Check.Text(baseline, "program_root") == spec.ProgramRoot && Check.Text(baseline, "from_release") == spec.FromRelease && Check.Text(baseline, "to_release") == spec.ToRelease && Check.Text(baseline, "retained_installer_sha256") == spec.RetainedInstallerSha256 && Check.Text(baseline, "candidate_installer_sha256") == spec.CandidateInstallerSha256 && Check.Text(baseline, "protected_owned_record_sha256") == Check.HashFile(spec.ProtectedOwnedRecord), "PAIRED_RECOVERY_BASELINE_BINDING_MISMATCH");
+        internal void RebindRestoredOwnedRecord(ProfileCheckpoint checkpoint) {
+            Check.That(checkpoint != null && spec.OwnedRecordScope == "SIGNED_ADOPTED_NSIS_PAIR", "VERIFIED_PAIRED_CHECKPOINT_REQUIRED");
+            string restored = checkpoint.RestoredOwnedRecordPath(spec.State, Check.Text(spec.Preservation.Binding, "profile_root"), spec.ProtectedOwnedRecord);
+            var baseline = Json.Read(File.ReadAllBytes(Baseline)); RequireBaselineRecord(baseline, restored);
+            spec.ProtectedOwnedRecord = restored;
+        }
+        private void RequireBaseline(Dictionary<string, object> baseline) { RequireBaselineRecord(baseline, spec.ProtectedOwnedRecord); }
+        private void RequireBaselineRecord(Dictionary<string, object> baseline, string ownedRecord) {
+            Check.That(Check.Text(baseline, "sid") == WindowsIdentity.GetCurrent().User.Value && Check.Text(baseline, "program_root") == spec.ProgramRoot && Check.Text(baseline, "from_release") == spec.FromRelease && Check.Text(baseline, "to_release") == spec.ToRelease && Check.Text(baseline, "retained_installer_sha256") == spec.RetainedInstallerSha256 && Check.Text(baseline, "candidate_installer_sha256") == spec.CandidateInstallerSha256 && Check.Text(baseline, "protected_owned_record_sha256") == Check.HashFile(ownedRecord), "PAIRED_RECOVERY_BASELINE_BINDING_MISMATCH");
         }
         public void VerifyOriginalAndRegistration() {
             RequireOwnedRegistration(); VerifyRuntime(spec.OriginalFiles, spec.OriginalUninstallerSha256);

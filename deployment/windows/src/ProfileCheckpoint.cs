@@ -139,6 +139,16 @@ namespace Darshan.Deployment {
             Check.That(Check.Text(intent, "binding_sha256") == Check.HashFile(Binding) && Directory.Exists(Candidate) && Check.Text(intent, "identity_sha256") == CanonicalValue.Hash(NativePreservation.DirectoryIdentity(Candidate)) && Check.Text(intent, "tree_sha256") == CanonicalValue.Hash(NativePreservation.NormalizedTree(Candidate)), "RETAINED_CANDIDATE_PROFILE_CHANGED");
             string result = Path.Combine(Root, "retain-candidate-result.json"); if (!File.Exists(result)) NativeWindowsActions.WriteNew(result, Json.Bytes(new { intent_sha256 = Check.HashFile(file), tree_sha256 = Check.Text(intent, "tree_sha256"), deleted = false }));
         }
+        internal string RestoredOwnedRecordPath(string expectedState, string expectedProfile, string priorRecord) {
+            Check.That(SafePath.Full(expectedState) == state && SafePath.Full(expectedProfile) == profile, "RESTORED_RECORD_CHECKPOINT_SCOPE_MISMATCH");
+            string heldRecord = Path.Combine(Held, ".deployment-installed.json"), restoredRecord = Path.Combine(profile, ".deployment-installed.json");
+            string prior = SafePath.Full(priorRecord);
+            Check.That(prior == heldRecord || prior == restoredRecord, "RESTORED_RECORD_AUTHORITY_PATH_MISMATCH");
+            VerifyOriginal();
+            Check.That(!Directory.Exists(Held) && !File.Exists(Held), "RESTORED_RECORD_ORIGINAL_STILL_HELD");
+            if (prior == heldRecord) SafePath.FileRequired(Path.Combine(Root, "restore-original-result.json"));
+            SafePath.FileRequired(restoredRecord); return restoredRecord;
+        }
         internal void VerifyOriginal() { var record = ReadBinding(); RequireOriginal(profile, record); ReconcileRetention(); CompleteRestore(record); }
     }
 }

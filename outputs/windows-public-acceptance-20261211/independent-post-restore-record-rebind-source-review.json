@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "recorded_utc": "2026-12-12T03:32:09.004825+00:00",
+  "scope": "BOUNDED_POST_RESTORE_OWNED_RECORD_REBIND_SOURCE_DELTA",
+  "status": "PASS_SOURCE_ONLY",
+  "source_pins": [
+    {
+      "path": "deployment/windows/src/ProfileCheckpoint.cs",
+      "sha256": "4c4d5f1e9843afebb517ff45a5215b51437d7b25c0d9f79161ca10e55e194ffb"
+    },
+    {
+      "path": "deployment/windows/src/OwnedPairedNsis.cs",
+      "sha256": "c5e7beca9c5fcd3263788859cf1d5dcfeaae16226139134e53d9adf3e88e1d22"
+    },
+    {
+      "path": "deployment/windows/src/DeployPlayer.cs",
+      "sha256": "7ff7cb13029ad6dc1221e1b76fa08ad07606af398bb2b6726e6746298b4c145e"
+    }
+  ],
+  "prior_measured_failure_review": {
+    "path": "outputs/windows-public-acceptance-20261211/independent-5a-post-restore-record-path-review.json",
+    "sha256": "fa8b4b076e456309cd222e78bc0f996bb66b4881f57334cfd54a7f214bd18ea9"
+  },
+  "material_findings": [],
+  "confirmed_closure": [
+    "Only the exact checkpoint state/profile and fixed held-original or original-profile installed-record leaf may be selected. Full existing VerifyOriginal validates original native identity/tree, retained candidate and typed restore completion; Held must be absent. Held-to-profile rebinding additionally requires the typed restore result. An already-profile no-hold start gap preserves existing semantics.",
+    "OwnedPairedNsis requires signed adopted pair scope, validates unchanged baseline SID/program/from/to/installer pins plus exact protected-record SHA at the verified restored path, then updates only the in-memory pointer. Normal RequireBaseline retains the same full predicate via a private shared function.",
+    "Native final verification substitutes the new full-proof rebind for the existing checkpoint VerifyOriginal call, followed by unchanged runtime/registration/baseline verification. There is no automatic missing-file fallback, adoption replay, plan re-admission or redundant full-tree scan."
+  ],
+  "required_separate_acceptance": [
+    "Native same-backend regression across actual checkpoint restore and final verification, including wrong path/scope and changed original or retained data negatives.",
+    "Actual current public recovery continuation with existing rollback terminal receipt; no NSIS replay inferred or authorized by this review."
+  ],
+  "verification_performed": [
+    "Exact three-file git diff read against 5a baseline",
+    "Read affected checkpoint binding/native original proof/restore completion and paired baseline predicates"
+  ],
+  "not_performed": [
+    "Compilation, tests or Windows/runtime effects by reviewer",
+    "Any source or shared status edits"
+  ],
+  "qualification": "SOURCE_ONLY; native and actual public inverse remain separately pending"
+}

@@ -1,0 +1,24 @@
+{
+  "status": "PASS",
+  "scope": "FROZEN_SOURCE_NATIVE_FIXTURE_READBACK_NOT_FULL_PUBLIC_INVERSE",
+  "recorded_utc": "2026-12-12T03:35:55.710286+00:00",
+  "source_sha256": {
+    "DeployPlayer.cs": "7ff7cb13029ad6dc1221e1b76fa08ad07606af398bb2b6726e6746298b4c145e",
+    "DeploymentCore.cs": "3632acbf7d1a500f23d81f6d81828de664a0cbf54fce6b6cbe6aea8f6f087ccf",
+    "ManagedLaunchResolver.cs": "f70033c6bb14e77648bfc8c253713890969413b2e649f3e89822f8544754bb46",
+    "ManagedTaskLease.cs": "8f6ebf7ca18c1f9fc2ebed246f15ceb424bf0a48b32da56f299771cc88a6d583",
+    "NativeDoctorAcceptance.cs": "88a732a204374213da3b573f8ef88f89db961da11f603db7a1e904fffa882329",
+    "NativeLaunchSecurity.cs": "6e32f73a3d47b9d2e8eab64ed707e7d649eccf3b12e7120b02e0dcc32e32e9f1",
+    "NativePreservation.cs": "d692252fc50e964a0fe0d03a1c544c1f3d2ba9b9d80f1b0bca917f97165ce324",
+    "NativeProfileAdoption.cs": "6555c252d8b4448e2d5df718d48f7aae369ca03477ebe11e3a3714a18b555973",
+    "OwnedFreshNsis.cs": "58390d185c6f6840db9b3effc7e79064d5af403dd38ed5e7ed5cb0b7e07bb4b3",
+    "OwnedPairedNsis.cs": "c5e7beca9c5fcd3263788859cf1d5dcfeaae16226139134e53d9adf3e88e1d22",
+    "PreservationAdmission.cs": "bda18d20e7552db321a7d7acd102ea84a31574649ed66a67eb5f5d6204023810",
+    "ProfileCheckpoint.cs": "4c4d5f1e9843afebb517ff45a5215b51437d7b25c0d9f79161ca10e55e194ffb"
+  },
+  "native_core": 90,
+  "native_record_binding": 16,
+  "test_sha256": "a86b4c7c8e1fc039c08cd2bfccbfcc3bfbf44509fb25c48fb91fa36a0cdc66f8",
+  "actual_5a_effects": "RollbackNSIS/profile inverse alreadycomplete; existingrecovery terminalreadback pendingnewhelper; no effects replay",
+  "unchanged_scope_reused": "27collector/20V2path/42hold onlyunchanged implementations"
+}
