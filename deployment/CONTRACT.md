@@ -201,3 +201,59 @@ remaining acceptance. Unknown effects remain BLOCKED, not replayed.
 Preserve existing application fixes; do not restore SSO or removed site-time
 admission. Deployment changes do not resolve the historical Live reply-drop issue.
 No production activation, push, ZIP, signed-artifact deletion or staging mutation.
+
+
+## Staging test-candidate local safety semantics v2
+
+`darshan.staging-candidate-local-safety.v2` is eligibility for an unqualified,
+complete staging test delivery. It does not qualify a production release or
+assert that an unknown target has passed admission. The existing production
+handoff's twelve qualification gates and all runtime guards remain unchanged.
+
+All four source/helper/full-installer-bound local checks must still pass:
+
+- `source-regressions`: actual affected checks and explicitly scoped reusable
+  unchanged-source evidence, with exact source bindings.
+- `native-helper`: current compiled helper, complete committed build sources and
+  actual native safety fixtures. This does not assert NSIS effect acceptance.
+- `paired-start-identity-preservation`: actual owned Windows execution of the
+  current helper and matching current payload, authenticated connection,
+  unchanged pairing/certificates and visible assigned default evidence.
+- `candidate-public-commands`: actual current public **read-only verify** and an
+  actual **expected pre-effect refusal** of an observed unsafe ordinary
+  installation. This check is a command-safety test, not a successful update.
+
+The public-command evidence must retain the raw verifier's `PASS` with
+`VERIFIED_BYTES_ONLY`, and the unsafe updater's raw `BLOCKED`/exit 20/exact
+expected supported refusal reason/`application_effects=NONE`. A hash-bound native
+local-facts report must prove the command reached ordinary-profile inspection
+under the admitted package/policy/binding; a missing-package or descriptor error
+cannot qualify. Both bind the
+current source, helper and full installer. Both require equal before/after
+application preservation hashes and proof that no baseline, adoption or NSIS
+intent was created. A generic native error, fixture-only claim, relabelled raw
+result or changed application state does not pass this safety check. Inspection
+reports/private transaction evidence may be written; application effects may not.
+
+The signed v2 safety record must separately declare ordinary Windows full
+install/update acceptance `BLOCKED` or `NOT RUN`, with a precise reason;
+staging lifecycle `NOT RUN`; and production `NOT_QUALIFIED`. These limits are
+included in the generated handoff record. The assembled private evidence closure
+is revalidated before publication against the signed safety record; late source
+changes cannot acquire fresh copy hashes and bypass its references. The delivery must contain the actual
+supported local-admission entry and its signed release capabilities, not a
+collection-only stub or a fabricated target plan. Locally discovered SID, paths,
+registration, tasks and profiles remain native facts, not release authority.
+
+This distinction permits a complete test candidate to collect missing target
+acceptance. It does **not** permit an unsafe target to proceed: actual local
+admission, ownership, predecessor, pairing, compatibility, TLS, recovery,
+migration, activation and teardown checks still run normally and may stop the
+operation. No prior unsafe profile/ACL/registration is repaired, reset or adopted
+merely to satisfy this delivery gate. Conditional R2 admission remains bound to
+its exact immutable parent and locked target revalidation.
+
+V1 safety evidence retains its original scope; it is not silently reinterpreted
+as a successful current local update. Full installer effects, normal launch,
+autostart, desktop playback, target lifecycle and production qualification are
+separate acceptance claims and must retain their actual statuses.

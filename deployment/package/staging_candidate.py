@@ -241,17 +241,28 @@ def r2_supersession_inputs(base, value, *, repo, bundle, descriptor, contract, k
     return {'assets': assets, 'config': config, 'nested': nested, 'nestedFiles': h.inventory(nested)}
 
 
-def local_safety(path, source, helper, installer, key):
+def local_safety(path, source, helper, installer, key, *, include_metadata=False):
     h.verify_signature(path, pathlib.Path(str(path) + '.sig'), key)
     value = h.read_json(path)
-    fields(value, ('schemaVersion', 'kind', 'sourceCommit', 'helperSha256', 'installerSha256', 'checks', 'criticalDefects'))
+    fields(value, ('schemaVersion', 'kind', 'sourceCommit', 'helperSha256', 'installerSha256', 'checks', 'criticalDefects'), ('acceptanceLimits',))
     h.require(value['schemaVersion'] == 1 and type(value['schemaVersion']) is int and
-              value['kind'] == 'darshan.staging-candidate-local-safety.v1' and
+              value['kind'] in ('darshan.staging-candidate-local-safety.v1', 'darshan.staging-candidate-local-safety.v2') and
               value['sourceCommit'] == source and value['helperSha256'] == helper and
               value['installerSha256'] == installer and value['criticalDefects'] == [],
               'CANDIDATE_LOCAL_SAFETY_NOT_CLOSED')
     h.require(isinstance(value['checks'], dict) and set(value['checks']) == CHECKS,
               'CANDIDATE_ALL_LOCAL_SAFETY_CHECKS_REQUIRED')
+    version2 = value['kind'] == 'darshan.staging-candidate-local-safety.v2'
+    h.require(version2 == ('acceptanceLimits' in value), 'CANDIDATE_SAFETY_VERSION_LIMITS_REQUIRED')
+    if version2:
+        limits = value['acceptanceLimits']
+        fields(limits, ('ordinaryWindowsInstallUpdate', 'stagingLifecycle', 'productionQualification'))
+        fields(limits['ordinaryWindowsInstallUpdate'], ('status', 'reason'))
+        h.require(limits['ordinaryWindowsInstallUpdate']['status'] in ('BLOCKED', 'NOT RUN') and
+                  isinstance(limits['ordinaryWindowsInstallUpdate']['reason'], str) and
+                  bool(limits['ordinaryWindowsInstallUpdate']['reason'].strip()) and
+                  limits['stagingLifecycle'] == 'NOT RUN' and limits['productionQualification'] == 'NOT_QUALIFIED',
+                  'CANDIDATE_PENDING_ACCEPTANCE_MUST_REMAIN_EXPLICIT')
     result = {}
     for name, check in value['checks'].items():
         fields(check, ('status', 'evidencePath', 'sha256'))
@@ -268,9 +279,104 @@ def local_safety(path, source, helper, installer, key):
             h.require(proof.get('executionScope') == 'actual-owned-windows' and
                       proof.get('identityPreserved') is True and proof.get('hardResetObserved') is False,
                       'CANDIDATE_ACTUAL_PAIRED_START_IDENTITY_PROOF_REQUIRED')
+            if version2:
+                h.require(proof.get('authenticatedConnection') is True and
+                          proof.get('currentPayloadRuntimeVerified') is True and
+                          proof.get('startupScope') in ('owned-current-payload', 'public-installed-current-payload') and
+                          proof.get('fullInstallerEffectsAcceptance') in ('BLOCKED', 'NOT RUN'),
+                          'CANDIDATE_CURRENT_PAIRED_PAYLOAD_ACCEPTANCE_REQUIRED')
+                frame = proof.get('visibleDefaultEvidence')
+                fields(frame, ('evidencePath', 'sha256'))
+                frame_name = str(h.safe_relative(frame['evidencePath']))
+                h.require(frame_name not in result and frame_name != relative, 'CANDIDATE_DEFAULT_FRAME_EVIDENCE_COLLISION')
+                frame_path = h.regular(path.parent / frame_name)
+                with frame_path.open('rb') as stream:
+                    magic = stream.read(8)
+                h.require(magic == b'\x89PNG\r\n\x1a\n' and h.digest(frame_path) == frame['sha256'],
+                          'CANDIDATE_ACTUAL_DEFAULT_FRAME_REQUIRED')
+                h.scan_public_evidence(frame_path)
+                result[frame_name] = frame_path
+        if version2 and name == 'candidate-public-commands':
+            h.require(proof.get('executionScope') == 'actual-owned-windows-public-readonly-and-denial' and
+                      proof.get('semanticsVersion') == 2 and proof.get('ordinaryInstallUpdateAcceptance') in ('BLOCKED', 'NOT RUN'),
+                      'CANDIDATE_PUBLIC_COMMAND_SAFETY_SCOPE_REQUIRED')
+            for item, expected_exit, expected_status in (('readOnlyVerify', 0, 'PASS'), ('unsafeUpdateDenial', 20, 'BLOCKED')):
+                reference = proof.get(item)
+                fields(reference, ('evidencePath', 'sha256'))
+                child_name = str(h.safe_relative(reference['evidencePath']))
+                h.require(child_name not in result and child_name != relative, 'CANDIDATE_PUBLIC_COMMAND_EVIDENCE_COLLISION')
+                child_path = h.regular(path.parent / child_name)
+                h.require(h.digest(child_path) == reference['sha256'], 'CANDIDATE_PUBLIC_COMMAND_EVIDENCE_CHANGED')
+                child = h.read_json(child_path)
+                h.require(child.get('executionScope') == 'actual-owned-windows-public-command' and
+                          child.get('sourceCommit') == source and child.get('helperSha256') == helper and
+                          child.get('installerSha256') == installer and child.get('exitCode') == expected_exit and
+                          child.get('applicationEffectsStarted') is False and
+                          child.get('baselineAdoptionOrNsisIntentCreated') is False and
+                          child.get('applicationPreservationBeforeSha256') == child.get('applicationPreservationAfterSha256') and
+                          isinstance(child.get('applicationPreservationBeforeSha256'), str) and
+                          h.HASH.fullmatch(child['applicationPreservationBeforeSha256']),
+                          'CANDIDATE_PUBLIC_COMMAND_ACTUAL_NO_EFFECT_PROOF_REQUIRED')
+                h.require(type(child.get('exitCode')) is int, 'CANDIDATE_PUBLIC_COMMAND_EXIT_INTEGER_REQUIRED')
+                raw = child.get('result')
+                h.require(isinstance(raw, dict) and raw.get('status') == expected_status,
+                          'CANDIDATE_RAW_PUBLIC_RESULT_MUST_REMAIN_TRUTHFUL')
+                if item == 'readOnlyVerify':
+                    h.require(child.get('operation') == 'verify' and raw.get('scope') == 'VERIFIED_BYTES_ONLY',
+                              'CANDIDATE_VERIFY_IS_BYTES_ONLY')
+                else:
+                    h.require(child.get('operation') == 'update' and child.get('entryPoint') == '--apply-release' and
+                              child.get('expectedReason') == raw.get('reason') and
+                              raw.get('reason') in ('DIRECTORY_SID_OWNER_MISMATCH', 'PROFILE_WRITABLE_BY_OTHER_PRINCIPAL',
+                                'LOCAL_UPDATE_COMPLETE_PROFILE_AND_PROGRAM_REQUIRED', 'LOCAL_PARTIAL_PROFILE_MARKERS_PRESERVED',
+                                'LOCAL_RUNTIME_REGISTRATION_OR_CACHE_NOT_ONE_APPROVED_PREDECESSOR',
+                                'LOCAL_ENABLED_OR_CUSTOM_PRODUCT_TASK_UNSUPPORTED_USE_INSPECT_LOCAL',
+                                'LOCAL_ALTERNATIVE_PROFILE_PRESENT_REQUIRES_INSPECTION', 'LOCAL_PROFILE_CONFIGURATION_SCHEMA_UNSUPPORTED',
+                                'LOCAL_QA_PROFILE_NOT_ADMITTED', 'REGULAR_FILE_REQUIRED') and
+                              raw.get('application_effects') == 'NONE',
+                              'CANDIDATE_EXPECTED_UNSAFE_INSTALLATION_DENIAL_REQUIRED')
+                    native_ref = child.get('nativeFacts')
+                    fields(native_ref, ('evidencePath', 'sha256'))
+                    native_name = str(h.safe_relative(native_ref['evidencePath']))
+                    h.require(native_name not in result and native_name not in (relative, child_name),
+                              'CANDIDATE_NATIVE_FACTS_EVIDENCE_COLLISION')
+                    native_path = h.regular(path.parent / native_name)
+                    h.require(h.digest(native_path) == native_ref['sha256'] == raw.get('report_sha256'),
+                              'CANDIDATE_NATIVE_FACTS_RAW_RECEIPT_BINDING_REQUIRED')
+                    native = h.read_json(native_path)
+                    h.require(isinstance(native, dict), 'CANDIDATE_NATIVE_FACTS_OBJECT_REQUIRED')
+                    observation = native.get('observation', {})
+                    context = child.get('testContext')
+                    fields(context, ('site', 'environment', 'release', 'manifestSha256', 'localPolicyAsset',
+                                     'localPolicySha256', 'programRoot', 'profileRoot', 'transactionId', 'sid'))
+                    binding = observation.get('binding', {}) if isinstance(observation, dict) else {}
+                    h.require(isinstance(observation, dict) and isinstance(binding, dict) and
+                              context['environment'] in ('qa', 'staging'),
+                              'CANDIDATE_ACTUAL_ORDINARY_INSPECTION_HEADER_REQUIRED')
+                    h.require(native.get('schema_version') == 1 and native.get('kind') == 'READ_ONLY_LOCAL_RELEASE_OBSERVATION' and
+                              native.get('status') == 'BLOCKED' and native.get('reason') == raw['reason'] and
+                              native.get('application_effects') == 'NONE' and native.get('report_signed') is False and
+                              observation.get('kind') == 'LOCAL_FACTS_UNDER_SIGNED_RELEASE_POLICY' and
+                              observation.get('report_signed') is False and observation.get('operation') == 'update' and
+                              observation.get('policy_asset') == context['localPolicyAsset'] and
+                              observation.get('policy_sha256') == context['localPolicySha256'] and
+                              observation.get('program_root') == context['programRoot'] and
+                              observation.get('profile_root') == context['profileRoot'] and
+                              all(binding.get(k) == context[v] for k,v in (('site','site'),('environment','environment'),
+                                ('release','release'),('manifest_sha256','manifestSha256'),('transaction_id','transactionId'),('sid','sid'))) and
+                              all(isinstance(context[k], str) and h.HASH.fullmatch(context[k]) for k in
+                                  ('manifestSha256','localPolicySha256')) and
+                              all(isinstance(context[k], str) and bool(context[k]) for k in
+                                  ('programRoot','profileRoot','transactionId','sid','site','release')),
+                              'CANDIDATE_ACTUAL_ORDINARY_INSPECTION_HEADER_REQUIRED')
+                    h.safe_relative(context['localPolicyAsset'])
+                    h.scan_public_evidence(native_path)
+                    result[native_name] = native_path
+                h.scan_public_evidence(child_path)
+                result[child_name] = child_path
         result[relative] = evidence
     h.scan_public_evidence(path)
-    return result
+    return (result, value) if include_metadata else result
 
 
 def windows_delivery(base, value, descriptor, installer, installer_hash, bundle):
@@ -586,11 +692,18 @@ def validate(config_path, release_key, release_pin, repo=h.ROOT):
               any(h.digest(path) == installer_hash for name, path in h.files(bundle / 'production/electron').items() if name.lower().endswith('.exe')),
               'CANDIDATE_INSTALLER_CANONICAL_CLOSURE_MISMATCH')
     windows_assets, template = windows_delivery(base, config['windowsDelivery'], descriptor, installer, installer_hash, bundle)
+    if 'localAdmission' in config['windowsDelivery']:
+        h.require(component_files['player'].get('RUNTIME_MANIFEST.json') ==
+                  h.digest(windows_assets['windows/runtime-manifest.json']),
+                  'CANDIDATE_WINDOWS_RUNTIME_MUST_MATCH_CANONICAL_EXPORT')
     semantic = h.verify_mapping(bundle, configuration, descriptor, h.read_json, h.digest, template)
     prerequisites_path = pinned_path(base, config['prerequisites'])
     payloads = prerequisites(prerequisites_path, descriptor, bundle)
     safety_path = pinned_path(base, config['localSafety'])
-    evidence = local_safety(safety_path, source, helper_hash, installer_hash, release_key)
+    evidence, safety_value = local_safety(safety_path, source, helper_hash, installer_hash, release_key, include_metadata=True)
+    if safety_value['kind'] == 'darshan.staging-candidate-local-safety.v2':
+        h.require('windows/local-admission-policy.json' in windows_assets,
+                  'CANDIDATE_SAFETY_V2_SUPPORTED_LOCAL_ENTRY_REQUIRED')
     h.require(isinstance(config['publicEvidence'], dict), 'CANDIDATE_PUBLIC_EVIDENCE_MAP_REQUIRED')
     for relative, path in config['publicEvidence'].items():
         relative = str(h.safe_relative(relative))
@@ -657,7 +770,7 @@ def validate(config_path, release_key, release_pin, repo=h.ROOT):
                 bundleFiles=h.inventory(bundle), bindings=bindings, policy=policy_path, descriptor=descriptor_path,
                 helper=helper, helperManifest=helper_manifest_path, installer=installer, windowsAssets=windows_assets,
                 contract=contract_path, contractValue=contract, prerequisites=prerequisites_path, payloads=payloads,
-                safety=safety_path, evidence=evidence, legacy=legacy, legacyFiles=h.inventory(legacy) if legacy else {},
+                safety=safety_path, safetyValue=safety_value, evidence=evidence, legacy=legacy, legacyFiles=h.inventory(legacy) if legacy else {},
                 supersession=supersession,
                 plannedFiles=planned,
                 copyInputHashes={str(path): h.digest(path) for path in inputs})
@@ -716,6 +829,7 @@ def generate(value, destination, signing_key):
             'siteName': value['config']['siteName'], 'releaseId': value['config']['releaseId'],
             'sourceCommit': value['config']['sourceCommit'], 'state': 'SIGNED_STAGING_TEST_CANDIDATE',
             'productionQualification': 'NOT_QUALIFIED', 'targetAcceptance': NOT_RUN,
+            'localSafetyAcceptanceLimits': value['safetyValue'].get('acceptanceLimits'),
             'mandatoryTargetChecks': {name: NOT_RUN for name in h.GATES},
             'mutationAuthority': 'EXACT_R2_SUPERSESSION_REQUIRES_LOCKED_TARGET_READMISSION' if value['supersession'] else
                                  'REQUIRES_NEW_VERIFIED_OPERATION_CONTRACT',
@@ -726,6 +840,14 @@ def generate(value, destination, signing_key):
             'runtimeFiles': {'runtime/' + name: digest for name, digest in value['bindings']['runtimeFiles'].items()},
             'semanticMapping': value['bindings']['semanticMapping'], 'targetNetworkPolicy': 'deny', 'automaticDowngrade': False,
             'legacyR2': {'path': 'legacy/r2-original', 'purpose': 'HISTORICAL_RECOVERY_ONLY_NOT_CURRENT_ROLES'} if value['legacy'] else None})
+        # Re-admit the copied signed evidence, not mutable source paths. This
+        # catches a changed child between input validation and later copy pins.
+        copied_evidence, copied_safety = local_safety(temporary / 'evidence/local-safety.json',
+            value['config']['sourceCommit'], value['bindings']['nativeHelperSha256'],
+            value['bindings']['windowsInstallerSha256'], value['releaseKey'], include_metadata=True)
+        h.require(copied_safety == value['safetyValue'] and
+                  h.read_json(temporary / 'HANDOFF.json')['localSafetyAcceptanceLimits'] == copied_safety.get('acceptanceLimits'),
+                  'CANDIDATE_COPIED_SAFETY_SEMANTICS_CHANGED')
         (temporary / 'checksums').mkdir(mode=0o700)
         sums = temporary / 'checksums/PACKAGE_SHA256SUMS.txt'
         sums.write_text(''.join(digest + '  ' + name + '\n' for name, digest in h.inventory(temporary).items()))
@@ -752,8 +874,8 @@ def generate(value, destination, signing_key):
         raise
 
 
-def verify_candidate_output(package, value, manifest_sha256):
-    """Real sealed-byte readback, with no collector/controller/effect dispatch."""
+def verify_candidate_bindings(package, value, manifest_sha256):
+    """Pure sealed runtime bindings only; not complete delivery verification."""
     from deployment.staging_candidate import load_candidate
     descriptor, contract, trust = load_candidate(package, expected_manifest_sha256=manifest_sha256,
         trust_anchor_path=value['releaseKey'], trust_anchor_sha256=value['releasePin'])
@@ -774,6 +896,34 @@ def verify_candidate_output(package, value, manifest_sha256):
                 raise
             h.require(observed == config, 'CANDIDATE_ASSEMBLED_SUPERSESSION_CHANGED')
 
+    return descriptor, contract, trust
+
+
+def verify_candidate_output(package, value, manifest_sha256):
+    """Complete assembled delivery readback; never target effects."""
+    descriptor, contract, trust = verify_candidate_bindings(package, value, manifest_sha256)
+    _, safety = local_safety(package / 'evidence/local-safety.json', value['config']['sourceCommit'],
+        value['bindings']['nativeHelperSha256'], value['bindings']['windowsInstallerSha256'],
+        value['releaseKey'], include_metadata=True)
+    h.require(safety == value['safetyValue'] and
+              h.read_json(package / 'HANDOFF.json')['localSafetyAcceptanceLimits'] == safety.get('acceptanceLimits'),
+              'CANDIDATE_ASSEMBLED_SAFETY_LIMITS_CHANGED')
+    # Recheck endpoint/TLS/local capability semantics on the copied payload too;
+    # newly computed copy hashes cannot authenticate a late semantic mutation.
+    delivery = {'configTemplate': 'windows/config.template.json', 'runtimeManifest': 'windows/runtime-manifest.json'}
+    if 'localAdmission' in value['config']['windowsDelivery']:
+        h.require(h.digest(package / 'windows/runtime-manifest.json') ==
+                  value['bindings']['componentFiles']['player'].get('RUNTIME_MANIFEST.json'),
+                  'CANDIDATE_ASSEMBLED_RUNTIME_DIFFERS_FROM_CANONICAL_EXPORT')
+        delivery['localAdmission'] = {'siteDescriptor': 'windows/site-descriptor.json',
+            'deploymentDescriptor': 'windows/deployment.json', 'policy': 'windows/local-admission-policy.json',
+            'assets': {name: name for name in value['config']['windowsDelivery']['localAdmission']['assets']}}
+    copied_assets, template = windows_delivery(package, delivery, descriptor,
+        package / 'windows' / value['installer'].name, value['bindings']['windowsInstallerSha256'], package / 'runtime/bundle')
+    h.require(set(copied_assets) == set(value['windowsAssets']), 'CANDIDATE_ASSEMBLED_WINDOWS_CLOSURE_CHANGED')
+    observed_mapping = h.verify_mapping(package / 'runtime/bundle', h.read_json(package / 'runtime/bundle/CONFIGURATION_MANIFEST.json'),
+        descriptor, h.read_json, h.digest, template)
+    h.require(observed_mapping == value['bindings']['semanticMapping'], 'CANDIDATE_ASSEMBLED_ENDPOINT_MAPPING_CHANGED')
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)

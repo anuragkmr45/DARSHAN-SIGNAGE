@@ -263,6 +263,35 @@ class CandidateProducer(unittest.TestCase):
             self.contract.write_bytes(original)
             sign(self.contract, self.fixture.key)
 
+    def test_copied_safety_rejects_child_changed_before_late_copy_hash_capture(self):
+        value=self.validate();name,path=next(iter(value['evidence'].items()));original=path.read_bytes()
+        try:
+            changed=h.read_json(path);changed['late_changed_child']='SIMULATED race after semantic validation'
+            write(path,changed)
+            # Model the former late-capture window explicitly: the outer copy
+            # pins now contain new bytes, while signed safety still pins old.
+            value['plannedFiles']['evidence/'+name]=h.digest(path)
+            value['copyInputHashes'][str(path)]=h.digest(path)
+            output=self.fixture.root/'SIMULATED-late-child-output'
+            with self.assertRaisesRegex(ValueError,'CANDIDATE_LOCAL_SAFETY_EVIDENCE_CHANGED'):
+                candidate.generate(value,output,self.fixture.key)
+            self.assertFalse(output.exists())
+        finally: path.write_bytes(original)
+
+
+
+    def test_copied_windows_template_rejects_late_endpoint_change(self):
+        value=self.validate();path=value['windowsAssets']['windows/config.template.json'];original=path.read_bytes()
+        try:
+            changed=h.read_json(path);changed['player']['backend']['baseUrl']='https://192.0.2.200:3000'
+            write(path,changed)
+            value['plannedFiles']['windows/config.template.json']=h.digest(path)
+            value['copyInputHashes'][str(path)]=h.digest(path)
+            output=self.fixture.root/'SIMULATED-late-template-output'
+            with self.assertRaisesRegex(ValueError,'PLAYER_RENDERED_ENDPOINT_OR_TLS_MISMATCH'):
+                candidate.generate(value,output,self.fixture.key)
+            self.assertFalse(output.exists())
+        finally: path.write_bytes(original)
 
 class R2SupersessionProducer(unittest.TestCase):
     """Ephemeral signed R2-shaped inputs; all hosts/runtime are SIMULATED.
@@ -546,12 +575,12 @@ class R2SupersessionProducer(unittest.TestCase):
             write(output / candidate.CONTRACT_PATH, self.contract)
             plain_signed_tree(output, self.fixture.key)
             with patch.object(self.runtime, 'execute_r2_supersession', side_effect=AssertionError('NO EFFECTS')) as effect:
-                candidate.verify_candidate_output(output, {'releaseKey': self.fixture.pub, 'releasePin': self.fixture.pin,
+                candidate.verify_candidate_bindings(output, {'releaseKey': self.fixture.pub, 'releasePin': self.fixture.pin,
                     'contractValue': self.contract, 'supersession': value}, h.digest(output / 'checksums/PACKAGE_SHA256SUMS.txt'))
                 effect.assert_not_called()
             (output / 'site/r2-import-policy.json').write_text('SIMULATED corruption')
             with self.assertRaises(ValueError):
-                candidate.verify_candidate_output(output, {'releaseKey': self.fixture.pub, 'releasePin': self.fixture.pin,
+                candidate.verify_candidate_bindings(output, {'releaseKey': self.fixture.pub, 'releasePin': self.fixture.pin,
                     'contractValue': self.contract, 'supersession': value}, h.digest(output / 'checksums/PACKAGE_SHA256SUMS.txt'))
 
 
@@ -679,4 +708,124 @@ class LocalWindowsDelivery(unittest.TestCase):
 
     def test_inspection_only_site_profile_layout_not_shipped_as_mutation_capability(self):
         self.policy['profile_layout'] = 'canonical-site-v1'
+        with self.assertRaises(ValueError): self.call()
+
+
+class LocalSafetyV2(unittest.TestCase):
+    """SIMULATED signed evidence-shape tests, not actual Windows acceptance."""
+    @classmethod
+    def setUpClass(cls):
+        cls.temporary = tempfile.TemporaryDirectory(prefix='SIMULATED-safety-v2-')
+        cls.f = Fixture(Path(cls.temporary.name))
+
+    @classmethod
+    def tearDownClass(cls): cls.temporary.cleanup()
+
+    def setUp(self):
+        f = self.f
+        self.directory = Path(tempfile.mkdtemp(prefix='record-', dir=f.root))
+        self.path = self.directory/'local-safety.json'
+        self.value = {'schemaVersion':1,'kind':'darshan.staging-candidate-local-safety.v2',
+            'sourceCommit':f.commit,'helperSha256':h.digest(f.helper),'installerSha256':h.digest(f.installer),
+            'criticalDefects':[],'checks':{},'acceptanceLimits':{'ordinaryWindowsInstallUpdate':
+                {'status':'BLOCKED','reason':'SIMULATED unsafe ordinary profile, no actual machine'},
+                'stagingLifecycle':'NOT RUN','productionQualification':'NOT_QUALIFIED'}}
+        self.proofs = {}
+        for name in candidate.CHECKS:
+            proof = {'status':'PASS','sourceCommit':f.commit,'helperSha256':h.digest(f.helper),
+                'installerSha256':h.digest(f.installer),'fixture_scope':'SIMULATED_ONLY',
+                'executionScope':'actual-owned-windows','identityPreserved':True,'hardResetObserved':False}
+            self.proofs[name] = proof
+        public = self.proofs['candidate-public-commands']
+        public.update(executionScope='actual-owned-windows-public-readonly-and-denial',semanticsVersion=2,
+                      ordinaryInstallUpdateAcceptance='BLOCKED')
+        frame=self.directory/'SIMULATED-default.png';frame.write_bytes(b'\x89PNG\r\n\x1a\nSIMULATED_FIXTURE_NOT_ACTUAL_SCREENSHOT')
+        self.proofs['paired-start-identity-preservation'].update(authenticatedConnection=True,
+            currentPayloadRuntimeVerified=True,startupScope='owned-current-payload',fullInstallerEffectsAcceptance='NOT RUN',
+            visibleDefaultEvidence={'evidencePath':frame.name,'sha256':h.digest(frame)})
+        self.children = {}
+        for item,exit_code,status in (('readOnlyVerify',0,'PASS'),('unsafeUpdateDenial',20,'BLOCKED')):
+            raw = {'status':status,'scope':'VERIFIED_BYTES_ONLY'} if exit_code == 0 else {
+                'status':'BLOCKED','reason':'PROFILE_WRITABLE_BY_OTHER_PRINCIPAL','application_effects':'NONE'}
+            child = {'executionScope':'actual-owned-windows-public-command','sourceCommit':f.commit,
+                'helperSha256':h.digest(f.helper),'installerSha256':h.digest(f.installer),'exitCode':exit_code,
+                'operation':'verify' if exit_code == 0 else 'update','entryPoint':'--apply-release',
+                'applicationEffectsStarted':False,'baselineAdoptionOrNsisIntentCreated':False,
+                'applicationPreservationBeforeSha256':'a'*64,'applicationPreservationAfterSha256':'a'*64,
+                'result':raw,'expectedReason':'PROFILE_WRITABLE_BY_OTHER_PRINCIPAL','fixture_scope':'SIMULATED_ONLY'}
+            self.children[item] = child
+        context={'site':f.site,'environment':'qa','release':f.release,'manifestSha256':'c'*64,
+            'localPolicyAsset':'windows/local-policy.json','localPolicySha256':'d'*64,
+            'programRoot':r'C:\SIMULATED\Programs\darshan-player','profileRoot':r'C:\SIMULATED\Roaming\darshan-player',
+            'transactionId':'SIMULATED-negative','sid':'SIMULATED-SID'}
+        self.children['unsafeUpdateDenial']['testContext']=context
+        observation={'schema_version':1,'kind':'LOCAL_FACTS_UNDER_SIGNED_RELEASE_POLICY','report_signed':False,
+            'operation':'update','policy_asset':context['localPolicyAsset'],'policy_sha256':context['localPolicySha256'],
+            'program_root':context['programRoot'],'profile_root':context['profileRoot'],
+            'binding':{'schema_version':1,'site':context['site'],'environment':'qa','release':context['release'],
+                'manifest_sha256':context['manifestSha256'],'transaction_id':context['transactionId'],'sid':context['sid']}}
+        self.native_facts={'schema_version':1,'kind':'READ_ONLY_LOCAL_RELEASE_OBSERVATION','status':'BLOCKED',
+            'reason':'PROFILE_WRITABLE_BY_OTHER_PRINCIPAL','application_effects':'NONE','report_signed':False,
+            'observation':observation,'fixture_scope':'SIMULATED_ONLY'}
+
+    def call(self):
+        f=self.f; public=self.proofs['candidate-public-commands']
+        native=write(self.directory/'SIMULATED-native-facts.json',self.native_facts)
+        self.children['unsafeUpdateDenial']['nativeFacts']={'evidencePath':native.name,'sha256':h.digest(native)}
+        self.children['unsafeUpdateDenial']['result']['report_sha256']=h.digest(native)
+        for name,child in self.children.items():
+            path=write(self.directory/(name+'.json'),child)
+            public[name]={'evidencePath':path.name,'sha256':h.digest(path)}
+        for name,proof in self.proofs.items():
+            path=write(self.directory/(name+'.json'),proof)
+            self.value['checks'][name]={'status':'PASS','evidencePath':path.name,'sha256':h.digest(path)}
+        write(self.path,self.value); sign(self.path,f.key)
+        return candidate.local_safety(self.path,f.commit,h.digest(f.helper),h.digest(f.installer),f.pub)
+
+    def test_denial_safety_pass_keeps_raw_blocked_and_actual_update_pending(self):
+        result=self.call()
+        self.assertIn('unsafeUpdateDenial.json',result)
+        self.assertEqual(h.read_json(result['unsafeUpdateDenial.json'])['result']['status'],'BLOCKED')
+        self.assertEqual(self.value['acceptanceLimits']['ordinaryWindowsInstallUpdate']['status'],'BLOCKED')
+
+    def test_full_update_or_production_acceptance_cannot_be_fabricated_from_denial(self):
+        self.value['acceptanceLimits']['ordinaryWindowsInstallUpdate']['status']='PASS'
+        with self.assertRaises(ValueError): self.call()
+        self.value['acceptanceLimits']['ordinaryWindowsInstallUpdate']['status']='BLOCKED'
+        self.value['acceptanceLimits']['productionQualification']='QUALIFIED'
+        with self.assertRaises(ValueError): self.call()
+
+    def test_native_fixture_cannot_substitute_for_actual_public_command_scope(self):
+        self.proofs['candidate-public-commands']['executionScope']='native-fixture'
+        with self.assertRaises(ValueError): self.call()
+
+    def test_raw_denial_cannot_be_relabelled_pass(self):
+        self.children['unsafeUpdateDenial']['result']['status']='PASS'
+        with self.assertRaises(ValueError): self.call()
+
+    def test_unknown_error_or_application_change_does_not_qualify_safety(self):
+        child=self.children['unsafeUpdateDenial'];child['result']['reason']='NATIVE_HELPER_ERROR'
+        child['expectedReason']='NATIVE_HELPER_ERROR'
+        with self.assertRaises(ValueError): self.call()
+        child['result']['reason']=child['expectedReason']='PROFILE_WRITABLE_BY_OTHER_PRINCIPAL'
+        child['applicationPreservationAfterSha256']='b'*64
+        with self.assertRaises(ValueError): self.call()
+        child['applicationPreservationAfterSha256']='a'*64;child['baselineAdoptionOrNsisIntentCreated']=True
+        with self.assertRaises(ValueError): self.call()
+
+    def test_boolean_exit_code_and_wrong_installer_fail(self):
+        self.children['readOnlyVerify']['exitCode']=False
+        with self.assertRaises(ValueError): self.call()
+        self.children['readOnlyVerify']['exitCode']=0;self.children['readOnlyVerify']['installerSha256']='f'*64
+        with self.assertRaises(ValueError): self.call()
+
+    def test_identity_only_without_authentication_or_frame_is_insufficient(self):
+        proof=self.proofs['paired-start-identity-preservation'];proof['authenticatedConnection']=False
+        with self.assertRaises(ValueError): self.call()
+        proof['authenticatedConnection']=True;proof['visibleDefaultEvidence']['sha256']='f'*64
+        with self.assertRaises(ValueError): self.call()
+
+    def test_missing_package_regular_file_error_is_not_ordinary_profile_denial(self):
+        child=self.children['unsafeUpdateDenial'];child['expectedReason']=child['result']['reason']='REGULAR_FILE_REQUIRED'
+        self.native_facts['reason']='REGULAR_FILE_REQUIRED';self.native_facts['observation']={}
         with self.assertRaises(ValueError): self.call()
