@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "recorded_utc": "2026-12-12T04:42:24.423424+00:00",
+  "scope": "BOUNDED_BACKEND_IDENTITY_ENVIRONMENT_STARTUP_FIX_SOURCE_REVIEW",
+  "status": "PASS_SOURCE_ONLY",
+  "material_findings": [],
+  "pins": [
+    {
+      "path": "deployment/windows/src/DeployPlayer.cs",
+      "sha256": "e68f07d99236c12da36a03812f629e9e91df54efc63660833ddc406e73ededaf"
+    },
+    {
+      "path": "deployment/windows/tests/FixtureTests.cs",
+      "sha256": "d76e475702c7e081a26c3c3392046a4b84ccdaa9d756ad85274ec99e25e9f9c4"
+    },
+    {
+      "path": "darshan-player/src/common/config.ts",
+      "sha256": "ec5506a4b5d3a3db4a81562c0518338cfb6870139ccbbd0f5e462e41a2a8cc78"
+    },
+    {
+      "path": "darshan-player/src/common/file-config.ts",
+      "sha256": "d59c9b217e043e7a8b91b0a10d36cd0c5782bc907b97e5c19a80f8b169767e56"
+    }
+  ],
+  "measured_trigger": "QA deployment label was injected as DARSHAN_ENVIRONMENT_NAME despite paired Backend identity development; actual ENVIRONMENT_MISMATCH hard recovery was reported by the runtime owner.",
+  "confirmed_clauses": [
+    "BackendEnvironmentName returns empty only when the signed environment name is absent/empty and retains an exact signed nonempty name. Invalid types, controls, surrounding whitespace and excessive length refuse.",
+    "Current Player envValue ignores empty strings; envPresent then does not override persisted environment. Runtime merge remains defaults -> persisted runtime -> selected signed CONFIG2 -> nonempty explicit environment.",
+    "PlayerStartInfo clears ambient DARSHAN_/SIGNHEX_ aliases before applying the helper map. Deployment qa mode remains independent and explicit.",
+    "StrictTLS, mTLS and profile paths, certificate/device/transport proof, release pins, COW preservation and native effect guards are unchanged. No Player application source change is introduced.",
+    "Four fixture groups exercise omitted name, exact signed pins, malformed input and actual Doctor/UI ProcessStartInfo environment projection."
+  ],
+  "not_claimed": [
+    "Native compile/test execution by reviewer",
+    "Actual startup-only clone acceptance",
+    "Restoration of the already affected QA identity or general after-use recovery",
+    "Candidate visible playback or production qualification"
+  ],
+  "reviewer_source_or_runtime_effects": false
+}

@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "status": "FAIL",
+  "scope": "Actual currentC7 managed candidate startup; fullNSIS and signedDoctor passed but visibledefault failed",
+  "observed_failure_utc": "2026-12-12T04:25:58.259Z",
+  "source": "c7b88cabbc4303b13c8619f8f1f1f1d427b13372",
+  "helper_sha256": "231b1bd57e67d1ce27ff527f57c15f6aa010a926eb7e1ea1f92ba452cc7d4133",
+  "installer_sha256": "ce7105e4415d4b0fe9b060ac044d9845d57eec92934a739d4a61b61196777e35",
+  "measured_cause": {
+    "backend_error_code": "ENVIRONMENT_MISMATCH",
+    "expected_server_environment": "development",
+    "injected_client_environment": "qa",
+    "injector": "NativeWindowsActions.BuildEnvironment used deployment intent.Environment as DARSHAN_ENVIRONMENT_NAME",
+    "flow": "Authenticated pairing-status rejected mismatch -> HARD_RECOVERY -> resetStoredIdentity -> activecandidate certificates removed/newpairingidentity"
+  },
+  "evidence": {
+    "path": "outputs/windows-public-acceptance-20261211/runtime-controller/build-final-c7b88ca/STARTUP_LOGS_SANITIZED-r2.json",
+    "sha256": "5ac9cee3eda199ea2e596a724bb4fef68634246d8dda51ca92186e9261b25642",
+    "sensitive_values_exported": false
+  },
+  "preservation": {
+    "failed_candidate": "Retained unchanged after exactownedstop",
+    "original_checkpoint": "Retained; no publicinverse performed",
+    "old_backend_certificate": "PASS not revoked at04:28:47Z",
+    "original_runtime": "PASS recordednormalrestore; actualrenderer04:38:48Z",
+    "public_recovery": "BLOCKED on changed/missingcandidatecredentials; unchangedjournal retained"
+  },
+  "fix_scope": "Nativehelper only: optionalexplicit signed Backend environment pin; no administrative label injection. QA runtime/TLS/identity checks unchanged. PlayerEXE unchanged.",
+  "fix_status": "Source reviewed; native fixtures/build and actualstartup retest pending",
+  "candidate_delivery": "BLOCKED known startup identity-preservation safety failure until fix verified"
+}

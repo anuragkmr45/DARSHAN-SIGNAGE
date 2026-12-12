@@ -85,6 +85,19 @@ internal static class FixtureTests {
         if (args.Length == 2 && args[0] == "--native-child") { Thread.Sleep(Int32.Parse(args[1])); return 0; }
         if (args.Length != 1) return 2; root = Path.GetFullPath(args[0]); Directory.CreateDirectory(root);
         try {
+            Test("deployment labels do not invent a Backend identity environment", () => {
+                Equal("", NativeWindowsActions.BackendEnvironmentName(new Dictionary<string, object>()));
+                Equal("", NativeWindowsActions.BackendEnvironmentName(new Dictionary<string, object> { { "environment", new Dictionary<string, object>() } }));
+            });
+            Test("signed Backend environment pin remains exact", () => {
+                foreach (string name in new[] { "development", "qa", "staging", "production" })
+                    Equal(name, NativeWindowsActions.BackendEnvironmentName(new Dictionary<string, object> { { "environment", new Dictionary<string, object> { { "name", name } } } }));
+            });
+            Test("malformed Backend identity environment is refused", () => {
+                foreach (object invalid in new object[] { null, 1, " development", "development\n" })
+                    Refused("SIGNED_BACKEND_ENVIRONMENT_INVALID", () => NativeWindowsActions.BackendEnvironmentName(new Dictionary<string, object> { { "environment", new Dictionary<string, object> { { "name", invalid } } } }));
+                Refused("SIGNED_BACKEND_ENVIRONMENT_INVALID", () => NativeWindowsActions.BackendEnvironmentName(new Dictionary<string, object> { { "environment", "qa" } }));
+            });
             Test("NSIS estimated size measured retained installer", () => Equal(394777, OwnedPairedNsis.MeasuredNsisEstimatedSize(404251880L)));
             Test("NSIS estimated size below half rounds down", () => { Equal(0, OwnedPairedNsis.MeasuredNsisEstimatedSize(511)); Equal(1, OwnedPairedNsis.MeasuredNsisEstimatedSize(1535)); });
             Test("NSIS estimated size half rounds up", () => { Equal(1, OwnedPairedNsis.MeasuredNsisEstimatedSize(512)); Equal(2, OwnedPairedNsis.MeasuredNsisEstimatedSize(1536)); });
@@ -162,6 +175,14 @@ internal static class FixtureTests {
                     var intent = new Intent { Operation = "fresh", TransactionId = "native-fixture-" + Guid.NewGuid().ToString("N"), Site = "fixture", Environment = "qa", Release = "r2", AuthorizationRef = "staging/fresh", ManifestHash = p.Manifest, Sid = sid };
                     using (var package = p.Open()) {
                         var actual = new NativeWindowsActions(package, intent, "SITE.json", "windows.json", state); actual.Preflight();
+                        Test("Doctor and UI preserve unspecified Backend identity under QA policy", () => {
+                            foreach (string argsValue in new[] { "--doctor", "" }) {
+                                var start = actual.PlayerStartInfo(argsValue);
+                                Equal("", start.EnvironmentVariables["DARSHAN_ENVIRONMENT_NAME"]);
+                                Equal("qa", start.EnvironmentVariables["DARSHAN_RUNTIME_MODE"]);
+                                Equal(null, start.EnvironmentVariables["SIGNHEX_ENVIRONMENT_NAME"]);
+                            }
+                        });
                         string stage = Path.Combine(state, "package"); package.Stage(stage);
                         using (var staged = new SignedPackage(stage, p.Manifest, p.Pin)) { var stagedActual = new NativeWindowsActions(staged, intent, "SITE.json", "windows.json", state); stagedActual.Preflight(); }
                         NativeWindowsActions.PrivateDirectory(actual.ProgramRoot, sid);

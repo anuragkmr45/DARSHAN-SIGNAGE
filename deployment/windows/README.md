@@ -181,6 +181,15 @@ candidate/recovery descriptor is manufactured or signed by this source change.
 The JSON template permits literal `@PROFILE@` in path strings; expansion is
 restricted to the current SID-derived profile root before path validation.
 
+The deployment policy's `qa`/`staging`/`production` label is separate from the
+Backend identity environment. Only an explicit signed
+`player.environment.name` sets that Player identity pin. When it is omitted,
+normal persisted/file configuration resolution remains authoritative; the helper
+does not synthesize a Backend pin from the deployment label. Ambient aliases are
+cleared for both Doctor and normal launch. QA runtime isolation and all Backend
+identity/TLS checks remain enforced. Authenticated Doctor success alone does not
+prove the normal pairing-status/bootstrap or visible playback journey.
+
 An existing nonempty canonical profile requires either an independently pinned
 protected installed record, or explicit `--adopt-profile` plus a manifested signed
 native discovery report. Adoption verifies old complete runtime/uninstaller,

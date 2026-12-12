@@ -116,6 +116,16 @@ namespace Darshan.Deployment {
             if (profile.ContainsKey("transport_ca_asset")) package.VerifyAsset(Check.Text(profile, "transport_ca_asset"));
             BuildEnvironment();
         }
+        internal static string BackendEnvironmentName(Dictionary<string, object> player) {
+            object value; if (!player.TryGetValue("environment", out value)) return "";
+            var settings = value as Dictionary<string, object>;
+            Check.That(settings != null, "SIGNED_BACKEND_ENVIRONMENT_INVALID");
+            if (!settings.TryGetValue("name", out value)) return "";
+            string name = value as string;
+            Check.That(name != null && name.Length <= 128 && name == name.Trim() &&
+                !name.Any(Char.IsControl), "SIGNED_BACKEND_ENVIRONMENT_INVALID");
+            return name;
+        }
         private void BuildEnvironment() {
             environment["DARSHAN_RUNTIME_ROOT"] = profileRoot;
             environment["HEXMON_RUNTIME_ROOT"] = profileRoot;
@@ -127,7 +137,13 @@ namespace Darshan.Deployment {
             environment["DARSHAN_TRANSPORT_TLS_ENABLED"] = "true"; environment["DARSHAN_TRANSPORT_TLS_STRICT_CERTIFICATE_VALIDATION"] = "true";
             foreach (var alias in new[] { new[] { "SIGNAGE_CONFIG_PATH", "DARSHAN_CONFIG_PATH" }, new[] { "HEXMON_CONFIG_PATH", "DARSHAN_CONFIG_PATH" }, new[] { "HEXMON_CACHE_PATH", "DARSHAN_CACHE_PATH" }, new[] { "HEXMON_MTLS_CERT_DIR", "DARSHAN_MTLS_CERT_DIR" }, new[] { "HEXMON_MTLS_CERT_PATH", "DARSHAN_MTLS_CERT_PATH" }, new[] { "HEXMON_MTLS_KEY_PATH", "DARSHAN_MTLS_KEY_PATH" }, new[] { "HEXMON_MTLS_CA_PATH", "DARSHAN_MTLS_CA_PATH" } }) environment[alias[0]] = environment[alias[1]];
             environment["DARSHAN_RUNTIME_MODE"] = intent.Environment == "qa" ? "qa" : "production";
-            environment["DARSHAN_ENVIRONMENT_NAME"] = intent.Environment; environment["DARSHAN_RELEASE_ID"] = intent.Release;
+            // Deployment authorization labels (qa/staging/production) are not
+            // the Backend's paired identity environment. An omitted signed pin
+            // must leave the Player's normal persisted configuration resolution
+            // intact, not inject a different identity and trigger hard recovery.
+            // PlayerStartInfo clears ambient aliases before applying this value.
+            environment["DARSHAN_ENVIRONMENT_NAME"] = BackendEnvironmentName(Check.Object(config, "player"));
+            environment["DARSHAN_RELEASE_ID"] = intent.Release;
             // Prevent a doctor/QA process from touching the ordinary login entry.
             environment["DARSHAN_AUTOSTART_MANAGED_EXTERNALLY"] = "true";
             if (intent.Environment == "qa") environment["DARSHAN_QA_PROFILE_ISOLATION"] = "1";
