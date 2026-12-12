@@ -5,7 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { loadProductionBundleConfig, toAssemblerEnvironment } from './production-bundle-config.mjs'
+import { loadProductionBundleConfig, toAssemblerEnvironment, assertBackendSecurityContractUnchanged } from './production-bundle-config.mjs'
 import { sha256File } from '../export/file-sha256.mjs'
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url))
@@ -165,7 +165,14 @@ run('node', [
 const assemblerArgs = ['scripts/bundle/assemble-runtime-bundle.sh']
 if (skipDocker) assemblerArgs.push('--skip-docker')
 assemblerArgs.push('--profile', 'production', config.SITE_NAME)
-run('bash', assemblerArgs, { ...toAssemblerEnvironment(config), OUTPUT_BASE: stagingOutputBase })
+const assemblerEnvironment = toAssemblerEnvironment(config)
+if (loaded.securityContract) {
+  assertBackendSecurityContractUnchanged(loaded.securityContract)
+  const snapshot = path.join(stagingOutputBase, '.backend-security-contract.json')
+  fs.writeFileSync(snapshot, loaded.securityContract.raw, { flag: 'wx', mode: 0o600 })
+  assemblerEnvironment.BACKEND_SECURITY_PRESERVATION_CONTRACT = snapshot
+}
+run('bash', assemblerArgs, { ...assemblerEnvironment, OUTPUT_BASE: stagingOutputBase })
 
 const bundleRoot = path.join(stagingOutputBase, config.SITE_NAME, config.RELEASE_ID)
 const sha256 = (value) => crypto.createHash('sha256').update(value).digest('hex')
@@ -398,6 +405,7 @@ try {
 } finally {
   fs.rmSync(trustWorkDir, { recursive: true, force: true })
 }
+assertBackendSecurityContractUnchanged(loaded.securityContract)
 fs.renameSync(bundleRoot, finalBundleRoot)
 fs.rmSync(stagingOutputBase, { recursive: true, force: true })
 stagingOutputBase = ''

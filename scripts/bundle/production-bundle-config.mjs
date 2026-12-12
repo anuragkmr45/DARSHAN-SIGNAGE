@@ -2,6 +2,8 @@ import fs from 'node:fs'
 import crypto from 'node:crypto'
 import net from 'node:net'
 import path from 'node:path'
+import { spawnSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 
 // Bump this source-controlled value only when a release intentionally breaks
 // cross-role or player wire compatibility. It is not an operator input.
@@ -38,6 +40,7 @@ const BIND_ADDRESS_FIELDS = new Set([
 ])
 
 const PATH_FIELDS = new Set([
+  'BACKEND_SECURITY_PRESERVATION_CONTRACT',
   'MEDIA_TLS_CERT_FILE', 'MEDIA_TLS_KEY_FILE',
   'PACKAGE_OUTPUT_BASE', 'BUNDLE_OUTPUT_BASE', 'SERVER_PACKAGE_DIR', 'CMS_PACKAGE_DIR', 'PLAYER_ARTIFACTS_DIR',
   'PKI_ROOT_DIR', 'SITE_PKI_DIR',
@@ -188,6 +191,8 @@ const OUTPUTS = {
   CMS_MIN_FREE_DISK_BYTES: ['OPERATIONS_POLICY.json', 'production/cms/.env.production'],
   OBSERVABILITY_MIN_FREE_DISK_BYTES: ['OPERATIONS_POLICY.json', 'production/observability/.env.production'],
   INITIAL_ADMIN_EMAIL: ['production/backend/.env.production'],
+  BACKEND_SECURITY_PRESERVATION_CONTRACT: ['production/backend/SECURITY_IDENTITY_REQUIRED.json'],
+  BACKEND_SECURITY_PRESERVATION_CONTRACT_SHA256: ['production/backend/SECURITY_IDENTITY_REQUIRED.json'],
   MAX_UPLOAD_MB: ['production/backend/.env.production'],
   VITE_ENABLE_PRODUCTION_LOCKDOWN: ['CMS build artifact'],
   VITE_REALTIME_DELIVERY_STATUS_UI: ['CMS build artifact'],
@@ -195,6 +200,7 @@ const OUTPUTS = {
 }
 
 const ALLOWED_FIELDS = new Set([
+  'BACKEND_SECURITY_PRESERVATION_CONTRACT',
   'DEPLOYMENT_TOPOLOGY', ...ROLE_METRICS_FIELDS,
   'MEDIA_TLS_CERT_FILE', 'MEDIA_TLS_KEY_FILE',
   'INCLUDE_LIVE_MEDIA', 'EXPORT_MEDIA', 'MEDIA_PACKAGE_DIR', 'MEDIA_IMAGE', 'MEDIA_PRIVATE_HOST', 'MEDIA_BIND_ADDRESS',
@@ -400,6 +406,54 @@ function requireReadableFile(name, value, addError) {
   } catch {
     addError(`${name} file is not readable: ${value}`)
   }
+}
+
+function backendSecurityContractBytes(filename) {
+  for (let current = filename; ; current = path.dirname(current)) {
+    if (fs.lstatSync(current).isSymbolicLink()) throw new Error('linked contract path')
+    if (current === path.dirname(current)) break
+  }
+  const fd = fs.openSync(filename, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0))
+  try {
+    const info = fs.fstatSync(fd)
+    if (!info.isFile() || info.nlink !== 1 || info.size > 1_048_576 || (info.mode & 0o022) !== 0) throw new Error('unsafe contract file')
+    const data = Buffer.alloc(1_048_577)
+    let count = 0
+    while (count < data.length) {
+      const read = fs.readSync(fd, data, count, data.length - count, null)
+      if (read === 0) break
+      count += read
+    }
+    if (count === 0 || count > 1_048_576) throw new Error('contract size')
+    return data.subarray(0, count)
+  } finally { fs.closeSync(fd) }
+}
+
+export function assertBackendSecurityContractUnchanged(binding) {
+  if (binding && crypto.createHash('sha256').update(backendSecurityContractBytes(binding.path)).digest('hex') !== binding.sha256) {
+    throw new Error('BACKEND_SECURITY_PRESERVATION_CONTRACT changed after validation')
+  }
+}
+
+function validateBackendSecurityContract(config) {
+  const filename = config.BACKEND_SECURITY_PRESERVATION_CONTRACT
+  if (!filename) return undefined
+  if (config.DEPLOYMENT_TOPOLOGY !== 'single-vm' || config.INCLUDE_LIVE_MEDIA !== 'true' ||
+      config.VOLUME_PROVISIONING_MODE !== 'require-existing') throw new Error('exact existing single-VM scope required')
+  const raw = backendSecurityContractBytes(filename)
+  // Current trusted source owns the pure semantic check. Never load Python or
+  // executable code from the supplied contract/package, and write no marker.
+  const renderer = fileURLToPath(new URL('../single-vm/render-security-identity-marker.py', import.meta.url))
+  const source = "import json,runpy,sys; value=runpy.run_path(sys.argv[1])['render'](sys.stdin.buffer.read(),site=sys.argv[2],release=sys.argv[3]); print(json.dumps(value,sort_keys=True))"
+  const result = spawnSync('python3', ['-I', '-c', source, renderer, config.SITE_NAME, config.RELEASE_ID],
+    { input: raw, encoding: 'utf8', timeout: 10000, maxBuffer: 1_048_576,
+      env: { PATH: process.env.PATH || '/usr/bin:/bin' } })
+  if (result.error || result.status !== 0) throw new Error('current approved staging security contract required')
+  const marker = JSON.parse(result.stdout)
+  const sha256 = crypto.createHash('sha256').update(raw).digest('hex')
+  if (marker.contract_sha256 !== sha256) throw new Error('contract marker binding changed')
+  config.BACKEND_SECURITY_PRESERVATION_CONTRACT_SHA256 = sha256
+  return { path: filename, raw, sha256, marker }
 }
 
 function requirePrivateKeyPermissions(name, value, addError) {
@@ -877,8 +931,17 @@ export function loadProductionBundleConfig(envFile, repoRoot = process.cwd()) {
     }
     validateCapacityWaiver(config, addError)
   }
+  let securityContract
+  if (parsed.explicit.has('BACKEND_SECURITY_PRESERVATION_CONTRACT') && !config.BACKEND_SECURITY_PRESERVATION_CONTRACT) {
+    addError('BACKEND_SECURITY_PRESERVATION_CONTRACT must be nonempty when explicitly selected')
+  }
+  if (config.BACKEND_SECURITY_PRESERVATION_CONTRACT) {
+    try { securityContract = validateBackendSecurityContract(config) }
+    catch { addError('BACKEND_SECURITY_PRESERVATION_CONTRACT must be an unchanged regular current approved staging R2 contract') }
+  }
   if (errors.length) throw createValidationError(errors)
-  return { config, explicit: parsed.explicit, envFile: absoluteEnvFile, sourceText: text, secretFields: SECRET_FIELDS, outputs: OUTPUTS }
+  return { config, explicit: parsed.explicit, envFile: absoluteEnvFile, sourceText: text, secretFields: SECRET_FIELDS, outputs: OUTPUTS,
+    ...(securityContract ? { securityContract } : {}) }
 }
 
 // Same-host roles retain their own Compose projects and TLS identities. Validate
