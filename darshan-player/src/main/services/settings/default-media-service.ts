@@ -6,12 +6,14 @@ import { BrowserWindow } from 'electron'
 import { EventEmitter } from 'events'
 import * as fs from 'fs'
 import * as path from 'path'
+import { createHash, createPublicKey, randomUUID, X509Certificate } from 'crypto'
 import { pathToFileURL } from 'url'
 import { getLogger } from '../../../common/logger'
 import { getConfigManager } from '../../../common/config'
 import { DefaultMediaResponse, CacheError } from '../../../common/types'
 import { immutableMediaDescriptor } from '../../../common/media-integrity'
-import type { PlaybackSelection } from '../../../common/playback-control'
+import type { AuthorityWatermark, PlaybackSelection } from '../../../common/playback-control'
+import { OFFLINE_DEFAULT_RECEIPT_FILE, isOfflineDefaultReceipt, makeOfflineDefaultReceipt, matchesOfflineDefaultReceipt, sameDefaultAuthority, type OfflineDefaultReceipt } from '../../../common/offline-default-receipt'
 import { atomicWrite, ensureDir } from '../../../common/utils'
 import { buildRevisionedCacheKey, getCacheManager, type CachePinAsset, type PublishedCachePinOwner } from '../cache/cache-manager'
 import { getDeviceStateStore } from '../device-state-store'
@@ -51,14 +53,25 @@ export class DefaultMediaService extends EventEmitter {
   private currentVerified = false
   private selectedDefault?: Extract<PlaybackSelection, { kind: 'default' }>
   private defaultPin?: PublishedCachePinOwner
+  private acceptedDefaultAuthority?: AuthorityWatermark
+  private offlineReceiptActive = false
+  private startupCacheLoad?: Promise<void>
+  private readonly offlineReceiptPath: string
+  private offlineRetirementFailed = false
+  private offlineReceiptEpoch = 0
 
   constructor() {
     super()
     const config = getConfigManager().getConfig()
     this.cachePath = path.join(config.cache.path, 'default-media.json')
+    this.offlineReceiptPath = path.join(config.cache.path, OFFLINE_DEFAULT_RECEIPT_FILE)
     ensureDir(path.dirname(this.cachePath), 0o755)
-    this.strictMedia = Boolean(getDeviceStateStore().getState().playbackAuthority)
-    void this.loadCached()
+    const state = getDeviceStateStore().getState()
+    this.strictMedia = Boolean(state.playbackAuthority) || state.offlineDefaultReceipt !== undefined || fs.existsSync(this.offlineReceiptPath)
+    getDeviceStateStore().onChange(() => {
+      if (this.offlineReceiptActive && !this.offlineReceiptMatches(this.current)) this.invalidateOfflineDefault()
+    })
+    this.startupCacheLoad = this.loadCached()
   }
 
   initialize(mainWindow: BrowserWindow): void {
@@ -103,8 +116,9 @@ export class DefaultMediaService extends EventEmitter {
 
   getOfflineDefaultAsset(): CachePinAsset | undefined {
     const descriptor = immutableMediaDescriptor(this.current.media)
-    if (!getPairingService().isPairedDevice() || !this.currentVerified ||
-      !this.current.media_id || !this.current.media?.local_path || !descriptor) return undefined
+    if (this.offlineRetirementFailed || !getPairingService().isPairedDevice() || !this.currentVerified ||
+      !this.current.media_id || !this.current.media?.local_path || !descriptor ||
+      (this.offlineReceiptActive && !this.offlineReceiptMatches(this.current))) return undefined
     return { cacheKey: buildRevisionedCacheKey(this.current.media_id, descriptor.sha256), ...descriptor }
   }
 
@@ -128,7 +142,16 @@ export class DefaultMediaService extends EventEmitter {
 
   getAcceptedVersion(): string | undefined { return this.current.version }
 
-  fenceForPlaybackSelection(selection: PlaybackSelection): void {
+  fenceForPlaybackSelection(selection: PlaybackSelection, authority?: AuthorityWatermark): void {
+    const restored = this.offlineReceiptActive && this.offlineReceiptMatches(this.current)
+    const previousAuthority = this.acceptedDefaultAuthority ?? (restored ? getDeviceStateStore().getState().offlineDefaultReceipt?.authority : undefined)
+    const boundPreviousDefault = this.selectedDefault ?? (restored ? { media_id: this.current.media_id, version: this.current.version } : undefined)
+    if (selection.kind !== 'default' || !sameDefaultAuthority(authority, previousAuthority) ||
+      boundPreviousDefault?.media_id !== selection.media_id || boundPreviousDefault?.version !== selection.version) {
+      this.invalidateOfflineDefault()
+    }
+    this.acceptedDefaultAuthority = selection.kind === 'default' && authority
+      ? { generation: authority.generation, epoch: authority.epoch, revision: authority.revision } : undefined
     this.strictMedia = true
     const previousDefault = this.selectedDefault
     this.selectedDefault = selection.kind === 'default' ? selection : undefined
@@ -137,7 +160,11 @@ export class DefaultMediaService extends EventEmitter {
       return
     }
     if (selection.kind !== 'empty' && selection.kind !== 'default') return
-    if (selection.kind === 'default' && this.currentVerified && this.current.media_id === selection.media_id && this.current.version === selection.version) return
+    if (selection.kind === 'default' && this.currentVerified && this.current.media_id === selection.media_id && this.current.version === selection.version) {
+      const current = this.current, generation = this.refreshGeneration, receiptEpoch = this.offlineReceiptEpoch
+      queueMicrotask(() => { void this.persistOfflineDefault(current, generation, receiptEpoch) })
+      return
+    }
     this.releaseDefaultPin()
     this.refreshGeneration++
     this.lastRefreshSucceeded = false
@@ -148,6 +175,8 @@ export class DefaultMediaService extends EventEmitter {
   }
 
   clearIdentityBoundState(): void {
+    this.invalidateOfflineDefault()
+    this.acceptedDefaultAuthority = undefined
     this.releaseDefaultPin()
     this.strictMedia = false
     this.currentVerified = false
@@ -176,6 +205,143 @@ export class DefaultMediaService extends EventEmitter {
   enterSecurityLock(): void {
     this.refreshGeneration += 1
     this.lastRefreshSucceeded = false
+  }
+
+  /** Retire the capability before any identity/selection transition can await. */
+  invalidateOfflineDefault(): void {
+    this.offlineReceiptEpoch++
+    this.acceptedDefaultAuthority = undefined
+    const wasOffline = this.offlineReceiptActive
+    this.offlineReceiptActive = false
+    if (wasOffline) {
+      this.releaseDefaultPin()
+      this.currentVerified = false
+      this.current = { source: 'NONE', aspect_ratio: null, media_id: null, media: null }
+      this.emit('changed', this.current)
+      if (this.mainWindow && !this.mainWindow.isDestroyed()) this.mainWindow.webContents.send('default-media:changed', this.current)
+    }
+    if (getDeviceStateStore().getState().offlineDefaultReceipt !== undefined) {
+      void getDeviceStateStore().update({ offlineDefaultReceipt: undefined })
+        .catch(() => logger.warn('Offline default receipt invalidation persistence degraded'))
+    }
+    try {
+      this.retireOfflineWitness()
+    } catch {
+      this.offlineRetirementFailed = true
+      this.currentVerified = false
+      this.current = { source: 'NONE', aspect_ratio: null, media_id: null, media: null }
+      this.emit('changed', this.current)
+      getSecurePlaybackGuard().requireFreshPlaybackAuthority('offline-default-retirement-failed')
+      throw new CacheError('Offline default retirement could not be made durable; online operator recovery is required', { reason: 'OFFLINE_DEFAULT_RETIREMENT_FAILED' })
+    }
+  }
+
+  private readOfflineWitness(file = this.offlineReceiptPath): OfflineDefaultReceipt | undefined {
+    try {
+      const fd = fs.openSync(file, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW ?? 0))
+      try {
+        const before = fs.fstatSync(fd)
+        if (!before.isFile() || before.nlink !== 1 || before.size > 4096) return undefined
+        const raw = fs.readFileSync(fd, 'utf8'), after = fs.fstatSync(fd), value: unknown = JSON.parse(raw)
+        if (before.dev !== after.dev || before.ino !== after.ino || before.size !== after.size ||
+          before.mtimeMs !== after.mtimeMs || before.ctimeMs !== after.ctimeMs ||
+          !isOfflineDefaultReceipt(value) || JSON.stringify(value) !== raw) return undefined
+        return value
+      } finally { fs.closeSync(fd) }
+    } catch { return undefined }
+  }
+
+  private retireOfflineWitness(): void {
+    if (!fs.existsSync(this.offlineReceiptPath)) return
+    const value = this.readOfflineWitness(), before = fs.lstatSync(this.offlineReceiptPath)
+    if (!value || !before.isFile() || before.isSymbolicLink() || before.nlink !== 1) throw new Error('Unknown offline receipt file retained')
+    // Retirement precedes the asynchronous state/floor write. A failed state
+    // rename can never revive its old receipt without this independent file.
+    const retained = path.join(path.dirname(this.offlineReceiptPath), `.offline-default-retired-${randomUUID()}.json`)
+    fs.renameSync(this.offlineReceiptPath, retained)
+    const after = fs.lstatSync(retained)
+    if (before.dev !== after.dev || before.ino !== after.ino || JSON.stringify(this.readOfflineWitness(retained)) !== JSON.stringify(value)) {
+      throw new Error('Changed offline receipt retained for operator recovery')
+    }
+  }
+
+  /** Called after the offline paired lifecycle is established, not as a lease. */
+  async restoreOfflineDefault(): Promise<void> {
+    await this.startupCacheLoad
+    await this.loadCached()
+  }
+
+  private offlineIdentitySha256(): string | undefined {
+    try {
+      const state = getDeviceStateStore().getState(), config = getConfigManager().getConfig()
+      const device = getPairingService().getDeviceId(), server = state.lastValidatedServerIdentity
+      const age = Date.now() - Date.parse(state.lastPairingValidatedAt ?? '')
+      if (!getPairingService().isPairedDevice() || !device || state.lastValidatedDeviceId !== device ||
+        !['VALID', 'VALID_NO_CONTENT'].includes(state.lastPairingValidationStatus ?? '') ||
+        !Number.isFinite(age) || age < 0 || age > (config.pairing?.offlineValidationGraceMs ?? 7 * 86400000) ||
+        !state.fingerprint || !server || !server.environment || !server.deploymentId || !server.serverId) return undefined
+      const read = (file: string): Buffer => {
+        const fd = fs.openSync(file, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW ?? 0))
+        try {
+          const before = fs.fstatSync(fd)
+          if (!before.isFile() || before.nlink !== 1 || before.size > 65536) throw new Error('Invalid offline identity input')
+          const bytes = fs.readFileSync(fd), after = fs.fstatSync(fd)
+          if (before.dev !== after.dev || before.ino !== after.ino || before.size !== after.size ||
+            before.mtimeMs !== after.mtimeMs || before.ctimeMs !== after.ctimeMs) throw new Error('Changed offline identity input')
+          return bytes
+        } finally { fs.closeSync(fd) }
+      }
+      const hash = (raw: Buffer): string => createHash('sha256').update(raw).digest('hex')
+      const certificate = new X509Certificate(read(config.mtls.certPath)), key = read(config.mtls.keyPath)
+      if (Date.parse(certificate.validFrom) > Date.now() || Date.parse(certificate.validTo) <= Date.now() ||
+        !createPublicKey(key).export({ type: 'spki', format: 'der' }).equals(certificate.publicKey.export({ type: 'spki', format: 'der' }))) return undefined
+      const credential = path.join(path.dirname(getConfigManager().getConfigPath()), 'pairing-credential')
+      return hash(Buffer.from(JSON.stringify([device, state.fingerprint, state.pairingGeneration ?? null,
+        hash(certificate.raw), hash(key), hash(read(config.mtls.caPath)), fs.existsSync(credential) ? hash(read(credential)) : 'ABSENT',
+        server.environment, server.deploymentId, server.serverId, config.apiBase, config.wsUrl, config.realtime?.wsUrl ?? null,
+        config.environment?.name, config.transportTls.enabled, config.transportTls.strictCertificateValidation,
+        config.transportTls.caPath ? hash(read(config.transportTls.caPath)) : 'ABSENT'])))
+    } catch { return undefined }
+  }
+
+  private offlineReceiptMatches(payload: DefaultMediaResponse, requireWitness = true): boolean {
+    const state = getDeviceStateStore().getState(), identity = this.offlineIdentitySha256()
+    if (!identity || !matchesOfflineDefaultReceipt(state.offlineDefaultReceipt, identity, state.playbackAuthority, payload)) return false
+    if (requireWitness && JSON.stringify(this.readOfflineWitness()) !== JSON.stringify(state.offlineDefaultReceipt)) return false
+    const negative = state.playbackRevocation, authority = state.offlineDefaultReceipt.authority
+    try {
+      if (negative && (BigInt(negative.generation) > BigInt(authority.generation) ||
+        (negative.generation === authority.generation && (negative.epoch !== authority.epoch || BigInt(negative.revision) >= BigInt(authority.revision))))) return false
+    } catch { return false }
+    return true
+  }
+
+  private async persistOfflineDefault(payload: DefaultMediaResponse, generation: number, receiptEpoch = this.offlineReceiptEpoch): Promise<void> {
+    const identity = this.offlineIdentitySha256(), authority = this.acceptedDefaultAuthority
+    if (!identity || !authority || receiptEpoch !== this.offlineReceiptEpoch || generation !== this.refreshGeneration || this.current !== payload || !this.currentVerified ||
+      this.selectedDefault?.media_id !== payload.media_id || this.selectedDefault.version !== payload.version ||
+      !sameDefaultAuthority(authority, getDeviceStateStore().getState().playbackAuthority) ||
+      getSecurePlaybackGuard().isPlaybackLocked() || !this.defaultPin || !getCacheManager().isPublishedOccurrenceReady(this.defaultPin)) return
+    const receipt = makeOfflineDefaultReceipt(identity, authority, payload)
+    if (!receipt) return
+    try {
+      await getDeviceStateStore().update({ offlineDefaultReceipt: receipt })
+      if (receiptEpoch !== this.offlineReceiptEpoch || generation !== this.refreshGeneration || this.current !== payload || !this.offlineReceiptMatches(payload, false)) {
+        if (getDeviceStateStore().getState().offlineDefaultReceipt === receipt) this.invalidateOfflineDefault()
+        return
+      }
+      if (JSON.stringify(this.readOfflineWitness()) !== JSON.stringify(receipt)) {
+        this.retireOfflineWitness()
+        const fd = fs.openSync(this.offlineReceiptPath, fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_EXCL | (fs.constants.O_NOFOLLOW ?? 0), 0o600)
+        try { fs.writeFileSync(fd, JSON.stringify(receipt)); fs.fsyncSync(fd) } finally { fs.closeSync(fd) }
+      }
+      this.offlineRetirementFailed = false
+    } catch {
+      if (getDeviceStateStore().getState().offlineDefaultReceipt === receipt) {
+        try { this.invalidateOfflineDefault() } catch { /* The guard is already fenced and the file retained. */ }
+      }
+      logger.warn('Offline default acceptance persistence degraded')
+    }
   }
 
   async getDefaultMedia(options: { refresh?: boolean } = {}): Promise<DefaultMediaResponse> {
@@ -253,9 +419,12 @@ export class DefaultMediaService extends EventEmitter {
       this.current = next
       this.currentVerified = Boolean(immutableMediaDescriptor(next.media) && next.media?.local_path)
       this.lastRefreshSucceeded = true
-      this.persistCache(next).catch((error) => {
+      let persisted = false
+      await this.persistCache(next).then(() => { persisted = true }).catch((error) => {
         logger.warn({ error }, 'Failed to persist default media cache')
       })
+      if (persisted) await this.persistOfflineDefault(next, generation)
+      if (generation !== this.refreshGeneration || this.current !== next) return this.current
 
       if (changed) {
         this.emit('changed', next)
@@ -346,15 +515,37 @@ export class DefaultMediaService extends EventEmitter {
     try {
       const raw = JSON.parse(fs.readFileSync(this.cachePath, 'utf-8'))
       const cached = normalizeDefaultMediaResponse(raw)
-      const hydrated = await this.hydrateFromExistingCache(cached)
+      let hydrated = await this.hydrateFromExistingCache(cached)
       if (generation !== this.refreshGeneration) return
       // Verified bytes are not a fresh playback grant. A strict startup cache
       // cannot populate the current default before authority bootstrap, or
       // overwrite a different signed selection. Reconciliation repairs it.
+      let offlineOnly = false
       if (this.strictMedia && (getSecurePlaybackGuard().isPlaybackLocked() || !this.selectedDefault ||
-        hydrated.media_id !== this.selectedDefault.media_id || hydrated.version !== this.selectedDefault.version)) return
+        hydrated.media_id !== this.selectedDefault.media_id || hydrated.version !== this.selectedDefault.version)) {
+        if (!this.offlineReceiptMatches(hydrated)) return
+        const descriptor = immutableMediaDescriptor(hydrated.media)
+        if (!descriptor || !hydrated.media_id || !hydrated.media) return
+        const manager = getCacheManager(), cacheKey = buildRevisionedCacheKey(hydrated.media_id, descriptor.sha256)
+        const hash = descriptor.sha256
+        const owner = { publishId: `${hash.slice(0, 8)}-${hash.slice(8, 12)}-4${hash.slice(13, 16)}-8${hash.slice(17, 20)}-${hash.slice(20, 32)}`, scheduleItemId: hydrated.media_id }
+        this.defaultPin = owner
+        const receipt = getDeviceStateStore().getState().offlineDefaultReceipt
+        const ready = await manager.pinPublishedOccurrence(owner, [{ cacheKey, ...descriptor }], { protectKeys: [cacheKey] })
+        const file = await manager.getVerified(cacheKey, descriptor.sha256, descriptor.size, hydrated.media.content_type)
+        if (!ready.ready || !file || generation !== this.refreshGeneration || this.defaultPin !== owner ||
+          getDeviceStateStore().getState().offlineDefaultReceipt !== receipt || !this.offlineReceiptMatches(hydrated) ||
+          !manager.isPublishedOccurrenceReady(owner)) {
+          if (this.defaultPin === owner) this.releaseDefaultPin()
+          return
+        }
+        // Derive the local URL from the verified CAS entry, never disk metadata.
+        hydrated = { ...hydrated, media: { ...hydrated.media, local_path: file, local_url: pathToFileURL(file).toString() } }
+        offlineOnly = true
+      }
       this.current = hydrated
       this.currentVerified = Boolean(immutableMediaDescriptor(hydrated.media) && hydrated.media?.local_path)
+      this.offlineReceiptActive = offlineOnly
       if (hydrated.media_id) {
         logger.info({ mediaId: hydrated.media_id }, 'Loaded cached default media')
       }
@@ -362,7 +553,8 @@ export class DefaultMediaService extends EventEmitter {
       // Publish the completed payload through the same event/IPC path as fetch.
       this.emit('changed', hydrated)
       if (generation !== this.refreshGeneration || this.current !== hydrated ||
-        (this.strictMedia && getSecurePlaybackGuard().isPlaybackLocked())) return
+        (this.strictMedia && getSecurePlaybackGuard().isPlaybackLocked() &&
+          !(this.offlineReceiptActive && this.offlineReceiptMatches(hydrated)))) return
       if (this.mainWindow && !this.mainWindow.isDestroyed()) this.mainWindow.webContents.send('default-media:changed', hydrated)
     } catch (error) {
       logger.warn({ error }, 'Failed to load cached default media')

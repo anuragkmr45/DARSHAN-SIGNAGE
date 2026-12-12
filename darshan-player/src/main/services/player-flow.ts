@@ -107,6 +107,8 @@ export class PlayerFlow extends EventEmitter {
     void this.handleRuntimeAuthFailure(event)
   }
   private readonly onDefaultMediaChanged = (): void => {
+    const guard = getSecurePlaybackGuard()
+    if (guard.isPlaybackLocked()) { void this.handleSecurePlaybackStatus(guard.getStatus()); return }
     this.refreshPlaybackStatusFromCurrentState()
   }
   private readonly onSecurePlaybackChanged = (status: SecurePlaybackGuardStatus): void => {
@@ -306,10 +308,12 @@ export class PlayerFlow extends EventEmitter {
   resumeLive(): void { this.refreshPlaybackStatusFromCurrentState(); this.liveCoordinator?.wake() }
   /** Called before HTTP/WS clients switch endpoints or trust configuration. */
   reconfigureLive(previous: AppConfig, next: AppConfig): void {
-    const changedAuthority = previous.apiBase !== next.apiBase || previous.deviceId !== next.deviceId ||
+    const changedAuthority = previous.apiBase !== next.apiBase || previous.wsUrl !== next.wsUrl ||
+      previous.realtime?.wsUrl !== next.realtime?.wsUrl || previous.deviceId !== next.deviceId ||
       JSON.stringify(previous.transportTls) !== JSON.stringify(next.transportTls) || JSON.stringify(previous.mtls) !== JSON.stringify(next.mtls) ||
       JSON.stringify(previous.environment) !== JSON.stringify(next.environment)
     if (changedAuthority) {
+      getDefaultMediaService().invalidateOfflineDefault()
       this.liveTransportRecoveryRequired = true
       this.liveCoordinator?.resetIdentity()
       if (['PAIRED_RUNTIME', 'OFFLINE_USING_LAST_VALID_PAIRING', 'SOFT_RECOVERY'].includes(this.state)) {
@@ -1126,6 +1130,10 @@ export class PlayerFlow extends EventEmitter {
       recoveryReason: reason,
     })
 
+    await this.handleSecurePlaybackStatus(getSecurePlaybackGuard().getStatus())
+    await getDefaultMediaService().restoreOfflineDefault()
+    await this.handleSecurePlaybackStatus(getSecurePlaybackGuard().getStatus())
+
     this.scheduleBootstrapRetry(this.bootstrapBackoff.getDelay())
   }
 
@@ -1580,12 +1588,14 @@ export class PlayerFlow extends EventEmitter {
     }
 
     if (this.pairingService.isDeviceNotRegisteredError(event.error)) {
+      getDefaultMediaService().invalidateOfflineDefault()
       getSecurePlaybackGuard().requireFreshPlaybackAuthority('device-not-registered')
       await this.enterHardRecovery('Device not registered in backend')
       return
     }
 
     if (this.pairingService.isInvalidCredentialError(event.error)) {
+      getDefaultMediaService().invalidateOfflineDefault()
       getSecurePlaybackGuard().requireFreshPlaybackAuthority('device-authentication-rejected')
       // A deleted screen loses its certificate before its next authenticated
       // request. Confirm the missing screen through REST before clearing local
@@ -1617,7 +1627,7 @@ export class PlayerFlow extends EventEmitter {
     if (!['PAIRED_RUNTIME', 'OFFLINE_USING_LAST_VALID_PAIRING', 'SOFT_RECOVERY'].includes(next)) {
       this.liveCoordinator?.setContext(false)
       getContentOwner().advance('blocked')
-    } else if (getContentOwner().getOwner() === 'blocked' && !this.liveCoordinator?.isOwningContent()) {
+    } else if (!getSecurePlaybackGuard().isPlaybackLocked() && getContentOwner().getOwner() === 'blocked' && !this.liveCoordinator?.isOwningContent()) {
       getContentOwner().advance('ordinary')
     }
     await this.store.setLifecycleState(next)

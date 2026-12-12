@@ -28,6 +28,7 @@ import { validatePlaybackControl, playbackSelectionKey, type PlaybackControl, ty
 import { getDeviceStateStore } from './device-state-store'
 import { getContentOwner } from './playback/content-owner'
 import { getDefaultMediaService } from './settings/default-media-service'
+import { OFFLINE_DEFAULT_RECEIPT_FILE } from '../../common/offline-default-receipt'
 
 const logger = getLogger('snapshot-manager')
 
@@ -115,6 +116,10 @@ export class SnapshotManager extends EventEmitter {
     this.snapshotPath = path.join(config.cache.path, 'last-snapshot.json')
     ensureDir(path.dirname(this.snapshotPath), 0o755)
     this.observeCacheInvalidation()
+    if (getDeviceStateStore().getState().offlineDefaultReceipt !== undefined || fs.existsSync(path.join(config.cache.path, OFFLINE_DEFAULT_RECEIPT_FILE))) {
+      this.cachedAuthorityRequiresBootstrap = true
+      getSecurePlaybackGuard().requireFreshPlaybackAuthority('offline-default-receipt-restart')
+    }
     const savedRevocation = getDeviceStateStore().getState().playbackRevocation
     if (savedRevocation) {
       try { this.revocationFence = this.verifyRevocation(savedRevocation, savedRevocation.publish_id, savedRevocation.snapshot_id) }
@@ -287,7 +292,7 @@ export class SnapshotManager extends EventEmitter {
         : { control, phase: 'CONTROL_ACCEPTED', runtime_session_id: getPairingService().getRuntimeSessionId(),
           content_epoch: getContentOwner().getEpoch(), selection: control.selection }
     } else this.playbackReceipt = undefined
-    getDefaultMediaService().fenceForPlaybackSelection(control.selection)
+    getDefaultMediaService().fenceForPlaybackSelection(control.selection, control)
     const current = this.getReportedPublication()
     const authorized = control.selection.kind === 'scheduled' && current && control.selection.publish_id === current.publish_id && control.selection.snapshot_id === current.snapshot_id
     const installedEmergency = this.currentPlaylist?.mode === 'emergency' ? this.getPlaylistSelection() : undefined
@@ -347,7 +352,7 @@ export class SnapshotManager extends EventEmitter {
     }, Math.min(2147483647, Math.max(0, remaining)))
   }
 
-  hasAcceptedPlaybackControl(): boolean { return Boolean(this.authority || this.cachedAuthorityRequiresBootstrap || getDeviceStateStore().getState().playbackAuthority) }
+  hasAcceptedPlaybackControl(): boolean { const state = getDeviceStateStore().getState(); return Boolean(this.authority || this.cachedAuthorityRequiresBootstrap || state.playbackAuthority || state.offlineDefaultReceipt !== undefined) }
 
   getPlaybackReceipt(): PlaybackReceipt | undefined { return this.playbackReceipt }
 

@@ -141,6 +141,7 @@ export class DeviceStateStore {
       lastRealtimeConnectedAt: undefined,
       playbackAuthority: undefined,
       playbackRevocation: undefined,
+      offlineDefaultReceipt: undefined,
       lastPairingValidationStatus: undefined,
       lastPairingValidatedAt: undefined,
       lastValidatedDeviceId: undefined,

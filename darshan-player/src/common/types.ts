@@ -1061,6 +1061,7 @@ export interface CommandExecutionRecord {
 }
 
 export interface DeviceStateRecord {
+  offlineDefaultReceipt?: import('./offline-default-receipt').OfflineDefaultReceipt
   playbackAuthority?: import('./playback-control').AuthorityWatermark
   playbackRevocation?: import('./playback-control').PlaybackRevocation
   lifecycleState?: PlayerState

@@ -854,6 +854,9 @@ export class RealtimeService extends EventEmitter {
       return
     }
 
+    if (current.offlineDefaultReceipt && state.default_media_version !== current.offlineDefaultReceipt.version) {
+      getDefaultMediaService().invalidateOfflineDefault()
+    }
     await getDeviceStateStore().update({
       lastObservedStateVersion: Math.max(
         current.lastObservedStateVersion ?? current.lastDesiredStateVersion ?? 0,
