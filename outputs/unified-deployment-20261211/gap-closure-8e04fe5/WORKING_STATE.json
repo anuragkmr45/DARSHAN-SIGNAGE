@@ -1,31 +1,31 @@
 {
   "schema_version": 2,
-  "updated_utc": "2026-12-11T19:48:49.635585+00:00",
+  "updated_utc": "2026-12-12T04:09:37.079149+00:00",
   "branch": "release-01",
-  "source_commit": "835fc8b7a7840ef95bde09d6bd873a2584c3b1db",
+  "source_commit": "c7b88cabbc4303b13c8619f8f1f1f1d427b13372",
   "component_source_commits": {
-    "windows": "835fc8b7a7840ef95bde09d6bd873a2584c3b1db",
+    "windows": "c7b88cabbc4303b13c8619f8f1f1f1d427b13372",
     "player": "b0fe53bf7a67d61a1cfefec8ea98358c3aced323",
     "linux": "f496a3488c22efd6106d45698e38a3a585063c57",
     "generator": "368359694e7e48fd6a495a6d4818f3009fe6c877"
   },
   "decision": "NO-GO",
-  "decision_scope": "Complete unified handoff; scoped actual fresh/recovery PASS does not close paired or target gates",
-  "current_phase": "BLOCKED_WINDOWS_LOCAL_AUTH_RESTORE_ORIGINAL_FIRST",
+  "decision_scope": "Complete unified handoff unavailable: source/qualification/target gates incomplete",
+  "current_phase": "ORIGINAL_RESTORED_AFTER_UNPLANNED_RESTART_HANDOFF_BLOCKED",
   "coordinator": "finish_windows_execution; sole Windows runtime owner",
-  "windows_original_runtime": "QUIESCED; current baseline PASS; restore pending local authentication",
-  "original_restore_context": "outputs/windows-public-acceptance-20261211/runtime-controller/build-final-835fc8b/ORIGINAL-RESTORE-CONTEXT.json",
-  "windows_remote_owned_state": "LocalTemp\\darshan-native-nsis-public-paired-835-20261211",
-  "active_child_latest": "No NSIS or refresh started; failed SSH exit255 before remote execution",
-  "own_task": "Task5 enabled; bootstrap absent; exact retirement prepared before Original restore",
-  "next_action": "Renew existing strict-host-key SSH locally; sole coordinator compare baseline, retire exactTask5 and restore Original FIRST. Then bounded paired continuation using retained B; no blind setup repetition.",
+  "windows_original_runtime": "PASS recorded normal Original task start exit0; 04:04:06Z Enabled/Running, approved19224 renderer, exact original EXE/ASAR; not candidate playback",
+  "original_restore_context": "outputs/windows-public-acceptance-20261211/runtime-controller/build-final-835fc8b/ORIGINAL-RESTORE-CONTEXT-CYCLE2.json",
+  "windows_remote_owned_state": "LocalTemp\\darshan-native-nsis-public-paired-835-cycle2-20261212",
+  "active_child_latest": "Original Player only; no active installer or recovery operation",
+  "own_task": "Task8 absent at04:00:21Z; no Task9 created",
+  "next_action": "Required source/qualification/target inputs remain blocked; do not deploy historical package as latest",
   "windows_helper": {
-    "source_commit": "835fc8b7a7840ef95bde09d6bd873a2584c3b1db",
-    "path": "outputs/windows-public-acceptance-20261211/native-final-835fc8b/Deploy-Player.exe",
-    "sha256": "6f5e8d9635a952bf9ab1ed13123357e2995ce67eb8eb0135b115b9fcb6ce1d2f"
+    "source_commit": "c7b88cabbc4303b13c8619f8f1f1f1d427b13372",
+    "path": "outputs/windows-public-acceptance-20261211/native-final-c7b88ca/Deploy-Player.exe",
+    "sha256": "231b1bd57e67d1ce27ff527f57c15f6aa010a926eb7e1ea1f92ba452cc7d4133"
   },
   "current_compiled_source_sha256": {
-    "deployment/windows/src/DeployPlayer.cs": "475566ac74b9c5b926d186b8010ea8c68828b014bb1aa9cb55a8a0fef11336c0",
+    "deployment/windows/src/DeployPlayer.cs": "7ff7cb13029ad6dc1221e1b76fa08ad07606af398bb2b6726e6746298b4c145e",
     "deployment/windows/src/DeploymentCore.cs": "3632acbf7d1a500f23d81f6d81828de664a0cbf54fce6b6cbe6aea8f6f087ccf",
     "deployment/windows/src/ManagedLaunchResolver.cs": "f70033c6bb14e77648bfc8c253713890969413b2e649f3e89822f8544754bb46",
     "deployment/windows/src/ManagedTaskLease.cs": "8f6ebf7ca18c1f9fc2ebed246f15ceb424bf0a48b32da56f299771cc88a6d583",
@@ -34,9 +34,9 @@
     "deployment/windows/src/NativePreservation.cs": "d692252fc50e964a0fe0d03a1c544c1f3d2ba9b9d80f1b0bca917f97165ce324",
     "deployment/windows/src/NativeProfileAdoption.cs": "6555c252d8b4448e2d5df718d48f7aae369ca03477ebe11e3a3714a18b555973",
     "deployment/windows/src/OwnedFreshNsis.cs": "58390d185c6f6840db9b3effc7e79064d5af403dd38ed5e7ed5cb0b7e07bb4b3",
-    "deployment/windows/src/OwnedPairedNsis.cs": "6efd52374f688081ffdb6147c6911ca8b5229bb81f512ce4492a71d99bcacb5f",
+    "deployment/windows/src/OwnedPairedNsis.cs": "c5e7beca9c5fcd3263788859cf1d5dcfeaae16226139134e53d9adf3e88e1d22",
     "deployment/windows/src/PreservationAdmission.cs": "bda18d20e7552db321a7d7acd102ea84a31574649ed66a67eb5f5d6204023810",
-    "deployment/windows/src/ProfileCheckpoint.cs": "61649ce3d0bfcdd6c804fa27cd3d425a5f7a28be5d2c96a6fc65b952eb0640f0"
+    "deployment/windows/src/ProfileCheckpoint.cs": "4c4d5f1e9843afebb517ff45a5215b51437d7b25c0d9f79161ca10e55e194ffb"
   },
   "actual_fresh": {
     "status": "PASS",
@@ -51,10 +51,10 @@
     "summary": "outputs/windows-public-acceptance-20261211/runtime-controller/recovery-835fc8b/FRESH2_ACTUAL_RECOVERY_SUMMARY.json"
   },
   "pending_local_acceptance": [
-    "actual current public paired inspection/update/adoption",
-    "enabled old-task resolution",
-    "authenticated signed Player transport",
-    "candidate visible default and close/reopen"
+    "final C7 whole paired update",
+    "candidate visible playback/close-reopen",
+    "enabled autostart launch acceptance",
+    "full global QA residual restoration"
   ],
   "ubuntu_reused_scope": {
     "status": "PASS",
@@ -94,11 +94,110 @@
   },
   "status_document": "deployment/IMPLEMENTATION_STATUS.md",
   "evidence_report": "outputs/cms-issues-20261205-r2/DARSHAN-FIX-EVIDENCE.html",
-  "evidence_report_sha256": "6ef041decbb45c276f48de71451df4eddb239e442fde26a168b5b4d2117b2462",
+  "evidence_report_sha256": "5ad0aaf3cca4984adfaea52118f9783fd95fe855b7830705111b954f9c53dbb5",
   "constraints": [
     "No staging/production effects",
     "No push/ZIP/handoff bypass",
     "Original R2/endedMedia untouched",
     "HistoricalLive issue separate unresolved"
-  ]
+  ],
+  "windows_address": "192.168.1.3",
+  "ssh_trust": "Existing approved192.168.1.7 hostkey alias; no known_hosts deletion",
+  "restoration_after_new_address": {
+    "status": "PASS",
+    "scope": "Actual recorded coordinator restoration, not candidate playback",
+    "receipts": "outputs/windows-public-acceptance-20261211/runtime-controller/build-final-835fc8b/"
+  },
+  "measured_estimated_size_correction": {
+    "status": "PASS",
+    "old_actual_failure": "CUSTOM_NSIS_REGISTRATION_VALUE_UNSUPPORTED; solelyEstimatedSize394777actual vs394778ceil",
+    "cause": "CachedWindowsbuilder25.1.8 Math.round differshelperceil",
+    "native_core_cases": 90,
+    "existing_seed_readonly_revalidation": "PASS exact78files+uninstaller+registration allviews/types/ACL; noNSISreplay",
+    "record": "outputs/windows-public-acceptance-20261211/estimated-size-source-1/"
+  },
+  "actual_f89_primary": {
+    "status": "FAIL",
+    "reason": "ABSOLUTE_LOCAL_PATH_REQUIRED; projectedcheckpointHeld265/Candidate275 withactualprofilemax224",
+    "install_process_started": false,
+    "actual_adoption": "PASS genuineinstalledrecordefcad",
+    "canonical_preinstall_recovery": "PASS currentF89/zeroNSIS, originalnativecache/shortcuts/tasks/runtime/registration restored",
+    "actual_installed_record_sha256": "efcad5322ac4d9ede0f2f49a3a32eea7049d83d53c8f945c9c7eb25bd7e13970",
+    "records": "outputs/windows-public-acceptance-20261211/runtime-controller/build-final-f89a7c8/"
+  },
+  "compact_checkpoint_v2": {
+    "status": "PASS",
+    "scope": "Reviewedsource+90core/27native/20boundary fixtures only; finalpubliceffects NOT RUN",
+    "source_commit": "5a422ea12b70aee23120357938c99889346de229",
+    "data_slots": "state/p andstate/c; metadataRootunchanged; strictlegacy1/new2; no guardlimitincrease",
+    "early_admission": "Forwardonly names/metadata pathbudget beforeadoption/tasks/holds; recovery retainsoriginalschema",
+    "record": "outputs/windows-public-acceptance-20261211/checkpoint-layout-source-1/"
+  },
+  "staging_access": "UNAVAILABLE operatorconfirmed; no route/network changes; read-only signedbatchprepared NOTRUN",
+  "actual_5a_update": {
+    "status": "PASS",
+    "scope": "FullNSISce +current881 freshsignedHELLO/PONG, effectivepaths+preservation; notdesktop",
+    "record": "outputs/windows-public-acceptance-20261211/runtime-controller/build-final-5a422ea/pair-update-before-use/"
+  },
+  "actual_5a_recovery": {
+    "status": "FAIL",
+    "reason": "Postrestore stale ProtectedOwnedRecord pointsmissingheldp leaf; DirectoryNotFoundException HResult-2147024893, Check.HashFile\u2192OwnedPairedNsis.RequireBaseline",
+    "physical_effects": "RetainedNSISold5ee EXIT0; profilep\u2192B restoration+retainedcandidatec receiptscomplete; originalfullnativeproofPASS",
+    "journal": "recovery-intent last; no recoveredterminal yet",
+    "safe_boundary": "No activechild; no sourceeffects replay; Task8disabled; Originalquiesced",
+    "diagnostic": "outputs/windows-public-acceptance-20261211/runtime-controller/build-final-5a422ea/record-path-diagnostic/"
+  },
+  "uncommitted_fix_scope": "NONE: recordrebind committedC7+native90/16 andactualcanonicalcontinuationPASS. Scopeunchanged5a update/auth reusedexplicitly.",
+  "actual_c7_recovery": {
+    "status": "PASS",
+    "scope": "CurrenttrustedC7 continuationofactual5a9fd before-use2; noNSIS/profilemove replay; originalfullnativebaseline+task restoration verified",
+    "journal_sha256": "5b9d3cb9797b14fe0cff864a43d58a30b1880544d13ee1b17b3567c16aa18fe1",
+    "record": "outputs/windows-public-acceptance-20261211/runtime-controller/recovery-c7b88ca/"
+  },
+  "handoff_sprint": {
+    "start_utc": "2026-12-12T03:43:00Z",
+    "deadline_utc": "2026-12-12T04:13:00Z",
+    "handoff_generated": false,
+    "source_gate": "INCOMPLETE_SOURCE_LIFECYCLE_CASES",
+    "r2_only_generator_mode": false,
+    "gate_probe": "outputs/unified-deployment-20261211/gap-closure-8e04fe5/ACTUAL_SOURCE_GATE_PROBE_20261212.json",
+    "source_gate_interpretation": "The authenticated transport implementation and scoped actual 5a path are verified. The source-owned incomplete-case declaration appears stale and needs reviewed reconciliation; it is not evidence of an absent Doctor adapter. Candidate desktop/autostart and signed target qualification remain separate unclosed gates. The declaration was not changed or bypassed."
+  },
+  "unplanned_restart": {
+    "status": "PASS",
+    "scope": "Read-only postboot journal, native terminal state, bytes and retained/restored profile reconciliation only; not reboot/playback qualification",
+    "windows_address": "192.168.1.3",
+    "readback_utc": "2026-12-12T04:01:45.8900015Z",
+    "original_task": "Enabled/Ready",
+    "clone_task": "absent",
+    "payload_bytes": "PASS unchanged helper/installer/78 extracted files",
+    "installer_replayed": false,
+    "last_boot_utc": "2026-12-12T03:54:22.4984240Z",
+    "processes": [],
+    "journal_sha256": "5b9d3cb9797b14fe0cff864a43d58a30b1880544d13ee1b17b3567c16aa18fe1",
+    "journal_terminal": "recovered",
+    "receipt": "outputs/windows-public-acceptance-20261211/runtime-controller/postboot-unplanned-20261212/READONLY_NATIVE_RECONCILIATION.json",
+    "receipt_sha256": "d85f4f9cf0da4dcdd6ad444c8ca084e89439a7701b507dd351af800b4f2e4386",
+    "recorded_original_restoration": {
+      "status": "PASS",
+      "observed_utc": "2026-12-12T04:04:06Z",
+      "task": "Enabled/Running",
+      "renderer": "Approved19224 observed",
+      "scope": "Normal recorded task start only; no NSIS/recovery/profile effects",
+      "receipt": "outputs/windows-public-acceptance-20261211/runtime-controller/postboot-unplanned-20261212/UNPLANNED_RESTART_ORIGINAL_RESTORE_RESULT.json",
+      "not_qualification": [
+        "candidate visible playback",
+        "automatic boot launch",
+        "full global restoration"
+      ]
+    },
+    "final_index": {
+      "path": "outputs/windows-public-acceptance-20261211/runtime-controller/postboot-unplanned-20261212/UNPLANNED_RESTART_FINAL_RECORD.json",
+      "sha256": "7b76eb3a1c27810218a294f2131c22dcc4feabca62f4e65865890d53c6bd250a"
+    }
+  },
+  "global_qa_restoration": {
+    "status": "BLOCKED",
+    "remaining": "Disposable 5ee NSIS runtime/registration/shared cached installer retained; original 3f installer held safely; no broad cleanup or full restoration claim"
+  }
 }

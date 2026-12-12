@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "created_at_utc": "2026-12-12T02:26:28.480625+00:00",
+  "status": "PASS_SOURCE_AND_LOCAL_SIGNATURE_REVIEW_REMOTE_NOT_RUN",
+  "scope": "Only signed existing inspector plus Windows-to-staging minimum read-only return command batch; not a deployment package, final handoff or qualification gate.",
+  "files": [
+    {
+      "path": "scripts/single-vm/inspect-single-vm.py",
+      "sha256": "0c7c5af8e144c38a17b06d831aab28925bc905e008fbea99e38c7ea5f3ab7ac7"
+    },
+    {
+      "path": "outputs/unified-deployment-20261211/gap-closure-8e04fe5/STAGING_MINIMUM_RETURN.md",
+      "sha256": "86133fab072315fcc66295b015490697d0d119fd6e61a086279a449a7e69b375"
+    },
+    {
+      "path": "outputs/unified-deployment-20261211/gap-closure-8e04fe5/STAGING_READONLY_COLLECTOR.json",
+      "sha256": "03efbd5ff744165c61830a7d0ffccd9e640298996b9824675c758a03ac10f4e7"
+    },
+    {
+      "path": "outputs/unified-deployment-20261211/gap-closure-8e04fe5/STAGING_READONLY_COLLECTOR.sig",
+      "sha256": "76745e99fe97f1f1caf25aae3e5fb2b4b697a894c6c511b5030c238535b36734"
+    },
+    {
+      "path": "outputs/unified-deployment-20261211/gap-closure-8e04fe5/STAGING_READONLY_INPUTS_AND_RETURN_CONTRACT.json",
+      "sha256": "40539d3ff31eed49dfe254638253ecb7316ab167c377afb8ff8a5412b8099ccf"
+    }
+  ],
+  "local_verification": {
+    "collector_sha256": "0c7c5af8e144c38a17b06d831aab28925bc905e008fbea99e38c7ea5f3ab7ac7",
+    "signature_sha256": "76745e99fe97f1f1caf25aae3e5fb2b4b697a894c6c511b5030c238535b36734",
+    "independently_approved_release_public_der_sha256": "7d3080707fe4e2fbcfa4875058b233f7c08d62c830efa07437d006a82e9edc9c",
+    "openssl_sha256_verify": "PASS_LOCAL_READONLY; reviewed script/signature exact, publicDERpin matched. No signing by reviewer."
+  },
+  "reviewed_bounds": [
+    "Windows verifies exact source and signature hashes before transfer; strict existing SSH host-key checking.",
+    "New home input directory refuses overwrite, root-private mktemp and root0600 script/signature copies; ROOT copies exact0c7c/76745 hashes checked before verify/execute.",
+    "Installed external public DER must equal independently approved7d before detached signature verification; no private key transferred.",
+    "Isolated/no-bytecode interpreter and cleaned process PATH/environment; no package verifier or target R2 script executed.",
+    "New private return directory refuses collision; only collector JSON, selected Dockerstore metadata, installedpackage version/arch TSV and SHA256 list returned.",
+    "Collector itself reads only metadata/hash/public-cert observations and selected Docker/systemd state. No install/start/stop/reset/ACL/DB/cache/object/network/R2 journal mutation.",
+    "All writes are new explicit reconnaissance/capture files; root-owned reviewed collector retained, existing R2/product data remains untouched."
+  ],
+  "findings_closed": [
+    {
+      "issue": "Pretransfer Windows hash alone did not bind target root-owned copied bytes to reviewed source.",
+      "closure": "Exact script+signature SHA verified on root-owned private copies before execution."
+    },
+    {
+      "issue": "Interpreter subprocess environment and bytecode path were not explicitly isolated.",
+      "closure": "env-i fixedPATH and python-I-B added; native Dockerinfo call also gets clean environment."
+    }
+  ],
+  "remaining_material_command_findings": [],
+  "limits": [
+    "Staging access unavailable per user/root; no remote command, copy or inventory result is claimed.",
+    "Docker selected endpoint/local daemon identity must be corroborated during later full descriptor-bound discovery; cleaned env alone is not native target qualification.",
+    "Raw inventory is not complete named-volume/user/unit/journal/SQL/authority/prerequisite closure and cannot establish EMPTY/MANAGED admission or actual backup/job/lifecycle/playback acceptance.",
+    "Release signature authenticates this read-only code, not the resulting host facts or an independent qualification gate. Separate qualification authority remains unavailable.",
+    "No final handoff eligibility or runnable mutation batch exists without real protected R2 records/current target inventory/independently signed exact site inputs and all actual gates."
+  ],
+  "actions": "Only local source/file hash and OpenSSL public signature verification; this additive review write. No runtime/Windows/SSH/target/source/sharedstatus effects."
+}

@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "recorded_utc": "2026-12-12T04:09:09.425588+00:00",
+  "reviewer": "finish_recovery_integration",
+  "scope": "Independent read-only report/source-coverage interpretation; no source change or qualification receipt",
+  "findings": [
+    {
+      "status": "PASS",
+      "detail": "Report distinguishes5a actualNSIS/auth transport, C7 actual recovery, desktop NOT RUN and source gate BLOCKED."
+    },
+    {
+      "status": "PASS",
+      "detail": "Actual source gate probe is source coverage only, not full generator run."
+    },
+    {
+      "status": "BLOCKED",
+      "detail": "The authenticated transport implementation and scoped actual 5a path are verified. The source-owned incomplete-case declaration appears stale and needs reviewed reconciliation; it is not evidence of an absent Doctor adapter. Candidate desktop/autostart and signed target qualification remain separate unclosed gates. The declaration was not changed or bypassed."
+    }
+  ],
+  "recommendation_applied": "Clarified apparent stale source declaration without deleting/bypassing guard; no code or runtime changes",
+  "second_reviewer": "finish_r2_continuation",
+  "second_review_result": "R2 provenance/gates and13 report rows consistent. Corrected marker Updated timestamp to follow observed04:04:06 event."
+}

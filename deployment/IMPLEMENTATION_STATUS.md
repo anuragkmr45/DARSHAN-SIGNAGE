@@ -1,49 +1,46 @@
 # Unified deployment — implementation and acceptance status
 
 <!-- GAP-CLOSURE-8E04FE5-BEGIN -->
-## Current continuation — recovery corrected; paired public acceptance active
+## Current continuation — C7 recovery verified; complete handoff blocked
 
-Current reviewed source: `835fc8b7a7840ef95bde09d6bd873a2584c3b1db`.
-Player source `b0fe53b`, Linux recovery `f496a34`, generator `3683596`.
-The historical baseline below is retained, not current acceptance authority.
-No complete qualified handoff has been emitted.
+Reviewed deployment source: `c7b88cabbc4303b13c8619f8f1f1f1d427b13372`.
+Player source `b0fe53b`; Linux recovery `f496a34`; generator `3683596`.
+Sprint: 12 December 2026, **03:43–04:13 UTC (09:13–09:43 IST)**.
+No complete qualified handoff has been generated. Historical evidence below is retained.
 
-| Check | Actual status and scope |
-| --- | --- |
-| Ubuntu post-SQL recovery | **PASS**: bounded actual PG15/S3 verified forward recovery and 115 focused checks. Preserved original rows/OID/ledger and pre-SQL objects. Whole-site service/Media/job effects **NOT RUN**; injected host effects **SIMULATED**. |
-| Windows source/native | **PASS**: 42 affected native hold/empty-root cases on final recovery source. Unaffected prior core, collector, resolver and security-projection fixtures retain their original source scopes. All twelve current compiled sources match committed835 and the final helper. |
-| Actual public fresh | **PASS** on `0f72ad8`/helper748: full NSIS plus fresh Doctor, exit10 `INSTALLED_AWAITING_PAIRING`. Authenticated transport and visible playback are **NOT RUN** for this case. Whole fresh execution on later835 is **NOT RUN**; unchanged install/Doctor evidence is reused explicitly. |
-| Actual canonical recovery | **PASS** on `835fc8b`/helper6f: continued the immutable Fresh2 transaction, without replaying NSIS or QA workaround. Full original cache native identity is exact, new program root absent, candidate profile retained. |
-| Actual paired update/adoption, enabled task and transport | **BLOCKED**: SSH authentication expired before refresh/NSIS. Current full baseline passed. Original remains quiesced with its exact restoration context preserved; restore it FIRST after local authentication. One Windows coordinator only. |
-| Candidate default and close/reopen | **NOT RUN** pending current paired acceptance. Prior original-renderer observation is not candidate playback proof. |
-| Generator | **PASS**: applicable prior37 regressions and affected inspection/adoption/closure checks, using synthetic signed inputs only. Real complete-handoff gates remain **BLOCKED**. |
-| Staging lifecycle/R2 | **NOT RUN**: staging unavailable; original R2 transaction and ended Media untouched. |
+| Check | Status | Actual scope |
+| --- | --- | --- |
+| Ubuntu post-SQL recovery | **PASS** | Unchanged f496a34 bounded PG15/S3 verified forward recovery and 115 focused checks. Whole-site effects NOT RUN; injected host effects SIMULATED. |
+| Actual fresh installation and recovery | **PASS** | Original scopes retained: 0f72ad8 full NSIS/Doctor awaiting pairing; 835fc8b canonical Fresh2 recovery. Not current candidate desktop qualification. |
+| Measured Windows corrections | **PASS** | f89 EstimatedSize rounding (90 fixtures and actual seed readback); 5a compact checkpoint (90/27/20 scoped tests); C7 restored record rebind (90/16 native tests). Original failures retained. |
+| Actual paired adoption/update/transport | **PASS** | F89 ordinary adoption; 5a full installer ce7105 + authenticated signed HELLO/PONG and effective configuration verification. Scope excludes desktop playback and final C7 whole update. |
+| Actual current canonical paired recovery | **PASS** | C7 trusted helper continued the SAME immutable 9fd transaction: RECOVERED_VERIFIED, no NSIS/profile move replay. Original baseline and task restoration checked. |
+| Original runtime before reboot | **PASS** | Recorded restoration and renderer observation at 03:51 UTC. Original task Enabled/Running, clone absent. This is historical after the unplanned reboot. |
+| Unplanned Windows restart reconciliation | **PASS** | Read-only reconciliation PASS at 04:01:45 UTC after operator-reported power loss; boot 03:54:22 UTC. Original task Enabled/Ready, clone absent, no DARSHAN processes. Journal remains recovered with exact hash; original and retained candidate native trees/identities and payload bytes match. No recovery/installer replay. The recorded normal Original task start then completed exit 0: at 04:04:06 UTC original task Enabled/Running and approved renderer observed with exact original EXE/ASAR. This is manual restoration after an unplanned reboot, not candidate autostart or visible playback qualification. |
+| Candidate visible playback, close/reopen and autostart | **NOT RUN** | No candidate UI sequence started. An enabled task or authenticated Doctor is not visible playback proof. |
+| Global QA restoration | **BLOCKED** | Original portable runtime restored before reboot, but disposable old 5ee NSIS registration/runtime/shared cache remains; original 3f cached installer retained safely. Do not claim full global restoration. |
+| Complete handoff generator | **BLOCKED** | Actual source gate: INCOMPLETE_SOURCE_LIFECYCLE_CASES (windows-paired-authenticated-transport-acceptance-adapter). No R2-only output mode; all twelve genuine signed qualification gates remain required. The authenticated transport implementation and scoped actual 5a path are verified. The source-owned incomplete-case declaration appears stale and needs reviewed reconciliation; it is not evidence of an absent Doctor adapter. Candidate desktop/autostart and signed target qualification remain separate unclosed gates. The declaration was not changed or bypassed. |
+| Historical corrected R2 files | **PASS** | Independent release signature and all 150 payload hashes verified. Historical folder manifest 9900ff1c...; old Windows payload and old recovery closure. Not a latest complete handoff. |
+| Current staging/R2 effects | **NOT RUN** | Target inaccessible; protected original R2 journal/snapshot raw bytes absent locally. Existing R2 transaction and ended Media unchanged. |
+| Qualification signing and target prerequisites | **BLOCKED** | Independent qualification authority not supplied; current target inventories and prerequisite qualification absent. No fabricated receipts or substituted release signer. |
 
-Measured correction: managed Access restoration added only the AutoInherited
-control bit to an originally non-AI held file. File-specific supported native DACL
-restoration now reproduces the complete original raw descriptor and every other
-native field; a narrowly bound pending-phase intent permits only that measured
-transition. Completed-state drift still refuses repair. No preservation comparison
-was weakened. The earlier37 held-cache descriptor writer remains unidentified;
-its failed attempt and separate QA reconciliation are retained and not called a
-public inverse PASS.
+Current helper: `outputs/windows-public-acceptance-20261211/native-final-c7b88ca/Deploy-Player.exe`
+SHA-256 `231b1bd57e67d1ce27ff527f57c15f6aa010a926eb7e1ea1f92ba452cc7d4133`.
+Full Player installer: `outputs/windows-public-acceptance-20261211/player-native-build-1/DARSHAN-Player-b0fe53b-windows-x64.exe`
+SHA-256 `ce7105e4415d4b0fe9b060ac044d9845d57eec92934a739d4a61b61196777e35`.
+All twelve compiled helper sources match C7; the Player is unchanged and is not relabelled C7.
 
-Narrow Ubuntu forward recovery requires independently approved recovery evidence,
-known-terminal SQL, complete canonical schema/history and the pre-SQL object
-baseline. Unknown/partial effects refuse activation. Windows inverse refuses
-changed durable state and retains both profiles; no general after-use merge or
-custom/admin task adoption is claimed.
+The canonical generator has no supported reduced R2 staging-candidate mode.
+The old sidecar role closure cannot satisfy its complete current Backend recovery-runtime gate.
+Do not modify signed old archives, bypass source/qualification gates, or call historical files a new verified handoff.
+Next staging action is the signed read-only collector batch in
+`outputs/unified-deployment-20261211/gap-closure-8e04fe5/STAGING_MINIMUM_RETURN.md`;
+it collects evidence only, not deployment authorization. Original protected R2 records and independently
+approved qualification signing are still required for their respective gates.
 
-Helper: `outputs/windows-public-acceptance-20261211/native-final-835fc8b/Deploy-Player.exe`
-SHA-256 `6f5e8d9635a952bf9ab1ed13123357e2995ce67eb8eb0135b115b9fcb6ce1d2f`.
-Unchanged full installer SHA-256
-`ce7105e4415d4b0fe9b060ac044d9845d57eec92934a739d4a61b61196777e35`.
-Exact build equality and current ownership are recorded in
-`outputs/unified-deployment-20261211/gap-closure-8e04fe5/`.
-Actual recovery evidence is in
-`outputs/windows-public-acceptance-20261211/runtime-controller/recovery-835fc8b/`.
-No SSO/site-time admission was reintroduced. Historical Live reliability is separate.
-No staging/production activation, push or ZIP.
+Unknown/partial SQL recovery, arbitrary after-use profile merge and custom/admin task adoption remain unsupported.
+Historical Live reliability remains separate and unresolved. No SSO/site-time admission reintroduced.
+No staging/production activation, push, ZIP, or R2 transaction modification.
 <!-- GAP-CLOSURE-8E04FE5-END -->
 
 ## Retained historical baseline — superseded by the current continuation above

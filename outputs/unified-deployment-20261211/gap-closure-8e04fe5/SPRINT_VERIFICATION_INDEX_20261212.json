@@ -1,0 +1,98 @@
+{
+  "schema_version": 1,
+  "recorded_utc": "2026-12-12T04:03:58.277304+00:00",
+  "scope": "Evidence index only; not qualification, package manifest or deployment approval",
+  "source_commit": "c7b88cabbc4303b13c8619f8f1f1f1d427b13372",
+  "records": [
+    {
+      "path": "outputs/unified-deployment-20261211/gap-closure-8e04fe5/ACTUAL_SOURCE_GATE_PROBE_20261212.json",
+      "sha256": "902a3440a5ee3b9a452a23cbf7fbb63b668a2cb43622f5044fc6df62fab52c99",
+      "bytes": 564
+    },
+    {
+      "path": "outputs/unified-deployment-20261211/gap-closure-8e04fe5/FINAL_NATIVE_C7_BUILD_EQUALITY.json",
+      "sha256": "e779c5aad7159f96fb6225bc74fa9b4fe01705660c4aa41e6a71da443579cd09",
+      "bytes": 1581
+    },
+    {
+      "path": "outputs/unified-deployment-20261211/gap-closure-8e04fe5/FINAL_NATIVE_5A_BUILD_EQUALITY.json",
+      "sha256": "fc7761b4ecede4125322776b24ac96a508cd28f2d83259883be52c6adaad014d",
+      "bytes": 1600
+    },
+    {
+      "path": "outputs/unified-deployment-20261211/gap-closure-8e04fe5/FINAL_NATIVE_F89_BUILD_EQUALITY.json",
+      "sha256": "13950d160a45c5e118247a9456bb691770ae17ea145f29e9f2a8010b1cf2ca18",
+      "bytes": 1623
+    },
+    {
+      "path": "outputs/unified-deployment-20261211/gap-closure-8e04fe5/FINAL_UNCHANGED_LINUX_R2_SCOPE.json",
+      "sha256": "948e6b5851e8b16c356f5346a557a76230f1f8e131d2502f56d46bd9a8ef285b",
+      "bytes": 5708
+    },
+    {
+      "path": "outputs/unified-deployment-20261211/gap-closure-8e04fe5/VERIFIED_REUSABLE_MATERIALS_20261212.json",
+      "sha256": "773798f49b1aea5526b172cbfc6ea8e1c8eb4e46235c42c8cc1b7228bea1dbf3",
+      "bytes": 3563
+    },
+    {
+      "path": "outputs/unified-deployment-20261211/gap-closure-8e04fe5/R2_HANDOFF_READONLY_CRITICAL_PATH_20261212.json",
+      "sha256": "b543b10a86be8427c7a76150f20e048da543954fb979f915f3d965eb7a52113b",
+      "bytes": 14523
+    },
+    {
+      "path": "outputs/unified-deployment-20261211/gap-closure-8e04fe5/R2_FDE_READONLY_SHORT_MANUAL_20261212.md",
+      "sha256": "2c5f4a8782129ae5a205e2d8a8a28310bc32bef2e301bb4f7ee35c8ee7e3f069",
+      "bytes": 2218
+    },
+    {
+      "path": "outputs/unified-deployment-20261211/gap-closure-8e04fe5/SPRINT_20261212_034300.json",
+      "sha256": "ee4701b3e068f3ffd5335df0c3713defd613828dd4d70b4cbe86d0f066fcd320",
+      "bytes": 2884
+    },
+    {
+      "path": "outputs/unified-deployment-20261211/gap-closure-8e04fe5/STAGING_MINIMUM_RETURN.md",
+      "sha256": "86133fab072315fcc66295b015490697d0d119fd6e61a086279a449a7e69b375",
+      "bytes": 5571
+    },
+    {
+      "path": "outputs/unified-deployment-20261211/gap-closure-8e04fe5/STAGING_READONLY_COLLECTOR.json",
+      "sha256": "03efbd5ff744165c61830a7d0ffccd9e640298996b9824675c758a03ac10f4e7",
+      "bytes": 799
+    },
+    {
+      "path": "outputs/unified-deployment-20261211/gap-closure-8e04fe5/STAGING_READONLY_COLLECTOR.sig",
+      "sha256": "76745e99fe97f1f1caf25aae3e5fb2b4b697a894c6c511b5030c238535b36734",
+      "bytes": 384
+    },
+    {
+      "path": "outputs/unified-deployment-20261211/gap-closure-8e04fe5/INDEPENDENT_STAGING_READONLY_BATCH_REVIEW.json",
+      "sha256": "e75d5e152dbb053d99be0e59fb83b3edb03df724bd92915881602fa004c2ba78",
+      "bytes": 4429
+    },
+    {
+      "path": "outputs/windows-public-acceptance-20261211/native-final-c7b88ca/COMMITTED_BUILD.json",
+      "sha256": "2c71fe2603cb9db8790e1325f4df547df126a15faa95d05ff98c68a7debfa993",
+      "bytes": 2773
+    },
+    {
+      "path": "outputs/windows-public-acceptance-20261211/runtime-controller/postboot-unplanned-20261212/READONLY_NATIVE_RECONCILIATION.json",
+      "sha256": "d85f4f9cf0da4dcdd6ad444c8ca084e89439a7701b507dd351af800b4f2e4386",
+      "bytes": 2490
+    },
+    {
+      "path": "outputs/windows-public-acceptance-20261211/runtime-controller/build-final-5a422ea/SPRINT_WINDOWS_FINAL_RECORD.json",
+      "sha256": "9553caf66c76f92606b6ffb2bad09b5e104c69aedd5d30a75b4189277737e372",
+      "bytes": 10185
+    },
+    {
+      "path": "outputs/windows-public-acceptance-20261211/runtime-controller/postboot-unplanned-20261212/UNPLANNED_RESTART_FINAL_RECORD.json",
+      "sha256": "7b76eb3a1c27810218a294f2131c22dcc4feabca62f4e65865890d53c6bd250a",
+      "bytes": 9447
+    },
+    {
+      "path": "outputs/unified-deployment-20261211/gap-closure-8e04fe5/SPRINT_FINAL_INDEPENDENT_SCOPE_REVIEW_20261212.json",
+      "sha256": "c9f4acf6f6c765447ea7f9a6fb73502318260db54eeff36cf9c004dde8b8ef9a",
+      "bytes": 1308
+    }
+  ]
+}

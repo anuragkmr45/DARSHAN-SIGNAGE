@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "start_utc": "2026-12-12T03:43:00+00:00",
+  "deadline_utc": "2026-12-12T04:13:00+00:00",
+  "start_ist": "2026-12-12 09:13:00 +05:30",
+  "deadline_ist": "2026-12-12 09:43:00 +05:30",
+  "source_commit": "c7b88cabbc4303b13c8619f8f1f1f1d427b13372",
+  "operation_scope": "EXACT_STAGING_R2_CONTINUATION_ONLY_NOT_FRESH_OR_ORDINARY_UPDATE",
+  "target": {
+    "host": "darshan-cms@192.168.128.74",
+    "site": "pxe-drdo-single",
+    "installed_release": "2026-12-02-3e8604b-single-vm",
+    "parent_transaction": "replacement-20261211-f3ceb27-r2",
+    "historical_phase": "FAILED_PRE_DATABASE",
+    "access": "UNAVAILABLE; operatorconfirmed; no retryduringthissprint"
+  },
+  "handoff_generated": false,
+  "immediate_blocker": "No supportedR2-only candidate generator; currenthandoff commands requireall8operations/sourcecoverage/all12actual independentqualificationgates. Historicalcurator lackscurrentruntimeclosure. No guardbypassauthorized.",
+  "original_raw_records": "Unavailable local journal/preservation/metadata bytes; savedSHAonly; installed-single-vm-inventory.json0bytes",
+  "windows_scope": {
+    "current_actual_update_auth": "PASS on5a/881 withfullNSISce andfreshsignedHELLO/PONG",
+    "current_c7_recovery": "PASS same9fd versionedcontinuation, noNSIS/profilemove replay; old881 failure retained",
+    "candidate_desktop": "NOT RUN; sprintsteeringstoppednewtestbeforestart",
+    "original_runtime_task": "PASS restoredrecordedprocedure, approvedrenderer; cloneautostartremoved",
+    "global_restoration": "BLOCKED reviewedcleanup requiresnonexistentUIstopreceipt; nofabrication ornewbranch; old5eeNSISseed/runtime/cache+reg retained, original3f cachedinstallerheld"
+  },
+  "constraints": [
+    "No stagingeffects",
+    "No productionactivation",
+    "No route/networkchanges",
+    "No finalZIP",
+    "No push",
+    "No oldsignedartifactedits",
+    "No newcleanupframework"
+  ],
+  "latest_verified_utc": "2026-12-12T04:07:15.121617+00:00",
+  "unplanned_restart": {
+    "boot_utc": "2026-12-12T03:54:22.4984240Z",
+    "reconciliation": "PASS exact original/current payload bytes, recovered14event journal, native profiles/identities",
+    "original_task_restoration": "PASS recorded normal task start; Enabled/Running and approved renderer04:04:06Z",
+    "actual_automatic_boot_launch": "NOT RUN; not observed",
+    "no_installer_recovery_profile_replay": true,
+    "receipt": "outputs/windows-public-acceptance-20261211/runtime-controller/postboot-unplanned-20261212/UNPLANNED_RESTART_FINAL_RECORD.json"
+  },
+  "local_work_recorded_utc": "2026-12-12T04:09:24.649856+00:00",
+  "decision": "NO-GO",
+  "decision_scope": "No complete current verified staging handoff; retained historical materials are not relabelled",
+  "independent_review": "Read-only source/status scope review completed; apparent stale source declaration clarified, guard unchanged"
+}

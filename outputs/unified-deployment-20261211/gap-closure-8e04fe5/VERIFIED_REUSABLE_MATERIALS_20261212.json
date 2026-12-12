@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "recorded_utc": "2026-12-12T03:52:03.632144+00:00",
+  "status": "PASS",
+  "scope": "INDEPENDENT_REUSABLE_MATERIALS_ONLY_NOT_NEW_HANDOFF_OR_DEPLOYMENT_AUTHORITY",
+  "source_commit": "c7b88cabbc4303b13c8619f8f1f1f1d427b13372",
+  "files": {
+    "ubuntu_bootstrap_source": {
+      "path": "/home/hexmon/Desktop/DARSHAN-SIGNAGE/deployment/deploy.sh",
+      "bytes": 7652,
+      "sha256": "190f67f477ccdfaaef4000a6f32cc2ac358eb4d38a3ca765a62c3db730b22f2d"
+    },
+    "windows_helper": {
+      "path": "/home/hexmon/Desktop/DARSHAN-SIGNAGE/outputs/windows-public-acceptance-20261211/native-final-c7b88ca/Deploy-Player.exe",
+      "bytes": 364032,
+      "sha256": "231b1bd57e67d1ce27ff527f57c15f6aa010a926eb7e1ea1f92ba452cc7d4133"
+    },
+    "windows_full_installer": {
+      "path": "/home/hexmon/Desktop/DARSHAN-SIGNAGE/outputs/windows-public-acceptance-20261211/player-native-build-1/DARSHAN-Player-b0fe53b-windows-x64.exe",
+      "bytes": 105191341,
+      "sha256": "ce7105e4415d4b0fe9b060ac044d9845d57eec92934a739d4a61b61196777e35"
+    }
+  },
+  "retained_historical_corrected_r2": {
+    "path": "/home/hexmon/Downloads/DARSHAN-pxe-drdo-SINGLE-VM-REPLACEMENT-2026-12-11-f3ceb27-STAGING-CANDIDATE-r2-permissions-v1",
+    "manifest_sha256": "9900ff1c94b6cb80be6e0bb48fb982e92895cc5cadaa24d087f5f044e0eec8f8",
+    "checks": "HelperA actual12Dec verified signature/exact150payloadclosure/allhashes; bundle+transfer+7role signatures PASS",
+    "not_current_player": true,
+    "not_current_unified_runtime": true,
+    "do_not_relabel_latest": true
+  },
+  "canonical_old_bundle": {
+    "path": "/home/hexmon/Desktop/DARSHAN-SIGNAGE/outputs/single-vm-replacement-20261211/bundles/pxe-drdo-single/2026-12-11-f3ceb27-single-vm-replacement",
+    "sha256_manifest": "047f739bc197640d3a284c64f64b9ec5a6f7bb7c90ec84b01192412191975818",
+    "transfer_manifest_sha256": "40e240b6ca79c787c9c504b0e5727df070093f12a2e2180196e557b02159144a"
+  },
+  "application_tree_reuse": {
+    "darshan-server": {
+      "current_git_tree": "bd18aa9ecbcd9efe3204268a96e31f150dde7e09",
+      "original_compiled_git_tree": "bd18aa9ecbcd9efe3204268a96e31f150dde7e09",
+      "equal": true
+    },
+    "darshan-cms": {
+      "current_git_tree": "d8db98ab78d7bf144b445be7001d1e73609380fd",
+      "original_compiled_git_tree": "d8db98ab78d7bf144b445be7001d1e73609380fd",
+      "equal": true
+    },
+    "darshan-media": {
+      "current_git_tree": "adb4a5483f94920dd850e7e8ca4da134d2ba261d",
+      "original_compiled_git_tree": "adb4a5483f94920dd850e7e8ca4da134d2ba261d",
+      "equal": true
+    }
+  },
+  "windows_payload_pins_reused": {
+    "asar_sha256": "f286b401837688f54e50a698708f68e8182ad97f6cf907c6d030f6501ba83140",
+    "native_cache_helper_sha256": "be4a48634d993e46a764489a0970d1aee1edceb5d565d3cd2c0247ecdf054da1",
+    "scope": "PrioractualfullNSIS5a updateverified78runtime map; no claimcurrentceinstalledafterrollback"
+  },
+  "release_public_der_sha256": "7d3080707fe4e2fbcfa4875058b233f7c08d62c830efa07437d006a82e9edc9c",
+  "new_handoff_manifest": null,
+  "new_handoff_generated": false,
+  "staging_effects": "NOT RUN",
+  "windows_current_readonly_proof": {
+    "record": "outputs/windows-public-acceptance-20261211/runtime-controller/build-final-5a422ea/SPRINT_WINDOWS_FINAL_RECORD.json",
+    "sha256": "9553caf66c76f92606b6ffb2bad09b5e104c69aedd5d30a75b4189277737e372",
+    "scope": "Actualremote12sources+78payload/extractedbytes; originaltask/runtime restored; explicitglobalresidual; no candidatedesktop"
+  },
+  "updated_utc": "2026-12-12T03:57:36.723748+00:00"
+}

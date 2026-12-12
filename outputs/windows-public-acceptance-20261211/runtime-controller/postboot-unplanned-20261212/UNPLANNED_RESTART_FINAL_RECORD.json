@@ -1,0 +1,178 @@
+{
+  "schema_version": 1,
+  "recorded_at": "2026-12-12T04:04:42.122300+00:00",
+  "scope": "UNPLANNED_RESTART_READBACK_AND_RECORDED_ORIGINAL_NORMAL_START_ONLY",
+  "status": "RECONCILED_ORIGINAL_RUNTIME_RUNNING_QA_GLOBAL_RESIDUAL_RETAINED",
+  "planned_reboot_qualification": "NOT_RUN",
+  "power_loss": "USER_REPORTED_UNPLANNED",
+  "boot_facts": {
+    "last_boot_utc": "2026-12-12T03:54:22.4984240Z",
+    "boot_instance_sha256": "e5ad632918fed37af61d789b9a6effb5660f265e7bcf55753893f166ee47f155",
+    "boot_id_kind": "MACHINE_AND_WMI_LAST_BOOT_TIME_SHA256",
+    "os_architecture": "64-bit",
+    "build_number": "26300"
+  },
+  "ssh_session": 0,
+  "sequence": [
+    {
+      "phase": "postboot_readonly",
+      "observed_at": "2026-12-12T04:00:21.310Z",
+      "original_task_enabled": true,
+      "original_task_status": "Ready",
+      "relevant_Player_guard_helper_uninstaller_processes": [],
+      "actual_autostart_launch_observed": false,
+      "clone_task_absent": true
+    },
+    {
+      "phase": "original_normal_task_start",
+      "recorded_restore_procedure_exit": 0,
+      "deployment_recovery_invoked": false,
+      "installer_invoked": false,
+      "profile_moved_or_restored": false,
+      "authorization": "Parent explicitly authorized same recorded Original restoration procedure after terminal readback boundary."
+    },
+    {
+      "phase": "after_normal_start",
+      "observed_at": "2026-12-12T04:04:06.055Z",
+      "original_task_enabled": true,
+      "original_task_status": "Running",
+      "approved_renderer_observed": true,
+      "cloned_identity_task_absent": true,
+      "playback_claim": false
+    }
+  ],
+  "postboot_current_transaction": {
+    "journal_sha256": "5b9d3cb9797b14fe0cff864a43d58a30b1880544d13ee1b17b3567c16aa18fe1",
+    "last_kind": "recovered",
+    "event_count": 14,
+    "native_process_receipts": "ALL_TERMINAL_OR_UNSTARTED_VERIFIED_BY_PRODUCTION_READONLY_METHOD",
+    "old_full_runtime_and_allview_standard_registration": "PASS",
+    "restored_B_profile_native_identity_bytes_security_ADS": "PASS_EXACT_EXISTING_CHECKPOINT",
+    "retained_candidate_native_identity_tree": "PASS_EXACT_EXISTING_RETENTION_INTENT",
+    "installed_record_efcad_sha256": "efcad5322ac4d9ede0f2f49a3a32eea7049d83d53c8f945c9c7eb25bd7e13970",
+    "recovery_or_NSIS_or_profile_effect_replayed": false
+  },
+  "postboot_artifacts": {
+    "helper_sha256": "231b1bd57e67d1ce27ff527f57c15f6aa010a926eb7e1ea1f92ba452cc7d4133",
+    "native_source_files": 12,
+    "installer_sha256": "ce7105e4415d4b0fe9b060ac044d9845d57eec92934a739d4a61b61196777e35",
+    "Player_exe_sha256": "3b463a0c562ac03d7a7f1ababd927c1bc0773d0a3c75f7b3f629acaed939c13b",
+    "asar_sha256": "f286b401837688f54e50a698708f68e8182ad97f6cf907c6d030f6501ba83140",
+    "cache_guard_sha256": "be4a48634d993e46a764489a0970d1aee1edceb5d565d3cd2c0247ecdf054da1",
+    "full_runtime_files_verified": 78
+  },
+  "original_runtime": {
+    "exe_sha256": "dc2cbadc0fc3b1ee14a8096e57f7c3f981702a58f49f300675ea770d3a337245",
+    "asar_sha256": "454db9d0e0bc9df8e5bf328d2d30c8d6345bc5278470ce81ee431946ccaaa1d8",
+    "source_and_task": "Existing approved Original runtime/task, current candidate never launched",
+    "current_transport_or_playback": "NOT_RETESTED",
+    "old_coordinator_stdout_scope": "Historical tool fixed scope text; classified here only as existing Original normal-start procedure."
+  },
+  "global_residual": {
+    "global_updater_installer_sha256": "5ee3ee79b919c3d1277edc564eafb89dcb3f47842cc7b13b7b44fd66437d6b9f",
+    "original_updater_installer_held_sha256": "3f69f91ad6a51546e8e3ce89b94ba331a33de4baac7432efd1d3262dd5f911da",
+    "original_updater_installer_held": "C:\\Users\\anura_5ead20p\\AppData\\Local\\DARSHAN-PUBLIC-QA-20261211\\ordinary-seed\\original-cached-installer-held.exe",
+    "seed_state": "C:\\Users\\anura_5ead20p\\AppData\\Local\\DARSHAN-PUBLIC-QA-20261211\\ordinary-seed",
+    "seed_program": "C:\\Users\\anura_5ead20p\\AppData\\Local\\DARSHAN\\QA\\public-native-20261211\\paired-adopt-1\\program",
+    "restored_old_profile": "C:\\Users\\anura_5ead20p\\AppData\\Local\\DARSHAN\\QA\\public-native-20261211\\paired-adopt-1\\profile",
+    "task7_launcher_retained": "C:\\Users\\anura_5ead20p\\AppData\\Local\\DARSHAN-PUBLIC-QA-20261211\\retained-launcher-setup7",
+    "task8_launcher_retained": "C:\\Users\\anura_5ead20p\\AppData\\Local\\DARSHAN-PUBLIC-QA-20261211\\retained-launcher-setup8",
+    "global_full_restoration_claim": false,
+    "registration": [
+      {
+        "key": "HKCU\\Software\\c20b989b-ef2d-54a9-92a4-1e90b8a6cdad",
+        "view": "Registry64",
+        "exists": true,
+        "raw_sha256": "da9d6b0e9a75c554e93de0c3307d4c2238a119dc587b3559f7c01ffdb76d0637"
+      },
+      {
+        "key": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\c20b989b-ef2d-54a9-92a4-1e90b8a6cdad",
+        "view": "Registry64",
+        "exists": true,
+        "raw_sha256": "49fcf74928a302c483989ea2f868edd0802e24e1735c0f950b65983299c77810"
+      }
+    ]
+  },
+  "global_full_restoration_claim": false,
+  "current_candidate_UI": "NOT_RUN",
+  "current_candidate_task_autostart": "NOT_RUN",
+  "native_product_sources_changed": false,
+  "tooling_failures_preserved": [
+    {
+      "receipt": "interactive-session-RESULT.json",
+      "exit": 1,
+      "reason": "quser.exe unavailable; native probe records actual SSHsession0 instead."
+    },
+    {
+      "receipt": "ORIGINAL_AFTER_UNPLANNED_RESTART_OBSERVATION_RESULT.json",
+      "exit": 1,
+      "reason": "First readonly exporter had literal newline in regex and failed before executing; r2 parser-only correction passed."
+    }
+  ],
+  "evidence": [
+    {
+      "path": "outputs/windows-public-acceptance-20261211/runtime-controller/postboot-unplanned-20261212/ORIGINAL_AFTER_UNPLANNED_RESTART_OBSERVATION-r2-RESULT.json",
+      "sha256": "4db70f9dd23ea0a7f1a6547bbff54208d98b0c7df3a380787c975ddee436f518"
+    },
+    {
+      "path": "outputs/windows-public-acceptance-20261211/runtime-controller/postboot-unplanned-20261212/ORIGINAL_AFTER_UNPLANNED_RESTART_OBSERVATION-r2.json",
+      "sha256": "2eecbb116f559151f01b3e49b1f5aee31d876020824863a17e5696ddae7835b3"
+    },
+    {
+      "path": "outputs/windows-public-acceptance-20261211/runtime-controller/postboot-unplanned-20261212/ORIGINAL_AFTER_UNPLANNED_RESTART_OBSERVATION_RESULT.json",
+      "sha256": "b7943b566f3ceb6cd186dd812e986caa99b10dad0b70cf656e42de799e49619e"
+    },
+    {
+      "path": "outputs/windows-public-acceptance-20261211/runtime-controller/postboot-unplanned-20261212/PAYLOAD_TASK_RESIDUAL_READBACK.json",
+      "sha256": "7d7d987e20ddfcac00cc6a43aec08c49b98cb26034564599eaa51785118c69df"
+    },
+    {
+      "path": "outputs/windows-public-acceptance-20261211/runtime-controller/postboot-unplanned-20261212/PostBootReadOnly.cs",
+      "sha256": "f42f3fce093a06e7e5eb2f3a2489ff697b22996aed46cd181f0056dee58aa601"
+    },
+    {
+      "path": "outputs/windows-public-acceptance-20261211/runtime-controller/postboot-unplanned-20261212/READONLY_BUILD.json",
+      "sha256": "476064d4ede3762b9b302c7331a474e1e764cc356a7c0e1a0234c5ecdf20194d"
+    },
+    {
+      "path": "outputs/windows-public-acceptance-20261211/runtime-controller/postboot-unplanned-20261212/READONLY_NATIVE.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "outputs/windows-public-acceptance-20261211/runtime-controller/postboot-unplanned-20261212/READONLY_NATIVE.stdout",
+      "sha256": "12b4b652226878b169c320031298a20f2e70bec44382096eb9124e2377b5a01b"
+    },
+    {
+      "path": "outputs/windows-public-acceptance-20261211/runtime-controller/postboot-unplanned-20261212/READONLY_NATIVE_RECONCILIATION.json",
+      "sha256": "d85f4f9cf0da4dcdd6ad444c8ca084e89439a7701b507dd351af800b4f2e4386"
+    },
+    {
+      "path": "outputs/windows-public-acceptance-20261211/runtime-controller/postboot-unplanned-20261212/READONLY_NATIVE_RESULT.json",
+      "sha256": "3ffb32870dcfb1bd8d784884f256c406b3e389963a22fc428078c7ae1fbe776f"
+    },
+    {
+      "path": "outputs/windows-public-acceptance-20261211/runtime-controller/postboot-unplanned-20261212/READONLY_POSTBOOT_ORIGINAL-r2.cjs",
+      "sha256": "0943ddfcf262b1a04c0eba0e5fbebda7e9492420d121aa701325c65d604d93cf"
+    },
+    {
+      "path": "outputs/windows-public-acceptance-20261211/runtime-controller/postboot-unplanned-20261212/READONLY_POSTBOOT_ORIGINAL.cjs",
+      "sha256": "fc842c53b65cdd8c8953dd849735dd7a661e824d16fd99b338d95fff23e43560"
+    },
+    {
+      "path": "outputs/windows-public-acceptance-20261211/runtime-controller/postboot-unplanned-20261212/UNPLANNED_RESTART_ORIGINAL_RESTORE_RESULT.json",
+      "sha256": "70f2ebb81528a9affe5e167bde5cb458fe1ee97c34595790029bd2231f4f6107"
+    },
+    {
+      "path": "outputs/windows-public-acceptance-20261211/runtime-controller/postboot-unplanned-20261212/existing-readonly-payload-script-RESULT.json",
+      "sha256": "55b0300301a072a9979b14c3d27024b9f13025d1f969c0eedf6eaf20b9e14526"
+    },
+    {
+      "path": "outputs/windows-public-acceptance-20261211/runtime-controller/postboot-unplanned-20261212/interactive-session-RESULT.json",
+      "sha256": "24aad7065531c06e945c7c32b8220445717781ec636fcd48cb9622fabdd46ad6"
+    },
+    {
+      "path": "outputs/windows-public-acceptance-20261211/runtime-controller/postboot-unplanned-20261212/original-renderer-RESULT.json",
+      "sha256": "da741d7021f045c6f96bfcca0b90ad131f0c46840c62c6707620a0a0fb4829f5"
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "scope": "UNPLANNED_RESTART_READONLY_RECONCILIATION_NOT_PLANNED_REBOOT_QUALIFICATION",
+  "observed_at": "2026-12-12T04:01:45.8900015Z",
+  "mutation": false,
+  "current_session": 0,
+  "boot_facts": {
+    "last_boot_utc": "2026-12-12T03:54:22.4984240Z",
+    "boot_instance_sha256": "e5ad632918fed37af61d789b9a6effb5660f265e7bcf55753893f166ee47f155",
+    "boot_id_kind": "MACHINE_AND_WMI_LAST_BOOT_TIME_SHA256",
+    "os_architecture": "64-bit",
+    "build_number": "26300"
+  },
+  "boot": "PASS",
+  "tasks": [
+    {
+      "name": "\\DARSHAN-QA-NORMAL-PLAYER-20261205",
+      "exists": true,
+      "enabled": true,
+      "observation_sha256": "debd43ad862f7e5a31e82f9df9aaa16cdcdcd72dc783d87d35e6466e4484215b"
+    },
+    {
+      "name": "\\DARSHAN-QA-PUBLIC-MANAGED-20261211",
+      "exists": false,
+      "enabled": null,
+      "observation_sha256": "09385ab3a7dc6e0a80af2aa5543761fd5b0c1c06d1e0aeb299f5492b41804b20"
+    }
+  ],
+  "processes": [],
+  "task_process_inventory": "PASS",
+  "recovered_journal": {
+    "sha256": "5b9d3cb9797b14fe0cff864a43d58a30b1880544d13ee1b17b3567c16aa18fe1",
+    "last_kind": "recovered",
+    "event_count": 14
+  },
+  "journal_and_native_terminal": "PASS",
+  "old_runtime_registration": "PASS",
+  "paired_identity_hashes": {
+    "auth_serial_sha256": "2b0a81c7f402b601569fccf4e1c00054756871f17dc507678a3c426c67bd1a39",
+    "device_id_sha256": "d56e6c12388530f9d8fe01dda56d026ad8733a1da42fa38fb8eec5ae1394a787",
+    "certificate_der_sha256": "a7dd9385106a6db5712d0933eda720394019fc12dbb89084290678c6fac93519",
+    "private_key_sha256": "06268073938b035f169c3848492caecd95bb418617c9904c3e8f2f9ee456043a",
+    "identity_ca_sha256": "5872439e18e70b0c30b5eaaf19312ab370302615356228904e68c4b7866ea694",
+    "credential_sha256": "c956171fca855b6ae39f99011fc7e0f90cd02d725bd77c809bb45ec3c06fb6ef",
+    "device_state_sha256": "dc09db54c657135df7217279ddaff61b28d239dde02168458a82074ed361df0d",
+    "cert_meta_sha256": "94e23f56cc5e438a069c59fca58f6edb5057e053e8dfc643eb3c0af29be99d7f"
+  },
+  "restored_profile_original_native": "PASS",
+  "retained_candidate_native": "PASS",
+  "residual_hashes": {
+    "current_global_cache": "5ee3ee79b919c3d1277edc564eafb89dcb3f47842cc7b13b7b44fd66437d6b9f",
+    "original_held": "3f69f91ad6a51546e8e3ce89b94ba331a33de4baac7432efd1d3262dd5f911da",
+    "profile_deleted": false
+  },
+  "seed_cache_residual": "PASS",
+  "planned_reboot_qualification": "NOT_RUN",
+  "current_candidate_UI": "NOT_RUN",
+  "global_full_restoration": false
+}

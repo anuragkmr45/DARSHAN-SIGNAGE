@@ -1,0 +1,21 @@
+{
+  "status": "BLOCKED",
+  "reason": "INCOMPLETE_SOURCE_LIFECYCLE_CASES",
+  "schema_version": 1,
+  "scope": "ACTUAL_READONLY_SOURCE_COVERAGE_GATE_ONLY_NOT_FULL_GENERATOR_RUN",
+  "recorded_utc": "2026-12-12T03:59:45.983333+00:00",
+  "actual_source_assessment": {
+    "status": "BLOCKED",
+    "unsupported_cases": [
+      "windows-paired-authenticated-transport-acceptance-adapter"
+    ]
+  },
+  "supported_generator_commands": [
+    "plan",
+    "validate",
+    "generate"
+  ],
+  "r2_only_output_mode": false,
+  "staging_effects": false,
+  "handoff_written": false
+}

@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "status": "PASS",
+  "scope": "DETACHED_SIGNATURE_FOR_REVIEWED_READONLY_COLLECTOR_NOT_DEPLOYMENT_PACKAGE_OR_GATE",
+  "recorded_utc": "2026-12-12T02:23:51.262917+00:00",
+  "source_path": "scripts/single-vm/inspect-single-vm.py",
+  "source_sha256": "0c7c5af8e144c38a17b06d831aab28925bc905e008fbea99e38c7ea5f3ab7ac7",
+  "signature_path": "outputs/unified-deployment-20261211/gap-closure-8e04fe5/STAGING_READONLY_COLLECTOR.sig",
+  "signature_sha256": "76745e99fe97f1f1caf25aae3e5fb2b4b697a894c6c511b5030c238535b36734",
+  "trusted_public_der_sha256": "7d3080707fe4e2fbcfa4875058b233f7c08d62c830efa07437d006a82e9edc9c",
+  "target_effects": "NONE; collector target NOT RUN",
+  "qualification": "Source reviewed read-only, not complete offline/DB/authority/lifecycle acceptance"
+}

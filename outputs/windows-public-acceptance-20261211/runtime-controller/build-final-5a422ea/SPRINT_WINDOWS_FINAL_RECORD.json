@@ -1,0 +1,169 @@
+{
+  "schema_version": 1,
+  "recorded_at": "2026-12-12T03:56:34.879567+00:00",
+  "scope": "SPRINT_SAFE_STOP_ORIGINAL_RUNTIME_RESTORED_WITH_EXPLICIT_QA_GLOBAL_RESIDUAL",
+  "status": "ORIGINAL_RUNTIME_RESTORED_QA_GLOBAL_BASELINE_NOT_RESTORED",
+  "active_owned_child": "NONE",
+  "new_deployment_effects_after_original_restore": false,
+  "original": {
+    "recorded_coordinator_restore_exit": 0,
+    "approved_renderer_observed": true,
+    "task_enabled": true,
+    "task_status": "Running",
+    "original_runtime_exe_sha256": "dc2cbadc0fc3b1ee14a8096e57f7c3f981702a58f49f300675ea770d3a337245",
+    "original_runtime_asar_sha256": "454db9d0e0bc9df8e5bf328d2d30c8d6345bc5278470ce81ee431946ccaaa1d8",
+    "profile_retained": true,
+    "playback_claim": false,
+    "note": "Original runtime startup legitimately advances state after restoration. Do not rebase or overwrite any earlier full native preservation receipt."
+  },
+  "cloned_identity_autostart": {
+    "task8_exact_retirement_exit": 0,
+    "task_absent_readonly_verified": true,
+    "task7_launcher_retained": "C:\\Users\\anura_5ead20p\\AppData\\Local\\DARSHAN-PUBLIC-QA-20261211\\retained-launcher-setup7",
+    "task8_launcher_retained": "C:\\Users\\anura_5ead20p\\AppData\\Local\\DARSHAN-PUBLIC-QA-20261211\\retained-launcher-setup8",
+    "task9_created": false,
+    "current_candidate_ui_ever_started": false
+  },
+  "current_committed_helper": {
+    "commit": "c7b88cabbc4303b13c8619f8f1f1f1d427b13372",
+    "path": "outputs/windows-public-acceptance-20261211/native-final-c7b88ca/Deploy-Player.exe",
+    "sha256": "231b1bd57e67d1ce27ff527f57c15f6aa010a926eb7e1ea1f92ba452cc7d4133",
+    "compiled_source_files_verified": 12,
+    "latest_native_gates": {
+      "core": 90,
+      "restored_record_binding": 16
+    },
+    "unaffected_prior_gates_reused": {
+      "collector_and_COW": 27,
+      "checkpoint_paths": 20,
+      "file_holds": 42,
+      "resolver": 40,
+      "security_projection": 19
+    }
+  },
+  "player_artifact": {
+    "commit": "b0fe53bf7a67d61a1cfefec8ea98358c3aced323",
+    "installer_sha256": "ce7105e4415d4b0fe9b060ac044d9845d57eec92934a739d4a61b61196777e35",
+    "asar_sha256": "f286b401837688f54e50a698708f68e8182ad97f6cf907c6d030f6501ba83140",
+    "cache_guard_sha256": "be4a48634d993e46a764489a0970d1aee1edceb5d565d3cd2c0247ecdf054da1",
+    "player_exe_sha256": "3b463a0c562ac03d7a7f1ababd927c1bc0773d0a3c75f7b3f629acaed939c13b",
+    "runtime_files_verified_in_extracted_and_win_unpacked": 78,
+    "app_rebuilt_during_sprint": false,
+    "installer_executed_during_sprint": false
+  },
+  "actual_public_scope": {
+    "f89_native_inspection_and_adoption": "PASS_SCOPED_TO_GENUINE_REPORT_AND_EFCAD_RECORD",
+    "5a_full_paired_NSIS_update": "PASS_SOURCE881_SCOPED_UNAFFECTED_METHODS",
+    "5a_authenticated_TLS_HELLO_PONG_diagnostic": "PASS_OBSERVED_AT_INSTANT_THEN_CLOSED",
+    "5a_before_use_inverse": "NATIVE_EFFECTS_COMPLETED_FINAL_READBACK_FAILED_STALE_HELD_RECORD_PATH",
+    "c7_same_transaction_recovery_continuation": "PASS_RECOVERED_VERIFIED_NO_NSIS_OR_PROFILE_MOVE_REPLAY",
+    "current_c7_fresh_or_full_forward_update": "NOT_RUN_CURRENT_BINARY_PRIOR_UNAFFECTED_METHOD_EVIDENCE_ONLY",
+    "managed_successor_resolver_actual_task_launch": "NOT_RUN",
+    "current_candidate_visible_default_close_reopen": "NOT_RUN",
+    "desktop_playback_Live_login_reboot": "NOT_RUN",
+    "c7_recovered_journal_sha256": "5b9d3cb9797b14fe0cff864a43d58a30b1880544d13ee1b17b3567c16aa18fe1"
+  },
+  "global_residual": {
+    "global_updater_installer_sha256": "5ee3ee79b919c3d1277edc564eafb89dcb3f47842cc7b13b7b44fd66437d6b9f",
+    "original_updater_installer_held_sha256": "3f69f91ad6a51546e8e3ce89b94ba331a33de4baac7432efd1d3262dd5f911da",
+    "original_updater_installer_held": "C:\\Users\\anura_5ead20p\\AppData\\Local\\DARSHAN-PUBLIC-QA-20261211\\ordinary-seed\\original-cached-installer-held.exe",
+    "seed_state": "C:\\Users\\anura_5ead20p\\AppData\\Local\\DARSHAN-PUBLIC-QA-20261211\\ordinary-seed",
+    "seed_program": "C:\\Users\\anura_5ead20p\\AppData\\Local\\DARSHAN\\QA\\public-native-20261211\\paired-adopt-1\\program",
+    "restored_old_profile": "C:\\Users\\anura_5ead20p\\AppData\\Local\\DARSHAN\\QA\\public-native-20261211\\paired-adopt-1\\profile",
+    "task7_launcher_retained": "C:\\Users\\anura_5ead20p\\AppData\\Local\\DARSHAN-PUBLIC-QA-20261211\\retained-launcher-setup7",
+    "task8_launcher_retained": "C:\\Users\\anura_5ead20p\\AppData\\Local\\DARSHAN-PUBLIC-QA-20261211\\retained-launcher-setup8",
+    "global_full_restoration_claim": false,
+    "registration": [
+      {
+        "key": "HKCU\\Software\\c20b989b-ef2d-54a9-92a4-1e90b8a6cdad",
+        "view": "Registry64",
+        "exists": true,
+        "raw_sha256": "da9d6b0e9a75c554e93de0c3307d4c2238a119dc587b3559f7c01ffdb76d0637"
+      },
+      {
+        "key": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\c20b989b-ef2d-54a9-92a4-1e90b8a6cdad",
+        "view": "Registry64",
+        "exists": true,
+        "raw_sha256": "49fcf74928a302c483989ea2f868edd0802e24e1735c0f950b65983299c77810"
+      }
+    ]
+  },
+  "preserved_recovery_locations": {
+    "seed_state": "C:\\Users\\anura_5ead20p\\AppData\\Local\\DARSHAN-PUBLIC-QA-20261211\\ordinary-seed",
+    "restored_B_profile": "C:\\Users\\anura_5ead20p\\AppData\\Local\\DARSHAN\\QA\\public-native-20261211\\paired-adopt-1\\profile",
+    "original_restore_context": "outputs/windows-public-acceptance-20261211/runtime-controller/build-final-835fc8b/ORIGINAL-RESTORE-CONTEXT-CYCLE2.json",
+    "primary2_state_parent": "C:\\Users\\anura_5ead20p\\AppData\\Local\\DARSHAN\\Deployment\\public-native-20261211\\qa",
+    "primary2_retained_candidate": "C:\\Users\\anura_5ead20p\\AppData\\Local\\DARSHAN\\Deployment\\public-native-20261211\\qa\\public-pair-before-use-2\\c",
+    "all_signed_packages_records_and_original_profile": "PRESERVED",
+    "primary2_state": "C:\\Users\\anura_5ead20p\\AppData\\Local\\DARSHAN\\Deployment\\public-native-20261211\\qa\\public-pair-before-use-2"
+  },
+  "future_QA_disposal_prerequisites": [
+    "Use explicit separate bounded authorized cleanup while Original is safely quiesced; never overwrite its advanced state or rewrite old baselines.",
+    "Existing reviewed Task7 restore utility requires an actual Task8 desktop-stop receipt which does not exist because desktop never started; no fabricated stop/result may be supplied. A separately reviewed exact no-launch alternative is required before use.",
+    "Existing cleanup historical verifier does not yet admit the genuine 881 update0/recover20 and c7 recovery0 cohort. Any bounded admission must authenticate raw existing receipts, actual recovered journal/context and all native terminal effects; retain failures as failures.",
+    "Restore exact seed-baseline Task7/launcher only if required by the reviewed disposal, then retire it again before Original resumes; never launch duplicate paired identity.",
+    "Only reviewed seed disposal may remove owned runtime/registration and restore held3f after full native readback; retain all original/candidate profiles and evidence."
+  ],
+  "prerequisites": {
+    "native_Framework_compiler_exists": true,
+    "actual_native_C7_compilation_and_tests": "PASS",
+    "node_version": "v20.20.2",
+    "actual_OS_registry_values": {
+      "hive": "HKLM",
+      "view": "Registry64",
+      "key": "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion",
+      "ProductName": "REG_SZ:Windows 10 Home Single Language",
+      "DisplayVersion": "REG_SZ:26H2",
+      "CurrentBuildNumber": "REG_SZ:26300",
+      "UBR": "REG_DWORD:0x26f6",
+      "EditionID": "REG_SZ:CoreSingleLanguage"
+    },
+    "legacy_plan_OS_comparison_value": "6.2.9200.0 (.NET-reported, not actual marketed OS qualification)",
+    "optional_dotnet_Release_query": {
+      "exit": 255,
+      "status": "NOT_MEASURED_SSH_AUTH_EXPIRED_AFTER_REQUIRED_PROOFS",
+      "additional_auth_required": false
+    }
+  },
+  "superseded_exporter_observation": {
+    "file": "SPRINT-READONLY-WINDOWS-VERIFICATION.json",
+    "field": "tasks.original.enabled",
+    "incorrect_value": false,
+    "cause": "Regex treated absent optional XML Enabled element as false. XML default true and independent schtasks Scheduled Task State=Enabled confirm true. Original coordinator separately asserted native COM Enabled and exact XML.",
+    "correction": "SPRINT-READONLY-FINAL-PAYLOAD-PROOF.json"
+  },
+  "evidence": [
+    {
+      "path": "outputs/windows-public-acceptance-20261211/runtime-controller/build-final-5a422ea/retire-task8-sprint-RESULT.json",
+      "sha256": "7f1f02e0fed158e716917cc10c1ddd9cab7fb3c15e5946a533b568d4bcb25497"
+    },
+    {
+      "path": "outputs/windows-public-acceptance-20261211/runtime-controller/build-final-5a422ea/ORIGINAL-RESTORE-SPRINT-RESULT.json",
+      "sha256": "1ff92f3d64946503cc955dc62a0bac30d8bb28174ad8c5ddeff42311f8c05d44"
+    },
+    {
+      "path": "outputs/windows-public-acceptance-20261211/runtime-controller/build-final-5a422ea/SPRINT-READONLY-FINAL-PAYLOAD-PROOF.json",
+      "sha256": "3ed09048b5a49c1e4776346b26e2de2a239880e81fede1e9ad17707f410671f4"
+    },
+    {
+      "path": "outputs/windows-public-acceptance-20261211/runtime-controller/build-final-5a422ea/SPRINT-READONLY-WINDOWS-VERIFICATION.json",
+      "sha256": "efe574a3163863bf1c878e4ecfebadcebd59edc8624c36ad77b1553ef8f0e6e6"
+    },
+    {
+      "path": "outputs/windows-public-acceptance-20261211/runtime-controller/build-final-5a422ea/ACTUAL-AUTHENTICATED-DOCTOR-PROOF-before-use.json",
+      "sha256": "71464dea830ccecdaff450257f54cbc40672a45073cf8e7be62b072ff48a2269"
+    },
+    {
+      "path": "outputs/windows-public-acceptance-20261211/runtime-controller/recovery-c7b88ca/RESULT.json",
+      "sha256": "ea5d77a36a3e73da73ea6d34ff8071cc4ab0c5339a35374b94fba149ecc21255"
+    },
+    {
+      "path": "outputs/windows-public-acceptance-20261211/runtime-controller/recovery-c7b88ca/journal-recovered.jsonl",
+      "sha256": "5b9d3cb9797b14fe0cff864a43d58a30b1880544d13ee1b17b3567c16aa18fe1"
+    },
+    {
+      "path": "outputs/windows-public-acceptance-20261211/native-final-c7b88ca/COMMITTED_BUILD.json",
+      "sha256": "2c71fe2603cb9db8790e1325f4df547df126a15faa95d05ff98c68a7debfa993"
+    }
+  ]
+}

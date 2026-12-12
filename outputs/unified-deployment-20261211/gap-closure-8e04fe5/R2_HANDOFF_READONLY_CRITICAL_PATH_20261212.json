@@ -1,0 +1,291 @@
+{
+  "schema_version": 1,
+  "recorded_utc": "2026-12-12T03:45:44.873624+00:00",
+  "scope": "READ_ONLY_EXACT_R2_STAGING_HANDOFF_ROUTE_AND_CRITICAL_PATH_NOT_QUALIFICATION",
+  "source_commit": "c7b88cabbc4303b13c8619f8f1f1f1d427b13372",
+  "status": "BLOCKED_NO_ELIGIBLE_COMPLETE_OUTPUT_NOW",
+  "exact_context": {
+    "site": "pxe-drdo-single",
+    "environment": "staging",
+    "address": "192.168.128.74",
+    "from_release": "2026-12-02-3e8604b-single-vm",
+    "release": "2026-12-11-f3ceb27-single-vm-replacement",
+    "transaction_id": "replacement-20261211-f3ceb27-r2",
+    "required_original_phase": "FAILED_PRE_DATABASE with exact no-effects proof"
+  },
+  "existing_routes": [
+    {
+      "route": "scripts/bundle/build-production-bundle.sh [--validate-only] <approved-bundle-env-file>",
+      "scope": "Canonical signed role/bundle assembly from genuine existing component artifacts and approved configuration; not a qualified complete deployment handoff. May build affected exports if not supplied. Not invoked here."
+    },
+    {
+      "route": "deployment/package/handoff.py plan|validate|generate",
+      "scope": "Only supported complete handoff route. plan/validate and generate use identical complete gates. No partial/candidate/skip-qualification CLI."
+    },
+    {
+      "route": "site/continuation.json + deployment/continuation.py",
+      "scope": "Existing exact R2 adapter reuses retained ReplacementTransaction. Only resume/recover of canonical original state/package; independent signed import approval and locked no-effects readmission. Not a fresh-install workaround."
+    },
+    {
+      "route": "outputs/single-vm-replacement-20261211/prepare-canonical.py and curate-replacement.py",
+      "scope": "Preserved historical ad hoc CANDIDATE ONLY producers, pinned a2e5305 components/f3 old layout and signed folders. They are not the current qualified generator and must not be repurposed or overwrite old signed outputs."
+    }
+  ],
+  "hard_blockers": [
+    {
+      "code": "INCOMPLETE_SOURCE_LIFECYCLE_CASES",
+      "source": "deployment/capabilities.py:36 and deployment/package/handoff.py:203",
+      "detail": "Current immutable registry still declares windows-paired-authenticated-transport-acceptance-adapter incomplete. Actual new QA results do not themselves alter that source-owned declaration."
+    },
+    {
+      "code": "SIGNED_BACKEND_RECOVERY_RUNTIME_CLOSURE_REQUIRED",
+      "source": "deployment/package/handoff.py:332",
+      "detail": "Historical f3 signed bundle uses EXTERNAL_SIDECAR and lacks current required signed Backend recovery closure. A new canonical role assembly and its independent qualification are needed; do not modify old signed role.",
+      "missing_entries": [
+        "deployment/__init__.py",
+        "deployment/recovery/__init__.py",
+        "deployment/recovery/crypto.py",
+        "deployment/recovery/evidence.py",
+        "deployment/recovery/preflight.py",
+        "recovery-preflight.sh",
+        "scripts/single-vm/database_fingerprint.py"
+      ]
+    },
+    {
+      "code": "MISSING_FINAL_SIGNED_INPUTS_AND_TARGET_EVIDENCE",
+      "detail": "No approved final generator config, independently distinct qualification authority/receipt, exact current target inventory/offline prerequisite closure, exact signed execution/forward strategy and original R2 import package were supplied as a complete validated input set."
+    },
+    {
+      "code": "ORIGINAL_R2_RAW_RECORDS_AND_CURRENT_LOCKED_ADMISSION_UNAVAILABLE",
+      "detail": "Saved hashes/diagnostics are insufficient. Exact protected raw journal, preservation and metadata plus model/contract/manifest and current full no-effects/no-drift proof are required. The read-only general collector does not supply this full import authority."
+    }
+  ],
+  "gate_matrix": [
+    {
+      "id": "contract-v1",
+      "mandatory": "PASS / evidenceClass actual / exact scenario",
+      "qualified_target_required": false,
+      "present_release_qualification": "NOT_ESTABLISHED",
+      "note": "Source/fixture or historical bundle checks do not constitute independently signed complete current handoff qualification."
+    },
+    {
+      "id": "discovery-v1",
+      "mandatory": "PASS / evidenceClass actual / exact scenario",
+      "qualified_target_required": false,
+      "present_release_qualification": "NOT_ESTABLISHED",
+      "note": "Source/fixture or historical bundle checks do not constitute independently signed complete current handoff qualification."
+    },
+    {
+      "id": "preservation-v1",
+      "mandatory": "PASS / evidenceClass actual / exact scenario",
+      "qualified_target_required": false,
+      "present_release_qualification": "NOT_ESTABLISHED",
+      "note": "Source/fixture or historical bundle checks do not constitute independently signed complete current handoff qualification."
+    },
+    {
+      "id": "transaction-crash-v1",
+      "mandatory": "PASS / evidenceClass actual / exact scenario",
+      "qualified_target_required": true,
+      "present_release_qualification": "NOT_ESTABLISHED",
+      "note": "Exact Linux target lifecycle acceptance unavailable; local native/host fixtures cannot substitute."
+    },
+    {
+      "id": "recovery-modes-v1",
+      "mandatory": "PASS / evidenceClass actual / exact scenario",
+      "qualified_target_required": true,
+      "present_release_qualification": "NOT_ESTABLISHED",
+      "note": "Exact Linux target lifecycle acceptance unavailable; local native/host fixtures cannot substitute."
+    },
+    {
+      "id": "windows-helper-native-v1",
+      "mandatory": "PASS / evidenceClass actual / exact scenario",
+      "qualified_target_required": true,
+      "present_release_qualification": "NOT_ESTABLISHED",
+      "note": "Scoped current native/helper/public QA observations exist; complete final source-bound target gate receipt remains required."
+    },
+    {
+      "id": "windows-paired-update-v1",
+      "mandatory": "PASS / evidenceClass actual / exact scenario",
+      "qualified_target_required": true,
+      "present_release_qualification": "NOT_ESTABLISHED",
+      "note": "Scoped current native/helper/public QA observations exist; complete final source-bound target gate receipt remains required."
+    },
+    {
+      "id": "windows-playback-v1",
+      "mandatory": "PASS / evidenceClass actual / exact scenario",
+      "qualified_target_required": true,
+      "present_release_qualification": "NOT_ESTABLISHED",
+      "note": "Scoped current native/helper/public QA observations exist; complete final source-bound target gate receipt remains required."
+    },
+    {
+      "id": "offline-closure-v1",
+      "mandatory": "PASS / evidenceClass actual / exact scenario",
+      "qualified_target_required": true,
+      "present_release_qualification": "NOT_ESTABLISHED",
+      "note": "Exact Linux and Windows inventories, native package authenticity/no-network installation and image-store compatibility required."
+    },
+    {
+      "id": "asset-parity-v1",
+      "mandatory": "PASS / evidenceClass actual / exact scenario",
+      "qualified_target_required": false,
+      "present_release_qualification": "NOT_ESTABLISHED",
+      "note": "Source/fixture or historical bundle checks do not constitute independently signed complete current handoff qualification."
+    },
+    {
+      "id": "lifecycle-final-commands-v1",
+      "mandatory": "PASS / evidenceClass actual / exact scenario",
+      "qualified_target_required": true,
+      "present_release_qualification": "NOT_ESTABLISHED",
+      "note": "Exact Linux target lifecycle acceptance unavailable; local native/host fixtures cannot substitute."
+    },
+    {
+      "id": "package-integrity-v1",
+      "mandatory": "PASS / evidenceClass actual / exact scenario",
+      "qualified_target_required": false,
+      "present_release_qualification": "NOT_ESTABLISHED",
+      "note": "Source/fixture or historical bundle checks do not constitute independently signed complete current handoff qualification."
+    }
+  ],
+  "required_scenario_operations": [
+    "fresh",
+    "legacy-cms",
+    "recover",
+    "reset",
+    "resume",
+    "status",
+    "update",
+    "verify"
+  ],
+  "qualification_binding_rule": "All12 actual PASS gates bind exact implementation/runtime/component/bundle/site/helper/installer/offline bytes and exact scenario. Runtime7 require qualified-target/exact targetIds; both Linux and Windows inventories mandatory; gate key DER fingerprint must differ from release key. Clean committed source required.",
+  "original_cohort_distinction": {
+    "corrected_original_manifest_from_saved_R2_records": "9900ff1c94b6cb80be6e0bb48fb982e92895cc5cadaa24d087f5f044e0eec8f8",
+    "Downloads_historical_candidate_r2_manifest_observed_readonly": "92891ab363eaa4e1a02d4753ae5708554c28f611c147615b09c95471551134c5",
+    "interchangeable": false
+  },
+  "historical_rendered_endpoint_matrix": [
+    {
+      "role": "cms",
+      "endpoint": "https://192.168.128.74:443",
+      "keys": [
+        "CMS_PUBLIC_HOST",
+        "CMS_HTTPS_PORT"
+      ]
+    },
+    {
+      "role": "backend-api",
+      "endpoint": "https://192.168.128.74:3000",
+      "keys": [
+        "BACKEND_PRIVATE_HOST",
+        "API_HOST_PORT"
+      ]
+    },
+    {
+      "role": "media-control",
+      "endpoint": "https://192.168.128.74:18784",
+      "keys": [
+        "MEDIA_PRIVATE_HOST",
+        "MEDIA_CONTROL_PORT"
+      ]
+    },
+    {
+      "role": "media-signal",
+      "endpoint": "wss://192.168.128.74:18780",
+      "keys": [
+        "MEDIA_PRIVATE_HOST",
+        "MEDIA_SIGNAL_PORT"
+      ]
+    },
+    {
+      "role": "object-store",
+      "endpoint": "https://192.168.128.74:9000",
+      "keys": [
+        "DATA_PRIVATE_HOST",
+        "MINIO_HOST_PORT"
+      ]
+    }
+  ],
+  "endpoint_evidence_class": "SAVED_CANONICAL_RENDERED_CONFIG_ONLY; no current DNS/TCP/TLS/API/role-health/playback checks performed or inferred. Role mappings must be revalidated against the final signed descriptor and rendered role closures.",
+  "historical_configuration_manifest": {
+    "path": "outputs/single-vm-replacement-20261211/bundles/pxe-drdo-single/2026-12-11-f3ceb27-single-vm-replacement/CONFIGURATION_MANIFEST.json",
+    "sha256": "c3288c7f0fae2baef96a02bd63cdaf9d44ed8165c42c3e752b39e5291596f5ca"
+  },
+  "historical_backend_role_manifest": {
+    "path": "outputs/single-vm-replacement-20261211/bundles/pxe-drdo-single/2026-12-11-f3ceb27-single-vm-replacement/production/backend/ROLE_MANIFEST.sha256",
+    "sha256": "98b2c79428b90da7e0ccae626e3806fc7ec69958e22e6bcbc15134acc751e23e"
+  },
+  "minimum_next_return": [
+    "Use previously independently reviewed signed read-only STAGING_MINIMUM_RETURN.md batch only when target access is available. Return collector JSON, dpkg/package versions, Docker Engine/store metadata and all command exit/error/hash records privately; no R2 mutation.",
+    "Provide exact protected original raw R2 journal.json, preservation.json and metadata-transactions/<R2>/record.json plus sealed original package model/contract/manifest and backup bytes through approved protected access. Hashes must match actual raw records; do not synthesize old volume/schema facts.",
+    "Supply independently authorized exact import policy and public-key/policy SHA pins, binding six original hashes, exact transaction/releases/site/environment, allowed three added fields, authorization_ref and expiry.",
+    "Provide final signed descriptor/site policy/executionv2/recovery mode requests/forward strategy, actual full helper+Windows descriptor/runtime maps, component provenance, and exact offline target closures.",
+    "Close final actual qualified-target gates, then independently sign exact gate receipt and run canonical plan/validate. Only READY enables separately authorized generate into a new output directory."
+  ],
+  "existing_readonly_operator_batch": {
+    "path": "outputs/unified-deployment-20261211/gap-closure-8e04fe5/STAGING_MINIMUM_RETURN.md",
+    "sha256": "86133fab072315fcc66295b015490697d0d119fd6e61a086279a449a7e69b375"
+  },
+  "existing_batch_independent_review": {
+    "path": "outputs/unified-deployment-20261211/gap-closure-8e04fe5/INDEPENDENT_STAGING_READONLY_BATCH_REVIEW.json",
+    "sha256": "e75d5e152dbb053d99be0e59fb83b3edb03df724bd92915881602fa004c2ba78"
+  },
+  "source_pins": [
+    {
+      "path": "deployment/package/handoff.py",
+      "sha256": "fa8d1fdc25c2dd0a5236af38945b9b085f1f2ca14cdb3353a3e587dbae956a67"
+    },
+    {
+      "path": "deployment/capabilities.py",
+      "sha256": "f0fb1b570d377623f2f770b869620ecbf611dbe09c3361d6898e90c09d670257"
+    },
+    {
+      "path": "deployment/continuation.py",
+      "sha256": "f958eab9c3fdf047e2c497331809a44601fc73ab5062f7cd369c0b00e16137b8"
+    },
+    {
+      "path": "deployment/offline/prerequisites.py",
+      "sha256": "7495d625e5ffa0f7806a07b39e3cf31f290cc3f877d17a2984a6018eb92c4d4b"
+    },
+    {
+      "path": "deployment/offline/README.md",
+      "sha256": "1a5e36ffaa87d76fb0a09f3309eec531c97014baf6f432e4f0c02d0b383cfdbe"
+    },
+    {
+      "path": "docs/runbooks/legacy-r2-continuation.md",
+      "sha256": "0dad38cffd30922c3756ea95e48fdc89a2a12eb6cf4875706948ca99cf307faf"
+    },
+    {
+      "path": "docs/runbooks/single-vm-replacement.md",
+      "sha256": "7d87af9a0e9913d037ef9cdec9a76992f9e46747d3dad2076268df1b823fbd53"
+    },
+    {
+      "path": "scripts/bundle/build-production-bundle.sh",
+      "sha256": "2fe56cfadcd6411abc3faaa9d594dbdde3b59b50c57cb53d1dc2a2a4416e38c8"
+    },
+    {
+      "path": "scripts/bundle/build-production-bundle.mjs",
+      "sha256": "0567197381e235fb67dc77ad727a21c3175cdcda1c3efa574dcfcda3cb45e5cb"
+    },
+    {
+      "path": "scripts/single-vm/legacy_import.py",
+      "sha256": "d2445d860e360aa5205b2b0eee78a2da4d414a620650524cbddffa85de98c681"
+    }
+  ],
+  "saved_evidence": [
+    {
+      "path": "outputs/unified-deployment-20261211/r2-continuation/REPORT.json",
+      "sha256": "214d8fb68755e651b9f9b29463393fc8c5ead288647c9c3d5a200d2048471de0"
+    },
+    {
+      "path": "outputs/single-vm-replacement-20261211/handoff-record.json",
+      "sha256": "57a052cef58ad17ca8155bcb7bc93fae009b9c3d8a3d67fca976bbcd1925b731"
+    }
+  ],
+  "actions_performed": [
+    "Read current canonical generator/adapter/build/runbook source",
+    "Read small saved reports and public non-secret rendered endpoint fields",
+    "Read small signed-role manifest filenames; no large archive hashes or builds"
+  ],
+  "target_runtime_signing_packaging_or_source_effects": false,
+  "qualified_handoff_created": false,
+  "production_fleet_or_staging_acceptance_claimed": false
+}
