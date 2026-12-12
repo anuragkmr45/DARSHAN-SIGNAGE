@@ -128,7 +128,7 @@ class ReplacementTransaction:
     def _continuation_file(self):
         return self.path.with_name(self.path.name + '.continuation.json')
 
-    def _read_continuation(self, path):
+    def _read_continuation(self, path, *, expected_identity=None):
         fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
         try:
             info = os.fstat(fd)
@@ -136,7 +136,8 @@ class ReplacementTransaction:
                     not info.st_mode & 0o077 and info.st_size <= 65536, 'UNSAFE_CONTINUATION_AUTHORITY')
             with os.fdopen(os.dup(fd), 'rb') as f: value = json.loads(f.read(65537))
         finally: os.close(fd)
-        require(value.get('identity') == self.identity, 'CONTINUATION_AUTHORITY_IDENTITY_CHANGED')
+        require(value.get('identity') == (self.identity if expected_identity is None else expected_identity),
+                'CONTINUATION_AUTHORITY_IDENTITY_CHANGED')
         return value
 
     def _require_effect_authority(self, record):
@@ -150,8 +151,13 @@ class ReplacementTransaction:
             require(authority.get('child_path') == str(self.path) and authority.get('parent_sha256') == parent['sha256'],
                     'CHILD_CONTINUATION_NOT_ACTIVE')
             require(sha(original_path.read_bytes()) == parent['sha256'], 'CONTINUATION_PARENT_CHANGED')
-        extension = record.get('legacy_import')
-        if extension is not None:
+        supersession = record.get('supersession_parent')
+        require(not getattr(self.host, 'contract', {}).get('supersedes_transaction_id') or supersession is not None,
+                'SIGNED_SUPERSESSION_PARENT_AUTHORITY_REQUIRED')
+        if supersession is not None:
+            self._require_supersession_authority(supersession)
+        for extension in (record.get('legacy_import'), record.get('supersession_readmission')):
+          if extension is not None:
             require(isinstance(extension, dict) and set(extension) == {'path', 'sha256'} and
                     isinstance(extension['path'], str) and Path(extension['path']).is_absolute() and
                     re.fullmatch(r'[a-f0-9]{64}', str(extension['sha256'])), 'LEGACY_IMPORT_BINDING_REQUIRED')
@@ -165,6 +171,42 @@ class ReplacementTransaction:
                 with os.fdopen(os.dup(fd), 'rb') as stream: raw = stream.read(4*1024*1024+1)
             finally: os.close(fd)
             require(sha(raw) == extension['sha256'], 'LEGACY_IMPORT_EXTENSION_CHANGED')
+
+    def _require_supersession_authority(self, parent):
+        """A different release never inherits the failed release's identity.
+
+        This is a separate, immutable parent authority sidecar, not a rewrite of
+        the old journal or the old prepared metadata.  An orphan child prepared
+        before its authority is published cannot perform even its first effect.
+        """
+        require(isinstance(parent, dict) and set(parent) == {
+            'path', 'sha256', 'identity', 'policy_sha256'}, 'SUPERSESSION_PARENT_BINDING_REQUIRED')
+        original_path = Path(parent['path'])
+        require(original_path.is_absolute() and original_path != self.path and
+                all(not p.is_symlink() for p in (original_path, *original_path.parents)) and
+                re.fullmatch(r'[a-f0-9]{64}', str(parent['sha256'])) and
+                re.fullmatch(r'[a-f0-9]{64}', str(parent['policy_sha256'])),
+                'SUPERSESSION_PARENT_BINDING_REQUIRED')
+        old_identity = parent['identity']
+        require(isinstance(old_identity, dict) and set(old_identity) == set(self.identity) and
+                old_identity['site'] == self.site and
+                old_identity['from_release'] == self.identity['from_release'] and
+                old_identity['transaction_id'] != self.identity['transaction_id'] and
+                old_identity['to_release'] != self.identity['to_release'],
+                'DISTINCT_SAME_SITE_SUPERSESSION_REQUIRED')
+        original = ReplacementTransaction(original_path, old_identity, self.host, self.publisher)
+        original._protected_parent()
+        old = original._load()
+        require(sha(original_path.read_bytes()) == parent['sha256'] and
+                old['phase'] == 'FAILED_PRE_DATABASE' and not old.get('last_effect') and
+                old.get('database_mutation_started') is False and old.get('database_split') is None and
+                old.get('metadata_committed') is False and not old.get('effect_receipts'),
+                'SUPERSESSION_ORIGINAL_CHANGED')
+        authority = self._read_continuation(original._continuation_file(), expected_identity=old_identity)
+        require(authority == {'schema_version': 2, 'kind': 'PRE_FENCE_RELEASE_SUPERSESSION',
+            'identity': old_identity, 'parent_sha256': parent['sha256'],
+            'child_path': str(self.path), 'child_identity': self.identity,
+            'policy_sha256': parent['policy_sha256']}, 'SUPERSESSION_CHILD_NOT_ACTIVE')
 
     def _effect(self, record, phase, callback):
         self._require_effect_authority(record)
@@ -234,6 +276,19 @@ class ReplacementTransaction:
                     stopped = self._effect(record, 'STOP_OLD_NONSTORAGE', lambda: self.host.stop_owned_nonstorage(skip_ended_media=True))
                     require(isinstance(stopped, dict) and stopped.get('ended_media_restarted') is False and
                             stopped.get('all_old_nonstorage_stopped') is True, 'OLD_COHORT_NOT_QUIESCED')
+                    if getattr(self.host, 'security_identity_required', lambda: False)():
+                        security = self._effect(record, 'CAPTURE_PAIRING_SECURITY', self.host.capture_pairing_security)
+                        require(isinstance(security, dict) and set(security) == {'schema_version', 'kind', 'identity',
+                                'context_sha256', 'packet_sha256', 'rows_sha256', 'row_counts'} and
+                                type(security.get('schema_version')) is int and security['schema_version'] == 1 and
+                                security.get('kind') == 'SECURITY_EXPORT_BOUND_TO_REPLACEMENT' and
+                                security.get('identity') == self.identity and
+                                all(re.fullmatch(r'[a-f0-9]{64}', str(security.get(key))) for key in
+                                    ('context_sha256', 'packet_sha256', 'rows_sha256')) and
+                                isinstance(security.get('row_counts'), dict) and bool(security['row_counts']) and
+                                all(isinstance(k, str) and re.fullmatch(r'[a-z][a-z0-9_]{0,62}', k) and
+                                    type(v) is int and v >= 0 for k, v in security['row_counts'].items()),
+                                'BOUND_PAIRING_SECURITY_EXPORT_REQUIRED')
                     record['database_mutation_started'] = True
                     split = self._effect(record, 'DATABASE_REINITIALIZATION', self.host.reinitialize_application_database)
                     require(isinstance(split, dict) and split.get('old_oid') == record['preservation']['old_database_oid'] and
@@ -247,8 +302,22 @@ class ReplacementTransaction:
                         'retired_database': split['retired_database'], 'new_database': split['new_database']})
                     reset = self._effect(record, 'RESET_APPROVED_VALKEY', self.host.reset_approved_valkey)
                     require(isinstance(reset, dict) and reset.get('database') == record['preservation']['valkey_db_index'] and
-                            reset.get('after_keys') == 0 and reset.get('other_database_indexes_reset') is False,
+                            reset.get('other_database_indexes_reset') is False,
                             'SCOPED_VALKEY_RESET_VERIFICATION_FAILED')
+                    if getattr(self.host, 'security_identity_required', lambda: False)():
+                        namespace = getattr(self.host, 'contract', {}).get('preserve_socket_auth_namespace')
+                        require(isinstance(namespace, str) and namespace and
+                            reset.get('scope') == 'APPROVED_DATABASE_INDEX_APPLICATION_KEYS_ONLY' and
+                            type(reset.get('after_application_keys')) is int and reset['after_application_keys'] == 0 and
+                            type(reset.get('after_keys')) is int and type(reset.get('preserved_security_keys')) is int and
+                            reset['after_keys'] == reset['preserved_security_keys'] >= 0 and
+                            all(reset.get(k) is True for k in ('socket_auth_replay_preserved',
+                                'security_values_unchanged', 'absolute_security_expiry_unchanged', 'strict_tls_hostname_validation')) and
+                            reset.get('security_namespace_sha256') == sha(namespace.encode()) and
+                            re.fullmatch(r'[a-f0-9]{64}', str(reset.get('reset_script_sha256'))),
+                            'PAIRING_SECURITY_CACHE_PRESERVATION_REQUIRED')
+                    else:
+                        require(reset.get('after_keys') == 0, 'SCOPED_VALKEY_RESET_VERIFICATION_FAILED')
                     self._effect(record, 'BOOTSTRAP_FRESH_ROLES', self.host.bootstrap_fresh_roles)
                     health = self.host.verify_health_and_preservation()
                     self._check_health(health, record)
@@ -288,6 +357,8 @@ class ReplacementTransaction:
                 'ARM_MAINTENANCE_FENCE_STARTED', 'ARM_MAINTENANCE_FENCE_DONE',
                 'DISABLE_OLD_RESTART_POLICIES_STARTED', 'DISABLE_OLD_RESTART_POLICIES_DONE',
                 'STOP_OLD_NONSTORAGE_STARTED', 'STOP_OLD_NONSTORAGE_DONE')
+            pre_data_crash = pre_data_crash or (record.get('database_mutation_started') is False and
+                record['phase'] in ('CAPTURE_PAIRING_SECURITY_STARTED', 'CAPTURE_PAIRING_SECURITY_DONE'))
             recovery_crash = record['phase'] in (
                 'FENCE_RECOVERY_COHORT_STARTED', 'FENCE_RECOVERY_COHORT_DONE',
                 'RESTORE_ORIGINAL_DATABASE_STARTED', 'RESTORE_ORIGINAL_DATABASE_DONE',
@@ -544,6 +615,138 @@ class ReplacementTransaction:
                     'database_mutation_started': record['database_mutation_started'],
                     'database_split': record['database_split'], 'metadata_committed': record['metadata_committed'],
                     'target_operations_claimed_by_engine': False, 'real_host_adapter_provided': False}
+
+    def fork_pre_fence_supersession(self, successor, *, policy_sha256, admission):
+        """Prepare a new release under the *existing* pre-fence lifecycle lock.
+
+        The trusted outer controller verifies the separately signed policy and
+        supplies locked legacy readmission.  This method does not accept a new
+        baseline in place of an old one: all observed preservation fields must
+        match, except the three explicitly checked desired-release fields.
+        Preparation may stage new files; no service, database or fence effect is
+        performed.  All activation/recovery still uses this engine's methods.
+        """
+        from preservation import require_same
+        require(isinstance(successor, ReplacementTransaction) and successor.path != self.path and
+                successor.site == self.site and
+                successor.identity['from_release'] == self.identity['from_release'] and
+                successor.identity['transaction_id'] != self.identity['transaction_id'] and
+                successor.identity['to_release'] != self.identity['to_release'] and
+                successor.host is not self.host and callable(admission) and
+                re.fullmatch(r'[a-f0-9]{64}', str(policy_sha256)),
+                'DISTINCT_SIGNED_RELEASE_SUPERSESSION_REQUIRED')
+        with self._locked():
+            old = self._load()
+            self._require_effect_authority(old)
+            require(old['phase'] == 'FAILED_PRE_DATABASE' and not old.get('last_effect') and
+                    old.get('database_mutation_started') is False and old.get('database_split') is None and
+                    old.get('metadata_committed') is False and not old.get('effect_receipts') and
+                    not old.get('continuation_parent') and not old.get('supersession_parent'),
+                    'NOT_A_PROVEN_PRE_FENCE_FAILURE')
+            parent_bytes = self.path.read_bytes()
+            parent = {'path': str(self.path), 'sha256': sha(parent_bytes),
+                      'identity': dict(self.identity), 'policy_sha256': policy_sha256}
+            with self.host.global_lock():
+                metadata = self.publisher.status(self.site)
+                require(metadata['phase'] == 'PREPARED' and not metadata.get('fenced') and
+                        all(metadata['actual_sha256'][key] == item['old_sha256']
+                            for key, item in metadata['files'].items()), 'PRE_FENCE_METADATA_OR_FENCE_CHANGED')
+                observed = admission()
+                require(isinstance(observed, dict) and set(observed) == {'legacy_import', 'complete_snapshot'} and
+                        isinstance(observed['legacy_import'], dict) and
+                        set(observed['legacy_import']) == {'path', 'sha256'} and
+                        isinstance(observed['complete_snapshot'], dict), 'LOCKED_SUPERSESSION_READMISSION_REQUIRED')
+                require(self.host.verify_pre_fence_no_effects() is True,
+                        'ACTUAL_PRE_FENCE_NO_EFFECTS_PROOF_REQUIRED')
+                baseline = observed['complete_snapshot']
+                require(baseline.get('site') == self.site and
+                        baseline.get('release') == self.identity['to_release'] and
+                        baseline.get('transaction_id') == self.identity['transaction_id'] and
+                        baseline.get('from_release') == self.identity['from_release'] and
+                        baseline.get('preservation_schema_version') == 1,
+                        'COMPLETE_SUPERSESSION_PARENT_OBSERVATIONS_REQUIRED')
+                with successor.host.borrow_global_lock(self.host), successor._locked():
+                    require(successor.host.reuse_supersession_bindings(self.host, baseline) is True,
+                            'SUPERSESSION_PRESERVED_BINDINGS_REQUIRED')
+                    if successor.path.exists() or successor.path.is_symlink():
+                        record = successor._load()
+                        require(record.get('supersession_parent') == parent and
+                                record.get('supersession_readmission') == observed['legacy_import'] and
+                                record['phase'] in ('SUPERSESSION_PREPARING', 'SNAPSHOTTING_METADATA', 'PREPARED') and
+                                not record.get('last_effect') and not record.get('effect_receipts') and
+                                record.get('database_mutation_started') is False and
+                                record.get('database_split') is None and record.get('metadata_committed') is False,
+                                'SUPERSESSION_CHILD_REQUIRES_REVIEW')
+                    else:
+                        record = {'schema_version': 1, 'identity': dict(successor.identity),
+                            'supersession_parent': parent,
+                            'supersession_readmission': observed['legacy_import'],
+                            'database_mutation_started': False, 'database_split': None,
+                            'metadata_committed': False, 'error_class': None}
+                        successor._save(record, 'SUPERSESSION_PREPARING')
+                    verified = successor.host.verify_inputs()
+                    require(isinstance(verified, dict) and verified.get('status') == 'PASS' and
+                            verified.get('contract_sha256') == successor.identity['contract_sha256'],
+                            'INPUT_ADMISSION_FAILED')
+                    require(successor.host.prepare_admin_input() is True, 'ADMIN_INPUT_NOT_PREPARED')
+                    current = successor.host.capture_preservation()
+                    require(isinstance(current, dict) and current.get('status') == 'PASS' and
+                            current.get('site') == self.site and
+                            current.get('release') == successor.identity['to_release'] and
+                            current.get('transaction_id') == successor.identity['transaction_id'] and
+                            current.get('from_release') == self.identity['from_release'] and
+                            current.get('new_release_root') == str(Path('/opt/darshan') / successor.identity['to_release']),
+                            'SUPERSESSION_NEW_RELEASE_OBSERVATIONS_REQUIRED')
+                    desired = {'release', 'transaction_id', 'new_release_root'}
+                    require_same({k: v for k, v in baseline.items() if k not in desired},
+                                 {k: v for k, v in current.items() if k not in desired})
+                    require(type(current.get('old_database_oid')) is int and current['old_database_oid'] > 0 and
+                            type(current.get('valkey_db_index')) is int and current['valkey_db_index'] >= 0 and
+                            isinstance(current.get('old_media_instance'), str) and current['old_media_instance'] and
+                            re.fullmatch(r'[a-f0-9]{64}', str(current.get('preservation_sha256'))),
+                            'PRESERVATION_CAPTURE_REQUIRED')
+                    summary = {key: current[key] for key in ('old_database_oid', 'valkey_db_index',
+                                                            'old_media_instance', 'preservation_sha256')}
+                    require(record.get('preservation', summary) == summary, 'SUPERSESSION_PREPARATION_DRIFT')
+                    record['preservation'] = summary
+                    successor._save(record, 'SNAPSHOTTING_METADATA')
+                    prepared = successor.publisher.prepare(self.site, verified['model'], verified['manager'], verified['release'])
+                    require(prepared['from_release'] == successor.identity['from_release'] and
+                            prepared['to_release'] == successor.identity['to_release'], 'METADATA_RELEASE_BINDING_FAILED')
+                    record['new_model_sha256'] = prepared['files']['model']['new_sha256']
+                    successor._save(record, 'PREPARED')
+                    authority = {'schema_version': 2, 'kind': 'PRE_FENCE_RELEASE_SUPERSESSION',
+                        'identity': dict(self.identity), 'parent_sha256': parent['sha256'],
+                        'child_path': str(successor.path), 'child_identity': dict(successor.identity),
+                        'policy_sha256': policy_sha256}
+                    self._publish_continuation_authority(authority)
+                    require(self.path.read_bytes() == parent_bytes, 'ORIGINAL_JOURNAL_CHANGED')
+                    successor._require_effect_authority(record)
+                    return successor
+
+    def _publish_continuation_authority(self, authority):
+        raw = (json.dumps(authority, sort_keys=True) + '\n').encode()
+        require(len(raw) <= 65536, 'CONTINUATION_AUTHORITY_TOO_LARGE')
+        temporary = self.path.parent / ('.continuation-' + uuid.uuid4().hex)
+        fd = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+        try:
+            view = memoryview(raw)
+            while view:
+                count = os.write(fd, view)
+                require(count > 0, 'CONTINUATION_AUTHORITY_SHORT_WRITE')
+                view = view[count:]
+            os.fchmod(fd, 0o600)
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+        require(not self._continuation_file().exists() and not self._continuation_file().is_symlink(),
+                'CONTINUATION_AUTHORITY_ALREADY_EXISTS')
+        os.replace(temporary, self._continuation_file())
+        directory = os.open(self.path.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        try:
+            os.fsync(directory)
+        finally:
+            os.close(directory)
 
     def prepare_execution(self, operation):
         """Descriptor-driven operations share this engine's locks and journal.

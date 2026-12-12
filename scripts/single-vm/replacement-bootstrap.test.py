@@ -37,7 +37,8 @@ class Bootstrap(unittest.TestCase):
   raw={'manifest_sha256':'a'*64,'old_oid':1,'new_oid':2,'transaction_id':'tx','site':site,'release':'new','live_authority':{'epoch_id':'epoch'}}
   ordinary={'version':1,'deployment_id':site,'generation':'1','epoch':'epoch'}
   record={'phase':'BOOTSTRAP_FRESH_ROLES_STARTED','database_mutation_started':True,'database_split':{'old_oid':1,'new_oid':2}}
-  engine=types.SimpleNamespace(_load=lambda:record,identity={'transaction_id':'tx','to_release':'new'},site=site)
+  engine=types.SimpleNamespace(_load=lambda:record,_require_effect_authority=lambda value:None,
+      identity={'transaction_id':'tx','to_release':'new'},site=site)
   item={'Name':'/owned-postgres','HostConfig':{'RestartPolicy':{'Name':'no'}}}
   b={'containers':[{'name':'owned-postgres'}],'live_authority':raw['live_authority'],'ordinary_authority':ordinary}
   adapter=types.SimpleNamespace(state=state,package=package,_bound=lambda:b,_current_site_containers=lambda:[('data',item)],verify_database_split=lambda split:True)

@@ -63,4 +63,45 @@ class PublicCommand(unittest.TestCase):
  def test_reset_without_explicit_scope_is_blocked_before_discovery(self):
   r=self.command('reset',('--authorization-ref','staging/reset-approval','--from-release','release-01','--transaction-id','fixture-reset'))
   self.assertEqual(r.returncode,2);self.assertIn('RESET',r.stdout);self.assertFalse(json.loads(r.stdout)['runtime_actions_enabled'])
+ def candidate_package(self,include_controller=True):
+  from deployment.tests.test_staging_candidate import descriptor as candidate_descriptor,contract
+  (self.package/'site/descriptor.json').write_text(json.dumps(candidate_descriptor()))
+  (self.package/'site/staging-candidate.json').write_text(json.dumps(contract()))
+  if include_controller:shutil.copyfile(ROOT/'deployment/staging_candidate.py',self.package/'runtime/deployment/staging_candidate.py')
+  self.manifest.write_text(''.join(hashlib.sha256(p.read_bytes()).hexdigest()+'  '+p.relative_to(self.package).as_posix()+'\n' for p in sorted(self.package.rglob('*')) if p.is_file() and p not in (self.manifest,self.package/'checksums/PACKAGE_SHA256SUMS.sig')))
+  self.hash=hashlib.sha256(self.manifest.read_bytes()).hexdigest()
+  self.run_(['openssl','dgst','-sha256','-sign',str(self.key),'-out',str(self.package/'checksums/PACKAGE_SHA256SUMS.sig'),str(self.manifest)])
+ def test_signed_candidate_routes_to_collection_gate_not_normal_mutation(self):
+  self.candidate_package()
+  r=self.command('resume',('--scope-id','r2-resume'))
+  self.assertEqual(r.returncode,2,r.stdout+r.stderr)
+  result=json.loads(r.stdout)
+  self.assertEqual(result['reason'],'STAGING_OPERATION_ADMISSION_RECORDS_REQUIRED')
+  self.assertFalse(result['runtime_actions_enabled'])
+  self.assertTrue(result['requires_new_immutable_candidate'])
+  self.assertNotIn('inventory',result)
+ def test_signed_candidate_without_controller_cannot_fall_through(self):
+  self.candidate_package(include_controller=False)
+  r=self.command('resume',('--scope-id','r2-resume'))
+  self.assertEqual(r.returncode,2,r.stdout+r.stderr)
+  self.assertEqual(json.loads(r.stdout)['reason'],'STAGING_CANDIDATE_CONTROLLER_CLOSURE_REQUIRED')
+ def test_signed_v2_r2_scope_requires_normal_authorization_before_mutation_import(self):
+  from deployment.tests.test_staging_supersession_candidate import inputs
+  d,c=inputs()
+  (self.package/'site/descriptor.json').write_text(json.dumps(d))
+  (self.package/'site/staging-candidate.json').write_text(json.dumps(c))
+  (self.package/'site/r2-supersession.json').write_text('{}')
+  c['runtime_contract']['sha256']=hashlib.sha256(b'{}').hexdigest()
+  (self.package/'site/staging-candidate.json').write_text(json.dumps(c))
+  shutil.copyfile(ROOT/'deployment/staging_candidate.py',self.package/'runtime/deployment/staging_candidate.py')
+  self.manifest.write_text(''.join(hashlib.sha256(p.read_bytes()).hexdigest()+'  '+p.relative_to(self.package).as_posix()+'\n' for p in sorted(self.package.rglob('*')) if p.is_file() and p not in (self.manifest,self.package/'checksums/PACKAGE_SHA256SUMS.sig')))
+  self.hash=hashlib.sha256(self.manifest.read_bytes()).hexdigest()
+  self.run_(['openssl','dgst','-sha256','-sign',str(self.key),'-out',str(self.package/'checksums/PACKAGE_SHA256SUMS.sig'),str(self.manifest)])
+  scope=c['operation_scopes'][0]
+  r=self.command('resume',('--scope-id',scope['id'],'--transaction-id',scope['transaction_id'],
+      '--from-release',scope['from_release'],'--authorization-ref','wrong'))
+  self.assertEqual(r.returncode,2,r.stdout+r.stderr)
+  value=json.loads(r.stdout)
+  self.assertEqual(value['status'],'BLOCKED');self.assertFalse(value['runtime_actions_enabled'])
+  self.assertEqual(value['reason'],'SITE_ENVIRONMENT_ACTION_AUTHORIZATION_REQUIRED')
 if __name__=='__main__':unittest.main()

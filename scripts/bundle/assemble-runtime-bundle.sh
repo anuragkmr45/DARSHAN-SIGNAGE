@@ -868,6 +868,17 @@ write_backend_lifecycle_scripts() {
     cp "$PLATFORM_ROOT/deployment/recovery/$helper" "$target_dir/deployment/recovery/"
   done
   cp "$PLATFORM_ROOT/scripts/single-vm/database_fingerprint.py" "$target_dir/scripts/single-vm/"
+  # Security-only restore helpers are inert unless this role has an explicit
+  # signed SECURITY_IDENTITY_REQUIRED.json marker. Runtime packets stay private
+  # in the transaction state; they are never bundled with this code.
+  for helper in security_identity_transfer.py security_identity_transfer.sql security-identity-guard.py; do
+    cp "$PLATFORM_ROOT/scripts/single-vm/$helper" "$target_dir/$helper"
+  done
+  if [[ -n "${BACKEND_SECURITY_PRESERVATION_CONTRACT:-}" ]]; then
+    python3 "$PLATFORM_ROOT/scripts/single-vm/render-security-identity-marker.py" \
+      --contract "$BACKEND_SECURITY_PRESERVATION_CONTRACT" --role "$target_dir" \
+      --site "$SITE_NAME" --release "$DARSHAN_RELEASE_ID"
+  fi
 
   cat > "$target_dir/wait-dependencies.sh" <<EOF
 #!/usr/bin/env bash
@@ -1107,6 +1118,12 @@ EOF
   cat > "$target_dir/install.sh" <<EOF
 #!/usr/bin/env bash
 set -euo pipefail
+migrations_only=false
+case "\${1:-}" in
+  '') [[ "\$#" == 0 ]] || { echo 'Unexpected install arguments.' >&2; exit 1; } ;;
+  --prepare-security-import) [[ "\$#" == 1 && -f ./SECURITY_IDENTITY_REQUIRED.json && ! -L ./SECURITY_IDENTITY_REQUIRED.json ]] || { echo 'Signed security-preserving installation marker required.' >&2; exit 1; }; migrations_only=true ;;
+  *) echo 'Unsupported install operation.' >&2; exit 1 ;;
+esac
 [[ -f "$env_file" ]] || { echo "$env_file is missing." >&2; exit 1; }
 [[ -f ./bootstrap-secrets/admin-password && ! -L ./bootstrap-secrets/admin-password ]] || { echo "Fresh installation requires a regular bootstrap-secrets/admin-password file." >&2; exit 1; }
 [[ "\$(stat -c '%a' ./bootstrap-secrets/admin-password)" == "600" ]] || { echo "bootstrap-secrets/admin-password must have mode 0600." >&2; exit 1; }
@@ -1135,7 +1152,15 @@ if [[ "\$step" == "BEGIN" ]]; then
   ./deployment-state.sh mark MIGRATIONS_APPLIED
   step=MIGRATIONS_APPLIED
 fi
+if [[ "\$migrations_only" == true ]]; then
+  [[ "\$step" == MIGRATIONS_APPLIED ]] || { echo 'Security import requires the canonical pre-bootstrap migration boundary.' >&2; exit 1; }
+  echo 'Migrations prepared; security import and activation remain pending.'
+  exit 0
+fi
 if [[ "\$step" == "MIGRATIONS_APPLIED" ]]; then
+  if [[ -e ./SECURITY_IDENTITY_REQUIRED.json || -L ./SECURITY_IDENTITY_REQUIRED.json ]]; then
+    python3 ./security-identity-guard.py
+  fi
   if [[ -x ./authority-maintenance.sh ]]; then
     ./authority-maintenance.sh reconcile --maintenance-confirmed
   fi

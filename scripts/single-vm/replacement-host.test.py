@@ -6,6 +6,8 @@ from pathlib import Path
 import tempfile
 import types
 import unittest
+import os
+import sys
 from unittest.mock import patch
 
 HERE = Path(__file__).resolve().parent
@@ -14,6 +16,22 @@ host = importlib.util.module_from_spec(spec); spec.loader.exec_module(host)
 
 
 class GuardBoundaries(unittest.TestCase):
+    def test_real_child_receives_only_the_live_owned_lock_descriptor(self):
+        with tempfile.TemporaryDirectory() as dirname:
+            path=Path(dirname)/'owned-lock';fd=os.open(path,os.O_RDWR|os.O_CREAT|os.O_EXCL,0o600)
+            adapter=host.LinuxReplacementHost('/owned-fixture','a'*64)
+            try:
+                adapter.held=True;adapter._global_lock_fd=fd
+                code="import json,os;f=int(os.environ['DARSHAN_SECURITY_GUARD_LOCK_FD']);print(json.dumps({'inode':os.fstat(f).st_ino,'owner':int(os.environ['DARSHAN_SECURITY_GUARD_LOCK_OWNER_PID'])}))"
+                value=json.loads(adapter.command([sys.executable,'-c',code],env=dict(os.environ,
+                    DARSHAN_SECURITY_GUARD_LOCK_FD='99999',DARSHAN_SECURITY_GUARD_LOCK_OWNER_PID='1')))
+                self.assertEqual(value,{'inode':os.fstat(fd).st_ino,'owner':os.getpid()})
+                adapter.held=False
+                code="import json,os;print(json.dumps([k for k in os.environ if k.startswith('DARSHAN_SECURITY_GUARD_LOCK_')]))"
+                self.assertEqual(json.loads(adapter.command([sys.executable,'-c',code],env=dict(os.environ,
+                    DARSHAN_SECURITY_GUARD_LOCK_FD='99999',DARSHAN_SECURITY_GUARD_LOCK_OWNER_PID='1'))),[])
+            finally:os.close(fd)
+
     def test_fixed_staging_identity_refuses_other_hosts_before_commands(self):
         with patch.object(host.os, 'geteuid', return_value=0), \
              patch.object(host.socket, 'gethostname', return_value='other-host'), \
@@ -135,6 +153,7 @@ class GuardBoundaries(unittest.TestCase):
                 return ''
             with patch.object(adapter, 'command', side_effect=command), \
                  patch.object(host, 'read', return_value=b'owned-manifest\n'), \
+                 patch.object(adapter, '_preflight_image_references', return_value={'owned-image':'sha256:'+'a'*64}), \
                  patch.object(adapter, '_environment', return_value={}), \
                  patch.object(adapter, '_storage', return_value={'image_id': 'sha256:' + 'a' * 64}):
                 adapter._stage()

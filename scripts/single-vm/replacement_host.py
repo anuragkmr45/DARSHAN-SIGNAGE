@@ -28,6 +28,8 @@ from preservation import VERSION as PRESERVATION_VERSION, canonical_preservation
 from database_fingerprint import SQL as DATABASE_FINGERPRINT_SQL, validate_and_fingerprint
 
 SITE = 'pxe-drdo-single'
+R2_TRANSACTION = 'replacement-20261211-f3ceb27-r2'
+R2_STATE = Path('/var/lib/darshan/single-vm') / SITE / 'replacement-transactions' / R2_TRANSACTION
 ADDRESS = '192.168.128.74'
 HOSTNAME = 'darshan-cms'
 OLD_RELEASE = '2026-12-02-3e8604b-single-vm'
@@ -143,8 +145,17 @@ class LinuxReplacementHost(ReplacementActuation):
         self.held = False
 
     def command(self, args, *, stdin=None, env=None):
+        environment = dict(os.environ if env is None else env)
+        for name in ('DARSHAN_SECURITY_GUARD_LOCK_FD', 'DARSHAN_SECURITY_GUARD_LOCK_OWNER_PID'):
+            environment.pop(name, None)
+        lock_fd = getattr(self, '_global_lock_fd', None)
+        inherited = ()
+        if self.held and lock_fd is not None:
+            environment['DARSHAN_SECURITY_GUARD_LOCK_FD'] = str(lock_fd)
+            environment['DARSHAN_SECURITY_GUARD_LOCK_OWNER_PID'] = str(os.getpid())
+            inherited = (lock_fd,)
         result = subprocess.run([str(arg) for arg in args], input=stdin, capture_output=True,
-                                env=env, timeout=600)
+                                env=environment, pass_fds=inherited, timeout=600)
         if hasattr(self,'state') and not getattr(self,'read_only_admission',False):
             record={'utc':datetime.datetime.now(datetime.timezone.utc).isoformat(),
                     'argv':[str(x) for x in args], 'exit_code':result.returncode,
@@ -178,6 +189,10 @@ class LinuxReplacementHost(ReplacementActuation):
         model = json.loads((self.input_package / 'SINGLE_VM.json').read_bytes())
         contract = json.loads((self.input_package / 'REPLACEMENT.json').read_bytes())
         require(isinstance(model, dict) and isinstance(contract, dict), 'REPLACEMENT_MODELS_REQUIRED')
+        if contract.get('security_preservation') is not None:
+            require({'security_identity_transfer.py', 'security_identity_transfer.sql',
+                     'security-identity-guard.py', 'deployment/image_archive.py'}.issubset(names),
+                    'SIGNED_SECURITY_PRESERVATION_CLOSURE_REQUIRED')
         require(model.get('installation_scope') == 'fresh-replacement' and model.get('volume_provisioning_mode') == 'require-existing'
                 and model.get('site') == SITE and model.get('address') == ADDRESS and model.get('environment') == 'staging'
                 and model.get('from_release') == OLD_RELEASE, 'SIGNED_STAGING_REPLACEMENT_REQUIRED')
@@ -493,9 +508,23 @@ class LinuxReplacementHost(ReplacementActuation):
         self.valkey_db_index = 0 if parsed.path in ('', '/') else int(parsed.path[1:])
         require(0 <= self.valkey_db_index <= 255 and parsed.port is not None, 'VALKEY_PORT_OR_INDEX_REQUIRED')
         normalized = urlunsplit((parsed.scheme, parsed.netloc, '/' + str(self.valkey_db_index), '', ''))
-        self.valkey_url_file = self.state / 'valkey-url'
+        parent_tx = self.contract.get('supersedes_transaction_id')
+        if parent_tx is not None:
+            require(parent_tx == R2_TRANSACTION and
+                    self.contract.get('security_preservation') == 'retain-existing-security-v1',
+                    'SIGNED_ORIGINAL_R2_BINDING_REQUIRED')
+            # Deterministic signed origin survives a process crash/reopen. The
+            # outer controller/engine separately require its exact active parent
+            # authority before every effect; a secret path is never authority.
+            self.valkey_url_file = R2_STATE / 'valkey-url'
+            require(getattr(self, '_supersession_valkey_url', self.valkey_url_file) == self.valkey_url_file,
+                    'SUPERSESSION_VALKEY_ORIGIN_CHANGED')
+        else:
+            self.valkey_url_file = getattr(self, '_supersession_valkey_url', self.state / 'valkey-url')
         if self.valkey_url_file.exists(): require(read(self.valkey_url_file, private=True).decode() == normalized, 'CAPTURED_VALKEY_URL_CHANGED')
         else:
+            require(parent_tx is None and not hasattr(self, '_supersession_valkey_url'),
+                    'ORIGINAL_SUPERSESSION_VALKEY_BINDING_MISSING')
             require(not getattr(self,'read_only_admission',False), 'ORIGINAL_VALKEY_BINDING_MISSING')
             write(self.valkey_url_file, normalized.encode())
         self.valkey_ca_file = self.old / 'valkey/tls/ca.crt'
@@ -534,7 +563,7 @@ class LinuxReplacementHost(ReplacementActuation):
             # Authenticate existing staged scripts before invoking verification.
             self.command(['openssl', 'dgst', '-sha256', '-verify', '/etc/darshan/trust/release-signing.pem',
                 '-signature', directory / 'ROLE_MANIFEST.sig', directory / 'ROLE_MANIFEST.sha256'])
-            self.command(['bash', '-ec', 'cd "$1"; sha256sum -c ROLE_MANIFEST.sha256; ./verify-role.sh; ./load-images.sh',
+            self.command(['bash', '-ec', 'cd "$1"; sha256sum -c ROLE_MANIFEST.sha256; ./verify-role.sh',
                           'signed-role-stage', directory], env=environment)
         for relative, expected in self.contract['expected_pki_checks'].items():
             require(digest(read(self.old / relative)) == digest(read(self.new / relative)) == expected,
@@ -555,10 +584,45 @@ class LinuxReplacementHost(ReplacementActuation):
             protected_suffixes = ('_VOLUME_NAME', '_PRIVATE_HOST', '_BIND_ADDRESS', '_HOST_PORT',
                                   '_TLS_PORT', '_FILE', '_CA_CERT_PATH')
             protected_names = {'SITE_NAME', 'COMPOSE_PROJECT_NAME', 'POSTGRES_USER', 'POSTGRES_DB',
-                               'MINIO_REGION', 'PRIVATE_ROOT', 'BACKEND_PRIVATE_ROOT'}
+                               'MINIO_REGION', 'PRIVATE_ROOT', 'BACKEND_PRIVATE_ROOT',
+                               'SIGNHEX_DEPLOYMENT_ID', 'SIGNHEX_ENVIRONMENT_NAME', 'SIGNHEX_SERVER_ID', 'NODE_ENV', 'VALKEY_NAMESPACE'}
+            if role == 'backend':
+                selectors = {'SIGNHEX_DEPLOYMENT_ID', 'SIGNHEX_ENVIRONMENT_NAME', 'SIGNHEX_SERVER_ID', 'NODE_ENV', 'VALKEY_NAMESPACE'}
+                selectors.update(key for key in set(old_environment) | set(new_environment)
+                                 if key.startswith(('DEVICE_AUTH_', 'DEVICE_SOCKET_')))
+                require({k: old_environment[k] for k in selectors if k in old_environment} ==
+                        {k: new_environment[k] for k in selectors if k in new_environment},
+                        'STAGED_BACKEND_IDENTITY_SELECTOR_CHANGED')
             for key, value in old_environment.items():
                 if key in protected_names or key.endswith(protected_suffixes):
                     require(new_environment.get(key) == value, 'STAGED_EXISTING_ROLE_SELECTOR_CHANGED:' + key)
+        if self.security_identity_required():
+            self._verify_security_bootstrap_identity()
+            expected_marker = {'schema_version': 1, 'kind': 'DARSHAN_SECURITY_PRESERVATION_REQUIRED',
+                'site': SITE, 'environment': 'staging', 'release': self.model['release'],
+                'from_release': OLD_RELEASE, 'transaction_id': self.contract['transaction_id'],
+                'parent_transaction_id': R2_TRANSACTION,
+                'contract_sha256': digest(read(self.package / 'REPLACEMENT.json'))}
+            require(json_file(self.new / 'backend/SECURITY_IDENTITY_REQUIRED.json') == expected_marker,
+                    'SIGNED_BACKEND_SECURITY_PRESERVATION_MARKER_REQUIRED')
+            for filename in ('security_identity_transfer.py', 'security_identity_transfer.sql', 'security-identity-guard.py'):
+                require(digest(read(self.new / 'backend' / filename)) == digest(read(self.package / filename)),
+                        'BACKEND_SECURITY_PRESERVATION_RUNTIME_MISMATCH:' + filename)
+            installer = read(self.new / 'backend/install.sh').decode()
+            require(all(anchor in installer for anchor in ('--prepare-security-import',
+                    'SECURITY_IDENTITY_REQUIRED.json', 'python3 ./security-identity-guard.py', 'MIGRATIONS_APPLIED')),
+                    'CANONICAL_PRE_BOOTSTRAP_SECURITY_IMPORT_REQUIRED')
+        incoming = self._preflight_image_references()
+        for role, services in (('data', ('postgres', 'minio')), ('valkey', ('valkey',))):
+            expanded = json.loads(self.command(['docker', 'compose', '--env-file', self.new / role / '.env.production',
+                '-f', self.new / role / 'docker-compose.yml', 'config', '--format', 'json'], env=environment))
+            for service in services:
+                selected = self._storage(role, service)
+                require(incoming.get(expanded['services'][service]['image']) == selected['image_id'],
+                        'PERSISTENT_STORAGE_ENGINE_IMAGE_CHANGED_BEFORE_LOAD')
+        for role in ROLES:
+            self.command(['bash', '-ec', 'cd "$1"; exec ./load-images.sh',
+                          'signed-role-load', self.new / role], env=environment)
         for role, services in (('data', ('postgres', 'minio')), ('valkey', ('valkey',))):
             expanded = json.loads(self.command(['docker', 'compose', '--env-file', self.new / role / '.env.production',
                 '-f', self.new / role / 'docker-compose.yml', 'config', '--format', 'json'], env=environment))
@@ -567,16 +631,169 @@ class LinuxReplacementHost(ReplacementActuation):
                 actual_id = self.command(['docker', 'image', 'inspect', expanded['services'][service]['image'], '--format', '{{.Id}}']).strip()
                 require(actual_id == selected['image_id'], 'PERSISTENT_STORAGE_ENGINE_IMAGE_CHANGED')
 
+    def _preflight_image_references(self):
+        # The canonical archive inspector is included unchanged in the signed
+        # replacement closure. Verify every archive's *entire* tag closure before
+        # loading any role, including secondary tags not named by Compose.
+        inspector = self._sealed_module('replacement_image_archive', 'deployment/image_archive.py')
+        incoming = {}
+        for role in ROLES:
+            rows = read(self.new / role / 'images/IMAGE_MANIFEST.tsv').decode().splitlines()
+            require(bool(rows), 'SIGNED_ROLE_IMAGE_MANIFEST_REQUIRED')
+            for row in rows:
+                fields = row.split('\t')
+                require(len(fields) == 6 and Path(fields[0]).name == fields[0] and fields[0].endswith('.tar') and
+                        re.fullmatch(r'sha256:[a-f0-9]{64}', fields[2]) and fields[3:5] == ['amd64', 'linux'] and
+                        re.fullmatch(r'sha256:[a-f0-9]{64}', fields[5]), 'EXACT_SIGNED_IMAGE_METADATA_REQUIRED')
+                reference, image = fields[1:3]
+                require(reference and not any(c.isspace() for c in reference), 'EXACT_SIGNED_IMAGE_REFERENCE_REQUIRED')
+                closure = inspector.inspect_image_archive(self.new / role / 'images' / fields[0], reference,
+                                                           fields[5], expected_native_id=image)
+                require(isinstance(closure, dict) and closure.get(reference) == image,
+                        'SIGNED_IMAGE_REFERENCE_CLOSURE_REQUIRED')
+                for tag, image_id in closure.items():
+                    require(incoming.get(tag, image_id) == image_id, 'CONFLICTING_ARCHIVE_IMAGE_REFERENCE')
+                    incoming[tag] = image_id
+        ids = self.command(['docker', 'image', 'ls', '-aq', '--no-trunc']).split()
+        require(all(re.fullmatch(r'sha256:[a-f0-9]{64}', image) for image in ids), 'EXACT_EXISTING_IMAGE_ID_REQUIRED')
+        rows = json.loads(self.command(['docker', 'image', 'inspect', *sorted(set(ids))])) if ids else []
+        existing = {}
+        for row in rows:
+            require(re.fullmatch(r'sha256:[a-f0-9]{64}', row.get('Id', '')), 'EXACT_EXISTING_IMAGE_ID_REQUIRED')
+            for reference in (row.get('RepoTags') or []) + (row.get('RepoDigests') or []):
+                require(existing.get(reference, row['Id']) == row['Id'], 'AMBIGUOUS_EXISTING_IMAGE_REFERENCE')
+                existing[reference] = row['Id']
+        for reference, image in incoming.items():
+            require(existing.get(reference, image) == image, 'EXISTING_IMAGE_REFERENCE_COLLISION_BEFORE_LOAD')
+        return incoming
+
+    def _verify_security_bootstrap_identity(self):
+        """Preserve the actual paired Backend identity and existing admin login."""
+        old = self._environment('backend')
+        new = self._environment('backend', self.new)
+        names = ('SIGNHEX_DEPLOYMENT_ID', 'SIGNHEX_ENVIRONMENT_NAME', 'SIGNHEX_SERVER_ID', 'NODE_ENV', 'VALKEY_NAMESPACE')
+        require(all(isinstance(old.get(k), str) and old[k] and new.get(k) == old[k] for k in names),
+                'COMPLETE_EXISTING_BACKEND_IDENTITY_SELECTORS_REQUIRED')
+        apis = [row for row in self.containers if row['role'] == 'backend' and row['service'] == 'api']
+        require(len(apis) == 1, 'EXACT_EXISTING_BACKEND_IDENTITY_REQUIRED')
+        actual = self._check_old_container(apis[0])
+        selected = {}
+        for entry in actual.get('Config', {}).get('Env', []):
+            key, separator, value = entry.partition('=')
+            if key in names:
+                require(separator and key not in selected, 'AMBIGUOUS_EXISTING_BACKEND_IDENTITY')
+                selected[key] = value
+        require(selected == {key: old[key] for key in names}, 'EXISTING_BACKEND_RUNTIME_CONFIG_IDENTITY_DRIFT')
+        admin = self._pg_readonly("""SELECT json_build_object('email',u.email,'active',u.is_active,
+            'deleted',u.deleted_at IS NOT NULL,'role',r.name)
+            FROM public.production_bootstrap_states b JOIN public.users u ON u.id=b.admin_user_id
+            JOIN public.roles r ON r.id=u.role_id WHERE b.id='production';""", database='darshan')
+        require(admin.get('active') is True and admin.get('deleted') is False and
+                admin.get('role') == 'SUPER_ADMIN' and isinstance(admin.get('email'), str) and
+                new.get('INITIAL_ADMIN_EMAIL', '').strip().lower() == admin['email'].strip().lower(),
+                'EXISTING_BOOTSTRAP_ADMIN_ACCEPTANCE_IDENTITY_MISMATCH')
+
     def prepare_admin_input(self):
         require(self.package is not None and self.new is not None, 'VERIFIED_PACKAGE_REQUIRED')
         bootstrap = self.new / 'backend/bootstrap-secrets'
         require(not bootstrap.is_symlink(), 'LINKED_BOOTSTRAP_DIRECTORY')
         self.command(['install', '-d', '-m', '0770', '-o', 'root', '-g', 'docker', bootstrap])
-        script = ('set -euo pipefail; package_root=$1; release_root=$2; state=$3; password_file=""; '
+        script = ('set -euo pipefail; package_root=$1; release_root=$2; state=$3; credential_mode=$4; password_file=""; '
                   'source "$package_root/prepare-admin-input.sh"')
         # Keep this terminal attached: all password entry remains local/hidden.
-        result = subprocess.run(['bash', '-c', script, 'replacement-admin', str(self.package), str(self.new), str(self.state)])
+        mode = 'existing' if self.security_identity_required() else 'fresh'
+        result = subprocess.run(['bash', '-c', script, 'replacement-admin', str(self.package), str(self.new), str(self.state), mode])
         require(result.returncode == 0, 'LOCAL_ADMIN_INPUT_REJECTED')
+        return True
+
+    def security_identity_required(self):
+        mode = self.contract.get('security_preservation')
+        if mode is None:
+            return False
+        require(mode == 'retain-existing-security-v1' and
+                self.contract.get('supersedes_transaction_id') == R2_TRANSACTION and
+                self.contract.get('authorization', {}).get('preserve_pairing_security_records') is True,
+                'EXPLICIT_PAIRING_SECURITY_PRESERVATION_CONTRACT_REQUIRED')
+        return True
+
+    def _security_inputs(self):
+        require(self.security_identity_required(), 'SECURITY_PRESERVATION_NOT_ADMITTED')
+        b = self._locked_effect()
+        self._preserved()
+        witness_path = Path('/etc/darshan/sites') / SITE / 'ordinary-authority/ordinary-witness.json'
+        witness = json_file(witness_path)
+        require(witness == {key: b['ordinary_authority'][key] for key in
+                            ('version', 'deployment_id', 'generation', 'epoch')},
+                'SECURITY_EXTERNAL_ORDINARY_WITNESS_CHANGED')
+        context = {'site': SITE, 'environment': 'staging', 'parent_transaction_id': R2_TRANSACTION,
+            'transaction_id': self.contract['transaction_id'], 'from_release': OLD_RELEASE,
+            'to_release': self.model['release'], 'old_database_oid': b['old_database_oid'],
+            'source_schema_sha256': b['database_fingerprint']['schema_sha256'],
+            'new_role_manifest_sha256': digest(read(self.new / 'backend/ROLE_MANIFEST.sha256')),
+            'ordinary_witness': {key: witness[key] for key in ('deployment_id', 'generation', 'epoch')}}
+        module = self._sealed_module('replacement_security_identity', 'security_identity_transfer.py')
+        module.validate_context(context)
+        bounds = self.contract.get('security_transfer_bounds')
+        module.validate_bounds(bounds)
+        return module, context, bounds
+
+    def capture_pairing_security(self):
+        """Read-only security export after quiescence, before original DB rename."""
+        from legacy_import import immutable_record
+        module, context, bounds = self._security_inputs()
+        b = self._bound()
+        fingerprint = validate_and_fingerprint(self._pg_readonly(DATABASE_FINGERPRINT_SQL, database='darshan'),
+            expected_database='darshan', expected_owner=self.contract['expected_database_owner'],
+            expected_oid=b['old_database_oid'])
+        require_same(b['database_fingerprint'], fingerprint)
+        packet = self.state / 'security-identity.packet.json'
+        receipt_path = self.state / 'security-export-receipt.json'
+        if receipt_path.exists() or receipt_path.is_symlink():
+            receipt = json_file(receipt_path, private=True)
+            module.recheck_source_security(self._psql, database=self.contract['application_database'],
+                context=context, bounds=bounds, packet_path=packet, packet_sha256=receipt['packet_sha256'])
+        else:
+            require(not packet.exists() and not packet.is_symlink(), 'ORPHAN_SECURITY_EXPORT_REQUIRES_REVIEW')
+            result = module.export_security_identity(self._psql, database=self.contract['application_database'],
+                context=context, bounds=bounds, output_path=packet)
+            receipt = {'schema_version': 1, 'kind': 'SECURITY_EXPORT_BOUND_TO_REPLACEMENT',
+                'identity': {'transaction_id': self.contract['transaction_id'], 'site': SITE,
+                    'from_release': OLD_RELEASE, 'to_release': self.model['release'],
+                    'contract_sha256': digest(read(self.package / 'REPLACEMENT.json'))},
+                'context_sha256': module.digest(context), 'packet_sha256': result['packet_sha256'],
+                'rows_sha256': result['rows_sha256'], 'row_counts': result['row_counts']}
+        self._validate_security_export(module, context, bounds, receipt)
+        immutable_record(self.state / 'security-context.json', context)
+        immutable_record(receipt_path, receipt)
+        return receipt
+
+    def _validate_security_export(self, module, context, bounds, receipt):
+        identity = {'transaction_id': self.contract['transaction_id'], 'site': SITE,
+            'from_release': OLD_RELEASE, 'to_release': self.model['release'],
+            'contract_sha256': digest(read(self.package / 'REPLACEMENT.json'))}
+        require(isinstance(receipt, dict) and set(receipt) == {'schema_version', 'kind', 'identity',
+            'context_sha256', 'packet_sha256', 'rows_sha256', 'row_counts'} and
+            type(receipt.get('schema_version')) is int and receipt['schema_version'] == 1 and
+            receipt.get('kind') == 'SECURITY_EXPORT_BOUND_TO_REPLACEMENT' and receipt.get('identity') == identity and
+            receipt.get('context_sha256') == module.digest(context), 'SECURITY_EXPORT_CONTEXT_CHANGED')
+        packet = module.read_packet(self.state / 'security-identity.packet.json', receipt['packet_sha256'], context, bounds)
+        require(receipt.get('rows_sha256') == packet['projected_rows_sha256'] and
+                isinstance(receipt.get('row_counts'), dict) and
+                set(receipt['row_counts']) == set(module.TABLE_COLUMNS) and
+                all(type(n) is int and n >= 0 for n in receipt['row_counts'].values()) and
+                receipt['row_counts'] == {name: len(rows) for name, rows in packet['rows'].items()},
+                'SECURITY_EXPORT_NATIVE_PACKET_RECEIPT_CHANGED')
+        return True
+
+    def recheck_pairing_security_before_retirement(self):
+        from legacy_import import immutable_record
+        module, context, bounds = self._security_inputs()
+        receipt = json_file(self.state / 'security-export-receipt.json', private=True)
+        self._validate_security_export(module, context, bounds, receipt)
+        result = module.recheck_source_security(self._psql, database=self.contract['application_database'],
+            context=context, bounds=bounds, packet_path=self.state / 'security-identity.packet.json',
+            packet_sha256=receipt['packet_sha256'])
+        immutable_record(self.state / 'security-source-recheck.json', result)
         return True
 
     def capture_preservation(self, *, observe_only=False):
@@ -771,15 +988,58 @@ class LinuxReplacementHost(ReplacementActuation):
         return {'active_child_bootstrap_provenance':receipt,'original_signed_package_modified':False}
 
     @contextmanager
+    def borrow_global_lock(self, owner):
+        """New-release preparation shares the exact fixed-site lock already held.
+
+        No second flock or unlocked flag override is exposed to a CLI. Both
+        adapters are trusted fixed-site instances constructed by the controller;
+        borrowing never releases the owner's lock or grants effects by itself.
+        """
+        require(isinstance(owner, LinuxReplacementHost) and owner is not self and
+                owner.held is True and self.held is False and
+                type(getattr(owner, '_global_lock_fd', None)) is int and
+                owner.model.get('site') == self.model.get('site') == SITE and
+                owner.model.get('from_release') == self.model.get('from_release') == OLD_RELEASE,
+                'EXACT_HELD_SITE_LOCK_REQUIRED')
+        self.held = True
+        self._global_lock_fd = owner._global_lock_fd
+        try:
+            yield
+        finally:
+            del self._global_lock_fd
+            self.held = False
+
+    def reuse_supersession_bindings(self, owner, baseline):
+        """Reuse the original exact protected URL, not a relocated secret copy."""
+        require(self.held and owner.held and isinstance(owner, LinuxReplacementHost) and
+                self.state != owner.state and self.contract.get('security_preservation') == 'retain-existing-security-v1',
+                'LOCKED_SECURITY_PRESERVING_SUPERSESSION_REQUIRED')
+        path = owner.state / 'valkey-url'
+        if self.contract.get('supersedes_transaction_id') is not None:
+            require(self.contract['supersedes_transaction_id'] == R2_TRANSACTION and owner.state == R2_STATE,
+                    'CANONICAL_ORIGINAL_R2_STATE_REQUIRED')
+        require(baseline.get('valkey_url_file') == str(path) and owner.valkey_url_file == path,
+                'CANONICAL_ORIGINAL_VALKEY_BINDING_REQUIRED')
+        # read(private=True) validates ownership, links and mode. _bind_valkey_url
+        # then compares these exact bytes to the normalized existing role secret.
+        read(path, private=True)
+        self._supersession_valkey_url = path
+        return True
+
+    @contextmanager
     def global_lock(self):
         require(not self.held, 'GLOBAL_LOCK_ALREADY_HELD')
         fd = os.open('/var/lock/darshan-single-vm-' + SITE + '.lock', os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
         try:
             info = os.fstat(fd)
-            require(stat.S_ISREG(info.st_mode) and info.st_uid == 0 and info.st_nlink == 1, 'UNSAFE_GLOBAL_LOCK')
+            require(stat.S_ISREG(info.st_mode) and info.st_uid == 0 and info.st_nlink == 1 and
+                    not info.st_mode & 0o077, 'UNSAFE_GLOBAL_LOCK')
             fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB); self.held = True
+            self._global_lock_fd = fd
             yield
         finally:
+            if getattr(self, '_global_lock_fd', None) == fd:
+                del self._global_lock_fd
             self.held = False; os.close(fd)
 
     def install_persistent_unit_guard(self):

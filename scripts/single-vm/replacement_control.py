@@ -23,7 +23,7 @@ from single_vm_update import verify_package
 from legacy_import import CHILD_NAME, EXTENSION_NAME, import_continuation, load_extension
 
 
-def open_controller(package, manifest):
+def open_controller(package, manifest, *, resolve_active=True):
     host_module.staging_identity()
     package = Path(package).absolute()
     verify_package(package, manifest)
@@ -66,6 +66,11 @@ def open_controller(package, manifest):
     identity={'transaction_id':tx,'site':host_module.SITE,'from_release':host_module.OLD_RELEASE,
               'to_release':release,'contract_sha256':hashlib.sha256((package/'REPLACEMENT.json').read_bytes()).hexdigest()}
     engine=ReplacementTransaction(state/'journal.json',identity,adapter,StatePublisher(Path('/'),tx))
+    if not resolve_active:
+        # Used only by the signed cross-release supersession adapter. The raw
+        # failed parent is inspected/locked, never selected for runtime effects.
+        adapter.active_journal_path = engine.path
+        return engine, adapter
     return active_controller(engine),adapter
 
 
@@ -125,6 +130,7 @@ def validate_bootstrap_admission(state, package):
     host_module.require(adapter.state==state and adapter.package==package and
                         package==state/('package-'+raw['manifest_sha256']),'CANONICAL_SEALED_BOOTSTRAP_REQUIRED')
     record=engine._load()
+    engine._require_effect_authority(record)
     host_module.require(record['phase']=='BOOTSTRAP_FRESH_ROLES_STARTED' and
                         record['database_mutation_started'] is True and
                         record['database_split']=={'old_oid':raw['old_oid'],'new_oid':raw['new_oid']} and

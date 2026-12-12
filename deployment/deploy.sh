@@ -122,7 +122,14 @@ try:
   require(stat.S_ISDIR(info.st_mode) or (stat.S_ISREG(info.st_mode) and info.st_nlink==1),'SPECIAL_SEALED_ENTRY')
   if stat.S_ISREG(info.st_mode):sealed.add(file.relative_to(target).as_posix())
  require(sealed==set(entries)|excluded,'SEALED_PACKAGE_CLOSURE_MISMATCH')
- argv=[sys.executable,'-I','-B',str(target/'runtime/deployment/main.py'),'--package',str(target),'--expected-manifest-sha256',a.expected_manifest_sha256,'--trust-anchor',str(key),'--trust-anchor-sha256',a.trust_anchor_sha256,'--operation',a.operation,*rest]
+ # A signed staging-test delivery is not ordinary operation admission. Route
+ # it through its stricter collection gate only AFTER sealing the full closure;
+ # a user flag or unsigned file cannot choose a different execution engine.
+ controller='runtime/deployment/main.py'
+ if 'site/staging-candidate.json' in entries:
+  controller='runtime/deployment/staging_candidate.py'
+  require(controller in entries and 'runtime/deployment/contract/staging_candidate.py' in entries,'STAGING_CANDIDATE_CONTROLLER_CLOSURE_REQUIRED')
+ argv=[sys.executable,'-I','-B',str(target/controller),'--package',str(target),'--expected-manifest-sha256',a.expected_manifest_sha256,'--trust-anchor',str(key),'--trust-anchor-sha256',a.trust_anchor_sha256,'--operation',a.operation,*rest]
  os.execv(sys.executable,argv)
 except Exception as error:
  reason=str(error) if isinstance(error,RuntimeError) else type(error).__name__

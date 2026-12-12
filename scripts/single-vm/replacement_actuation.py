@@ -172,6 +172,9 @@ class ReplacementActuation:
             short = item['name'].removeprefix('darshan-' + self.site + '-').rsplit('-', 1)[0]
             if short not in STORAGE:
                 self._required(not self._check_old_container(item)['State']['Running'], 'APPLICATION_STILL_RUNNING')
+        if getattr(self, 'security_identity_required', lambda: False)():
+            self._required(self.recheck_pairing_security_before_retirement() is True,
+                           'PAIRING_SECURITY_SOURCE_CHANGED_BEFORE_RETIREMENT')
         text = self._psql(self._read_protected(self.package / 'reinitialize-application-database.sql').decode(), variables={
             'app_db': self.contract['application_database'], 'retired_db': self.contract['retired_database'],
             'expected_old_oid': b['old_database_oid'], 'expected_owner': self.contract['expected_database_owner']})
@@ -216,9 +219,21 @@ class ReplacementActuation:
         contract = {'reset_approved': True, 'expected_host': b['valkey_host'], 'expected_port': b['valkey_port'],
                     'expected_ip': b['valkey_ip'], 'approved_db_index': b['valkey_db_index'],
                     'ca_file': b['valkey_ca_file'], 'ca_sha256': b['valkey_ca_sha256']}
+        preserve_security = getattr(self, 'security_identity_required', lambda: False)()
+        if preserve_security:
+            old_environment = self._environment('backend')
+            new_environment = self._environment('backend', self.new)
+            namespace = self.contract.get('preserve_socket_auth_namespace')
+            maximum = self.contract.get('security_cache_max_keys')
+            self._required(isinstance(namespace, str) and namespace and
+                old_environment.get('VALKEY_NAMESPACE') == new_environment.get('VALKEY_NAMESPACE') == namespace and
+                type(maximum) is int and maximum > 0, 'APPROVED_EXISTING_SOCKET_AUTH_CACHE_SCOPE_REQUIRED')
+            contract.update(preserve_socket_auth_namespace=namespace, security_cache_max_keys=maximum)
         path = self.state / 'valkey-reset-contract.json'
         self._save_protected(path, json.dumps(contract).encode())
         module = self._load_module('replacement_cache_reset', 'reset-application-valkey.py')
+        if preserve_security:
+            return module.reset_application_cache_preserving_socket_auth(path, url_file)
         return module.reset_application_cache(path, url_file)
 
     def bootstrap_fresh_roles(self):

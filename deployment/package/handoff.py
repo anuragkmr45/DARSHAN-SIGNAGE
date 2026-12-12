@@ -146,14 +146,15 @@ RUNTIME_ENGINE_FILES = frozenset((
     'preservation.py', 'recover-old-cms.sh', 'reinitialize-application-database.sql', 'render-rollback-entry.py',
     'replacement_actuation.py', 'replacement_admission.py',
     'replacement_control.py', 'replacement_host.py', 'replacement_transaction.py', 'reset-application-valkey.py',
+    'security_identity_transfer.py', 'security_identity_transfer.sql', 'security-identity-guard.py',
     'restore-retired-application-database.sql', 'single_vm_update.py', 'start-replacement.sh',
     'update_metadata.py', 'validate-admin-input.py', 'verify-package.sh'))
 
 
 RUNTIME_LINUX_FILES = frozenset((
-    'deployment/__init__.py', 'deployment/main.py', 'deployment/linux.py', 'deployment/image_archive.py', 'deployment/continuation.py',
+    'deployment/__init__.py', 'deployment/main.py', 'deployment/linux.py', 'deployment/image_archive.py', 'deployment/continuation.py', 'deployment/r2_supersession.py', 'deployment/staging_candidate.py',
     CAPABILITY_SOURCE, 'deployment/contract/__init__.py', 'deployment/contract/site.py',
-    'deployment/contract/trust.py', 'deployment/discovery/__init__.py', 'deployment/discovery/inventory.py',
+    'deployment/contract/trust.py', 'deployment/contract/staging_candidate.py', 'deployment/discovery/__init__.py', 'deployment/discovery/inventory.py',
     'deployment/discovery/admission.py', 'deployment/offline/prerequisites.py',
     'deployment/recovery/__init__.py', 'deployment/recovery/crypto.py', 'deployment/recovery/evidence.py',
     'deployment/recovery/preflight.py', 'deployment/recovery/forward.py'))
@@ -1192,6 +1193,9 @@ def generate(validated, destination, signing_key):
 
 
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] in ('candidate-plan', 'candidate-validate', 'candidate-generate'):
+        from deployment.package.staging_candidate import main as candidate_main
+        return candidate_main(sys.argv[1:])
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('command', choices=('plan', 'validate', 'generate'))
     parser.add_argument('--config', required=True, type=pathlib.Path)

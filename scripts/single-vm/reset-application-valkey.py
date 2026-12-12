@@ -170,7 +170,9 @@ class _TLSResp:
                 reason=raw.decode('ascii','ignore').removeprefix('ERR ')
                 allowed={'CACHE_SNAPSHOT_MAX_KEYS_EXCEEDED','CACHE_SNAPSHOT_MAX_PAYLOAD_EXCEEDED',
                     'CACHE_NATIVE_TYPE_NOT_SUPPORTED','CACHE_TARGET_CONFLICT','CACHE_TARGET_UNEXPECTED_KEY',
-                    'CACHE_RESTORE_READBACK_FAILED'}
+                    'CACHE_RESTORE_READBACK_FAILED','SECURITY_CACHE_MAX_KEYS_EXCEEDED',
+                    'SECURITY_REPLAY_KEY_SHAPE_INVALID','SECURITY_REPLAY_VALUE_OR_TTL_INVALID',
+                    'SECURITY_REPLAY_READBACK_FAILED'}
                 raise CacheResetRefused(reason if reason in allowed else 'CACHE_COMMAND_REFUSED')
             if marker==b'+':return raw
             require(marker in (b':',b'$',b'*') and re.fullmatch(rb'-?[0-9]{1,19}',raw),'INVALID_RESP_REPLY')
@@ -210,6 +212,102 @@ def reset_application_cache(contract_path, url_file_path):
                 'other_database_indexes_reset': False}
     except (OSError, ssl.SSLError, UnicodeError):
         # Never surface server text, input URL, username or password in errors.
+        raise CacheResetRefused('STRICT_TLS_OR_CACHE_CONNECTION_FAILED') from None
+    finally:
+        if connection is not None:
+            connection.close()
+
+
+# Source protocol: darshan-server/src/realtime/device-socket-replay.ts,
+# buildDeviceSocketReplayKey + ValkeyDeviceSocketReplayStore.storeNonce:
+# `${VALKEY_NAMESPACE}:device-socket-auth-replay:v1:${sha256}` => string '1', PX.
+# Validate every security-looking key before the first DEL. No security key is
+# rewritten, expired, restored, or given a renewed lifetime by this operation.
+_PRESERVE_SOCKET_AUTH_LUA = r'''
+local namespace=ARGV[1];local maximum=tonumber(ARGV[2])
+if redis.call('DBSIZE')>maximum then return redis.error_reply('SECURITY_CACHE_MAX_KEYS_EXCEEDED') end
+local keys=redis.call('KEYS','*')
+if #keys>maximum then return redis.error_reply('SECURITY_CACHE_MAX_KEYS_EXCEEDED') end
+local prefix=namespace..':device-socket-auth-replay:v1:'
+local application={};local security={};local allowed={}
+local function now()
+  local t=redis.call('TIME');return tonumber(t[1])*1000+math.floor(tonumber(t[2])/1000)
+end
+for _,key in ipairs(keys) do
+  if string.find(key,'device-socket-auth-replay',1,true) then
+    local suffix=string.sub(key,#prefix+1)
+    if string.sub(key,1,#prefix)~=prefix or #suffix~=64 or
+       not string.match(suffix,'^[0-9a-f]+$') then
+      return redis.error_reply('SECURITY_REPLAY_KEY_SHAPE_INVALID')
+    end
+    local kind=redis.call('TYPE',key).ok
+    local expiry=redis.call('PEXPIRETIME',key)
+    if kind~='string' or redis.call('GET',key)~='1' or expiry<=now() then
+      return redis.error_reply('SECURITY_REPLAY_VALUE_OR_TTL_INVALID')
+    end
+    security[#security+1]={key,expiry};allowed[key]=expiry
+  else application[#application+1]=key end
+end
+-- All shape/type/value/expiry and enumeration-bound checks precede mutation.
+local deleted=0
+for _,key in ipairs(application) do deleted=deleted+redis.call('DEL',key) end
+local preserved=0;local expired=0
+for _,entry in ipairs(security) do
+  local key=entry[1];local expiry=entry[2];local kind=redis.call('TYPE',key).ok
+  if kind=='none' and expiry<=now() then expired=expired+1
+  elseif kind=='string' and redis.call('GET',key)=='1' and redis.call('PEXPIRETIME',key)==expiry then
+    preserved=preserved+1
+  else return redis.error_reply('SECURITY_REPLAY_READBACK_FAILED') end
+end
+local after=redis.call('KEYS','*')
+for _,key in ipairs(after) do
+  if not allowed[key] or redis.call('TYPE',key).ok~='string' or redis.call('GET',key)~='1' or
+     redis.call('PEXPIRETIME',key)~=allowed[key] then
+    return redis.error_reply('SECURITY_REPLAY_READBACK_FAILED')
+  end
+end
+if #after~=preserved or redis.call('DBSIZE')~=#after then
+  return redis.error_reply('SECURITY_REPLAY_READBACK_FAILED')
+end
+return {#keys,#application,#security,deleted,preserved,expired,#after}
+'''
+
+
+def reset_application_cache_preserving_socket_auth(contract_path, url_file_path):
+    """Reset application/job keys, preserving exact live socket replay history.
+
+    security_cache_max_keys bounds ALL keys in the selected index, not only the
+    retained security subset. Missing/foreign/malformed replay authority refuses
+    before deleting application keys. Namespace equality with actual old/new
+    Backend configuration and image/container ownership remain caller guards.
+    """
+    inputs = validate_inputs(contract_path, url_file_path)
+    contract = inputs[0]
+    namespace, maximum = contract.get('preserve_socket_auth_namespace'), contract.get('security_cache_max_keys')
+    require(isinstance(namespace, str) and re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9:._-]{0,127}', namespace) and
+            'device-socket-auth-replay' not in namespace, 'EXPLICIT_SOCKET_AUTH_NAMESPACE_REQUIRED')
+    require(type(maximum) is int and 1 <= maximum <= 2147483647, 'EXPLICIT_SECURITY_CACHE_KEY_BOUND_REQUIRED')
+    connection = None
+    try:
+        connection = _connected(inputs)
+        result = connection.binary_command('EVAL', _PRESERVE_SOCKET_AUTH_LUA, 0, namespace, maximum, maximum=512)
+        require(isinstance(result, list) and len(result) == 7 and
+                all(type(value) is int and 0 <= value <= maximum for value in result),
+                'SECURITY_REPLAY_READBACK_FAILED')
+        before, applications, security, deleted, preserved, expired, after = result
+        require(before == applications + security and deleted <= applications and
+                security == preserved + expired and after == preserved, 'SECURITY_REPLAY_READBACK_FAILED')
+        return {'status': 'PASS', 'scope': 'APPROVED_DATABASE_INDEX_APPLICATION_KEYS_ONLY',
+            'database': inputs[3], 'before_keys': before, 'before_application_keys': applications,
+            'before_security_keys': security, 'deleted_application_keys': deleted,
+            'preserved_security_keys': preserved, 'naturally_expired_security_keys': expired,
+            'after_keys': after, 'after_application_keys': 0,
+            'socket_auth_replay_preserved': True, 'security_values_unchanged': True,
+            'absolute_security_expiry_unchanged': True, 'strict_tls_hostname_validation': True,
+            'security_namespace_sha256': hashlib.sha256(namespace.encode()).hexdigest(),
+            'reset_script_sha256': hashlib.sha256(_PRESERVE_SOCKET_AUTH_LUA.encode()).hexdigest(),
+            'other_database_indexes_reset': False}
+    except (OSError, ssl.SSLError, UnicodeError):
         raise CacheResetRefused('STRICT_TLS_OR_CACHE_CONNECTION_FAILED') from None
     finally:
         if connection is not None:

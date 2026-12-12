@@ -162,6 +162,29 @@ def load_extension(binding,*,state,identity,package):
  require_same(parse(protected_read(state/'preservation.json')),{k:baseline[k] for k in LEGACY_KEYS})
  return value
 
+def locked_readmission(engine,*,policy_raw,policy_signature,external_public_key,expected_policy_hash,expected_key_fingerprint,expected_package_key_fingerprint,now=None):
+ """Reuse the exact legacy observation contract while the caller holds both locks."""
+ require(re.fullmatch('[a-f0-9]{64}',expected_package_key_fingerprint or '') is not None,'INDEPENDENT_ORIGINAL_PACKAGE_PIN_REQUIRED')
+ host=engine.host;state=Path(host.state).absolute()
+ require(engine.path==state/'journal.json','ORIGINAL_PARENT_JOURNAL_REQUIRED')
+ require(re.fullmatch('[a-f0-9]{64}',getattr(host,'controller_manifest_sha256','')) is not None,'VERIFIED_OUTER_CONTROLLER_MANIFEST_REQUIRED')
+ require(host.held,'GLOBAL_IMPORT_LOCK_REQUIRED')
+ engine.publisher._select(engine.site)
+ originals={'journal':protected_read(engine.path),'preservation':protected_read(state/'preservation.json'),'metadata':protected_read(engine.publisher.record)}
+ metadata=engine.publisher.status(engine.site)
+ metadata['actual_modes']={key:engine.publisher._read(path)[1] for key,path in engine.publisher.targets.items()}
+ snapshot=host.observe_legacy_import()
+ plan=plan_import(package=host.package,original_blobs=originals,current_snapshot=snapshot,current_metadata=metadata,policy_raw=policy_raw,policy_signature=policy_signature,external_public_key=external_public_key,expected_policy_hash=expected_policy_hash,expected_key_fingerprint=expected_key_fingerprint,expected_package_key_fingerprint=expected_package_key_fingerprint,now=now)
+ require(plan['identity']==engine.identity,'IMPORT_ENGINE_IDENTITY_CHANGED')
+ # Bind all original raw bytes, including the original metadata record, without
+ # changing the publisher's durable preparation/recovery protocol.
+ value={'schema_version':1,'kind':'LEGACY_PRE_FENCE_OBSERVATION_EXTENSION','identity':dict(engine.identity),'original_hashes':plan['original_hashes'],'controller_manifest_sha256':host.controller_manifest_sha256,'implementation_sha256':implementation_hashes(),'policy_sha256':expected_policy_hash,'policy_authority_sha256':expected_key_fingerprint,'package_authority_sha256':expected_package_key_fingerprint,'authorization_ref':plan['authorization_ref'],'policy_raw_base64':base64.b64encode(policy_raw).decode(),'policy_signature_base64':base64.b64encode(policy_signature).decode(),'policy_public_key_base64':base64.b64encode(external_public_key).decode(),'complete_snapshot':canonical_preservation(snapshot),'complete_snapshot_sha256':complete_digest(snapshot),'newly_bound_observations':sorted(ADDED_KEYS),'historical_added_field_values':'UNKNOWN_NOT_CLAIMED','runtime_actions_enabled':False,'scope':'LOCKED_READMISSION_OBSERVATIONS_ONLY'}
+ value.update({'original_'+name+'_base64':base64.b64encode(blob).decode() for name,blob in originals.items()})
+ binding=immutable_record(state/EXTENSION_NAME,value)
+ load_extension(binding,state=state,identity=engine.identity,package=host.package)
+ host.legacy_import_binding=binding
+ return {'legacy_import':binding,'complete_snapshot':value['complete_snapshot']}
+
 def import_continuation(engine,*,policy_raw,policy_signature,external_public_key,expected_policy_hash,expected_key_fingerprint,expected_package_key_fingerprint,now=None):
  """The engine holds both existing locks before observing or admitting state.
 
@@ -173,20 +196,5 @@ def import_continuation(engine,*,policy_raw,policy_signature,external_public_key
  require(engine.path==state/'journal.json','ORIGINAL_PARENT_JOURNAL_REQUIRED')
  require(re.fullmatch('[a-f0-9]{64}',getattr(host,'controller_manifest_sha256','')) is not None,'VERIFIED_OUTER_CONTROLLER_MANIFEST_REQUIRED')
  def admission():
-  require(host.held,'GLOBAL_IMPORT_LOCK_REQUIRED')
-  engine.publisher._select(engine.site)
-  originals={'journal':protected_read(engine.path),'preservation':protected_read(state/'preservation.json'),'metadata':protected_read(engine.publisher.record)}
-  metadata=engine.publisher.status(engine.site)
-  metadata['actual_modes']={key:engine.publisher._read(path)[1] for key,path in engine.publisher.targets.items()}
-  snapshot=host.observe_legacy_import()
-  plan=plan_import(package=host.package,original_blobs=originals,current_snapshot=snapshot,current_metadata=metadata,policy_raw=policy_raw,policy_signature=policy_signature,external_public_key=external_public_key,expected_policy_hash=expected_policy_hash,expected_key_fingerprint=expected_key_fingerprint,expected_package_key_fingerprint=expected_package_key_fingerprint,now=now)
-  require(plan['identity']==engine.identity,'IMPORT_ENGINE_IDENTITY_CHANGED')
-  # Bind all original raw bytes, including the original metadata record, without
-  # changing the publisher's durable preparation/recovery protocol.
-  value={'schema_version':1,'kind':'LEGACY_PRE_FENCE_OBSERVATION_EXTENSION','identity':dict(engine.identity),'original_hashes':plan['original_hashes'],'controller_manifest_sha256':host.controller_manifest_sha256,'implementation_sha256':implementation_hashes(),'policy_sha256':expected_policy_hash,'policy_authority_sha256':expected_key_fingerprint,'package_authority_sha256':expected_package_key_fingerprint,'authorization_ref':plan['authorization_ref'],'policy_raw_base64':base64.b64encode(policy_raw).decode(),'policy_signature_base64':base64.b64encode(policy_signature).decode(),'policy_public_key_base64':base64.b64encode(external_public_key).decode(),'complete_snapshot':canonical_preservation(snapshot),'complete_snapshot_sha256':complete_digest(snapshot),'newly_bound_observations':sorted(ADDED_KEYS),'historical_added_field_values':'UNKNOWN_NOT_CLAIMED','runtime_actions_enabled':False,'scope':'LOCKED_READMISSION_OBSERVATIONS_ONLY'}
-  value.update({'original_'+name+'_base64':base64.b64encode(blob).decode() for name,blob in originals.items()})
-  binding=immutable_record(state/EXTENSION_NAME,value)
-  load_extension(binding,state=state,identity=engine.identity,package=host.package)
-  host.legacy_import_binding=binding
-  return binding
+  return locked_readmission(engine,policy_raw=policy_raw,policy_signature=policy_signature,external_public_key=external_public_key,expected_policy_hash=expected_policy_hash,expected_key_fingerprint=expected_key_fingerprint,expected_package_key_fingerprint=expected_package_key_fingerprint,now=now)['legacy_import']
  return engine.fork_pre_fence_continuation(state/CHILD_NAME,admission=admission)

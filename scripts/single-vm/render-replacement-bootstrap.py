@@ -14,6 +14,15 @@ def render(source):
     # Recheck actual created storage-container policies immediately before any
     # Backend INSTALL/migration work; the initial check precedes storage start.
     body=body.replace(start,start+'python3 ./replacement_host.py check-bootstrap-admission --state "$state" --package "$package_root"\n',1)
+    anchor='backend_state="$(run_role backend ./deployment-state.sh status)"\n'
+    if body.count(anchor)!=2:raise ValueError('CANONICAL_BACKEND_STATE_ANCHORS_CHANGED')
+    # The signed role marker makes ordinary install continuation require its
+    # native restore guard. This first call performs migrations only; it cannot
+    # bootstrap/start a service or skip the actual security restore/readback.
+    body=body.replace(anchor,'''if [[ -e "$release_root/backend/SECURITY_IDENTITY_REQUIRED.json" || -L "$release_root/backend/SECURITY_IDENTITY_REQUIRED.json" ]]; then
+  run_role backend ./install.sh --prepare-security-import
+fi
+'''+anchor,1)
     header='''#!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
