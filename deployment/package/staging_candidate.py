@@ -274,7 +274,7 @@ def local_safety(path, source, helper, installer, key):
 
 
 def windows_delivery(base, value, descriptor, installer, installer_hash, bundle):
-    fields(value, ('configTemplate', 'runtimeManifest'))
+    fields(value, ('configTemplate', 'runtimeManifest'), ('localAdmission',))
     template_path, runtime_path = (pinned_path(base, value[x]) for x in ('configTemplate', 'runtimeManifest'))
     template, runtime = h.read_json(template_path), h.read_json(runtime_path)
     fields(runtime, ('schemaVersion', 'fullInstallerSha256', 'architecture', 'files', 'uninstallerSha256'))
@@ -300,8 +300,142 @@ def windows_delivery(base, value, descriptor, installer, installer_hash, bundle)
         h.scan_public_evidence(path)
     ca = h.regular(bundle / 'production/backend/certs/transport-ca.crt')
     h.require(h.digest(ca) == descriptor['tls']['ca_sha256'], 'CANDIDATE_WINDOWS_CA_BYTES_MISMATCH')
-    return {'windows/config.template.json': template_path, 'windows/runtime-manifest.json': runtime_path,
-            'windows/transport-ca.crt': ca}, template
+    assets = {'windows/config.template.json': template_path, 'windows/runtime-manifest.json': runtime_path,
+              'windows/transport-ca.crt': ca}
+    if 'localAdmission' in value:
+        assets.update(windows_local_admission(base, value['localAdmission'], descriptor, runtime,
+                                             installer.name, template_path, assets))
+    return assets, template
+
+
+def windows_local_admission(base, value, descriptor, runtime, installer_name, template_path, reserved):
+    # Release capabilities are signed here. SID, roots, native reports and tasks
+    # can only be discovered by the native helper on the actual target.
+    fields(value, ('siteDescriptor', 'deploymentDescriptor', 'policy', 'assets'))
+    site_path, deployment_path, policy_path = (pinned_path(base, value[x]) for x in
+        ('siteDescriptor', 'deploymentDescriptor', 'policy'))
+    site = validate_site_descriptor(h.read_json(site_path))
+    h.require({k: v for k, v in site.items() if k != 'policy'} ==
+              {k: v for k, v in descriptor.items() if k != 'policy'},
+              'CANDIDATE_WINDOWS_SITE_BODY_MISMATCH')
+    permitted = {'fresh', 'update', 'resume', 'recover', 'verify'}
+    h.require(set(site['policy']['allowed_actions']) <= permitted and
+              {'verify'} <= set(site['policy']['allowed_actions']) and
+              site['policy']['valid_from'] == descriptor['policy']['valid_from'] and
+              site['policy']['valid_until'] == descriptor['policy']['valid_until'],
+              'CANDIDATE_WINDOWS_EXPLICIT_POLICY_REQUIRED')
+    deployment, policy = h.read_json(deployment_path), h.read_json(policy_path)
+    fields(deployment, ('schema_version', 'site_descriptor', 'site', 'environment', 'release',
+                        'profile', 'runtime', 'local_admission_policy'))
+    h.require(type(deployment['schema_version']) is int and deployment['schema_version'] == 1 and
+              deployment['site_descriptor'] == 'windows/site-descriptor.json' and
+              deployment['local_admission_policy'] == 'windows/local-admission-policy.json' and
+              all(deployment[k] == descriptor[k] for k in ('site', 'environment', 'release')),
+              'CANDIDATE_WINDOWS_DESCRIPTOR_CONTEXT_REQUIRED')
+    fields(deployment['profile'], ('schema', 'compatible_from_schemas', 'config_template', 'transport_ca_asset'))
+    compatible = deployment['profile']['compatible_from_schemas']
+    h.require(isinstance(deployment['profile']['schema'], str) and
+              re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,127}', deployment['profile']['schema']) and
+              isinstance(compatible, list) and all(isinstance(x, str) and
+                  re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,127}', x) for x in compatible) and
+              len(set(compatible)) == len(compatible) and
+              deployment['profile']['config_template'] == 'windows/config.template.json' and
+              deployment['profile']['transport_ca_asset'] == 'windows/transport-ca.crt',
+              'CANDIDATE_WINDOWS_STATIC_ASSET_PATHS_REQUIRED')
+    fields(deployment['runtime'], ('installer', 'files', 'uninstaller_sha256'))
+    h.require(deployment['runtime'] == {'installer': 'windows/' + installer_name,
+              'files': runtime['files'], 'uninstaller_sha256': runtime['uninstallerSha256']},
+              'CANDIDATE_WINDOWS_RUNTIME_DESCRIPTOR_CHANGED')
+    fields(policy, ('schema_version', 'kind', 'site', 'environment', 'release', 'driver',
+        'profile_layout', 'profile_schema_rule', 'allowed_operations', 'supported_os', 'predecessors',
+        'candidate_uninstaller', 'fresh_cached_installers', 'transport_expectations', 'task_policy'))
+    h.require(type(policy['schema_version']) is int and policy['schema_version'] == 1 and
+              policy['kind'] == 'DARSHAN_WINDOWS_LOCAL_ADMISSION_V1' and
+              all(policy[k] == descriptor[k] for k in ('site', 'environment', 'release')) and
+              policy['driver'] == 'owned-user-nsis-v2' and
+              policy['profile_layout'] == 'electron-userdata-v1' and
+              policy['profile_schema_rule'] == 'PAIRED_NATIVE_JSON_V1' and
+              policy['task_policy'] == 'REQUIRE_PRODUCT_TASKS_ABSENT',
+              'CANDIDATE_WINDOWS_LOCAL_POLICY_CONTEXT_REQUIRED')
+    transport = policy['transport_expectations']
+    fields(transport, ('compatibility_generation', 'maximum_age_seconds'), ('server_release_id',))
+    h.require(type(transport['compatibility_generation']) is int and 1 <= transport['compatibility_generation'] <= 2147483647 and
+              type(transport['maximum_age_seconds']) is int and 1 <= transport['maximum_age_seconds'] <= 120 and
+              ('server_release_id' not in transport or transport['server_release_id'] == descriptor['release']),
+              'CANDIDATE_WINDOWS_SIGNED_TRANSPORT_EXPECTATIONS_REQUIRED')
+    operations = policy['allowed_operations']
+    h.require(isinstance(operations, list) and bool(operations) and len(set(operations)) == len(operations) and
+              set(operations) <= {'fresh', 'update'} and set(operations) <= set(site['policy']['allowed_actions']),
+              'CANDIDATE_WINDOWS_LOCAL_OPERATIONS_REQUIRED')
+    fields(policy['supported_os'], ('minimum_inclusive', 'maximum_exclusive', 'minimum_dotnet_release'))
+    h.require(all(isinstance(policy['supported_os'][k], str) and
+                  re.fullmatch(r'[0-9]+(?:\.[0-9]+){1,3}', policy['supported_os'][k]) for k in
+                  ('minimum_inclusive', 'maximum_exclusive')) and
+              type(policy['supported_os']['minimum_dotnet_release']) is int and
+              394802 <= policy['supported_os']['minimum_dotnet_release'] <= 2147483647,
+              'CANDIDATE_WINDOWS_EXPLICIT_OS_BOUNDS_REQUIRED')
+    def version(value):
+        parts = tuple(int(x) for x in value.split('.'))
+        h.require(all(0 <= x <= 2147483647 for x in parts), 'CANDIDATE_WINDOWS_EXPLICIT_OS_BOUNDS_REQUIRED')
+        return parts + (0,) * (4 - len(parts))
+    h.require(version(policy['supported_os']['minimum_inclusive']) <
+              version(policy['supported_os']['maximum_exclusive']),
+              'CANDIDATE_WINDOWS_EXPLICIT_OS_BOUNDS_REQUIRED')
+    h.require(isinstance(value['assets'], dict), 'CANDIDATE_WINDOWS_LOCAL_ASSET_MAP_REQUIRED')
+    assets = {str(h.safe_relative(name)): pinned_path(base, path) for name, path in value['assets'].items()}
+    h.require(all(name.startswith('windows/') for name in assets) and
+              len({name.casefold() for name in assets}) == len(assets) and
+              not {name.casefold() for name in assets} &
+                  {name.casefold() for name in (*reserved, 'windows/site-descriptor.json',
+                    'windows/deployment.json', 'windows/local-admission-policy.json')},
+              'CANDIDATE_WINDOWS_LOCAL_ASSET_COLLISION')
+    required = {policy['candidate_uninstaller']}
+    h.require(policy['candidate_uninstaller'] in assets and
+              h.digest(assets[policy['candidate_uninstaller']]) == runtime['uninstallerSha256'],
+              'CANDIDATE_WINDOWS_UNINSTALLER_BYTES_REQUIRED')
+    predecessors = policy['predecessors']
+    h.require(isinstance(predecessors, list) and len(predecessors) <= 8 and
+              ('update' not in operations or bool(predecessors)),
+              'CANDIDATE_WINDOWS_APPROVED_PREDECESSORS_REQUIRED')
+    releases = set()
+    for predecessor in predecessors:
+        fields(predecessor, ('release', 'retained_installer', 'runtime_files',
+                            'original_uninstaller_sha256', 'profile_schema'))
+        release = predecessor['release']
+        h.require(isinstance(release, str) and re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,127}', release) and
+                  release != descriptor['release'] and release not in releases and
+                  predecessor['retained_installer'] in assets and
+                  h.file_prefix(assets[predecessor['retained_installer']]) == b'MZ' and
+                  isinstance(predecessor['original_uninstaller_sha256'], str) and
+                  h.HASH.fullmatch(predecessor['original_uninstaller_sha256']) and
+                  predecessor['profile_schema'] == deployment['profile']['schema'] and
+                  predecessor['profile_schema'] in deployment['profile']['compatible_from_schemas'],
+                  'CANDIDATE_WINDOWS_PREDECESSOR_CONTEXT_REQUIRED')
+        releases.add(release); required.add(predecessor['retained_installer'])
+        mapping = predecessor['runtime_files']
+        h.require(isinstance(mapping, dict) and len(mapping) > 3 and
+                  {'DARSHAN-Player.exe', 'resources/app.asar', 'resources/native/windows-cache-read-guard.exe'} <= set(mapping) and
+                  len({name.casefold() for name in mapping}) == len(mapping),
+                  'CANDIDATE_WINDOWS_PREDECESSOR_RUNTIME_REQUIRED')
+        for name, pin in mapping.items():
+            h.safe_relative(name)
+            h.require(isinstance(pin, str) and h.HASH.fullmatch(pin), 'CANDIDATE_WINDOWS_PREDECESSOR_RUNTIME_REQUIRED')
+    cached = policy['fresh_cached_installers']
+    h.require(isinstance(cached, list) and 1 <= len(cached) <= 16 and
+              all(isinstance(x, str) for x in cached) and len({x.casefold() for x in cached}) == len(cached),
+              'CANDIDATE_WINDOWS_CACHE_CAPABILITY_REQUIRED')
+    for name in cached:
+        if name == 'ABSENT':
+            continue
+        h.require(name in assets and h.file_prefix(assets[name]) == b'MZ',
+                  'CANDIDATE_WINDOWS_CACHE_CAPABILITY_REQUIRED')
+        required.add(name)
+    h.require(set(assets) == required, 'CANDIDATE_WINDOWS_UNDECLARED_LOCAL_ASSET')
+    for path in (site_path, deployment_path, policy_path):
+        h.scan_public_evidence(path)
+    assets.update({'windows/site-descriptor.json': site_path, 'windows/deployment.json': deployment_path,
+                   'windows/local-admission-policy.json': policy_path})
+    return assets
 
 
 def prerequisites(path, descriptor, bundle):
@@ -585,7 +719,9 @@ def generate(value, destination, signing_key):
             'mandatoryTargetChecks': {name: NOT_RUN for name in h.GATES},
             'mutationAuthority': 'EXACT_R2_SUPERSESSION_REQUIRES_LOCKED_TARGET_READMISSION' if value['supersession'] else
                                  'REQUIRES_NEW_VERIFIED_OPERATION_CONTRACT',
-            'windowsMutationAuthority': 'NOT_INCLUDED_TARGET_PLAN_AND_ADMISSION_REQUIRED',
+            'windowsMutationAuthority': 'SIGNED_RELEASE_POLICY_REQUIRES_NATIVE_LOCAL_ADMISSION' if
+                'windows/local-admission-policy.json' in value['windowsAssets'] else
+                'NOT_INCLUDED_TARGET_PLAN_AND_ADMISSION_REQUIRED',
             'runtimeBundlePath': 'runtime/bundle', 'candidateContract': CONTRACT_PATH,
             'runtimeFiles': {'runtime/' + name: digest for name, digest in value['bindings']['runtimeFiles'].items()},
             'semanticMapping': value['bindings']['semanticMapping'], 'targetNetworkPolicy': 'deny', 'automaticDowngrade': False,

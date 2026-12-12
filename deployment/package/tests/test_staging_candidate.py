@@ -557,3 +557,126 @@ class R2SupersessionProducer(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class LocalWindowsDelivery(unittest.TestCase):
+    """Signed release policy fixtures; never local-machine acceptance."""
+    @classmethod
+    def setUpClass(cls):
+        cls.temporary = tempfile.TemporaryDirectory(prefix='SIMULATED-local-release-delivery-')
+        cls.f = Fixture(Path(cls.temporary.name))
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.temporary.cleanup()
+
+    def setUp(self):
+        f = self.f
+        self.site = h.read_json(f.descriptor_path)
+        self.site['policy']['allowed_actions'] = ['fresh', 'update', 'resume', 'recover', 'verify']
+        self.site['policy']['authorization_refs'] = {x: 'fixture-only:' + x for x in self.site['policy']['allowed_actions']}
+        self.site['policy'].pop('reset_scope', None)
+        self.linux = copy.deepcopy(self.site)
+        self.linux['policy']['allowed_actions'] = ['status', 'verify', 'resume', 'recover']
+        self.linux['policy']['authorization_refs'] = {x: 'fixture-only:' + x for x in self.linux['policy']['allowed_actions']}
+        self.runtime = {'files': f.windows_files,
+                        'uninstallerSha256': h.digest(f.windows_assets['windows/candidate-uninstaller.exe'])}
+        self.descriptor = {'schema_version': 1, 'site_descriptor': 'windows/site-descriptor.json',
+            **{k: self.site[k] for k in ('site', 'environment', 'release')},
+            'profile': {'schema': 'fixture-profile-v1', 'compatible_from_schemas': ['fixture-profile-v1'],
+                        'config_template': 'windows/config.template.json', 'transport_ca_asset': 'windows/transport-ca.crt'},
+            'runtime': {'installer': 'windows/' + f.installer.name, 'files': f.windows_files,
+                        'uninstaller_sha256': self.runtime['uninstallerSha256']},
+            'local_admission_policy': 'windows/local-admission-policy.json'}
+        self.policy = {'schema_version': 1, 'kind': 'DARSHAN_WINDOWS_LOCAL_ADMISSION_V1',
+            **{k: self.site[k] for k in ('site', 'environment', 'release')},
+            'driver': 'owned-user-nsis-v2', 'profile_layout': 'electron-userdata-v1',
+            'profile_schema_rule': 'PAIRED_NATIVE_JSON_V1', 'allowed_operations': ['fresh', 'update'],
+            'supported_os': {'minimum_inclusive': '10.0.19045', 'maximum_exclusive': '11.0',
+                             'minimum_dotnet_release': 394802},
+            'predecessors': [{'release': 'fixture-old-release', 'retained_installer': 'windows/retained-setup.exe',
+                'runtime_files': dict(f.windows_files, **{'resources/fixture.dat': 'c' * 64}), 'original_uninstaller_sha256': 'b' * 64,
+                'profile_schema': 'fixture-profile-v1'}],
+            'candidate_uninstaller': 'windows/candidate-uninstaller.exe', 'fresh_cached_installers': ['ABSENT'],
+            'transport_expectations': {'compatibility_generation': 1, 'maximum_age_seconds': 60,
+                                       'server_release_id': self.site['release']},
+            'task_policy': 'REQUIRE_PRODUCT_TASKS_ABSENT'}
+        self.value = {'siteDescriptor': str(f.root/'local-site.json'),
+                      'deploymentDescriptor': str(f.root/'local-deployment.json'),
+                      'policy': str(f.root/'local-policy.json'),
+                      'assets': {name: str(f.windows_assets[name]) for name in
+                                 ('windows/candidate-uninstaller.exe', 'windows/retained-setup.exe')}}
+
+    def call(self):
+        write(Path(self.value['siteDescriptor']), self.site)
+        write(Path(self.value['deploymentDescriptor']), self.descriptor)
+        write(Path(self.value['policy']), self.policy)
+        return candidate.windows_local_admission(self.f.root, self.value, self.linux, self.runtime,
+            self.f.installer.name, self.f.windows_assets['windows/config.template.json'],
+            {'windows/config.template.json': self.f.windows_assets['windows/config.template.json'],
+             'windows/transport-ca.crt': self.f.bundle / 'production/backend/certs/transport-ca.crt'})
+
+    def test_separate_windows_policy_preserves_site_body_and_has_no_target_facts(self):
+        self.assertEqual(set(self.call()), {'windows/site-descriptor.json', 'windows/deployment.json',
+            'windows/local-admission-policy.json', 'windows/candidate-uninstaller.exe', 'windows/retained-setup.exe'})
+        self.assertNotIn('sid', self.policy)
+        self.assertEqual(self.linux['policy']['allowed_actions'], ['status', 'verify', 'resume', 'recover'])
+
+    def test_machine_facts_legacy_report_or_qa_scope_are_not_release_capabilities(self):
+        for key in ('sid', 'machine', 'profile_root', 'report_sha256'):
+            with self.subTest(key=key):
+                self.policy[key] = 'invented'
+                with self.assertRaises(ValueError): self.call()
+                del self.policy[key]
+        self.descriptor['recovery_report'] = 'windows/old-report.json'
+        with self.assertRaises(ValueError): self.call()
+
+    def test_endpoint_or_time_or_reset_policy_drift_refused(self):
+        original = copy.deepcopy(self.site)
+        for change in ('body', 'time', 'reset'):
+            self.site = copy.deepcopy(original)
+            if change == 'body': self.site['release'] = 'other-release'
+            elif change == 'time': self.site['policy']['valid_until'] = '2026-12-17T00:00:00Z'
+            else:
+                self.site['policy']['allowed_actions'].append('reset')
+                self.site['policy']['authorization_refs']['reset'] = 'fixture-only:reset'
+                self.site['policy']['reset_scope'] = {'database':'darshan','cache':{'kind':'database','index':0},
+                    'preserve_volumes':True,'preserve_authority':True}
+            with self.subTest(change=change), self.assertRaises(ValueError): self.call()
+
+    def test_runtime_unknown_assets_and_unapproved_predecessor_refused(self):
+        original = copy.deepcopy(self.policy)
+        self.descriptor['runtime']['files'] = dict(self.f.windows_files, unknown='f'*64)
+        with self.assertRaises(ValueError): self.call()
+        self.descriptor['runtime']['files'] = self.f.windows_files
+        self.policy['predecessors'] = []
+        with self.assertRaises(ValueError): self.call()
+        self.policy = original
+        self.value['assets']['windows/extra.exe'] = str(self.f.installer)
+        with self.assertRaises(ValueError): self.call()
+
+    def test_transport_bounds_and_task_capability_remain_strict(self):
+        self.policy['transport_expectations']['maximum_age_seconds'] = 121
+        with self.assertRaises(ValueError): self.call()
+        self.policy['transport_expectations']['maximum_age_seconds'] = 60
+        self.policy['task_policy'] = 'IGNORE_TASKS'
+        with self.assertRaises(ValueError): self.call()
+
+    def test_native_policy_count_case_and_integer_limits_match(self):
+        original = copy.deepcopy(self.policy)
+        mutations = [
+            lambda p: p.update(predecessors=[dict(p['predecessors'][0], release='old-' + str(i)) for i in range(9)]),
+            lambda p: p.update(fresh_cached_installers=['ABSENT'] * 17),
+            lambda p: p.update(fresh_cached_installers=['ABSENT', 'absent']),
+            lambda p: p['transport_expectations'].update(compatibility_generation=2147483648),
+            lambda p: p['supported_os'].update(minimum_dotnet_release=2147483648),
+            lambda p: p['supported_os'].update(maximum_exclusive='2147483648.0'),
+            lambda p: p['predecessors'][0].update(runtime_files={k:v for k,v in self.f.windows_files.items()
+                if k in ('DARSHAN-Player.exe','resources/app.asar','resources/native/windows-cache-read-guard.exe')})]
+        for mutation in mutations:
+            self.policy = copy.deepcopy(original); mutation(self.policy)
+            with self.subTest(policy=self.policy), self.assertRaises(ValueError): self.call()
+
+    def test_inspection_only_site_profile_layout_not_shipped_as_mutation_capability(self):
+        self.policy['profile_layout'] = 'canonical-site-v1'
+        with self.assertRaises(ValueError): self.call()
