@@ -1,0 +1,9 @@
+{
+  "status": "PASS",
+  "scope": "actual signed publication/bootstrap/manifest/signature readback; no target effects",
+  "policySha256": "944a5697b03954b6ad054859762ee8a7db80be10165c48371d97769363577783",
+  "wrongManifestRejected": true,
+  "tamperedPayloadRejected": true,
+  "publicEntryExpectedNonRootStop": "LOCAL_SUDO_REQUIRED",
+  "actualTargetExecution": "NOT RUN"
+}

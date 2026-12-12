@@ -1,0 +1,36 @@
+{
+  "status": "PASS",
+  "allPhysicalImageArchives": 25,
+  "allSuppliedSignedRoleArchives": 7,
+  "originalWindowsInstallerReused": true,
+  "archives": [
+    {
+      "name": "pxe-drdo-single-2026-12-12-580acf7-staging-patch-backend.tgz",
+      "sha256": "2f99c4840b1d0e1404d8e160b4af57babc49cb5583ddc6293f02336803c05a47"
+    },
+    {
+      "name": "pxe-drdo-single-2026-12-12-580acf7-staging-patch-cms.tgz",
+      "sha256": "909acac3b3d99eeb6b978295f6efd5644ca9b7b3a3223d8d8af4b1c8023850cf"
+    },
+    {
+      "name": "pxe-drdo-single-2026-12-12-580acf7-staging-patch-data.tgz",
+      "sha256": "90094e83387ca491e258873f02cb059c0c6b2f3c9d68d914dd88cb517751ced0"
+    },
+    {
+      "name": "pxe-drdo-single-2026-12-12-580acf7-staging-patch-media.tgz",
+      "sha256": "4ed250604b9e2d09a53d8cda3068416440190603554aaf83413ca9fd0a857240"
+    },
+    {
+      "name": "pxe-drdo-single-2026-12-12-580acf7-staging-patch-observability.tgz",
+      "sha256": "47cfc49f3c0fd265ad43c14c7c81d03f438c92ba6fca1b7183a250643dcf1b5a"
+    },
+    {
+      "name": "pxe-drdo-single-2026-12-12-580acf7-staging-patch-recovery.tgz",
+      "sha256": "9106fbd08e1a0dff4fa7e62eeb158df7a8768e9e9bc40eae6f0d4ad8c03333ef"
+    },
+    {
+      "name": "pxe-drdo-single-2026-12-12-580acf7-staging-patch-valkey.tgz",
+      "sha256": "05460764dc637b2044eb44c9f7d6beb8c9e7945c778b6e1148c9e6190972abda"
+    }
+  ]
+}

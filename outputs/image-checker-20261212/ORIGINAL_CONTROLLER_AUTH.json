@@ -1,0 +1,9 @@
+{
+  "status": "PASS",
+  "scope": "actual isolated new correction loader authenticates and loads unchanged original controller/complete payload/R2 policy; no target state or effects",
+  "originalOuterManifest": "b99f0e1d6d79d97e06dfa58660d0882bd55234c664a111f501ca546fb696cc95",
+  "originalNestedManifest": "2738ef6e9b38f738a8cdf61102209217f7ed38abfc9a88080b9b0f8f7c1fea1b",
+  "transaction": "replacement-20261212-580acf7-r2-successor",
+  "legacyImplementationEntries": 8,
+  "runtimeChanged": false
+}

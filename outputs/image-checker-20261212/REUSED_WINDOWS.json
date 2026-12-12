@@ -1,0 +1,7 @@
+{
+  "status": "PASS",
+  "path": "/home/hexmon/Downloads/DARSHAN-pxe-drdo-SINGLE-VM-2026-12-12-580acf7-STAGING-PATCH-FDE-v1/windows/DARSHAN-Player-2026-12-12-580acf7-staging-patch-windows-x64.exe",
+  "sha256": "d8718669f7b6b1d2c743517f7a176d794e2b36a1ebc6c7acaa430f4a6fe84209",
+  "rebuilt": false,
+  "sourceByteChanges": false
+}

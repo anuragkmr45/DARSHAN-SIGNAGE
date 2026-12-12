@@ -1,5 +1,51 @@
 # Unified deployment — implementation and acceptance status
 
+## Image checker correction — 12 December 2026
+
+Source fix/correction protocol: `4210e903e6167bd8121b607d3deed7ec74d8d8d6`. Existing FDE-v1 handoff,
+all application images/role archives and Windows EXE remain unchanged. The three
+reproduced errors were retained-repository source labels after retagging, legacy
+BuildKit attestation manifests treated as runnable layers, and omitted non-native
+attestation descriptors incorrectly treated as unknown runnable manifests.
+Native/index/config pins, all blob/layer digests/sizes/diff-IDs, exact closure,
+foreign-layer restrictions and active tag/collision checks remain enforced.
+
+The old signed protocol does **not** admit an arbitrary checker-file replacement:
+outer/nested manifests, the immutable import extension and child parent-policy
+binding remain pinned. The new explicitly signed dependency-correction entry
+reuses the unchanged original controller/engine and overrides only its separately
+authenticated read-only inspector dependency. It does not patch global classes,
+signed source files, implementation maps or existing immutable records. A separate
+immutable audit receipt saves the exact pre-continuation child journal bytes and
+old/new checker hashes. Only the exact `SUPERSESSION_PREPARING` successor is admitted;
+all actual no-effect, metadata/fence, identity, ownership and preservation checks
+must revalidate under original locks. Other phases/uncertain effects STOP.
+
+| Check | Status | Scope |
+|---|---|---|
+| Supplied image metadata | PASS | 13 unique actual images, 25 role occurrences |
+| Supplied file/signature closure | PASS | All 25 physical image files and seven FDE-v1 role TGZ files match signed hashes |
+| Existing Windows EXE | PASS | Unchanged d8718669f7b6b1d2c743517f7a176d794e2b36a1ebc6c7acaa430f4a6fe84209; not rebuilt |
+| Focused checks | PASS | 24 checker/correction tests, including unsafe state, sidecars, source tamper, and cached-module shadowing |
+| Original supersession suite | PASS | Nine existing tests; original engine unchanged |
+| Continuation effects | SIMULATED | Exact transaction name and starting phase, real private journals/locks/metadata, injected host/DB effects through COMMITTED; parent retained and ended Media not restarted |
+| Native host dependency | PASS | Real frozen LinuxReplacementHost protected reader/signed membership + actual NGINX archive, bounded root container, network disabled |
+| Original controller loader | PASS | Actual complete original signed closure/R2 bindings loaded in isolated process, eight old implementation files unchanged, no target effects |
+| Signed publication | PASS | Exact closure/signatures/bootstrap, wrong manifest and tampered payload refused; non-root public entry correctly BLOCKED |
+| Staging verify/apply/playback | NOT RUN | Explicit operator boundary: no staging operations here |
+
+Signed correction folder (50,441 bytes): `/home/hexmon/Downloads/DARSHAN-IMAGE-CHECKER-CORRECTION-20261212-v1`.
+Manifest: `39c56374e685cd45949b0cef24b71ea1d0ff6619a5514dca4889f58193fb0867`.
+Bootstrap: `ecb138196d29147e34876730a4fe18069ef4e3a77399d3a56c6c27fd29f26081`.
+Use it **alongside** the existing official FDE-v1 folder; it is not another full
+handoff and does not require retransfer of EXE/images. The root-owned original
+expanded working folder remains the input. See correction README for exact
+verify/apply commands and STOP conditions; verify is not activation authority.
+All original migration/recovery/activation guards and previous acceptance limits
+remain. Target admission/activation is pending. No deployment, push or ZIP.
+Evidence: `outputs/image-checker-20261212/FINAL_RECEIPT.json`. Original failures
+and failed fixture/harness attempts remain; no historical Live reliability claim.
+
 ## Official FDE handoff — operator selection, 12 December 2026
 
 Use the complete expanded folder as the standard FDE handoff:

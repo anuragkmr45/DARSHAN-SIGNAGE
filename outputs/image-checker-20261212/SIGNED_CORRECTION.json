@@ -1,0 +1,16 @@
+{
+  "status": "PASS",
+  "folder": "/home/hexmon/Downloads/DARSHAN-IMAGE-CHECKER-CORRECTION-20261212-v1",
+  "bytes": 50441,
+  "manifestSHA256": "39c56374e685cd45949b0cef24b71ea1d0ff6619a5514dca4889f58193fb0867",
+  "bootstrapSHA256": "ecb138196d29147e34876730a4fe18069ef4e3a77399d3a56c6c27fd29f26081",
+  "checkerSHA256": "95f2472ae0dccd47d5ca3e982c4abf5d4f9e9f9a3a32a0ed42e470db074bcf51",
+  "runnerSHA256": "73ad7d626c8ed3b032cc4423e3034b818a670d5f1f2d80d0993a9d4d6a57b029",
+  "sourceCommit": "4210e903e6167bd8121b607d3deed7ec74d8d8d6",
+  "originalHandoffPreserved": true,
+  "originalRecordsModified": false,
+  "applicationImagesRebuilt": false,
+  "windowsRebuilt": false,
+  "targetAcceptance": "NOT RUN",
+  "productionActivation": false
+}

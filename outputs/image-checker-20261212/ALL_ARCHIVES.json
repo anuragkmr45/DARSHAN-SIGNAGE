@@ -1,0 +1,233 @@
+{
+  "status": "PASS",
+  "uniqueImages": 13,
+  "roleArchiveOccurrences": 25,
+  "results": [
+    {
+      "role": "backend",
+      "archive": "darshan-server-2026-12-11-a2e5305-staging.tar",
+      "reference": "darshan-server:2026-12-11-a2e5305-staging",
+      "native": "sha256:8d6a6154e4607fdd17b5c4c722a1c3a7fcf91c39f7f26eb9a03eb68107fd1ee5",
+      "config": "sha256:aa1810c1adce0d098b823dba956b8e634ecce0b3f4c7cfe8008c7b99cc2db892",
+      "before": "PASS",
+      "after": "PASS"
+    },
+    {
+      "role": "backend",
+      "archive": "prom-node-exporter-v1.9.1.tar",
+      "reference": "prom/node-exporter:v1.9.1",
+      "native": "sha256:d00a542e409ee618a4edc67da14dd48c5da66726bbd5537ab2af9c1dfc442c8a",
+      "config": "sha256:255ec253085fb105696533b31864a5e3b64f1f1e2147b5ec368100cbf3ec9b80",
+      "before": "PASS",
+      "after": "PASS"
+    },
+    {
+      "role": "backend",
+      "archive": "nginx-1.27-alpine.tar",
+      "reference": "nginx:1.27-alpine",
+      "native": "sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10",
+      "config": "sha256:6769dc3a703c719c1d2756bda113659be28ae16cf0da58dd5fd823d6b9a050ea",
+      "before": "UNSUPPORTED_OCI_LAYER_COMPRESSION_OR_FOREIGN_LAYER",
+      "after": "PASS"
+    },
+    {
+      "role": "cms",
+      "archive": "nginx-1.27-alpine.tar",
+      "reference": "nginx:1.27-alpine",
+      "native": "sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10",
+      "config": "sha256:6769dc3a703c719c1d2756bda113659be28ae16cf0da58dd5fd823d6b9a050ea",
+      "before": "UNSUPPORTED_OCI_LAYER_COMPRESSION_OR_FOREIGN_LAYER",
+      "after": "PASS"
+    },
+    {
+      "role": "cms",
+      "archive": "prom-node-exporter-v1.9.1.tar",
+      "reference": "prom/node-exporter:v1.9.1",
+      "native": "sha256:d00a542e409ee618a4edc67da14dd48c5da66726bbd5537ab2af9c1dfc442c8a",
+      "config": "sha256:255ec253085fb105696533b31864a5e3b64f1f1e2147b5ec368100cbf3ec9b80",
+      "before": "PASS",
+      "after": "PASS"
+    },
+    {
+      "role": "cms",
+      "archive": "nginx-nginx-prometheus-exporter-1.4.2.tar",
+      "reference": "nginx/nginx-prometheus-exporter:1.4.2",
+      "native": "sha256:6edfb73afd11f2d83ea4e8007f5068c3ffaa38078a6b0ad1339e5bd2f637aacd",
+      "config": "sha256:bc9545437d2a54622ca826119ed7f495ab9b662729b727d099f8ef47a00872e6",
+      "before": "MISSING_NATIVE_OR_UNKNOWN_OCI_MANIFEST",
+      "after": "PASS"
+    },
+    {
+      "role": "data",
+      "archive": "darshan-retained-postgres-aae6554de426.tar",
+      "reference": "darshan-retained-postgres:aae6554de426",
+      "native": "sha256:aae6554de426ae1990f1a939ff183a0299146cf7142a6f4c379c3357af9cc2d8",
+      "config": "sha256:2a4caaf0fc726d8323fb979c8b1acf2e807c3f9ba55e5f720e3a543fa853e998",
+      "before": "HIDDEN_OCI_DISTRIBUTION_SOURCE_REFUSED",
+      "after": "PASS"
+    },
+    {
+      "role": "data",
+      "archive": "darshan-retained-minio-bfd38b976f36.tar",
+      "reference": "darshan-retained-minio:bfd38b976f36",
+      "native": "sha256:bfd38b976f36680ac25c4b69fa059493f188e03d5d971502a434fefb4c0479d3",
+      "config": "sha256:ec85b7b7710d60708f7ebdc94ba948f2389e9e77af8e19a398a9d26479f1e1cc",
+      "before": "PASS",
+      "after": "PASS"
+    },
+    {
+      "role": "data",
+      "archive": "prom-node-exporter-v1.9.1.tar",
+      "reference": "prom/node-exporter:v1.9.1",
+      "native": "sha256:d00a542e409ee618a4edc67da14dd48c5da66726bbd5537ab2af9c1dfc442c8a",
+      "config": "sha256:255ec253085fb105696533b31864a5e3b64f1f1e2147b5ec368100cbf3ec9b80",
+      "before": "PASS",
+      "after": "PASS"
+    },
+    {
+      "role": "data",
+      "archive": "quay.io-prometheuscommunity-postgres-exporter-v0.15.0.tar",
+      "reference": "quay.io/prometheuscommunity/postgres-exporter:v0.15.0",
+      "native": "sha256:386b12d19eab2a37d7cd8ca8b4c7491cc7a830d9581f49af6c98a393da9605e6",
+      "config": "sha256:7d5355bcdf04d228744876e7035303abbf8ebbd0f7ee1f121882526c88c3f2e0",
+      "before": "PASS",
+      "after": "PASS"
+    },
+    {
+      "role": "data",
+      "archive": "nginx-1.27-alpine.tar",
+      "reference": "nginx:1.27-alpine",
+      "native": "sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10",
+      "config": "sha256:6769dc3a703c719c1d2756bda113659be28ae16cf0da58dd5fd823d6b9a050ea",
+      "before": "UNSUPPORTED_OCI_LAYER_COMPRESSION_OR_FOREIGN_LAYER",
+      "after": "PASS"
+    },
+    {
+      "role": "data",
+      "archive": "darshan-simple-backup-2026-12-11-a2e5305-single-vm.tar",
+      "reference": "darshan-simple-backup:2026-12-11-a2e5305-single-vm",
+      "native": "sha256:fb99eeb69afff3159eb6328fd34e83eb193e629a88a53c43af587b4892f5bddc",
+      "config": "sha256:7b88ea199a9dae6eff5ce8f4eff1492704dd2adc3835d7be6723c35f9522b3c8",
+      "before": "PASS",
+      "after": "PASS"
+    },
+    {
+      "role": "media",
+      "archive": "darshan-media-2026-12-11-a2e5305-single-vm.tar",
+      "reference": "darshan-media:2026-12-11-a2e5305-single-vm",
+      "native": "sha256:f51a0bfc746d96553339991e2d23d93da5746897e666d27108533ad74ffbf5b1",
+      "config": "sha256:6a02e4b2b17f366a0d8f346a340a045de76f03f3813758f132a2463c195063d9",
+      "before": "PASS",
+      "after": "PASS"
+    },
+    {
+      "role": "media",
+      "archive": "prom-node-exporter-v1.9.1.tar",
+      "reference": "prom/node-exporter:v1.9.1",
+      "native": "sha256:d00a542e409ee618a4edc67da14dd48c5da66726bbd5537ab2af9c1dfc442c8a",
+      "config": "sha256:255ec253085fb105696533b31864a5e3b64f1f1e2147b5ec368100cbf3ec9b80",
+      "before": "PASS",
+      "after": "PASS"
+    },
+    {
+      "role": "media",
+      "archive": "nginx-1.27-alpine.tar",
+      "reference": "nginx:1.27-alpine",
+      "native": "sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10",
+      "config": "sha256:6769dc3a703c719c1d2756bda113659be28ae16cf0da58dd5fd823d6b9a050ea",
+      "before": "UNSUPPORTED_OCI_LAYER_COMPRESSION_OR_FOREIGN_LAYER",
+      "after": "PASS"
+    },
+    {
+      "role": "observability",
+      "archive": "prom-prometheus-v3.3.1.tar",
+      "reference": "prom/prometheus:v3.3.1",
+      "native": "sha256:e2b8aa62b64855956e3ec1e18b4f9387fb6203174a4471936f4662f437f04405",
+      "config": "sha256:9e2e6fea3ab44f3681f298f51d07b89f5a4282685d09e6f12580e66e9155b455",
+      "before": "PASS",
+      "after": "PASS"
+    },
+    {
+      "role": "observability",
+      "archive": "prom-alertmanager-v0.28.1.tar",
+      "reference": "prom/alertmanager:v0.28.1",
+      "native": "sha256:27c475db5fb156cab31d5c18a4251ac7ed567746a2483ff264516437a39b15ba",
+      "config": "sha256:91c01b3cec9b5b3071454a5bf13814e64127ed1601b9afd3b932559945fc9a5e",
+      "before": "PASS",
+      "after": "PASS"
+    },
+    {
+      "role": "observability",
+      "archive": "grafana-grafana-12.0.2.tar",
+      "reference": "grafana/grafana:12.0.2",
+      "native": "sha256:b5b59bfc7561634c2d7b136c4543d702ebcc94a3da477f21ff26f89ffd4214fa",
+      "config": "sha256:4f2ba943b1dee49a450bc9ea4de00ce511ec6cfaf27565dd32b21480317bfd06",
+      "before": "PASS",
+      "after": "PASS"
+    },
+    {
+      "role": "observability",
+      "archive": "prom-node-exporter-v1.9.1.tar",
+      "reference": "prom/node-exporter:v1.9.1",
+      "native": "sha256:d00a542e409ee618a4edc67da14dd48c5da66726bbd5537ab2af9c1dfc442c8a",
+      "config": "sha256:255ec253085fb105696533b31864a5e3b64f1f1e2147b5ec368100cbf3ec9b80",
+      "before": "PASS",
+      "after": "PASS"
+    },
+    {
+      "role": "observability",
+      "archive": "nginx-1.27-alpine.tar",
+      "reference": "nginx:1.27-alpine",
+      "native": "sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10",
+      "config": "sha256:6769dc3a703c719c1d2756bda113659be28ae16cf0da58dd5fd823d6b9a050ea",
+      "before": "UNSUPPORTED_OCI_LAYER_COMPRESSION_OR_FOREIGN_LAYER",
+      "after": "PASS"
+    },
+    {
+      "role": "recovery",
+      "archive": "darshan-server-2026-12-11-a2e5305-staging.tar",
+      "reference": "darshan-server:2026-12-11-a2e5305-staging",
+      "native": "sha256:8d6a6154e4607fdd17b5c4c722a1c3a7fcf91c39f7f26eb9a03eb68107fd1ee5",
+      "config": "sha256:aa1810c1adce0d098b823dba956b8e634ecce0b3f4c7cfe8008c7b99cc2db892",
+      "before": "PASS",
+      "after": "PASS"
+    },
+    {
+      "role": "recovery",
+      "archive": "darshan-simple-backup-2026-12-11-a2e5305-single-vm.tar",
+      "reference": "darshan-simple-backup:2026-12-11-a2e5305-single-vm",
+      "native": "sha256:fb99eeb69afff3159eb6328fd34e83eb193e629a88a53c43af587b4892f5bddc",
+      "config": "sha256:7b88ea199a9dae6eff5ce8f4eff1492704dd2adc3835d7be6723c35f9522b3c8",
+      "before": "PASS",
+      "after": "PASS"
+    },
+    {
+      "role": "valkey",
+      "archive": "valkey-valkey-7-alpine.tar",
+      "reference": "valkey/valkey:7-alpine",
+      "native": "sha256:f8c1a646f4b31ae4dc3980ff06723a20b533ea1123b9796d450d78ed53ad6d3e",
+      "config": "sha256:acfb305644a8fa9c07cf6d3a304e8ef90457bdc14e693f341adf7e2ee459bdf3",
+      "before": "PASS",
+      "after": "PASS"
+    },
+    {
+      "role": "valkey",
+      "archive": "prom-node-exporter-v1.9.1.tar",
+      "reference": "prom/node-exporter:v1.9.1",
+      "native": "sha256:d00a542e409ee618a4edc67da14dd48c5da66726bbd5537ab2af9c1dfc442c8a",
+      "config": "sha256:255ec253085fb105696533b31864a5e3b64f1f1e2147b5ec368100cbf3ec9b80",
+      "before": "PASS",
+      "after": "PASS"
+    },
+    {
+      "role": "valkey",
+      "archive": "nginx-1.27-alpine.tar",
+      "reference": "nginx:1.27-alpine",
+      "native": "sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10",
+      "config": "sha256:6769dc3a703c719c1d2756bda113659be28ae16cf0da58dd5fd823d6b9a050ea",
+      "before": "UNSUPPORTED_OCI_LAYER_COMPRESSION_OR_FOREIGN_LAYER",
+      "after": "PASS"
+    }
+  ],
+  "checkerSHA256": "95f2472ae0dccd47d5ca3e982c4abf5d4f9e9f9a3a32a0ed42e470db074bcf51"
+}
