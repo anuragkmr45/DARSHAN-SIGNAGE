@@ -326,6 +326,21 @@ class PairingScreen {
       return
     }
 
+    const runtime = ['PAIRED_RUNTIME', 'OFFLINE_USING_LAST_VALID_PAIRING', 'SOFT_RECOVERY'].includes(status.state)
+    const disconnected = status.online === false || status.backendAvailable === false
+    const authorizedDefault = status.mode === 'default' && status.offlineDefaultAllowed === true
+    const brandedEmpty = status.mode === 'empty' || (
+      status.mode === 'offline' && status.offlineDefaultAllowed !== true && status.securityLock?.locked === true &&
+      ['PAIRED_RUNTIME', 'OFFLINE_USING_LAST_VALID_PAIRING'].includes(status.state)
+    )
+    if (runtime && disconnected && (authorizedDefault || brandedEmpty)) {
+      // The public surface already shows the accepted default or branded empty
+      // state and last acknowledged heartbeat. Keep operational lock reasons in
+      // status/diagnostics; this does not change content authorization.
+      this.connectivityBanner.classList.add('hidden')
+      return
+    }
+
     if (status.state === 'BOOT') {
       this.connectivityBanner.textContent = status.error || 'Starting player...'
       this.connectivityBanner.classList.remove('hidden')

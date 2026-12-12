@@ -12,4 +12,6 @@ Profiles containing only legacy `default-media.json` or an authority watermark n
 
 The existing warm-process default retention behavior is preserved. A cold offline restart is a separate scenario from continuing an already running default after a network interruption. Native installed playback, close/reopen, autostart and offline qualification must use the exact changed Player artifact; Linux fixtures do not qualify those Windows scenarios.
 
+The disconnected public display shows the accepted default or branded empty state with the last acknowledged heartbeat. It hides the operational connectivity banner only for those presentations. Lock reasons remain available in status and diagnostics; scheduled and Live connectivity behavior and all underlying authorization checks remain unchanged.
+
 If storage prevents both witness retirement and state persistence, the running process fences playback and reports an operator-recovery error. No software-only offline guarantee is claimed across power loss when no durable revocation write can succeed. Restore storage and perform online revalidation before relying on offline restart after that error.
