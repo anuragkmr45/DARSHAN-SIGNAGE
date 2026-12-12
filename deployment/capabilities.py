@@ -33,7 +33,13 @@ RUNTIME_ADAPTERS = MappingProxyType({'fresh':_linux,'update':_linux,'reset':_lin
 # Update recovery has an implemented, narrowly signed new-release forward path.
 # Partial/unknown SQL and after-use incompatible profile state still refuse
 # effects; neither source availability nor this list grants target acceptance.
-INCOMPLETE_LIFECYCLE_CASES = ('windows-paired-authenticated-transport-acceptance-adapter',)
+# The paired transport adapter is implemented by NativeDoctorAcceptance and the
+# public NativeActions Doctor path. It requires a fresh signed HELLO/PONG bound
+# to the admitted device, certificate, endpoint, release and child receipt.
+# Its actual paired-update path has been exercised; desktop/autostart and target
+# qualification are separate mandatory package gates, not missing source cases.
+# Keep this list for genuinely unimplemented cases: signed claims cannot clear it.
+INCOMPLETE_LIFECYCLE_CASES = ()
 
 
 def assess_complete_lifecycle():

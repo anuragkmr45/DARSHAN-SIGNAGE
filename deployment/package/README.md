@@ -33,13 +33,15 @@ all twelve actual qualification gates remain mandatory. An unavailable operation
 still blocks even when signed claims say PASS. The source now supports the strict
 TLS single-VM role family; split-VM execution is explicitly unsupported.
 Complete handoff also requires the trusted source-owned `assess_complete_lifecycle()`
-to report no unsupported cases. It currently blocks managed-update post-migration
-database/object restore and Windows paired authenticated-transport acceptance.
-Reset's retained-database/cache and fresh-Media recovery now has concrete host
-effects; actual restored jobs and desktop acceptance remain separate unrun gates.
-A callable adapter, operator boolean or authentic signed PASS
-claims cannot close these cases. This whole-handoff guard does not disable
-individual operations used in controlled tests.
+to report no unsupported cases. The implemented narrow managed-update forward
+recovery and paired signed-transport Doctor paths now close their source cases.
+This does not qualify arbitrary partial-SQL recovery or after-use profile merging.
+Reset's retained-database/cache and fresh-Media recovery has concrete host
+effects; actual restored jobs, candidate desktop/autostart and target acceptance
+remain separate required gates. A callable adapter, operator boolean or authentic
+signed PASS claim cannot clear a genuinely incomplete source case or replace
+actual qualification. This whole-handoff guard does not disable individual
+operations used in controlled tests.
 
 ```bash
 python3 -B deployment/package/handoff.py plan --config /approved/private/handoff.json \

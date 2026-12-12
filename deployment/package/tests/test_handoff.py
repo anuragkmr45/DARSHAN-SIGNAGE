@@ -475,6 +475,32 @@ class Handoff(unittest.TestCase):
     def tearDownClass(cls):
         cls.temporary.cleanup()
 
+    def test_completed_source_coverage_still_requires_actual_qualification(self):
+        f = self.fixture
+        self.assertEqual(h.verified_complete_lifecycle(f.repo,
+            {h.CAPABILITY_SOURCE: h.TRUSTED_CAPABILITY_SHA256}),
+            {'status': 'PASS', 'unsupported_cases': []})
+        original = copy.deepcopy(f.receipt)
+        try:
+            f.receipt = copy.deepcopy(original)
+            # This one rejection test uses the real source-only assessments,
+            # rather than Fixture.validate's explicitly SIMULATED substitutes.
+            implementation = {h.CAPABILITY_SOURCE: h.TRUSTED_CAPABILITY_SHA256}
+            f.receipt['bindings']['runtimeCapabilities'] = h.verified_runtime_capabilities(
+                f.repo, implementation, h.OPERATIONS)
+            f.receipt['bindings']['lifecycleCoverage'] = h.verified_complete_lifecycle(
+                f.repo, implementation)
+            f.receipt['gates'][0]['status'] = 'NOT RUN'
+            f.save_receipt()
+            # Authentic fixture signatures do not turn unrun acceptance into
+            # PASS now that the implemented source case is closed.
+            with self.assertRaisesRegex(h.HandoffError,
+                    '^REQUIRED_GATE_NOT_ACTUALLY_PASSED:' + f.receipt['gates'][0]['id'] + '$'):
+                h.validate(f.config_path, f.pub, f.pin, f.gate_pub, f.gate_pin, f.repo)
+        finally:
+            f.receipt = original
+            f.save_receipt()
+
     def test_current_unsupported_adapters_block_even_with_signed_actual_pass_claims(self):
         fixture = self.fixture
         self.assertTrue(all(gate['status'] == 'PASS' and gate['evidenceClass'] == 'actual'

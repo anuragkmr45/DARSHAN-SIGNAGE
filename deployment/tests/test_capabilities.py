@@ -1,12 +1,22 @@
 """Implementation coverage, not runtime acceptance or adapter fixtures."""
 import unittest
+from unittest.mock import patch
 
 from deployment.capabilities import (RUNTIME_ADAPTERS, assess_runtime_capabilities,
-                                     get_runtime_adapter)
+                                     get_runtime_adapter, assess_complete_lifecycle)
 from deployment.contract.site import ACTIONS, ContractError
 
 
 class Capabilities(unittest.TestCase):
+    def test_completed_source_coverage_is_not_a_target_acceptance_receipt(self):
+        self.assertEqual(assess_complete_lifecycle(),
+                         {'status': 'PASS', 'unsupported_cases': []})
+        # A future genuinely incomplete adapter must still fail closed. No
+        # site configuration or operator assertion is involved in this decision.
+        with patch('deployment.capabilities.INCOMPLETE_LIFECYCLE_CASES', ('missing-adapter',)):
+            self.assertEqual(assess_complete_lifecycle(),
+                             {'status': 'BLOCKED', 'unsupported_cases': ['missing-adapter']})
+
     def test_implemented_entrypoints_are_available_without_claiming_target_acceptance(self):
         readonly = assess_runtime_capabilities(['verify', 'status'])
         self.assertEqual(readonly['status'], 'PASS')

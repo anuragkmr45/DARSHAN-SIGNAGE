@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "recorded_utc": "2026-12-12T04:13:43.756784+00:00",
+  "status": "PASS",
+  "scope": "SOURCE_COVERAGE_CORRECTION_AND_FOCUSED_TESTS_NOT_TARGET_QUALIFICATION",
+  "baseline": "8caaab203ee0ddb88243dd738543e84783333686",
+  "cause": "Source-owned incomplete-case tuple retained an implemented NativeDoctorAcceptance/public Doctor signed transport path. Scoped actual5a transport proof and C7 recovery do not qualify desktop or target deployment.",
+  "change": "Close only stale source case; retain incomplete-case refusal and every signature/target/qualification gate. No native/Player code or bytes changed.",
+  "tests": [
+    {
+      "status": "PASS",
+      "cases": 43,
+      "scope": "capabilities+handoff suite with initial generic missing-gate exception assertion"
+    },
+    {
+      "status": "FAIL",
+      "cases": 2,
+      "scope": "Strengthened exact-gate test exposed synthetic fixture source-assessment binding mismatch; companion missing-source rejection passed",
+      "reason": "GATE_RECEIPT_BINDINGS_MISMATCH instead of requested actual-gate rejection"
+    },
+    {
+      "status": "PASS",
+      "cases": 7,
+      "scope": "Final4capability+3handoff tests. Exact source assessments bound in signed synthetic test receipt; unrun acceptance refused specifically REQUIRED_GATE_NOT_ACTUALLY_PASSED:contract-v1; future incomplete source remains refused; synthetic assembly unaffected"
+    }
+  ],
+  "independent_review": {
+    "reviewer": "finish_recovery_integration",
+    "result": "No actionable final source/test delta issue; source availability and actual qualification separated"
+  },
+  "current_source_assessment": {
+    "status": "PASS",
+    "unsupported_cases": []
+  },
+  "files": {
+    "deployment/capabilities.py": "2df2a8954fa1d2f73b662da4e838bede2036a8e02737c4c0606fee00b8a20fb5",
+    "deployment/tests/test_capabilities.py": "c5074ec96efcb91ec4c801464ca67321d387b3b7a0fa317ed9f27abc3a954a6a",
+    "deployment/package/tests/test_handoff.py": "51372751d2f4a0fca001bbc76c942ef1556ae228741b5cf7776eeebaeaa3fe9b",
+    "deployment/package/README.md": "7c8a06be3a1b3b3f47375a2b144f1f201005ab2a37f10ddae67c2c4e936ae0bf"
+  },
+  "staging_acceptance": "NOT RUN",
+  "candidate_playback": "NOT RUN; active sole-coordinator acceptance preparation",
+  "handoff_generated": false
+}
