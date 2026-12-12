@@ -66,8 +66,15 @@ namespace Darshan.Deployment {
             }
             Check.That(observed && uninstallObserved || !requirePresent, "OWNED_PAIRED_REGISTRATION_REQUIRED");
         }
+        internal static int MeasuredNsisEstimatedSize(long bytes) {
+            Check.That(bytes >= 0, "NSIS_ESTIMATED_SIZE_INVALID");
+            // electron-builder25.1.8 rounds the uncompressed app archive bytes;
+            // APP_*_UNPACKED_SIZE uses ceil, but EstimatedSize does not.
+            // Positive integer half-up matches JavaScript Math.round exactly.
+            return checked((int)((bytes + 512) / 1024));
+        }
         private void RequireStandardRegistration(Dictionary<string, object> files) {
-            long bytes = files.Keys.Sum(x => new FileInfo(SafePath.Relative(spec.ProgramRoot, x)).Length); int kilobytes = checked((int)((bytes + 1023) / 1024));
+            long bytes = files.Keys.Sum(x => new FileInfo(SafePath.Relative(spec.ProgramRoot, x)).Length); int kilobytes = MeasuredNsisEstimatedSize(bytes);
             var version = FileVersionInfo.GetVersionInfo(Path.Combine(spec.ProgramRoot, "DARSHAN-Player.exe")); RequireMeasuredPeVersions(version.ProductVersion, version.FileVersion);
             const string guid = "c20b989b-ef2d-54a9-92a4-1e90b8a6cdad"; string uninstall = "\"" + Path.Combine(spec.ProgramRoot, "Uninstall DARSHAN-Player.exe") + "\" /currentuser";
             var app = new Dictionary<string, object> { { "InstallLocation", spec.ProgramRoot }, { "KeepShortcuts", "true" }, { "ShortcutName", "DARSHAN-Player" } };

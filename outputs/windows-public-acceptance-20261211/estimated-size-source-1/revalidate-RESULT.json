@@ -1,0 +1,6 @@
+{
+  "exit": 0,
+  "stdout": "{\"status\":\"PASS\",\"scope\":\"READ_ONLY_EXISTING_ORDINARY_SEED_FULL_RUNTIME_AND_STANDARD_REGISTRATION\",\"runtime_files\":78,\"nsis_replayed\":false,\"original_or_profile_written\":false,\"public_acceptance\":\"NOT_CLAIMED\"}\n\n{\"task_name\":\"QA-PUBLIC-TRANSPORT-6e4375be24524d57b4f610669d84cb79\",\"fixture_sha256\":\"2496cde99c7492796e44b4039833a665a7696ae25ddb794f11a345ecb784dee0\",\"request_sha256\":\"ec57ecde8b32328dbc2794ca01f94de022871226e733e3770300c2f5f0f9de52\",\"process_receipt_sha256\":\"f414ff4f279095ca84b7b094c4c22a926c9b5b2237aa8386488a8c82cb6a5af5\",\"stdout_sha256\":\"c8af9d4d7f90c8eac7cee5d089b6e151227397009403ef3058d311ec47b8051d\",\"stderr_sha256\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\"exit_code\":0,\"session\":1,\"sid\":\"S-1-5-21-3378848287-1484816004-2080472138-1002\",\"elevated_administrator\":false}\n",
+  "stderr": "\n",
+  "command": "\"C:\\Users\\anura_5ead20p\\AppData\\Local\\Temp\\darshan-public-qa-20261211\\runtime-controller-bounded-835fc8b\\RunPublicQa.exe\" fixture \"C:\\Users\\anura_5ead20p\\AppData\\Local\\Temp\\darshan-public-qa-20261211\\estimated-size-source-1\\revalidate\\FixtureTests.exe\" \"C:\\Users\\anura_5ead20p\\AppData\\Local\\DARSHAN-PUBLIC-QA-20261211\\requests\\state-observe-cycle2.json\""
+}

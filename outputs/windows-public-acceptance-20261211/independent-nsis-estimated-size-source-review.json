@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "created_at_utc": "2026-12-12T02:31:28.965290+00:00",
+  "status": "PASS_SOURCE_ONLY_NATIVE_BUILDER_PROVENANCE_AND_AFFECTED_GATES_PENDING",
+  "scope": "Only MeasuredNsisEstimatedSize helper, caller change and six boundary fixture groups; no broad registration or installer audit repeated.",
+  "files": [
+    {
+      "path": "deployment/windows/src/OwnedPairedNsis.cs",
+      "sha256": "2f61069bf7d76badd95102d0534a07af9196f749bec9c57485ccd3ed804959c1"
+    },
+    {
+      "path": "deployment/windows/tests/FixtureTests.cs",
+      "sha256": "ed6e88c740ec88dae3d6586398f21b06dedc04c932b1b2abb12c8cbe7f5e1ecb"
+    },
+    {
+      "path": "darshan-player/node_modules/app-builder-lib/package.json",
+      "sha256": "72a534379a8707dfb11e5a730c11816ad41211276b7d3410bd4c79566d84d86e"
+    },
+    {
+      "path": "darshan-player/node_modules/app-builder-lib/out/targets/nsis/NsisTarget.js",
+      "sha256": "6718c37bf31ed80a1ff7ecf5bda243bc3c7e4df7fb667ab3a2327c7617799146"
+    },
+    {
+      "path": "darshan-player/node_modules/app-builder-lib/templates/nsis/include/installer.nsh",
+      "sha256": "83c821c0f5b8a9c157af000b97f06b7ee99ab852fc2c9ccf7e5ad62dd8acc87a"
+    },
+    {
+      "path": "outputs/windows-public-acceptance-20261211/runtime-controller/build-bounded-835fc8b/WINDOWS-BUILDER-ESTIMATED-SIZE-PROVENANCE.json",
+      "sha256": "a4aa7b721e90dc49cc68c57e0c9abf0461bebbc1f7651daf24bb8908c260581a"
+    }
+  ],
+  "primary_cached_builder_trace": [
+    {
+      "file": "NsisTarget.js",
+      "lines": "218-226",
+      "finding": "Invokes cached7za listing on app archive and sums matched uncompressed byte count into estimatedSize."
+    },
+    {
+      "file": "NsisTarget.js",
+      "lines": "245-247",
+      "finding": "ESTIMATED_SIZE is Math.round(estimatedSize/1024). The ceil at213 is a separate APP_*_UNPACKED_SIZE define."
+    },
+    {
+      "file": "installer.nsh",
+      "lines": "139-147",
+      "finding": "Defined ESTIMATED_SIZE is formatted and written to standard uninstall EstimatedSize DWORD."
+    }
+  ],
+  "measured_failure_input": {
+    "source": "Root/runtime owner report of actual retained old seed; independent source-only review did not reobserve registry.",
+    "runtime_bytes": 404251880,
+    "code_old_ceil": 394778,
+    "actual_standard_registry": 394777,
+    "correct_round": 394777
+  },
+  "correction_review": {
+    "location": "OwnedPairedNsis.cs69-78",
+    "result": "PASS",
+    "detail": "For nonnegative integer bytes within supported int result, checked((int)((bytes+512)/1024)) equals positive JavaScript Math.round(bytes/1024). Negative input explicitly refuses; checked long addition/int narrowing preserve overflow refusal. Full runtime map sum, exact registry value/type/set/ACL checks stay intact; no floor, tolerance or registry waiver."
+  },
+  "fixture_review": {
+    "location": "FixtureTests.cs88-93",
+    "groups": 6,
+    "covers": [
+      "Actual measured old byte total",
+      "Below-half rounds down",
+      "Half rounds up",
+      "Zero and exact1024 unit",
+      "Negative refusal",
+      "Overflow refusal"
+    ],
+    "reviewer_execution": "NOT_RUN; native owner compiles/runs exact frozen source."
+  },
+  "preserved_native_provenance_failure": {
+    "path": "outputs/windows-public-acceptance-20261211/runtime-controller/build-bounded-835fc8b/WINDOWS-BUILDER-ESTIMATED-SIZE-PROVENANCE.json",
+    "exit": 1,
+    "reason": "Cached Windows read-builder collector SyntaxError invalid regexp. Preserved as failed harness evidence; not classified as successful builder provenance."
+  },
+  "remaining_material_source_findings": [],
+  "pending": [
+    "Runtime owner exact retained/current cached builder version/template provenance and observed map byte sums.",
+    "Affected native build/fixture checks and actual unchanged installer seed registration readback."
+  ],
+  "limits": [
+    "Local cached builder primary source supports arithmetic; actual build provenance is independently required and pending.",
+    "No NSIS rerun/reinstall/public acceptance inferred from this source correction.",
+    "Reviewer read local source/evidence, wrote only this additive JSON; no source edit, Windows/SSH/runtime/registry/service/signing/package effect."
+  ]
+}

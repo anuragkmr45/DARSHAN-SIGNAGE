@@ -1,0 +1,27 @@
+{
+  "status": "PASS",
+  "scope": "SOURCE_MEASURED_CAUSE_AND_CORRECTION_NOT_NATIVE_RETEST",
+  "recorded_utc": "2026-12-12T02:30:54.447570+00:00",
+  "observed": "Actual owned seed terminal verification rejected only EstimatedSize; 404251880 runtimebytes expectedceil394778 vs nativeREG_DWORD394777",
+  "primary_contract": "electron-builder25.1.8 NsisTarget.js estimatedSize sums7z apparchive uncompressedbytes then Math.round(/1024); installer.nsh writes ESTIMATED_SIZE DWORD. APP_*_UNPACKED_SIZE ceil is a separate define.",
+  "correction": "Positive integer half-up exact `(bytes+512)/1024`, checked overflow; no field omitted or tolerance introduced",
+  "native_retest": "PENDING Windowsowner",
+  "product_installer_rebuild_required": false,
+  "source_sha256": {
+    "darshan-player/node_modules/app-builder-lib/package.json": "72a534379a8707dfb11e5a730c11816ad41211276b7d3410bd4c79566d84d86e",
+    "darshan-player/node_modules/app-builder-lib/out/targets/nsis/NsisTarget.js": "6718c37bf31ed80a1ff7ecf5bda243bc3c7e4df7fb667ab3a2327c7617799146",
+    "darshan-player/node_modules/app-builder-lib/templates/nsis/include/installer.nsh": "83c821c0f5b8a9c157af000b97f06b7ee99ab852fc2c9ccf7e5ad62dd8acc87a",
+    "deployment/windows/src/OwnedPairedNsis.cs": "2f61069bf7d76badd95102d0534a07af9196f749bec9c57485ccd3ed804959c1",
+    "deployment/windows/tests/FixtureTests.cs": "ed6e88c740ec88dae3d6586398f21b06dedc04c932b1b2abb12c8cbe7f5e1ecb"
+  },
+  "actual_windows_builder_provenance": {
+    "status": "PASS",
+    "path": "outputs/windows-public-acceptance-20261211/runtime-controller/build-bounded-835fc8b/WINDOWS-BUILDER-ESTIMATED-SIZE-PROVENANCE-r2.json",
+    "sha256": "a694a4626788efefa68aa0419549f859b4ea184935b94ed2ca61bfdd7983156b",
+    "retained_bytes": 404251880,
+    "retained_size_kib": 394777,
+    "candidate_bytes": 404265734,
+    "candidate_size_kib": 394791,
+    "candidate_prior_ceil_equal": true
+  }
+}

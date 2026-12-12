@@ -85,6 +85,12 @@ internal static class FixtureTests {
         if (args.Length == 2 && args[0] == "--native-child") { Thread.Sleep(Int32.Parse(args[1])); return 0; }
         if (args.Length != 1) return 2; root = Path.GetFullPath(args[0]); Directory.CreateDirectory(root);
         try {
+            Test("NSIS estimated size measured retained installer", () => Equal(394777, OwnedPairedNsis.MeasuredNsisEstimatedSize(404251880L)));
+            Test("NSIS estimated size below half rounds down", () => { Equal(0, OwnedPairedNsis.MeasuredNsisEstimatedSize(511)); Equal(1, OwnedPairedNsis.MeasuredNsisEstimatedSize(1535)); });
+            Test("NSIS estimated size half rounds up", () => { Equal(1, OwnedPairedNsis.MeasuredNsisEstimatedSize(512)); Equal(2, OwnedPairedNsis.MeasuredNsisEstimatedSize(1536)); });
+            Test("NSIS estimated size whole units exact", () => { Equal(0, OwnedPairedNsis.MeasuredNsisEstimatedSize(0)); Equal(1, OwnedPairedNsis.MeasuredNsisEstimatedSize(1024)); });
+            Test("NSIS estimated size rejects negative", () => Refused("NSIS_ESTIMATED_SIZE_INVALID", () => OwnedPairedNsis.MeasuredNsisEstimatedSize(-1)));
+            Test("NSIS estimated size preserves overflow refusal", () => { bool refused = false; try { OwnedPairedNsis.MeasuredNsisEstimatedSize(long.MaxValue); } catch (OverflowException) { refused = true; } Equal(true, refused); });
             Test("measured retained and current PE version pair accepted", () => OwnedPairedNsis.RequireMeasuredPeVersions("1.0.0.0", "1.0.0"));
             Test("unmeasured PE product version refused", () => { Refused("NSIS_GENERATED_REGISTRATION_VERSION_UNSUPPORTED", () => OwnedPairedNsis.RequireMeasuredPeVersions("1.0.0", "1.0.0")); Refused("NSIS_GENERATED_REGISTRATION_VERSION_UNSUPPORTED", () => OwnedPairedNsis.RequireMeasuredPeVersions("1.0.1.0", "1.0.0")); });
             Test("unmeasured PE file version refused", () => { Refused("NSIS_GENERATED_REGISTRATION_VERSION_UNSUPPORTED", () => OwnedPairedNsis.RequireMeasuredPeVersions("1.0.0.0", "1.0.0.0")); Refused("NSIS_GENERATED_REGISTRATION_VERSION_UNSUPPORTED", () => OwnedPairedNsis.RequireMeasuredPeVersions("1.0.0.0", "1.0.1")); });
