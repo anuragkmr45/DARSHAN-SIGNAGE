@@ -238,7 +238,7 @@ namespace Darshan.Deployment {
             string local = SafePath.Full(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
             SafePath.Full(spec.State); NativeWindowsActions.RequirePrivateOwner(spec.State, WindowsIdentity.GetCurrent().User.Value);
             Check.That(spec.State.StartsWith(local + "\\", StringComparison.OrdinalIgnoreCase), "OWNED_LOCAL_QA_STATE_REQUIRED");
-            Check.That(spec.PreservedRoots.Length == 3 && spec.PreservedRoots.All(x => SafePath.Disjoint(ProgramRoot, SafePath.Full(x))), "PRESERVED_ROOTS_OVERLAP_PROGRAM");
+            ValidatePreservedRootScope(ProgramRoot, spec.PreservedRoots);
             DurableNativeEffect.RequireAllTerminalOrUnstarted(spec.State);
             foreach (string name in new[] { Path.GetFileNameWithoutExtension(spec.Installer), "uninstall-runner", "Uninstall DARSHAN-Player" })
             foreach (var process in Process.GetProcessesByName(name)) { process.Dispose(); throw new Blocked("RELEVANT_NSIS_PROCESS_PRESENT"); }
@@ -255,6 +255,11 @@ namespace Darshan.Deployment {
             // original registration. It cannot restore an installed paired NSIS instance.
             Check.That(spec.RuntimeFiles != null && spec.QualifiedRuntimeFileCount > 3 && spec.RuntimeFiles.Count == spec.QualifiedRuntimeFileCount && spec.RuntimeFiles.ContainsKey("DARSHAN-Player.exe") && spec.RuntimeFiles.ContainsKey("resources/app.asar") && spec.RuntimeFiles.ContainsKey("resources/native/windows-cache-read-guard.exe"), "EXACT_QUALIFIED_RUNTIME_REQUIRED");
             foreach (var entry in spec.RuntimeFiles) { SafePath.Relative(ProgramRoot, entry.Key); Check.Digest(entry.Value as string ?? ""); }
+        }
+        internal static void ValidatePreservedRootScope(string program, string[] roots) {
+            string[] ordinary = { Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "darshan-player"), Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "darshan-player-updater") };
+            bool ordinaryDeduplicated = roots != null && roots.Length == 2 && new HashSet<string>(roots, StringComparer.OrdinalIgnoreCase).SetEquals(ordinary);
+            Check.That(roots != null && (roots.Length == 3 || ordinaryDeduplicated) && roots.Distinct(StringComparer.OrdinalIgnoreCase).Count() == roots.Length && roots.All(x => SafePath.Disjoint(program, SafePath.Full(x))), "PRESERVED_ROOTS_OVERLAP_PROGRAM");
         }
         private void RequireRegistrationOwnedOrAbsent(bool requireInstalled = false) {
             bool applicationObserved = false, uninstallObserved = false;

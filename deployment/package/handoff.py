@@ -164,7 +164,7 @@ WINDOWS_BUILD_FILES = frozenset('deployment/windows/' + name for name in (
     'src/PreservationAdmission.cs', 'src/NativePreservation.cs', 'src/OwnedPairedNsis.cs',
     'src/NativeDoctorAcceptance.cs', 'src/NativeProfileAdoption.cs',
     'src/ProfileCheckpoint.cs', 'src/ManagedTaskLease.cs', 'src/ManagedLaunchResolver.cs',
-    'src/NativeLaunchSecurity.cs'))
+    'src/NativeLaunchSecurity.cs', 'src/NativeLocalAdmission.cs'))
 BACKEND_RECOVERY_FILES = frozenset(('deployment/__init__.py', 'deployment/recovery/__init__.py',
     'deployment/recovery/crypto.py', 'deployment/recovery/evidence.py', 'deployment/recovery/preflight.py',
     'scripts/single-vm/database_fingerprint.py'))
