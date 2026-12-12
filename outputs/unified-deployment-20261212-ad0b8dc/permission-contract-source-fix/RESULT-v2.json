@@ -1,0 +1,50 @@
+{
+  "status": "PASS",
+  "scope": "CANONICAL_BLOCKS_AND_ACTUAL_ROOT_CONTAINER_FIXTURES_NOT_STAGING_ACTIVATION",
+  "recorded_at": "2026-12-12T08:18:05.626072+00:00",
+  "cause": "Defaultumask022 generated five secret environment files0644; callerumask077 exposed direct non-root PostgreSQL HBA/exporterCA read failures. Broadumask is not sufficient.",
+  "correction": "Canonical signing forces only .env.production0600; production exact public Data HBA and exporter CA0644 before signing. Existing secret640, leaf-key600 and immutable archive guards unchanged.",
+  "source": {
+    "scripts/bundle/assemble-runtime-bundle.sh": "6d28361c86ecc89fad84f93d05b69d0128afb381fb0838b6dd31dbc64c00b0f2",
+    "scripts/bundle/role-signed-input-modes.test.py": "0d8ee7a7fb9c7346604698e1ec0629258287adf2f8b8e860186f94c600350897"
+  },
+  "local_test": {
+    "status": "PASS",
+    "cases": 18,
+    "caller_umasks": [
+      "0002",
+      "0022",
+      "0077"
+    ],
+    "roles": 6,
+    "manifest_content_verification": true,
+    "syntax_check": "PASS"
+  },
+  "isolated_native_container": {
+    "status": "PASS",
+    "image": "node:20-bookworm (cached only)",
+    "network": "none",
+    "memory_mib": 256,
+    "cpu_limit": 1,
+    "pids_limit": 128,
+    "new_canonical_cases": 18,
+    "actual_nonroot_public_reads": 36,
+    "existing_signed_installer_cases": 18,
+    "original_migration_roundtrip": "PASS",
+    "tamper_and_journalled_migration_refusals": "PASS",
+    "log_sha256": "b0d3bdb31dd9fca93c207d181cdff6d667c2b83fd8e67c33a234101293bc310b",
+    "image_id": "sha256:8f693eaa7e0a8e71560c9a82b55fd54c2ae920a2ba5d2cde28bac7d1c01c9ba5"
+  },
+  "application_or_windows_rebuild_required": false,
+  "actual_staging": "NOT RUN",
+  "old_signed_cohorts_modified": false,
+  "valid_certificate_and_pipefail": {
+    "status": "PASS",
+    "local_seconds": 3.342,
+    "root_container_seconds": 2.556,
+    "native_log_sha256": "4698ac24b585d7d7cecfad8f9592e37abee4c4a810f6f64d8234e882918b93d4",
+    "actual_nonroot_public_reads": 36,
+    "source": "same actual canonical blocks; real self-signed test certificate and strict pipefail",
+    "prior_test_limitation": "Earlier synthetic public-ca text and non-pipefail test shell did not exercise canonical certificate fingerprint failure; prior mode-only log retained, corrected test is final."
+  }
+}

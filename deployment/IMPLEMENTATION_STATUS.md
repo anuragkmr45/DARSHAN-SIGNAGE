@@ -1,11 +1,67 @@
 # Unified deployment — implementation and acceptance status
 
-<!-- GAP-CLOSURE-8E04FE5-BEGIN -->
-## Current continuation — C7 recovery verified; complete handoff blocked
+<!-- STAGING-PATCH-CURRENT-20261212-BEGIN -->
+## Current staging patch — frozen local cohort and offline assembly
 
-Reviewed deployment source: `c7b88cabbc4303b13c8619f8f1f1f1d427b13372`.
+Assembly source `580acf748ede845cc44ea889d2b05a3d9e60364a`; Player compiled
+`b739886d6f5af9ac38f48f872da9fc20c647bc78`; native deployment helper compiled
+`fcd917af04716288cfbdeff9d7ba17a4225b83fb`. Whole Player tree and all thirteen
+helper sources match the assembly snapshot. Actual Windows observations used the
+prior ad0 assembly with identical Player/helper code; packaging-only 580 source
+changes do not claim a new desktop execution. Compiled commits are not relabelled.
+
+| Check | Status | Exact scope |
+| --- | --- | --- |
+| Player receipt/source gates | PASS | 37 focused, 851 unit (nine Windows-only NOT RUN on Linux), 106 integration, 28 + 39 fault; unchanged functional paths reused. Renderer-only affected 27 checks and required build passed. |
+| Matching full installer build | PASS | Native Windows NSIS, exact 78-file runtime, embedded ASAR integrity and compiled provenance verified. Build is not full installation qualification. |
+| Current candidate startup and assigned default | PASS | Actual owned Windows payload from the full installer authenticated; seven identity/certificate hashes preserved. Assigned default visibly remained after genuine cold offline start, with small heartbeat and no misleading Backend-validation banner. Same process reconnected and accepted heartbeat. |
+| Current candidate acceptance limits | NOT RUN | Cold offline unassigned case, graceful close/reopen, candidate native autostart, planned reboot, power-loss durability and ordinary full-installer update remain unqualified. Two exact owned stops required forced cleanup; this is not graceful-close evidence. |
+| Original Windows restoration | PASS | Original task Enabled/Running, exact original EXE/ASAR and renderer observed at 07:56:18 UTC. Global NSIS QA residuals remain; no claim of full global restoration. |
+| Native local-admission helper | PASS | Existing lifecycle extension: 94 core, 46 typed local-policy and 27 native collector fixture checks. Actual public verify passed bytes-only. Actual unsafe ordinary update stopped before effects on incorrect updater-parent SID ownership; no ACL repair. Original later-guard QA oracle FAIL retained separately. |
+| Security-preserving database/cache reset | PASS | Nine native PostgreSQL TLS plus six pure transfer checks; three cache checks include actual isolated strict-TLS Valkey. Pairing/security relationships and socket replay keys/expiries retained; application/job data alone reset. Whole-site target execution NOT RUN. |
+| R2 supersession/recovery | SIMULATED | Locked journal/owned-filesystem interruption and integration tests; runtime effects injected. No staging effects. Original failed R2 and ended Media untouched. |
+| Canonical signed-input permission correction | PASS | Six roles × three caller umasks, actual non-root public-file reads and existing eighteen signed installer cases. Host environments stay 0600; public Data HBA/exporter CA 0644; secrets 0640 and private keys 0600 unchanged. Both earlier signed preparation cohorts retained, not published. |
+| Candidate producer/input gates | PASS | Current affected 45 producer tests plus three readback cases. These are packaging/crypto fixtures, not staging acceptance. |
+| Complete offline staging folder | PASS | Canonical producer completed current source, signature, copied-byte, archive, recovery/security, Windows mapping and sealed readback gates. Exact folder and independent receipt below. This is staging-candidate eligibility, not target/production acceptance. |
+| Staging lifecycle/fleet/production | NOT RUN | Target unavailable. Actual ownership, original immutable records, prerequisites and drift must pass locked target admission before effects. Historical Live reliability remains unresolved and separate. |
+
+Installer SHA-256: `d8718669f7b6b1d2c743517f7a176d794e2b36a1ebc6c7acaa430f4a6fe84209`.
+Helper SHA-256: `681dd2da3c5fc074014d0d58951059c5533043bfc78ef72f342a7a4d6a11cfe3`.
+Current desktop evidence: `outputs/windows-public-acceptance-20261212/offline-default-receipt/runtime-current-b739-fcd/`.
+
+Signed release policy contains capabilities, not fabricated machine facts. Local
+inspection refuses unknown predecessors, unsafe ownership, partial profiles or
+unsupported tasks. This delivery targets only the approved R2 successor/reset;
+source support for other operations is not qualification of every scenario.
+Published folder: `/home/hexmon/Downloads/DARSHAN-pxe-drdo-SINGLE-VM-2026-12-12-580acf7-STAGING-PATCH`.
+Manual: `FDE-R2-SUPERSESSION.md` in that folder. Outer manifest SHA-256:
+`b99f0e1d6d79d97e06dfa58660d0882bd55234c664a111f501ca546fb696cc95`.
+Independent bootstrap/installer/ASAR/cache-helper pins are in the separately
+published `.BOOTSTRAP-RECEIPT.json`. No code or payload changed after signing.
+
+Supported delivery: exact approved R2 successor reset retaining security, plus
+native locally admitted Windows operations for the signed task-absent ordinary
+layout/known predecessor. This folder does not authorize generic server fresh,
+keep-data or legacy operations. Unknown/unsafe Windows states STOP; enabled or
+custom tasks need the separately supported inspected path. Interrupted R2 phases
+are not universally auto-resumed: only initial admitted or COMMITTED verification
+is handled by resume; exactly supported recover or protected review is required.
+
+Decision: **CANDIDATE ONLY**. Target lifecycle, current ordinary full NSIS update,
+autostart/reboot/cold unassigned/fleet/audio/wired/soak and production qualification
+remain NOT RUN or BLOCKED in their recorded scopes. Historical Live reliability
+is not closed by this deployment change.
+
+No OTP reset, production activation, push or ZIP. Historical tables below retain
+their original scope and are superseded only by the explicit current checks here.
+<!-- STAGING-PATCH-CURRENT-20261212-END -->
+
+<!-- GAP-CLOSURE-8E04FE5-BEGIN -->
+## Current continuation — transport source coverage corrected; candidate acceptance active
+
+Reviewed deployment source: `cae8301c51fa47023f9b0426b538bda6321dffb4`; unchanged native helper built from `c7b88ca`.
 Player source `b0fe53b`; Linux recovery `f496a34`; generator `3683596`.
-Sprint: 12 December 2026, **03:43–04:13 UTC (09:13–09:43 IST)**.
+Previous sprint: 12 December 2026, **03:43–04:13 UTC (09:13–09:43 IST)**. Latest operator continuation resumes candidate acceptance beyond that timebox.
 No complete qualified handoff has been generated. Historical evidence below is retained.
 
 | Check | Status | Actual scope |
@@ -17,9 +73,9 @@ No complete qualified handoff has been generated. Historical evidence below is r
 | Actual current canonical paired recovery | **PASS** | C7 trusted helper continued the SAME immutable 9fd transaction: RECOVERED_VERIFIED, no NSIS/profile move replay. Original baseline and task restoration checked. |
 | Original runtime before reboot | **PASS** | Recorded restoration and renderer observation at 03:51 UTC. Original task Enabled/Running, clone absent. This is historical after the unplanned reboot. |
 | Unplanned Windows restart reconciliation | **PASS** | Read-only reconciliation PASS at 04:01:45 UTC after operator-reported power loss; boot 03:54:22 UTC. Original task Enabled/Ready, clone absent, no DARSHAN processes. Journal remains recovered with exact hash; original and retained candidate native trees/identities and payload bytes match. No recovery/installer replay. The recorded normal Original task start then completed exit 0: at 04:04:06 UTC original task Enabled/Running and approved renderer observed with exact original EXE/ASAR. This is manual restoration after an unplanned reboot, not candidate autostart or visible playback qualification. |
-| Candidate visible playback, close/reopen and autostart | **NOT RUN** | No candidate UI sequence started. An enabled task or authenticated Doctor is not visible playback proof. |
+| Candidate visible playback, close/reopen and autostart | **FAIL** | FAIL on actual C7 candidate startup: full update/authenticated Doctor passed, then pairing-status rejected helper-injected qa versus Backend development. Hard recovery changed active candidate identity and removed its certificate files. Exact owned candidate stopped; failed B, retained original p and candidate-ready journal preserved. Original renderer restored at04:38:48 UTC. Nativehelper-only environment mapping fix source-reviewed; actual corrected startup not yet verified. No OTP/credential screenshot published. Close/reopen NOT RUN. |
 | Global QA restoration | **BLOCKED** | Original portable runtime restored before reboot, but disposable old 5ee NSIS registration/runtime/shared cache remains; original 3f cached installer retained safely. Do not claim full global restoration. |
-| Complete handoff generator | **BLOCKED** | Actual source gate: INCOMPLETE_SOURCE_LIFECYCLE_CASES (windows-paired-authenticated-transport-acceptance-adapter). No R2-only output mode; all twelve genuine signed qualification gates remain required. The authenticated transport implementation and scoped actual 5a path are verified. The source-owned incomplete-case declaration appears stale and needs reviewed reconciliation; it is not evidence of an absent Doctor adapter. Candidate desktop/autostart and signed target qualification remain separate unclosed gates. The declaration was not changed or bypassed. |
+| Complete handoff generator | **BLOCKED** | Source coverage corrected in cae8301: the signed-transport adapter is implemented and source assessment now PASS. Focused final7tests prove unrun actual qualification still fails at REQUIRED_GATE_NOT_ACTUALLY_PASSED:contract-v1; future missing source cases remain blocked. Historical source-only BLOCKED probe retained. All twelve qualification gates remain mandatory; current target/signing/R2 inputs still absent. No R2-only generator mode. |
 | Historical corrected R2 files | **PASS** | Independent release signature and all 150 payload hashes verified. Historical folder manifest 9900ff1c...; old Windows payload and old recovery closure. Not a latest complete handoff. |
 | Current staging/R2 effects | **NOT RUN** | Target inaccessible; protected original R2 journal/snapshot raw bytes absent locally. Existing R2 transaction and ended Media unchanged. |
 | Qualification signing and target prerequisites | **BLOCKED** | Independent qualification authority not supplied; current target inventories and prerequisite qualification absent. No fabricated receipts or substituted release signer. |

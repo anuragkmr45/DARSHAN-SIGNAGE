@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "kind": "INDEPENDENT_PUBLISHED_STAGING_CANDIDATE_SMALL_FILE_REVIEW",
+  "reviewed_at_utc": "2026-12-12T08:40:38.435991+00:00",
+  "status": "PASS",
+  "material_findings": [],
+  "output": "/home/hexmon/Downloads/DARSHAN-pxe-drdo-SINGLE-VM-2026-12-12-580acf7-STAGING-PATCH",
+  "source_commit": "580acf748ede845cc44ea889d2b05a3d9e60364a",
+  "outer_manifest_sha256": "b99f0e1d6d79d97e06dfa58660d0882bd55234c664a111f501ca546fb696cc95",
+  "independent_release_public_der_sha256": "7d3080707fe4e2fbcfa4875058b233f7c08d62c830efa07437d006a82e9edc9c",
+  "published_small_file_sha256": {
+    "checksums/PACKAGE_SHA256SUMS.txt": "b99f0e1d6d79d97e06dfa58660d0882bd55234c664a111f501ca546fb696cc95",
+    "checksums/PACKAGE_SHA256SUMS.sig": "62133e3ffc8dcf1eb8e7dec9fab52a2b26a5182d3a3aa2765f54aac5eac3ce12",
+    "trust/release-signing.pem": "f5ba54c8c2a8abf505d1961076306da5c438bd848506172bae1362d2baecc617",
+    "deploy.sh": "ff2f5668719feb025b9147a0ff64c8feb11825ed298b5f24b1dfbbc9f1179295",
+    "HANDOFF.json": "e0ea73587f007bfb67ac8ff58a2ff82e271da0207f7ea0281a50671a581fb305",
+    "FDE-R2-SUPERSESSION.md": "7f1ae33cc320206d6e9adfaedb4ae4160da4c3b36c0a6c41e796b74d538a451c",
+    "site/descriptor.json": "2885129a80ca3e479167b7ed6f34986ee652ae965990cf1b3a716c5a7b5fdad1",
+    "site/staging-candidate.json": "24045e90017ecb1af0317aa390486c91a150cc433afe057f7771f90d10d7c04b",
+    "site/r2-supersession.json": "491f2ba715d1c5fe79a188ae072bb7623bd92deda1845d0f0f2852fa0b415267",
+    "site/import-policy.json": "faafdcc7bf4e099a4bba66476ed029111836eeea2fe179590b5d98e72a86e25c",
+    "windows/deployment.json": "091bcd172f27dafa92dae499fe5b040e2362e580d4336f1b703f432e1d9f3477",
+    "windows/local-admission-policy.json": "f86ad584705ddb94baf491db7f7748cd75d40ee3974e0ce1ea22e131c77e1d62",
+    "evidence/delivery/TARGET_ACCEPTANCE_PENDING.json": "2ae574896e604b5221b62213cf4ab7ba8bf056d6233e59e2f7eaa5e83dc511f8",
+    "evidence/delivery/PREREQUISITE_LIMITS.md": "3c0ef1d62bba640853cc4cb07e85729d9bbce71e36350f92f1890c1759de5493"
+  },
+  "generator_evidence": {
+    "outputs/unified-deployment-20261212-580acf7/candidate-generation-public/RESULT.json": "eb22047343da9175e59653264e21d614f0008d1d34293ed6402659c68dd33e1f",
+    "outputs/unified-deployment-20261212-580acf7/candidate-generation-public/stdout.json": "b1591c6f004f2d1c0ea764cf59bf8007d9aeddbe165237539d5b7542ffacdca6",
+    "outputs/unified-deployment-20261212-580acf7/candidate-generation-public/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "independent_checks": {
+    "release_public_der_matches_approved_pin": true,
+    "outer_manifest_signature_verified": true,
+    "descriptor_candidate_r2_and_import_policy_signatures_verified": true,
+    "selected_small_files_match_signed_manifest": true,
+    "bootstrap_receipt_manifest_and_deploy_hash_match_actual_bytes": true,
+    "bootstrap_receipt_helper_hash_matches_signed_manifest_entry": true,
+    "actual_helper_and_installer_file_hashes": "Parent final readback; not repeated here.",
+    "published_manual_and_candidate_scope_contracts_equal_reviewed_inputs": true,
+    "bootstrap_requires_external_trust_and_independent_manifest_before_sealed_controller_import": true,
+    "bootstrap_signed_candidate_route_retains_exact_r2_readmission": true,
+    "ordinary_windows_mutation_requires_native_local_admission": true,
+    "qualification_and_target_limits_explicit_in_handoff_receipts_and_manual": true,
+    "full_archive_copy_signature_source_and_sealed_closure": "Canonical generator completed PASS; large archive hashing not repeated by reviewer."
+  },
+  "semantic_limits": {
+    "delivery": "SIGNED_STAGING_TEST_CANDIDATE",
+    "production_qualification": "NOT_QUALIFIED",
+    "target_acceptance": "NOT RUN",
+    "linux_mutation_scope": "Exact new R2 successor under locked target revalidation; immutable old parent unchanged.",
+    "ordinary_windows_full_install_update": "BLOCKED/NOT RUN locally; target native admission required.",
+    "interrupted_r2_resume": "Initial supported admission or COMMITTED verification only; other uncertain phases STOP/guarded recovery.",
+    "prerequisites": "Explicit preinstalled baseline not target observation; missing or unsupported target capability blocks.",
+    "public_bootstrap_receipt": "Must be delivered independently before executing kit; record inside kit cannot establish its own approval."
+  },
+  "reviewer_effects": {
+    "source_changes": false,
+    "published_folder_changes": false,
+    "runtime_or_target_actions": false,
+    "archive_hashing": false,
+    "tests_rerun": false,
+    "signing": false
+  }
+}

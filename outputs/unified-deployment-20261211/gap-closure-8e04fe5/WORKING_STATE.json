@@ -1,31 +1,31 @@
 {
   "schema_version": 2,
-  "updated_utc": "2026-12-12T04:09:37.079149+00:00",
+  "updated_utc": "2026-12-12T07:45:38.343381+00:00",
   "branch": "release-01",
-  "source_commit": "c7b88cabbc4303b13c8619f8f1f1f1d427b13372",
+  "source_commit": "ad0b8dc0d74a5a3447f58c1060ba4507fc02872f",
   "component_source_commits": {
-    "windows": "c7b88cabbc4303b13c8619f8f1f1f1d427b13372",
-    "player": "b0fe53bf7a67d61a1cfefec8ea98358c3aced323",
+    "windows": "da8b0a780abc2c51acee3a408fa417e32da53c1c",
+    "player": "215f600e90e2fc5f8b7b6d0b7669d86fcab1695c",
     "linux": "f496a3488c22efd6106d45698e38a3a585063c57",
     "generator": "368359694e7e48fd6a495a6d4818f3009fe6c877"
   },
   "decision": "NO-GO",
-  "decision_scope": "Complete unified handoff unavailable: source/qualification/target gates incomplete",
-  "current_phase": "ORIGINAL_RESTORED_AFTER_UNPLANNED_RESTART_HANDOFF_BLOCKED",
-  "coordinator": "finish_windows_execution; sole Windows runtime owner",
-  "windows_original_runtime": "PASS recorded normal Original task start exit0; 04:04:06Z Enabled/Running, approved19224 renderer, exact original EXE/ASAR; not candidate playback",
+  "decision_scope": "Complete staging folder not yet generated; local implementation/build/acceptance work remains. Target acceptance NOT RUN, not fabricated.",
+  "current_phase": "FINAL_C3_PUBLIC_SAFETY_AND_UI_OBSERVATION_THEN_CANONICAL_EXPORT_ASSEMBLY",
+  "coordinator": "finish_windows_execution exclusively owns Windows/shared runtime",
+  "windows_original_runtime": "PASS restored06:58:07UTC exactR3/task EnabledRunning/approvedrenderer, assignmentA+APIforward restored; globalNSISce residual unchanged; no Cprocesses",
   "original_restore_context": "outputs/windows-public-acceptance-20261211/runtime-controller/build-final-835fc8b/ORIGINAL-RESTORE-CONTEXT-CYCLE2.json",
   "windows_remote_owned_state": "LocalTemp\\darshan-native-nsis-public-paired-835-cycle2-20261212",
   "active_child_latest": "Original Player only; no active installer or recovery operation",
   "own_task": "Task8 absent at04:00:21Z; no Task9 created",
-  "next_action": "Required source/qualification/target inputs remain blocked; do not deploy historical package as latest",
+  "next_action": "Finishb739fullbuild+nativepubliclocalpairedadmission/currentUIacceptance; exactproofs+sourcefreeze; reviewedfinalreuseexports\u2192R2models\u2192canonical7rolebundle\u2192signednested6\u2192completecandidate onceown gatesPASS",
   "windows_helper": {
-    "source_commit": "c7b88cabbc4303b13c8619f8f1f1f1d427b13372",
-    "path": "outputs/windows-public-acceptance-20261211/native-final-c7b88ca/Deploy-Player.exe",
-    "sha256": "231b1bd57e67d1ce27ff527f57c15f6aa010a926eb7e1ea1f92ba452cc7d4133"
+    "source_commit": "da8b0a780abc2c51acee3a408fa417e32da53c1c",
+    "path": "outputs/windows-public-acceptance-20261211/native-final-da8b0a7/Deploy-Player.exe",
+    "sha256": "48c65cb51ce1215d557928bf34a66164bc8f114cb5be1220777f6a91f83d62c4"
   },
   "current_compiled_source_sha256": {
-    "deployment/windows/src/DeployPlayer.cs": "7ff7cb13029ad6dc1221e1b76fa08ad07606af398bb2b6726e6746298b4c145e",
+    "deployment/windows/src/DeployPlayer.cs": "e68f07d99236c12da36a03812f629e9e91df54efc63660833ddc406e73ededaf",
     "deployment/windows/src/DeploymentCore.cs": "3632acbf7d1a500f23d81f6d81828de664a0cbf54fce6b6cbe6aea8f6f087ccf",
     "deployment/windows/src/ManagedLaunchResolver.cs": "f70033c6bb14e77648bfc8c253713890969413b2e649f3e89822f8544754bb46",
     "deployment/windows/src/ManagedTaskLease.cs": "8f6ebf7ca18c1f9fc2ebed246f15ceb424bf0a48b32da56f299771cc88a6d583",
@@ -94,7 +94,7 @@
   },
   "status_document": "deployment/IMPLEMENTATION_STATUS.md",
   "evidence_report": "outputs/cms-issues-20261205-r2/DARSHAN-FIX-EVIDENCE.html",
-  "evidence_report_sha256": "5ad0aaf3cca4984adfaea52118f9783fd95fe855b7830705111b954f9c53dbb5",
+  "evidence_report_sha256": "dbef2dddafaf7c0f41ea4f6a6cb89d40547595380e3f4bff4d1a23cf1a4fec1f",
   "constraints": [
     "No staging/production effects",
     "No push/ZIP/handoff bypass",
@@ -198,6 +198,173 @@
   },
   "global_qa_restoration": {
     "status": "BLOCKED",
-    "remaining": "Disposable 5ee NSIS runtime/registration/shared cached installer retained; original 3f installer held safely; no broad cleanup or full restoration claim"
+    "remaining": "Currentce NSIS runtime/registration/sharedcache retained; old5ee heldvisible1/paired-original-cache-held.exe; original3f heldordinary-seed; failedB andoriginalp retained. Nofullglobalrestorationclaim."
+  },
+  "source_coverage_correction": {
+    "status": "PASS",
+    "source_commit": "cae8301c51fa47023f9b0426b538bda6321dffb4",
+    "assessment": {
+      "status": "PASS",
+      "unsupported_cases": []
+    },
+    "record": "outputs/unified-deployment-20261211/gap-closure-8e04fe5/SOURCE_COVERAGE_CORRECTION_20261212.json",
+    "qualification": "Separate unchanged required gates; no completehandoffclaim"
+  },
+  "startup_identity_failure": {
+    "status": "FAIL",
+    "cause_record": "outputs/unified-deployment-20261211/gap-closure-8e04fe5/STARTUP_IDENTITY_FAILURE_CAUSE_20261212.json",
+    "native_fix": "PASS94nativefixtures and actual separate portable authenticated startup with seven identityhashes unchanged; new215 installer desktop acceptance pending",
+    "public_inverse": "BLOCKED; no replay",
+    "final_candidate": "NOT GENERATED; knownsafetygate open",
+    "evidence_index": "outputs/windows-public-acceptance-20261211/runtime-controller/build-final-c7b88ca/C7_VISIBLE_ATTEMPT_FINAL_RECORD.json"
+  },
+  "staging_candidate_contract": {
+    "status": "SIMULATED",
+    "scope": "18contract and25earlierpublicbootstrap focusedfixture tests; producer implementationunderreview; no generatedcandidate",
+    "target_acceptance": "NOT RUN",
+    "production_qualification": "NOT_QUALIFIED",
+    "implementation_gap": "Pending-onlyv1 doesnotyetdispatch sealednormaloperationpackets; collection/evidence delivery only, NOTcomplete deploy/recovery testcandidate. Sourcecheckpoint READINESS_LIMIT_PENDING_ONLY_V1.json."
+  },
+  "current_player_fix": {
+    "commit": "215f600e90e2fc5f8b7b6d0b7669d86fcab1695c",
+    "tree": "bd4bfe0dac4e035a095486013883b22a289011fc",
+    "source_gates": {
+      "build": "PASS",
+      "focused37": "PASS",
+      "unit851": "PASS",
+      "windows_only9": "NOT RUN",
+      "integration106": "PASS",
+      "fault28plus39": "PASS"
+    },
+    "result": "outputs/windows-public-acceptance-20261212/offline-default-receipt/source-3/RESULT.json",
+    "windows_build": "PASS actual NSIS/extracted payload verification; launcher delta exactly embedded ASAR header hash",
+    "actual_new_offline_playback": "215functionalPASS; finalb739UI/fullinstaller actualNOTRUN",
+    "power_loss_durability": "NOT RUN",
+    "installer_sha256": "6c28aea1da911fa9b90a6bfac7b050c28e50ccd34e5f88b36a2cd22ddf9e1f57",
+    "asar_sha256": "949a0d278607c21c1e33a5c10a4d86999577b2f9e33def8d2f63eed5b69aeebb",
+    "build_provenance": "outputs/windows-public-acceptance-20261212/offline-default-receipt/player-native-build-215f600/BUILD_PROVENANCE.json",
+    "actual_215_windows": {
+      "status": "PASS",
+      "scope": "owned portable clone only",
+      "online_assigned_default": "PASS",
+      "genuine_online_unassigned_branded_page": "PASS",
+      "cold_offline_assigned_default_and_small_last_heartbeat": "PASS",
+      "reconnect_same_process": "PASS",
+      "identity7_and_retained_source": "PASS",
+      "graceful_close": "NOT RUN; owned forced cleanup recorded",
+      "new_offline_unassigned": "NOT RUN; approved fault requires stopped owned channels",
+      "remaining_ui_defect": "FAIL215 bottom ordinary backend-validation banner; renderer-only correction committedb739886 focused27+buildPASS, matchingnewEXE pending"
+    },
+    "latest_player_commit": "b739886",
+    "latest_full_build": {
+      "source": "b739886d6f5af9ac38f48f872da9fc20c647bc78",
+      "proof": "outputs/windows-public-acceptance-20261212/offline-default-receipt/player-native-build-b739886/BUILD_PROVENANCE.json",
+      "proof_sha256": "2cf2774b42aebe5b1a191b1e48f9eac4eb2c2e7cc4c9def95a7e417afe2ae94a",
+      "installer_sha256": "d8718669f7b6b1d2c743517f7a176d794e2b36a1ebc6c7acaa430f4a6fe84209",
+      "asar_sha256": "88b3e6b638ba574bbb495ba730a7b6884ad38a04f3e4d2cc4281be5dac6075b9",
+      "launcher_sha256": "725b990fbbf5fa6ad6d44d02388be5f68297ebc4629102ad6f379df33aa12306",
+      "uninstaller_sha256": "b43dc90e9896529de5fd298468a62152e3c26a17ef72eaa22ec36d2536daff28",
+      "scope": "PASS build+full extracted payload+exact PE/ASAR derivation; actual C3 UI NOTRUN"
+    }
+  },
+  "latest_r2_work": {
+    "security_preservation": "Operator explicitly requires existing pairing/security, noOTPreset",
+    "native_security_transfer": "PASS 9native+6pure isolatedPG; targetNOTRUN",
+    "native_security_result": "outputs/unified-deployment-20261212-da8b0a7/security-transfer/native-cap-routine-final-1/result.json",
+    "security_module_sha256": "90679a2a9904d6658d1182074511c91dc36061e7a9abc8eafff4920a6325def8",
+    "guard19": "PASS unit/mock/ownedFS; targetNOTRUN",
+    "supersession9": "PASS ownedjournals+actualprocesskill; runtimeeffectsSIMULATED",
+    "security_cache": "PASS three checks including actual isolated strictTLS Valkey; engine integration12PASS; targetNOTRUN",
+    "canonical_backend": "Currentrecoveryclosure+signedmarker+migrations-only/postmigrate guard implemented; generatedshell4PASS simulated effects",
+    "r2_inputs": "PASS9 source fixtures including actual Git component tree comparison; no realmodel/render/signexecution yet",
+    "producer_v2": "PASS28 source cryptographic fixtures; exactsourcepins unchanged; no realcandidate generation",
+    "old_parent": "UNTOUCHED; originalR2 FAILED_PRE_DATABASE andendedMedia retained",
+    "core_commit": "1d0d5ab3f4f9a35896f31da43a5d5ac9903d3ec9",
+    "independent_source_review": "outputs/unified-deployment-20261212-da8b0a7/R2_SECURITY_INTEGRATION_SOURCE_REVIEW-v1.json",
+    "canonical_config_wiring": "COMMITTED7e0ede7;5new+17existingPASS plusfinal5affectedPASS; optionalvalidatedcontract immutable snapshot forwarded; noassemblyyet",
+    "windows_delivery_producer": "COMMITTEDb528b5e;33producerPASS and7finalaffectedPASS; separateWindows policy/body equality/localassetclosure; noactualcandidate"
+  },
+  "staging_windows_admission": {
+    "operator_reply": "No staging nativeinventory available; neveruseQA SID/paths/tasks",
+    "requirement": "Onecommand locallycollects+validates supportedinstallation under signedreleasepolicy, no perupdate signingroundtrip; unknownstops",
+    "implementation": "COMMITTEDfcd917a: signedreleasepolicy vs actualnativefacts, explicitfresh/update, same lifecycle, localinspect; ordinaryElectron roots only mutation, taskpresent/unsafeACL/unknownruntime/partialmarkersSTOP",
+    "first_collection_fallback": "ONEreadonlybatch+protectedreturn onlyifinitiallegacyunsupported; not a substitute for normal directupdates",
+    "native_tests": {
+      "helper_sha256": "681dd2da3c5fc074014d0d58951059c5533043bfc78ef72f342a7a4d6a11cfe3",
+      "core94": "PASS",
+      "local46": "PASS",
+      "collector27": "PASS",
+      "scope": "native fixtures/owned resources, noNSIS/Player effects",
+      "actual_public_local_command": "NOT RUN",
+      "review": "outputs/unified-deployment-20261212-da8b0a7/native-local-admission/REVIEW_SOURCE_1.json"
+    }
+  },
+  "uncommitted_source_owners": {
+    "root": "R2engine/host/actuation/renderer/contracts/publicruntime/status",
+    "finish_r2_continuation": "candidateproducer/r2_inputs/selectiveValkeyreset+tests/manual",
+    "finish_recovery_integration": "securitytransfer/guardian+tests, nextdeployment/windows sourceonly",
+    "finish_windows_execution": "Player215fullbuild/actualWindows coordinator; no other runtime actors"
+  },
+  "final_common_source_snapshot": "outputs/unified-deployment-20261212-ad0b8dc/.local/source-ad0b8dc",
+  "final_release": "2026-12-12-ad0b8dc-staging-patch",
+  "current_c3_qa": {
+    "package": "outputs/windows-public-acceptance-20261212/offline-default-receipt/qa-fixture-inputs/portable-ui-final-b739-fcd",
+    "manifest_sha256": "e5e98f4ccf553f4bf6009539f3164cd4337237f3ecec1cf6c9d849a8ac67d1b6",
+    "signature": "Root created+VerifiedOK exact30payloads",
+    "helper_sha256": "681dd2da3c5fc074014d0d58951059c5533043bfc78ef72f342a7a4d6a11cfe3",
+    "public_wrapper_source_sha256": "8ed6e80a2faf207f138c458b830c00b706ede288e849712b3ff259ce1134d3a4",
+    "public_wrapper_binary_sha256": "86a657d6be36b64bc1c77a03c08fd01f2c39912fd60a72e23f5af718a4b637ef",
+    "expires": "2026-12-12T09:30:00Z",
+    "starts": 2,
+    "ordinary_actual_update": "BLOCKED unsafe/unpaired standardprofile+noncurrentowner canonicalprogram+retainedfailedBregistration; preserve, noforce",
+    "owner": "finish_windows_execution sole coordinator",
+    "next": "signedprepare\u2192Originalquiesce\u2192publicverify+nativefactsboundunsafeBLOCKED\u2192C3online/coldoffline UI\u2192restoreOriginal; awaitauxpinreview"
+  },
+  "local_safety_v2": {
+    "source_commit": "ad0b8dc",
+    "tests": "PASS45producer final +3affected readback",
+    "semantics": "actualbytes-only publicverify +expectedobservedunsafe ordinary preeffectdenial can PASS safety test while RAWBLOCKED/updateacceptanceBLOCKED; pairedcurrenthelper/payload authenticatedidentity/defaultPNG mandatory; production12 unchanged",
+    "review": "Both genericREGULAR andevidenceTOCTOU findings fixed+negativecases+assembledclosure/endpoint recheck",
+    "actual_evidence": "PENDING C3; not fabricated"
+  },
+  "final_export_preparer": {
+    "path": "outputs/unified-deployment-20261212-da8b0a7/prepare-final-exports.py",
+    "sha256": "b500beb220e74dc22fdb311d6e8925c2cb751029b91c051ea5e4654e5b68bcbf",
+    "source_tests": "PASS22; actualcanonicalmanifestwriter inSIMULATED fixture; no realexports",
+    "next": "rootreviewedboundedsource; executeonlyafteractualb739proofpins/native02b source andduringownerCLEAR window"
+  },
+  "current_staging_patch_20261212": {
+    "recorded_at": "2026-12-12T08:40:45.205386+00:00",
+    "workspace": "/home/hexmon/Desktop/DARSHAN-SIGNAGE",
+    "branch": "release-01",
+    "sourceCommit": "580acf748ede845cc44ea889d2b05a3d9e60364a",
+    "release": "2026-12-12-580acf7-staging-patch",
+    "phase": "SIGNED_STAGING_TEST_CANDIDATE_PUBLISHED",
+    "decision": "CANDIDATE ONLY",
+    "folder": "/home/hexmon/Downloads/DARSHAN-pxe-drdo-SINGLE-VM-2026-12-12-580acf7-STAGING-PATCH",
+    "manifest_sha256": "b99f0e1d6d79d97e06dfa58660d0882bd55234c664a111f501ca546fb696cc95",
+    "installer": "/home/hexmon/Downloads/DARSHAN-pxe-drdo-SINGLE-VM-2026-12-12-580acf7-STAGING-PATCH/windows/DARSHAN-Player-2026-12-12-580acf7-staging-patch-windows-x64.exe",
+    "installer_sha256": "d8718669f7b6b1d2c743517f7a176d794e2b36a1ebc6c7acaa430f4a6fe84209",
+    "helper_sha256": "681dd2da3c5fc074014d0d58951059c5533043bfc78ef72f342a7a4d6a11cfe3",
+    "bootstrap_sha256": "ff2f5668719feb025b9147a0ff64c8feb11825ed298b5f24b1dfbbc9f1179295",
+    "receipt": "/home/hexmon/Desktop/DARSHAN-SIGNAGE/outputs/unified-deployment-20261212-580acf7/FINAL_DELIVERY_RECEIPT.json",
+    "canonical_generation": "/home/hexmon/Desktop/DARSHAN-SIGNAGE/outputs/unified-deployment-20261212-580acf7/candidate-generation-public/RESULT.json",
+    "windows_actual_evidence": "outputs/windows-public-acceptance-20261212/offline-default-receipt/runtime-current-b739-fcd/EVIDENCE_SHA256_INDEX-v2.json",
+    "windows_actual_scope": "b739/fcd owned payload, actual authenticated online/cold-offline assigned default; source unchanged in580; original restored",
+    "windows_full_installer_current": "BLOCKED unsafe QA ordinary installation; not fabricated as actual update acceptance",
+    "target_acceptance": "NOT RUN",
+    "target": "darshan-cms@192.168.128.74",
+    "r2_original_untouched": true,
+    "ended_media_not_restarted": true,
+    "no_target_effects": true,
+    "no_push": true,
+    "no_zip": true,
+    "remaining": [
+      "Locked target readmission/actual preservation and activation",
+      "Ordinary full Windows update/autostart/reboot/cold unassigned acceptance",
+      "Unknown/custom-task Windows installation admission outside current local-v1 capabilities",
+      "Historical Live reliability/fleet/audio/wired/soak/production qualification"
+    ],
+    "public_commands_manual": "/home/hexmon/Downloads/DARSHAN-pxe-drdo-SINGLE-VM-2026-12-12-580acf7-STAGING-PATCH/FDE-R2-SUPERSESSION.md"
   }
 }

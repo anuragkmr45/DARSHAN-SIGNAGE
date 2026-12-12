@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "kind": "darshan.independent-bootstrap-receipt.v1",
+  "deliveryKind": "darshan.staging-test-candidate.v1",
+  "packageManifestSha256": "b99f0e1d6d79d97e06dfa58660d0882bd55234c664a111f501ca546fb696cc95",
+  "releasePublicKeySha256": "7d3080707fe4e2fbcfa4875058b233f7c08d62c830efa07437d006a82e9edc9c",
+  "bootstrapFiles": {
+    "deploy.sh": "ff2f5668719feb025b9147a0ff64c8feb11825ed298b5f24b1dfbbc9f1179295",
+    "Deploy-Player.exe": "681dd2da3c5fc074014d0d58951059c5533043bfc78ef72f342a7a4d6a11cfe3"
+  },
+  "productionQualification": "NOT_QUALIFIED",
+  "targetAcceptance": "NOT RUN",
+  "deliveryRequirement": "Verify via independent approved channel BEFORE executing any delivered byte.",
+  "sourceCommit": "580acf748ede845cc44ea889d2b05a3d9e60364a",
+  "releaseId": "2026-12-12-580acf7-staging-patch",
+  "folder": "/home/hexmon/Downloads/DARSHAN-pxe-drdo-SINGLE-VM-2026-12-12-580acf7-STAGING-PATCH",
+  "installerPath": "/home/hexmon/Downloads/DARSHAN-pxe-drdo-SINGLE-VM-2026-12-12-580acf7-STAGING-PATCH/windows/DARSHAN-Player-2026-12-12-580acf7-staging-patch-windows-x64.exe",
+  "installerSha256": "d8718669f7b6b1d2c743517f7a176d794e2b36a1ebc6c7acaa430f4a6fe84209",
+  "installedAsarPayloadSha256": "88b3e6b638ba574bbb495ba730a7b6884ad38a04f3e4d2cc4281be5dac6075b9",
+  "nativeCacheHelperPayloadSha256": "be4a48634d993e46a764489a0970d1aee1edceb5d565d3cd2c0247ecdf054da1",
+  "verificationScope": "Canonical full producer guards PASS plus independent root manifest signature/bootstrap/installer readback; target effects NOT RUN",
+  "verifiedAt": "2026-12-12T08:40:02.111983+00:00"
+}
