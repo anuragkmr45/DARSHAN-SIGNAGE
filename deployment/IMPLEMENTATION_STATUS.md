@@ -18,8 +18,9 @@ original engine lock and saves failed journal bytes in immutable evidence before
 the existing rollback effects. Original/failed databases and pairing/security
 records retained; no schema downgrade, reset replay or ended-Media restart.
 
-PASS: five new targeted tests, original transaction/rollback-entry/ownership and
-security-transfer suites; exact reused frozen source checks. Host/database effects
+PASS:25 executed checks across five new targeted tests and original transaction/
+rollback-entry/ownership/security-transfer suites; nine native security cases
+SKIPPED (not qualified by this run); exact reused frozen source checks. Host/database effects
 in protocol fixtures are SIMULATED. Target recovery and playback NOT RUN.
 New-patch bootstrap root cause and forward fix remain BLOCKED pending precise
 target admission evidence. No claim that restoring old service qualifies new code.

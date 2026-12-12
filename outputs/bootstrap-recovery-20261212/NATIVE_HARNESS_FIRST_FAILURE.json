@@ -1,0 +1,6 @@
+{
+  "status": "FAIL",
+  "scope": "test harness",
+  "reason": "probe import without -B generated __pycache__, correctly rejected by exact signed closure",
+  "packet_changed": false
+}

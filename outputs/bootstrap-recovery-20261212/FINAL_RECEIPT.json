@@ -1,0 +1,19 @@
+{
+  "status": "SIGNED_RECOVERY_CANDIDATE",
+  "operation": "RESTORE_PREVIOUS_RELEASE_ONLY",
+  "folder": "/home/hexmon/Downloads/DARSHAN-BOOTSTRAP-RECOVERY-20261212-v1",
+  "source_commit": "c8a8a90a72c9bf60e8396d5be80db8e02dfe7c21",
+  "manifest_sha256": "92edf5f6dcf594c9a63856169b1e87ce0ace9f984d6dcf86811af54ce060eade",
+  "bootstrap_sha256": "badf4e3703eb11382962ddc918cc009b35994b7e90570b278adebbd8881cc5ff",
+  "runner_sha256": "de07acf096815c3e13077a414f7eed49b9ae47562fd6424411f6040dcaa548aa",
+  "local_tests_passed": 25,
+  "local_tests_skipped": 9,
+  "host_database_effects": "SIMULATED",
+  "native_packet_integrity": "PASS",
+  "staging_recovery": "NOT RUN",
+  "latest_patch_forward_recovery": "BLOCKED",
+  "reason": "Underlying bootstrap admission guard not established; old-release rollback is not new-patch acceptance",
+  "old_signed_artifacts_modified": false,
+  "pushed": false,
+  "zip_created": false
+}
