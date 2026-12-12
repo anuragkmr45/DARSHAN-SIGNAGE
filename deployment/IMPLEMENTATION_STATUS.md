@@ -1,5 +1,22 @@
 # Unified deployment — implementation and acceptance status
 
+## Official FDE handoff — operator selection, 12 December 2026
+
+Use the complete expanded folder as the standard FDE handoff:
+`/home/hexmon/Downloads/DARSHAN-pxe-drdo-SINGLE-VM-2026-12-12-580acf7-STAGING-PATCH`.
+Windows installers are directly available under `windows/`; signed server TGZ
+archives are under `runtime/bundle/transfer/`, with the existing R2 payload intact.
+Use `FDE-R2-SUPERSESSION.md` and its existing verification/transfer/server/Player
+commands. Blob expansion is NOT part of the standard procedure.
+
+Manifest SHA-256 remains
+`b99f0e1d6d79d97e06dfa58660d0882bd55234c664a111f501ca546fb696cc95`.
+The separately delivered original bootstrap receipt remains applicable. Manifest
+hash and signature rechecked; existing actual acceptance limits remain unchanged.
+Both expanded and compact signed artifacts are preserved without modification.
+The compact transfer experiment below is historical/optional, not the official
+FDE handoff. No new application build, deployment, push or ZIP.
+
 <!-- COMPACT-TRANSFER-20261212-BEGIN -->
 ## Compact offline staging transfer — 12 December 2026
 
