@@ -164,3 +164,37 @@ class OciImageArchive(unittest.TestCase):
 
 
 if __name__=='__main__':unittest.main()
+
+class OciObservedMetadata(OciImageArchive):
+    def legacy_attestation(self, target=None, platform=None):
+        target = target or self.manifest_desc['digest']
+        layer=self.blob(self.raw({'_type':'https://in-toto.io/Statement/v0.1','subject':[{'name':'fixture','digest':{'sha256':target[7:]}}]}),'application/vnd.in-toto+json')
+        cfg=self.blob(self.raw({'architecture':'unknown','os':'unknown','config':{},'rootfs':{'type':'layers','diff_ids':[layer['digest']]}}),'application/vnd.oci.image.config.v1+json')
+        doc={'schemaVersion':2,'mediaType':self.manifest_doc['mediaType'],'config':cfg,'layers':[layer]}
+        desc=self.blob(self.raw(doc),doc['mediaType'])
+        self.native_doc['manifests'].append({**desc,'platform':platform or {'architecture':'unknown','os':'unknown'},'annotations':{'vnd.docker.reference.type':'attestation-manifest','vnd.docker.reference.digest':target}})
+        self.set_index()
+
+    def test_retagged_distribution_provenance_is_not_loaded_reference(self):
+        self.root['manifests'][0]['annotations']['containerd.io/distribution.source.docker.io']='library/postgres,library/upstream'
+        self.write(); observed=self.inspect()
+        self.assertEqual(set(observed),{self.ref,'docker.io/'+self.ref})
+        self.root['manifests'][0]['annotations']['containerd.io/distribution.source.docker.io']='unrelated:tag'
+        self.write();self.assertRaisesRegex(ImageArchiveRefused,'INVALID_OCI_DISTRIBUTION',self.inspect)
+
+    def test_legacy_buildkit_attestation_checked_as_metadata(self):
+        self.legacy_attestation();self.write();self.assertEqual(self.inspect()[self.ref],self.native_id)
+
+    def test_missing_attestation_allowed_only_for_missing_foreign_sibling(self):
+        self.native_doc['manifests'].append({'mediaType':self.manifest_doc['mediaType'],'digest':'sha256:'+'b'*64,'size':123,
+            'platform':{'architecture':'unknown','os':'unknown'},'annotations':{'vnd.docker.reference.type':'attestation-manifest','vnd.docker.reference.digest':'sha256:'+'a'*64}})
+        self.set_index();self.write();self.assertEqual(self.inspect()[self.ref],self.native_id)
+        self.native_doc['manifests'][-1]['annotations']['vnd.docker.reference.digest']=self.manifest_desc['digest']
+        self.set_index();self.write();self.assertRaisesRegex(ImageArchiveRefused,'MISSING_NATIVE_ATTESTATION',self.inspect)
+
+    def test_attestation_wrong_subject_and_runnable_platform_refused(self):
+        self.legacy_attestation(target='sha256:'+'c'*64);self.write()
+        self.assertRaisesRegex(ImageArchiveRefused,'SUBJECT_MISMATCH',self.inspect)
+        self.native_doc['manifests'][-1]['annotations']['vnd.docker.reference.digest']=self.manifest_desc['digest']
+        self.native_doc['manifests'][-1]['platform']={'architecture':'amd64','os':'linux'}
+        self.set_index();self.write();self.assertRaisesRegex(ImageArchiveRefused,'ATTESTATION_DESCRIPTOR_INVALID',self.inspect)

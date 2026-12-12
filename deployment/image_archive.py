@@ -215,9 +215,13 @@ def _inspect_oci(metadata,blobs,directories,seen,reference,config_id,native_id):
                 _require(value[name] in (reference,canonical),'HIDDEN_OCI_IMAGE_NAME_REFUSED');refs[value[name]]=native_id
         for name,value in value.items():
             if name.startswith('containerd.io/distribution.source.'):
-                registry,repo=canonical.split('/',1)
-                _require(name=='containerd.io/distribution.source.'+registry and value==repo.rsplit(':',1)[0],
-                    'HIDDEN_OCI_DISTRIBUTION_SOURCE_REFUSED')
+                # Containerd's source label is blob-distribution provenance,
+                # not a loaded tag. Retagging preserves upstream repositories.
+                registry=name[len('containerd.io/distribution.source.'):]
+                _require(re.fullmatch(r'[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?(?::[0-9]{1,5})?',registry) and
+                    all(re.fullmatch(r'[a-z0-9]+(?:[._-][a-z0-9]+)*(?:/[a-z0-9]+(?:[._-][a-z0-9]+)*)*',repo)
+                        for repo in value.split(',')) and len(value.split(','))<=64,
+                    'INVALID_OCI_DISTRIBUTION_SOURCE')
     annotations(root.get('annotations',{}))
     def descriptor(value,top=False):
         _require(isinstance(value,dict) and {'mediaType','digest','size'}<=set(value) and
@@ -245,11 +249,34 @@ def _inspect_oci(metadata,blobs,directories,seen,reference,config_id,native_id):
             return name,metadata.get(name),blobs[name]
         _require(inline is not None,'MISSING_OCI_DESCRIPTOR_BLOB')
         return name,inline,{'size':len(inline),'sha256':value['digest'],'diff_id':value['digest'],'gzip':False}
-    def walk(value,depth=0,top=False):
+    def attestation_target(value):
+        ann=value.get('annotations',{})
+        marker=ann.get('vnd.docker.reference.type')
+        target=ann.get('vnd.docker.reference.digest')
+        if marker is None and target is None:return None
+        _require(marker=='attestation-manifest' and isinstance(target,str) and _HASH.fullmatch(target) and
+            value.get('mediaType') in _OCI_MANIFEST and
+            value.get('platform')=={'architecture':'unknown','os':'unknown'},'OCI_ATTESTATION_DESCRIPTOR_INVALID')
+        return target
+    def walk(value,depth=0,top=False,siblings=None):
         _require(depth<=16,'OCI_DESCRIPTOR_DEPTH_EXCEEDED');value=descriptor(value,top)
         name='blobs/sha256/'+value['digest'][7:]
+        target=attestation_target(value)
+        if target is not None:
+            target_descriptor=(siblings or {}).get(target)
+            _require(target_descriptor is not None and attestation_target(target_descriptor) is None and
+                target_descriptor['mediaType'] in _OCI_MANIFEST,'OCI_ATTESTATION_SUBJECT_MISMATCH')
         if name not in blobs and 'data' not in value:
             platform=value.get('platform',{})
+            if target is not None:
+                # A pinned index may omit attestations only for omitted,
+                # explicitly non-native sibling images; never the selected one.
+                p=target_descriptor.get('platform',{})
+                _require(p.get('architecture') not in (None,'unknown') and p.get('os') not in (None,'unknown') and
+                    (p['architecture']!='amd64' or p['os']!='linux') and
+                    'blobs/sha256/'+target[7:] not in blobs and 'data' not in target_descriptor,
+                    'MISSING_NATIVE_ATTESTATION_MANIFEST')
+                return
             # Docker save preserves a pinned multi-platform index while copying
             # only the selected platform. Missing native or unspecified blobs
             # could hide runnable content and are always refused.
@@ -270,7 +297,10 @@ def _inspect_oci(metadata,blobs,directories,seen,reference,config_id,native_id):
         if value['mediaType'] in _OCI_INDEX:
             _require(set(document)<= {'schemaVersion','mediaType','manifests','annotations'} and
                 isinstance(document.get('manifests'),list) and document['manifests'],'OCI_INDEX_FIELDS_INVALID')
-            for child in document['manifests']:walk(child,depth+1)
+            children=[descriptor(child) for child in document['manifests']]
+            peers={child['digest']:child for child in children}
+            _require(len(peers)==len(children),'DUPLICATE_OCI_INDEX_DESCRIPTOR')
+            for child in children:walk(child,depth+1,siblings=peers)
         else:
             _require(value['mediaType'] in _OCI_MANIFEST and {'config','layers'}<=set(document) and
                 set(document)<= {'schemaVersion','mediaType','config','layers','annotations','artifactType','subject'} and
@@ -279,12 +309,28 @@ def _inspect_oci(metadata,blobs,directories,seen,reference,config_id,native_id):
             if artifact is not None:
                 _require(artifact==_ATTESTATION and 'subject' in document,'UNSUPPORTED_OCI_ARTIFACT')
                 subject=descriptor(document['subject']);_require(subject['mediaType'] in _OCI_MANIFEST,'OCI_ATTESTATION_SUBJECT_MISMATCH')
+                _require(target is None or target==subject['digest'],'OCI_ATTESTATION_SUBJECT_MISMATCH')
                 content(subject);subjects.append(subject['digest'])
                 cfg=descriptor(document['config']);_require(cfg['mediaType']=='application/vnd.oci.empty.v1+json','OCI_ATTESTATION_CONFIG_UNSUPPORTED')
                 _,body,_=content(cfg);_require(body==b'{}','OCI_ATTESTATION_EMPTY_CONFIG_REQUIRED')
                 for layer in document['layers']:
                     layer=descriptor(layer);_require(layer['mediaType']=='application/vnd.in-toto+json','OCI_ATTESTATION_LAYER_UNSUPPORTED')
                     _,body,_=content(layer);_require(body is not None,'OCI_METADATA_BOUND_EXCEEDED');_json(body)
+            elif target is not None:
+                _require('subject' not in document,'UNSUPPORTED_LEGACY_ATTESTATION_SUBJECT')
+                cfg=descriptor(document['config']);_require(cfg['mediaType'] in _OCI_CONFIG,'OCI_ATTESTATION_CONFIG_UNSUPPORTED')
+                _,body,_=content(cfg);_require(body is not None,'OCI_METADATA_BOUND_EXCEEDED');config=_json(body)
+                _require(isinstance(config,dict) and config.get('architecture')=='unknown' and config.get('os')=='unknown' and
+                    config.get('config')=={} and isinstance(config.get('rootfs'),dict) and config['rootfs'].get('type')=='layers',
+                    'OCI_LEGACY_ATTESTATION_CONFIG_INVALID')
+                ids=[]
+                for layer in document['layers']:
+                    layer=descriptor(layer);_require(layer['mediaType']=='application/vnd.in-toto+json','OCI_ATTESTATION_LAYER_UNSUPPORTED')
+                    _,body,_=content(layer);_require(body is not None,'OCI_METADATA_BOUND_EXCEEDED');statement=_json(body)
+                    _require(isinstance(statement,dict),'OCI_ATTESTATION_STATEMENT_INVALID')
+                    ids.append(layer['digest'])
+                _require(config['rootfs'].get('diff_ids')==ids,'OCI_ATTESTATION_DIFF_ID_MISMATCH')
+                subjects.append(target)
             else:
                 _require('subject' not in document,'UNSUPPORTED_RUNNABLE_OCI_SUBJECT')
                 cfg=descriptor(document['config']);_require(cfg['mediaType'] in _OCI_CONFIG,'OCI_CONFIG_MEDIA_TYPE_UNSUPPORTED')
