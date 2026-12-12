@@ -1,0 +1,27 @@
+{
+  "status": "PASS",
+  "checks": {
+    "focused": {
+      "status": "PASS",
+      "exit": 0
+    },
+    "engine": {
+      "status": "PASS",
+      "exit": 0
+    },
+    "rollback-entry": {
+      "status": "PASS",
+      "exit": 0
+    },
+    "ownership": {
+      "status": "PASS",
+      "exit": 0
+    },
+    "security-transfer": {
+      "status": "PASS",
+      "exit": 0
+    }
+  },
+  "scope": "local protocol tests; injected host/database effects SIMULATED; no staging operation",
+  "recovery_source_sha256": "de07acf096815c3e13077a414f7eed49b9ae47562fd6424411f6040dcaa548aa"
+}

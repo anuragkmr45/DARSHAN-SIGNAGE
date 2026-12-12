@@ -1,3 +1,30 @@
+## Exact failed-bootstrap recovery — 12 December 2026
+
+Operator-returned staging evidence supersedes the earlier NOT RUN claim: checker
+v2 verify PASS (13 images /25 occurrences); apply reached actual database split
+old16384/new74890, then RECOVERY_REQUIRED / BOOTSTRAP_FRESH_ROLES. Metadata not
+committed, maintenance fence present, bootstrap-entry.v1.sh absent. Failed command
+stdout hash matches exactly the85-byte HostRefused JSON; its inner guard reason
+was discarded by the historical __main__/imported HostRefused class distinction.
+That establishes error-reporting loss, not the underlying guard failure.
+
+New deployment/bootstrap_recovery.py admits only that recorded failed boundary
+and calls the UNCHANGED signed controller's typed retained-database rollback.
+This restores the PREVIOUS release; it does not repair or resume the latest patch.
+It checks original parent/supersession/extension, exact split/failure receipt,
+metadata/restart fences, empty replacement DB and authenticated security packet.
+Read-only verify suppresses command-log appends. Recovery rechecks within the
+original engine lock and saves failed journal bytes in immutable evidence before
+the existing rollback effects. Original/failed databases and pairing/security
+records retained; no schema downgrade, reset replay or ended-Media restart.
+
+PASS: five new targeted tests, original transaction/rollback-entry/ownership and
+security-transfer suites; exact reused frozen source checks. Host/database effects
+in protocol fixtures are SIMULATED. Target recovery and playback NOT RUN.
+New-patch bootstrap root cause and forward fix remain BLOCKED pending precise
+target admission evidence. No claim that restoring old service qualifies new code.
+No target operations, push or ZIP. See outputs/bootstrap-recovery-20261212/.
+
 # Unified deployment — implementation and acceptance status
 
 ## Image checker correction — 12 December 2026

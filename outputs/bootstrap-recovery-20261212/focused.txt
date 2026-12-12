@@ -1,0 +1,10 @@
+test_actual_failure_stdout_hash_and_exact_command (deployment.tests.test_bootstrap_recovery.RecoveryTests.test_actual_failure_stdout_hash_and_exact_command) ... ok
+test_admission_inside_original_locks_before_effect_and_evidence_preserved (deployment.tests.test_bootstrap_recovery.RecoveryTests.test_admission_inside_original_locks_before_effect_and_evidence_preserved) ... ok
+test_exact_boundary_and_every_changed_field_refused (deployment.tests.test_bootstrap_recovery.RecoveryTests.test_exact_boundary_and_every_changed_field_refused) ... ok
+test_failed_locked_admission_cannot_start_recovery_effects (deployment.tests.test_bootstrap_recovery.RecoveryTests.test_failed_locked_admission_cannot_start_recovery_effects) ... ok
+test_inspection_checks_actual_fences_pairing_and_readonly_probe_scope (deployment.tests.test_bootstrap_recovery.RecoveryTests.test_inspection_checks_actual_fences_pairing_and_readonly_probe_scope) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.186s
+
+OK
