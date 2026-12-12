@@ -1,0 +1,11 @@
+{
+  "kind": "darshan.compact-offline-transport.v1",
+  "folder": "/home/hexmon/Downloads/DARSHAN-pxe-drdo-SINGLE-VM-2026-12-12-580acf7-STAGING-PATCH-COMPACT-v2",
+  "manifestSHA256": "24cc6f5446b3c56a34bc22cc3ed283fe870bb4d9a8c4fe12aa2079933b79cea4",
+  "expandScriptSHA256": "e7ce582a36d3a6d0270a4408ba6dc2705b1d065d9e74d605cd43b5b41b9ac390",
+  "expandedManifestSHA256": "b99f0e1d6d79d97e06dfa58660d0882bd55234c664a111f501ca546fb696cc95",
+  "compactBytes": 4323816069,
+  "expandedBytes": 7170276854,
+  "originalPreserved": true,
+  "targetAcceptance": "NOT RUN"
+}

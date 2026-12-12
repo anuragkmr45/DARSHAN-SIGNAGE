@@ -1,0 +1,6 @@
+{
+  "status": "PASS",
+  "scope": "same original 597 signed file paths/digests/sizes/modes in compact v1 and final v2; changes only transport instructions/expander platform support",
+  "files": 597,
+  "uniqueBlobs": 466
+}

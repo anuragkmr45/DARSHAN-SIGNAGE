@@ -1,0 +1,8 @@
+test_mapping (deployment.package.tests.test_compact_transfer.CompactSafety.test_mapping) ... ok
+test_no_links (deployment.package.tests.test_compact_transfer.CompactSafety.test_no_links) ... ok
+test_paths (deployment.package.tests.test_compact_transfer.CompactSafety.test_paths) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.003s
+
+OK

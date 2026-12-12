@@ -1,5 +1,37 @@
 # Unified deployment — implementation and acceptance status
 
+<!-- COMPACT-TRANSFER-20261212-BEGIN -->
+## Compact offline staging transfer — 12 December 2026
+
+The new signed **transport** folder is `/home/hexmon/Downloads/DARSHAN-pxe-drdo-SINGLE-VM-2026-12-12-580acf7-STAGING-PATCH-COMPACT-v2`.
+It is 4,323,816,069 bytes (4.32 GB), down from 7,170,276,854 bytes
+(7.17 GB). 466 content-addressed blobs reconstruct all 597 original regular file
+paths. No payload, release policy, role archive, installer or recovery file was
+removed. No hardlinks/symlinks are used; the existing deployment engine is unchanged.
+
+Original deployment assembly stays `580acf748ede845cc44ea889d2b05a3d9e60364a`.
+Original manifest stays `b99f0e1d6d79d97e06dfa58660d0882bd55234c664a111f501ca546fb696cc95`.
+Compact manifest: `24cc6f5446b3c56a34bc22cc3ed283fe870bb4d9a8c4fe12aa2079933b79cea4`.
+PowerShell expander: `e7ce582a36d3a6d0270a4408ba6dc2705b1d065d9e74d605cd43b5b41b9ac390`.
+
+The compact folder is not passed directly to `deploy.sh`/`Deploy-Player.exe`.
+After independent bootstrap-hash comparison, run its signed-manifest-verified
+`Expand-Compact.ps1` to create the original full directory, then follow that
+unchanged `FDE-R2-SUPERSESSION.md`. Expansion needs roughly 8 GiB additional
+free space and refuses existing/partial destinations. Respect normal execution
+policy; no policy bypass is provided.
+
+PASS: signed compact closure, Python exact-byte reconstruction; final actual
+PowerShell 7.4.6/Ubuntu expansion of all 597 files, original manifest/signature,
+and focused unsafe-path/collision/hardlink tests. Windows PowerShell 5.1 actual
+execution is NOT RUN (SSH authentication unavailable). PASS: the reconstructed kit was accepted by its existing signed deployment input
+reader for the exact R2 successor scope (not target admission). Receipt:
+`outputs/compact-staging-20261212/FINAL_DEPLOYMENT_INPUT_VERIFY.json`.
+No installer/runtime/target effects. Staging admission/activation, full Windows
+update and all pre-existing acceptance limits stay unchanged / NOT RUN as before.
+Original signed folder preserved. CANDIDATE ONLY; no push or ZIP.
+<!-- COMPACT-TRANSFER-20261212-END -->
+
 <!-- STAGING-PATCH-CURRENT-20261212-BEGIN -->
 ## Current staging patch — frozen local cohort and offline assembly
 

@@ -1,0 +1,7 @@
+{
+  "status": "PASS",
+  "scope": "complete reconstructed signed input closure and explicit existing R2 successor operation scope; NOT target admission",
+  "manifest_sha256": "b99f0e1d6d79d97e06dfa58660d0882bd55234c664a111f501ca546fb696cc95",
+  "targetAcceptance": "NOT RUN",
+  "target_operations_performed": false
+}

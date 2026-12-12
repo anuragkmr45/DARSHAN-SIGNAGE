@@ -1,0 +1,8 @@
+{
+  "status": "PASS",
+  "expanded_folder": "/home/hexmon/Desktop/DARSHAN-SIGNAGE/outputs/compact-staging-20261212/powershell-roundtrip/DARSHAN-pxe-drdo-SINGLE-VM-2026-12-12-580acf7-STAGING-PATCH",
+  "original_manifest_sha256": "b99f0e1d6d79d97e06dfa58660d0882bd55234c664a111f501ca546fb696cc95",
+  "files": 597,
+  "deployment_performed": false,
+  "next": "Open FDE-R2-SUPERSESSION.md in the expanded folder; follow existing server/Player commands unchanged"
+}
