@@ -1759,6 +1759,9 @@ sign_role_manifest() {
     # Deterministic permission contract independent of builder umask.
     find . -type f -exec chmod go-w {} +
     find . -type d -exec chmod go-w {} +
+    # Role environments contain credentials and are consumed by host-side
+    # Compose, not by an unprivileged container reader.
+    if [[ -f .env.production ]]; then chmod 0600 .env.production; fi
     find . -type f ! -name 'ROLE_MANIFEST.sha256' ! -name 'ROLE_MANIFEST.sig' -print | LC_ALL=C sort | while IFS= read -r file; do
       sha256sum "$file"
     done > ROLE_MANIFEST.sha256
@@ -6051,6 +6054,13 @@ if profile_enabled production; then
   find "$PRODUCTION_ROOT" -type d -exec chmod 750 {} +
   bash "$PLATFORM_ROOT/scripts/bundle/set-public-cms-modes.sh" "$PROD_CMS_DIR/www"
   find "$PRODUCTION_ROOT" \( -path '*/secrets/*' -o -path '*/worker-secrets/*' \) -type f -exec chmod 640 {} +
+  # These two non-secret Data inputs are read directly after the containers
+  # drop to postgres/nobody; unlike TLS keys they are not staged by a root
+  # entrypoint. Keep their read contract independent of the caller's umask.
+  chmod 0644 "$PROD_DATA_DIR/postgres/pg_hba.conf"
+  if [[ -f "$PROD_DATA_DIR/tls/CAs/transport-ca.crt" ]]; then
+    chmod 0644 "$PROD_DATA_DIR/tls/CAs/transport-ca.crt"
+  fi
   sign_role_manifest "$PROD_DATA_DIR"
   sign_role_manifest "$PROD_VALKEY_DIR"
     sign_role_manifest "$PROD_BACKEND_DIR"
