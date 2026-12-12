@@ -1,0 +1,19 @@
+{
+  "status": "SIGNED_RECOVERY_CANDIDATE",
+  "version": "v2",
+  "folder": "/home/hexmon/Downloads/DARSHAN-BOOTSTRAP-RECOVERY-20261212-v2",
+  "source_commit": "9ebfdf2013e6ab19a51f43670f4b8d2f4902db06",
+  "manifest_sha256": "7e3e8157be9e29822fe8a08125288463c6688931bf3315018350b2436e649128",
+  "bootstrap_sha256": "ff6d08a6a592a81e7f9930a484e2dec6a230e1687d3276ad27a7ae8c1e796936",
+  "runner_sha256": "1d0379a89f8d7a02644124841b7e086577ccce8e1d6c33e30dc0f9b283e90b39",
+  "fix": "six exact fixed-site Docker listings request --no-trunc; original strict64hex inspect/readback unchanged",
+  "focused_tests_passed": 6,
+  "existing_protocol_tests_passed": 14,
+  "native_signed_packet_checks_passed": 8,
+  "actual_readonly_docker_format": "PASS",
+  "host_database_effects": "SIMULATED",
+  "staging_recovery": "NOT RUN",
+  "operation": "RESTORE_PREVIOUS_RELEASE_ONLY",
+  "forward_patch_acceptance": "BLOCKED",
+  "old_packets_unchanged": true
+}

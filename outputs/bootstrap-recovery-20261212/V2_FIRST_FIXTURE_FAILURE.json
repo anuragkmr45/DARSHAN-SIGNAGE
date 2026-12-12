@@ -1,0 +1,6 @@
+{
+  "status": "FAIL",
+  "scope": "initial test harness",
+  "reason": "frozen source imported without its preservation dependency search path; fixed test import path only",
+  "guard_weakened": false
+}

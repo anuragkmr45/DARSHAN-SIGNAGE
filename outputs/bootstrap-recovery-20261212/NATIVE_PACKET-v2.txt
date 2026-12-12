@@ -1,0 +1,15 @@
+{
+  "status": "PASS",
+  "checks": [
+    "actual-root-owned-signed-packet-authentication",
+    "wrong-manifest-rejected",
+    "tampered-payload-rejected",
+    "extra-file-rejected",
+    "tampered-signature-rejected",
+    "world-writable-file-rejected",
+    "authenticated-bootstrap-keeps-tty-stdin",
+    "real-public-command-authenticates-then-stops-on-missing-input"
+  ],
+  "scope": "actual signed packet/public bootstrap in root container; no target lifecycle/SQL effects",
+  "target_acceptance": "NOT RUN"
+}

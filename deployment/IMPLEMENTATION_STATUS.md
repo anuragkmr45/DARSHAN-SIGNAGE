@@ -14,6 +14,10 @@ Read-only actual local Docker default/full-ID format comparison PASS. Existing
 locked exact-state admission and typed rollback tests rerun; unchanged security
 proof reused only with its old scope. Staging V2 verification/recovery NOT RUN.
 V2 still restores PREVIOUS release only; latest-patch forward path remains pending.
+Signed V2 folder: /home/hexmon/Downloads/DARSHAN-BOOTSTRAP-RECOVERY-20261212-v2.
+Manifest 7e3e8157be9e29822fe8a08125288463c6688931bf3315018350b2436e649128.
+Bootstrap ff6d08a6a592a81e7f9930a484e2dec6a230e1687d3276ad27a7ae8c1e796936.
+Eight actual root-container packet/bootstrap checks PASS; no target effects.
 V1 packet/failed records preserved. No deployment, push or ZIP.
 
 ## Exact failed-bootstrap recovery — 12 December 2026
