@@ -38,7 +38,7 @@ set -euo pipefail
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin
 unset PYTHONPATH PYTHONHOME BASH_ENV ENV
 HERE="$(cd -- "$(dirname -- "$0")" && pwd -P)"
-exec /usr/bin/python3 -I -B - "$HERE" "$@" <<'BOOTSTRAP'
+exec /usr/bin/python3 -I -B -c "$(cat <<'BOOTSTRAP'
 import hashlib,os,stat,sys
 from pathlib import Path
 p=Path(sys.argv[1])/'checker_correction.py'
@@ -51,6 +51,7 @@ assert hashlib.sha256(data).hexdigest()=='@RUNNER_SHA256@','CORRECTION_BOOTSTRAP
 sys.argv=[str(p),*sys.argv[2:]]
 exec(compile(data,str(p),'exec'),{'__name__':'__main__','__file__':str(p)})
 BOOTSTRAP
+)" "$HERE" "$@"
 '''
         (root/'Apply-Image-Checker.sh').write_text(shell.replace('@RUNNER_SHA256@',runner))
         policy={'kind':c.KIND,'original_outer_manifest_sha256':c.OUTER,'transaction_id':c.TX,
@@ -62,7 +63,10 @@ BOOTSTRAP
             'last_effect':None,'authorization_ref':'operator-chat:staging-image-checker-20261212',
             'valid_until':'2026-12-18T23:59:59+05:30'}
         (root/'POLICY.json').write_text(json.dumps(policy,indent=2)+'\n')
-        readme='''# Signed staging image-checker correction v1
+        readme='''# Signed staging image-checker correction v2
+
+Bootstrap v2 preserves terminal stdin for the original hidden local credential
+prompt. Inspector, policy and lifecycle code are unchanged from v1.
 
 Use alongside the existing complete FDE-v1 handoff. No EXE or image archive is
 replaced/rebuilt. No blob format, target download or retransfer of images.

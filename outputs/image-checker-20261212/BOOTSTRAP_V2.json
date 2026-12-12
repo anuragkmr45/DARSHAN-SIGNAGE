@@ -1,0 +1,5 @@
+{
+  "status": "PASS",
+  "scope": "PTY bootstrap with authenticated actual runner bytes; execution replaced by terminal assertion; no target effects",
+  "policy_and_runner_unchanged": true
+}
