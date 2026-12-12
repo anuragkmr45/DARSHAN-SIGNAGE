@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "created_at_utc": "2026-12-12T02:56:37.829291+00:00",
+  "status": "PASS_SOURCE_ONLY_NATIVE_AFFECTED_VALIDATION_PENDING",
+  "scope": "Only two-file compact checkpoint V2 and early path-budget admission delta following measured pre-install failure; no broad source audit or runtime.",
+  "files": [
+    {
+      "path": "deployment/windows/src/ProfileCheckpoint.cs",
+      "sha256": "7b10528d1839a34128e215492958b25a7695c8bc17dec83455b5e56642c8e819"
+    },
+    {
+      "path": "deployment/windows/src/DeployPlayer.cs",
+      "sha256": "75da734cc4a8c64be375934ccf76ae76c29cbc843474f7a0ae9aa9ef30d9b9b2"
+    },
+    {
+      "path": "deployment/windows/src/DeploymentCore.cs",
+      "sha256": "3632acbf7d1a500f23d81f6d81828de664a0cbf54fce6b6cbe6aea8f6f087ccf"
+    },
+    {
+      "path": "outputs/windows-public-acceptance-20261211/runtime-controller/build-final-f89a7c8/PRIMARY-DERIVED-PATH-BUDGET.json",
+      "sha256": "acd9e4f51076652e0ec2edd28813d4cf44df90cb9d786c0f64220006d38a18ed"
+    },
+    {
+      "path": "outputs/windows-public-acceptance-20261211/runtime-controller/build-final-f89a7c8/pair-recover-preinstall/public.stdout",
+      "sha256": "d34b4a77f1637b2564da98aa8effec936e27bb3bdca0b63dc8a724a1648c99aa"
+    },
+    {
+      "path": "outputs/windows-public-acceptance-20261211/runtime-controller/build-final-f89a7c8/pair-recover-preinstall/actual-adopted-installed-record.json",
+      "sha256": "efcad5322ac4d9ede0f2f49a3a32eea7049d83d53c8f945c9c7eb25bd7e13970"
+    }
+  ],
+  "closure": [
+    {
+      "location": "ProfileCheckpoint.cs14-21,60-61",
+      "result": "PASS",
+      "detail": "New unbound checkpoints default schema2 with deterministic same-state p/c data slots; metadata Root remains unchanged. Existing schema1 selects exact original/retained-candidate paths; unknownschema refuses. Exact fields/state/SID/profile/derivedpaths/canonicalhash and other-layout fileORdirectory collision checks; no migration/arbitrarypath/delete."
+    },
+    {
+      "location": "ProfileCheckpoint.cs34-52",
+      "result": "PASS",
+      "detail": "Read-only forward budget checks metadataRoot, held/candidate and all9 fixed metadata files using unchanged SafePath.Full. NoBinding any fileORdirectory at data slots/legacy slots/fixed receipts refuses. Names-only DFS validates source and every projected held/candidate path; no profile content hashing or writes in the walk."
+    },
+    {
+      "location": "DeployPlayer.cs187-194",
+      "result": "PASS",
+      "detail": "Budget called in update or forwardresume Preflight when signed plan operationupdate, before adoption/task/baseline/native holds. Verify/status/fresh and explicitrecover do not apply new copybudget."
+    },
+    {
+      "location": "ProfileCheckpoint.cs54-58",
+      "result": "PASS",
+      "detail": "Prepare repeats budget before private root creation, binding or profile moves. Existing checkpoint schema remains fixed; full native original identity/streams/ACL/security/logical-copy/preservation checks unchanged."
+    }
+  ],
+  "findings_closed": [
+    {
+      "issue": "Initial budget omitted fixed metadata suffixes, allowing longstate/shortprofile to pass thenfail WriteNew after native holds.",
+      "closure": "All9 actual metadata names now SafePath.Full checked early, including longest restore/retain receipts."
+    },
+    {
+      "issue": "Initial noBinding orphan check original.canonical used File.Exists only, so directory collision could deferfailure until writes.",
+      "closure": "Every fixed metadata receipt and both old/new data slots now rejects File.Exists OR Directory.Exists."
+    }
+  ],
+  "earlier_actual_failure_recovery": {
+    "helper_source": "f89/B204, separate unchanged pre-install recovery cohort",
+    "public_result": "Recorded RECOVERED_VERIFIED exit0",
+    "actual_adopted_marker_sha256": "efcad5322ac4d9ede0f2f49a3a32eea7049d83d53c8f945c9c7eb25bd7e13970",
+    "matches_prior_expected_record": true,
+    "nsis_replay": "Root/runtime owner reportednone; existingpaired no-install branch skipsretainedinstaller. No new target observation by reviewer.",
+    "scope": "This earlier recovery restores native holds with original profile still unmoved; it does not qualify new V2 profile copy/restore."
+  },
+  "pending": [
+    "Affected native build and boundary fixtures: projected239pass/240deny; long metadata paths deny before writes; strictschema/collision/orphan variants; actual compact same-volume hold/copy/retention/exact original recovery and legacy1 readmission.",
+    "QA CurrentProfiles must include exact state/p and state/c in before/after observations because they sit outside metadataRoot.",
+    "New helper/package provenance and actual paired update/transport/task/desktop/inverse acceptance remain separate."
+  ],
+  "remaining_material_source_findings": [],
+  "limits": [
+    "Strict<240 remains; profiles exceeding even compact budget refuse before effects.",
+    "No schema1 path migration, no source or app rewrite, no unknown candidate deletion, no new external namespace.",
+    "Reviewer read source/recorded small evidence and wrote only this additive JSON; no Windows/SSH/runtime/source/sharedstatus/signing/package action."
+  ]
+}

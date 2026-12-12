@@ -187,6 +187,7 @@ namespace Darshan.Deployment {
             if ((intent.Operation == "update" || intent.Operation == "resume") && windows.ContainsKey("recovery_report")) {
                 var plan = Json.Read(package.Read(Check.Text(windows, "recovery_report"))); object managed;
                 if (Check.Text(plan, "operation") == "update") {
+                    new ProfileCheckpoint(state, profileRoot, intent.Sid).ValidateCopyBudget();
                     Check.That(plan.TryGetValue("managed_tasks", out managed) && managed is object[], "SIGNED_MANAGED_TASK_ARRAY_REQUIRED");
                     if (((object[])managed).Length > 0) { Check.That(plan.ContainsKey("managed_launch"), "MANAGED_UPDATE_SIGNED_LAUNCH_POLICY_REQUIRED"); new ManagedTaskLease(state, intent.Sid, package, (object[])managed).RequireSuccessorResolution(siteAsset, windowsAsset, intent.Site, intent.Environment, installRoot, profileRoot, intent.Binding()); }
                 }

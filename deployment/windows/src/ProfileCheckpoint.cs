@@ -11,11 +11,13 @@ using System.Text;
 namespace Darshan.Deployment {
     internal sealed class ProfileCheckpoint {
         private readonly string state, profile, sid;
+        private readonly int layoutVersion;
         private string Root { get { return Path.Combine(state, "profile-checkpoint"); } }
-        private string Held { get { return Path.Combine(Root, "original"); } }
-        private string Candidate { get { return Path.Combine(Root, "retained-candidate"); } }
+        private string Held { get { return layoutVersion == 1 ? Path.Combine(Root, "original") : Path.Combine(state, "p"); } }
+        private string Candidate { get { return layoutVersion == 1 ? Path.Combine(Root, "retained-candidate") : Path.Combine(state, "c"); } }
         private string Binding { get { return Path.Combine(Root, "binding.json"); } }
-        internal ProfileCheckpoint(string state, string profile, string sid) { this.state = SafePath.Full(state); this.profile = SafePath.Full(profile); this.sid = sid; Check.That(SafePath.Disjoint(state, profile) && Path.GetPathRoot(state).Equals(Path.GetPathRoot(profile), StringComparison.OrdinalIgnoreCase), "PROFILE_CHECKPOINT_PRIVATE_SAME_VOLUME_REQUIRED"); }
+        internal ProfileCheckpoint(string state, string profile, string sid) { this.state = SafePath.Full(state); this.profile = SafePath.Full(profile); this.sid = sid; layoutVersion = 2; if (File.Exists(Binding)) { var header = Json.Read(File.ReadAllBytes(Binding)); Check.That(header.ContainsKey("schema_version") && (Object.Equals(header["schema_version"], 1) || Object.Equals(header["schema_version"], 2)), "PROFILE_CHECKPOINT_BINDING_CHANGED"); layoutVersion = (int)header["schema_version"]; } Check.That(SafePath.Disjoint(state, profile) && Path.GetPathRoot(state).Equals(Path.GetPathRoot(profile), StringComparison.OrdinalIgnoreCase), "PROFILE_CHECKPOINT_PRIVATE_SAME_VOLUME_REQUIRED"); }
+        internal int LayoutVersion { get { return layoutVersion; } }
         internal bool Exists { get { return File.Exists(Binding); } }
         internal string AuthorityRoot { get { if (Directory.Exists(Held)) { RequireOriginal(Held, ReadBinding()); return Held; } return profile; } }
         internal void VerifyRetainedOriginal() { var record = ReadBinding(); RequireOriginal(Directory.Exists(Held) ? Held : profile, record); }
@@ -26,14 +28,37 @@ namespace Darshan.Deployment {
             foreach (var pair in Check.Object(tree, "entries")) { var record = new Dictionary<string, object>((Dictionary<string, object>)pair.Value); record.Remove("file_index_high"); record.Remove("file_index_low"); record.Remove("hard_link_names"); result.Add(pair.Key, record); }
             return CanonicalValue.Hash(result);
         }
+        // Names-only forward admission: no state, adoption or held-file writes.
+        // Keep the native path guard; compact V2 data slots avoid adding the
+        // metadata directory's long prefix to every retained profile member.
+        internal void ValidateCopyBudget() {
+            SafePath.Full(Root); SafePath.Full(Held); SafePath.Full(Candidate);
+            string[] metadata = { "binding.json", "original.canonical", "hold-intent.json", "candidate-copy-intent.json", "candidate-copy-result.json", "retain-candidate-intent.json", "retain-candidate-result.json", "restore-original-intent.json", "restore-original-result.json" };
+            foreach (string name in metadata) SafePath.Full(Path.Combine(Root, name));
+            if (Exists) ReadBinding();
+            else {
+                foreach (string path in new[] { Held, Candidate, Path.Combine(Root, "original"), Path.Combine(Root, "retained-candidate") }.Concat(metadata.Select(name => Path.Combine(Root, name)))) Check.That(!Directory.Exists(path) && !File.Exists(path), "PROFILE_CHECKPOINT_ORPHANED_STATE");
+            }
+            string source = Directory.Exists(Held) ? Held : profile;
+            Check.That(Directory.Exists(source), "PROFILE_CHECKPOINT_SOURCE_REQUIRED");
+            var pending = new Stack<string>(); pending.Push(source);
+            while (pending.Count > 0) {
+                string directory = pending.Pop(); SafePath.Full(directory);
+                foreach (string path in Directory.GetFileSystemEntries(directory)) {
+                    SafePath.Full(path); string relative = path.Substring(source.Length + 1).Replace('\\', '/');
+                    SafePath.Relative(Held, relative); SafePath.Relative(Candidate, relative);
+                    if (Directory.Exists(path)) pending.Push(path);
+                }
+            }
+        }
         internal void Prepare() {
-            if (Exists) { ReadBinding(); return; } NativeWindowsActions.RequirePrivateOwner(profile, sid); NativePreservation.RequireNoHardLinks(new[] { profile }); NativeWindowsActions.PrivateDirectory(Root, sid);
+            if (Exists) { ValidateCopyBudget(); return; } ValidateCopyBudget(); NativeWindowsActions.RequirePrivateOwner(profile, sid); NativePreservation.RequireNoHardLinks(new[] { profile }); NativeWindowsActions.PrivateDirectory(Root, sid);
             var tree = NativePreservation.FileTree(profile); foreach (string relative in Check.Object(tree, "entries").Keys.Where(x => x != ".")) { SafePath.Relative(Held, relative); SafePath.Relative(Candidate, relative); }
             byte[] canonical = Encoding.UTF8.GetBytes(CanonicalValue.Text(NativePreservation.NormalizedTree(profile))); NativeWindowsActions.WriteNew(Path.Combine(Root, "original.canonical"), canonical);
-            NativeWindowsActions.WriteNew(Binding, Json.Bytes(new { schema_version = 1, state_root = state, sid = sid, profile_root = profile, original_held = Held, retained_candidate = Candidate, original_identity_sha256 = CanonicalValue.Hash(NativePreservation.DirectoryIdentity(profile)), original_tree_sha256 = Check.Hash(canonical), logical_sha256 = LogicalFingerprint(tree) }));
+            NativeWindowsActions.WriteNew(Binding, Json.Bytes(new { schema_version = layoutVersion, state_root = state, sid = sid, profile_root = profile, original_held = Held, retained_candidate = Candidate, original_identity_sha256 = CanonicalValue.Hash(NativePreservation.DirectoryIdentity(profile)), original_tree_sha256 = Check.Hash(canonical), logical_sha256 = LogicalFingerprint(tree) }));
         }
         private Dictionary<string, object> ReadBinding() {
-            var value = Json.Read(File.ReadAllBytes(Binding)); Check.That(Check.Text(value, "state_root") == state && Check.Text(value, "sid") == sid && Check.Text(value, "profile_root") == profile && Check.Text(value, "original_held") == Held && Check.Text(value, "retained_candidate") == Candidate && Check.HashFile(Path.Combine(Root, "original.canonical")) == Check.Text(value, "original_tree_sha256"), "PROFILE_CHECKPOINT_BINDING_CHANGED"); return value;
+            var value = Json.Read(File.ReadAllBytes(Binding)); Check.Fields(value, "schema_version state_root sid profile_root original_held retained_candidate original_identity_sha256 original_tree_sha256 logical_sha256", "", "PROFILE_CHECKPOINT_BINDING_CHANGED"); Check.That(Object.Equals(value["schema_version"], layoutVersion) && (layoutVersion == 1 || layoutVersion == 2), "PROFILE_CHECKPOINT_BINDING_CHANGED"); Check.That(layoutVersion == 1 ? !Directory.Exists(Path.Combine(state, "p")) && !File.Exists(Path.Combine(state, "p")) && !Directory.Exists(Path.Combine(state, "c")) && !File.Exists(Path.Combine(state, "c")) : !Directory.Exists(Path.Combine(Root, "original")) && !File.Exists(Path.Combine(Root, "original")) && !Directory.Exists(Path.Combine(Root, "retained-candidate")) && !File.Exists(Path.Combine(Root, "retained-candidate")), "PROFILE_CHECKPOINT_LAYOUT_COLLISION"); Check.That(Check.Text(value, "state_root") == state && Check.Text(value, "sid") == sid && Check.Text(value, "profile_root") == profile && Check.Text(value, "original_held") == Held && Check.Text(value, "retained_candidate") == Candidate && Check.HashFile(Path.Combine(Root, "original.canonical")) == Check.Text(value, "original_tree_sha256"), "PROFILE_CHECKPOINT_BINDING_CHANGED"); return value;
         }
         private void RequireOriginal(string path, Dictionary<string, object> record) {
             NativeWindowsActions.RequirePrivateOwner(path, sid); Check.That(CanonicalValue.Hash(NativePreservation.DirectoryIdentity(path)) == Check.Text(record, "original_identity_sha256") && CanonicalValue.Hash(NativePreservation.NormalizedTree(path)) == Check.Text(record, "original_tree_sha256"), "ORIGINAL_PROFILE_NATIVE_IDENTITY_CHANGED");
