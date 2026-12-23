@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1080" height="574" viewBox="0 0 1080 574" role="img" aria-labelledby="title description">
+  <title id="title">How a landscape notice fits a portrait display</title>
+  <desc id="description">Schematic of the visitor directions example. Cover crops every destination but leaves all three floor labels. Contain keeps every direction in 32 percent of the area. A proposed portrait draft pairs Level 1 with reception and registration, Level 2 with conference rooms A to F, and Level 3 with refreshments and cafe. An operator must check these pairings.</desc>
+  <defs>
+    <!-- Both fit previews use the same 16 by 9 vector layout and a 9 by 16 viewport. -->
+    <g id="notice" font-family="Arial, Helvetica, sans-serif" fill="#ffffff">
+      <rect width="1920" height="1080" fill="#112b41"/>
+      <path d="M96 129H1776" stroke="#36d4ac" stroke-width="8"/>
+      <text x="96" y="294" font-size="101" textLength="791" lengthAdjust="spacingAndGlyphs">Visitor information</text>
+      <g font-size="54">
+        <text x="98" y="495" textLength="627" lengthAdjust="spacingAndGlyphs">Reception and registration</text>
+        <text x="98" y="620" textLength="596" lengthAdjust="spacingAndGlyphs">Conference rooms A to F</text>
+        <text x="98" y="743" textLength="555" lengthAdjust="spacingAndGlyphs">Refreshments and cafe</text>
+        <text x="800" y="495">Level 1</text>
+        <text x="800" y="620">Level 2</text>
+        <text x="800" y="743">Level 3</text>
+      </g>
+      <rect y="930" width="1920" height="150" fill="#075c58"/>
+      <text x="410" y="1017" font-size="49">Please collect your badge at reception. Welcome to the conference.</text>
+    </g>
+    <g id="display">
+      <rect x="-7" y="-7" width="230" height="398" rx="10" fill="#061928"/>
+      <rect width="216" height="384" fill="#263f52"/>
+    </g>
+  </defs>
+  <rect width="1080" height="574" rx="20" fill="#f1f6f8"/>
+  <path d="M360 38V536M720 38V536" stroke="#cbd9e2" stroke-width="1.4"/>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#122f45">
+    <g text-anchor="middle" font-size="26" font-weight="bold">
+      <text x="180" y="45">Cover</text>
+      <text x="540" y="45">Contain</text>
+      <text x="900" y="45">Portrait draft</text>
+    </g>
+    <g transform="translate(72 76)">
+      <use xlink:href="#display"/>
+      <svg width="216" height="384" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" overflow="hidden">
+        <use xlink:href="#notice"/>
+      </svg>
+      <path d="M1 141V277" stroke="#ff9873" stroke-width="3" stroke-dasharray="7 5"/>
+    </g>
+    <g transform="translate(432 76)">
+      <use xlink:href="#display"/>
+      <svg width="216" height="384" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid meet" overflow="hidden">
+        <use xlink:href="#notice"/>
+      </svg>
+    </g>
+    <g transform="translate(792 76)">
+      <use xlink:href="#display"/>
+      <rect width="216" height="384" fill="#112b41"/>
+      <path d="M16 18H200" stroke="#36d4ac" stroke-width="3"/>
+      <text fill="#ffffff" x="16" y="48" font-size="20" font-weight="bold">Visitor information</text>
+      <g font-size="14" font-weight="bold" fill="#5ce9c5" letter-spacing="1.4">
+        <text x="16" y="85">LEVEL 1</text>
+        <text x="16" y="166">LEVEL 2</text>
+        <text x="16" y="247">LEVEL 3</text>
+      </g>
+      <g font-size="18" fill="#ffffff">
+        <text x="16" y="108">Reception and<tspan x="16" dy="21">registration</tspan></text>
+        <text x="16" y="189">Conference rooms<tspan x="16" dy="21">A to F</tspan></text>
+        <text x="16" y="270">Refreshments<tspan x="16" dy="21">and cafe</tspan></text>
+      </g>
+      <rect y="313" width="216" height="71" fill="#075c58"/>
+      <text x="16" y="334" font-size="13" fill="#ffffff">Please collect your badge<tspan x="16" dy="17">at reception. Welcome to</tspan><tspan x="16" dy="17">the conference.</tspan></text>
+    </g>
+    <g text-anchor="middle" font-weight="bold" font-size="22">
+      <text x="180" y="508" fill="#a33519">0 of 3 names fit</text>
+      <text x="540" y="508">All 3 names fit</text>
+      <text x="900" y="508" fill="#00655b">Review the new layout</text>
+    </g>
+    <g text-anchor="middle" font-size="18" fill="#39556a">
+      <text x="180" y="538">All 3 floor labels remain visible</text>
+      <text x="540" y="538">Video uses 32% of the screen</text>
+      <text x="900" y="538">Confirm each floor and destination</text>
+    </g>
+  </g>
+</svg>

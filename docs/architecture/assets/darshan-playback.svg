@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="408" viewBox="0 0 1200 408" role="img" aria-labelledby="title desc">
+  <title id="title">One campus display before and during a Live lecture</title>
+  <desc id="desc">A local welcome video plays before the event. The display switches to a shared lecture when a frame arrives. If that feed drops, the player can restore the verified backup while it reconnects.</desc>
+  <defs>
+    <linearGradient id="site" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#25483b"/><stop offset="1" stop-color="#102b25"/>
+    </linearGradient>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#fee0a5"/><stop offset="1" stop-color="#f4aa72"/>
+    </linearGradient>
+    <linearGradient id="hold" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#124e49"/><stop offset="1" stop-color="#0b3135"/>
+    </linearGradient>
+    <g id="monitor">
+      <path d="M146 180H174L180 204H140Z" fill="#719086"/>
+      <rect x="107" y="202" width="106" height="5" rx="2.5" fill="#adc5b9"/>
+      <rect x="-8" y="-8" width="336" height="196" rx="10" fill="#0a1b19" stroke="#698a7f" stroke-width="1.5"/>
+      <circle cx="307" cy="184" r="1.4" fill="#9debc3"/>
+    </g>
+    <g id="arrow" fill="none" stroke="#acceba" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5">
+      <path d="M0 0H27M19 -8L27 0L19 8"/>
+    </g>
+    <clipPath id="viewport"><rect width="320" height="180" rx="3"/></clipPath>
+  </defs>
+  <rect width="1200" height="408" rx="18" fill="url(#site)"/>
+  <g fill="none" stroke="#6fa189" opacity=".13">
+    <circle cx="1116" cy="-224" r="332"/><circle cx="1116" cy="-224" r="362"/><circle cx="1116" cy="-224" r="392"/>
+    <circle cx="18" cy="524" r="272"/><circle cx="18" cy="524" r="302"/><circle cx="18" cy="524" r="332"/>
+  </g>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <g text-anchor="middle" font-size="26" font-weight="bold" fill="#f3f8ef">
+      <text x="216" y="57">Before the lecture</text>
+      <text x="600" y="57">Live on campus</text>
+      <text x="984" y="57">If the stream drops</text>
+    </g>
+    <use xlink:href="#arrow" x="394" y="187"/>
+    <use xlink:href="#arrow" x="778" y="187"/>
+    <g transform="translate(56 97)">
+      <use xlink:href="#monitor"/>
+      <g clip-path="url(#viewport)">
+        <rect width="320" height="180" fill="url(#sky)"/>
+        <circle cx="245" cy="62" r="35" fill="#fff1cb"/>
+        <path d="M0 117Q40 99 81 111T158 109L228 85Q263 70 320 80V180H0Z" fill="#d68654"/>
+        <path d="M0 137Q50 112 102 125Q171 140 217 110T320 88V180H0Z" fill="#627959"/>
+        <path d="M0 111Q50 98 134 143T320 118V180H0Z" fill="#285449"/>
+        <path d="M0 154Q78 143 124 163T320 136V180H0Z" fill="#143e39"/>
+        <text x="21" y="49" font-size="32" font-weight="bold" fill="#233a32">Welcome<tspan x="21" dy="34">to campus</tspan></text>
+      </g>
+    </g>
+    <g transform="translate(440 97)">
+      <use xlink:href="#monitor"/>
+      <g clip-path="url(#viewport)">
+        <rect width="320" height="180" fill="#f6f7ec"/>
+        <path d="M0 0H320V9H0Z" fill="#b4d395"/>
+        <text x="20" y="42" font-size="13" font-weight="bold" letter-spacing="1.7" fill="#476251">LECTURE 01</text>
+        <text x="19" y="86" font-size="36" font-weight="bold" fill="#183e36">Solar<tspan x="19" dy="38">energy</tspan></text>
+        <path d="M20 150H114" stroke="#44886f" stroke-width="4"/>
+        <g transform="translate(244 64)">
+          <circle r="25" fill="#f8b440"/>
+          <circle r="38" stroke="#f8b440" stroke-width="9" fill="none" stroke-dasharray="3.2 11.72"/>
+        </g>
+        <path d="M153 144L206 100L313 128L258 174Z" fill="#25675d" stroke="#183e36" stroke-width="3"/>
+        <path d="M170 130L276 159M189 115L294 143M179 152L232 107M205 159L259 114M232 166L286 121" fill="none" stroke="#b6dcbd" stroke-width="1.5"/>
+      </g>
+    </g>
+    <g transform="translate(824 97)">
+      <use xlink:href="#monitor"/>
+      <g clip-path="url(#viewport)">
+        <rect width="320" height="180" fill="url(#hold)"/>
+        <g fill="none" stroke="#438479" stroke-width="1.5">
+          <circle cx="267" cy="213" r="80"/><circle cx="267" cy="213" r="94"/><circle cx="267" cy="213" r="108"/>
+          <circle cx="16" cy="-62" r="103"/><circle cx="16" cy="-62" r="118"/>
+        </g>
+        <g fill="#bfe4b1"><circle cx="141" cy="57" r="5"/><circle cx="160" cy="57" r="5"/><circle cx="179" cy="57" r="5"/></g>
+        <text x="160" y="103" font-size="30" text-anchor="middle" font-weight="bold" fill="#f8f9ed">Please stand by</text>
+        <text x="160" y="133" font-size="17" text-anchor="middle" fill="#c4dfd1">Campus lecture</text>
+      </g>
+    </g>
+    <g text-anchor="middle" font-size="22" fill="#ddedda">
+      <text x="216" y="358">Play a cached video</text>
+      <text x="600" y="358">Show the presenter’s screen</text>
+      <text x="984" y="358">Restore the verified backup</text>
+    </g>
+  </g>
+</svg>
